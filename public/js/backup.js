@@ -746,7 +746,7 @@
           <input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden>
         </div>
         <div class="faint" style="font-size:12.5px;margin-top:12px"><span id="bkStatus">${statusTxt()}</span><span id="bkStore"></span></div>
-        <div class="faint" style="font-size:12px;margin-top:8px">Soubor: na druhém zařízení otevři Letsi → ⋯ Další → 💾 Záloha do souboru → 📂 Obnovit ze zálohy (na počítači vlevo dole 📲 Přenést do jiného zařízení → soubor zálohy). Obnova nic nesmaže: přidá, co chybí. Nepřenáší se rozpracovaná cesta v průvodci (v Mých cestách je uložená), uložené výsledky hledání i Kam letět levně, nedávná hledání, paměť cen, Objevuj a motiv.</div>
+        <div class="faint" style="font-size:12px;margin-top:8px">Soubor: na druhém zařízení otevři Letsi → ⋯ Další → 💾 Záloha do souboru → 📂 Obnovit ze zálohy (na počítači v prohlížeči je ⋯ Další vpravo nahoře, v nainstalované aplikaci vlevo dole 📲 Přenést do jiného zařízení → soubor zálohy). Obnova nic nesmaže: přidá, co chybí. Nepřenáší se rozpracovaná cesta v průvodci (v Mých cestách je uložená), uložené výsledky hledání i Kam letět levně, nedávná hledání, paměť cen, Objevuj a motiv.</div>
       </div></div>`, { x: true });
     if (link) $('#bkLink').onclick = () => Transfer.open();
     if (canShare) $('#bkShare').onclick = () => share();

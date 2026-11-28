@@ -5038,6 +5038,14 @@
     const val = $('#watchStatVal'); if (val) val.textContent = (S.watch || []).length;
     const sub = $('#watchStatSub');
     if (sub) { sub.innerHTML = watchStatTxt(); sub.onclick = n ? () => $('#watchHead').scrollIntoView({ behavior: 'smooth', block: 'start' }) : null; sub.classList.toggle('jump', !!n); }
+    // „Hlídám N“ v liště webu (viditelné jen na webu, desktop-web.css; 0 = schované): hlídání s termínem v minulosti se nepočítá
+    const ww = $('#webWatch');
+    if (ww) {
+      const k = (S.watch || []).filter(w => w && !Alerts.isPast(w.form, today())).length;
+      ww.dataset.n = k; ww.innerHTML = `${ikona('hlidam')} Hlídám ${k}`;
+      // stejně jako „Hlídáš – na Přehledu“ v detailu letu
+      ww.onclick = () => { go('dashboard'); setTimeout(() => $('#watchHead')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); };
+    }
   }
   let seenIO = null, seenT = 0;
   function observeSeen() {

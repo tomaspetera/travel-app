@@ -1,0 +1,108 @@
+/* ============ WEB NA POČÍTAČI V PROHLÍŽEČI (od 1024 px, display-mode: browser) ============
+   Na počítači v prohlížeči se Letsi chová jako web: místo tmavého levého panelu lišta nahoře (logo, pět hlavních
+   sekcí, Domov, Hlídám, Další) a dole patička jako mapa webu. Nainstalovaná aplikace (display-mode standalone…)
+   a telefon zůstávají beze změny – odkaz má stejné media a každé pravidlo je v @media se stejnou podmínkou (hlídá
+   test/desktop-web.test.js, srovnání snímků scripts/snimky.mjs). Lišta je přestavěná .topbar: zůstává v .app, takže
+   pod otevřeným oknem je neaktivní, a dál nese nadpis sekce pro čtečku (#pageTitle). HTML jen pro web má obal
+   s třídou web-only a atributem hidden – ukáže ho až tento soubor. Načítá se jako poslední styl. */
+@media (min-width:1024px) and (display-mode: browser){
+  /* ---------- bez levého panelu: obsah přes celou šířku (markup panelu zůstává, app.js na něm závisí) ---------- */
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  /* hláška uprostřed okna – posun o šířku panelu (desktop.css) by ji tu táhl doprava */
+  .toast{left:50%;max-width:calc(100vw - 48px)}
+
+  /* ---------- lišta nahoře: plná barva stránky s linkou, výška 68 px jako maketa ---------- */
+  .topbar{height:68px;padding-top:0;padding-bottom:0;gap:10px;background:var(--bg);border-bottom:1px solid var(--border);
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  /* nadpis sekce jen pro čtečku a jako cíl fokusu (app.js pageHeading, viewFocus) – display:none by ho vzal i jí */
+  .topbar>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* bez viditelného nadpisu by obsah (úvod Přehledu, pás Letů) lepil na linku lišty */
+  .content{padding-top:24px}
+  #refreshBtn{display:none} /* radar má vlastní „Obnovit →“ */
+  .web-top{display:flex;align-items:center;gap:44px;align-self:stretch}
+  /* logo jako maska barvou textu (jako logo panelu v letsi.css): v tmavém režimu Vápno, slunce patří nejlevnější ceně */
+  .web-logo{display:block;flex:none;width:117px;height:25px;background:currentColor;color:var(--text);
+    -webkit-mask:url(../vendor/letsi/letsi-logo-mala-mono.svg) left center/contain no-repeat;mask:url(../vendor/letsi/letsi-logo-mala-mono.svg) left center/contain no-repeat}
+  .web-nav{display:flex;gap:30px;align-self:stretch}
+  /* podtržení aktivní sekce sedí na lince lišty (margin -1 px) */
+  .web-nav a{display:flex;align-items:center;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--text);
+    font:500 17px/1 var(--letsi-pismo-text,Inter,sans-serif);text-decoration:none;white-space:nowrap}
+  .web-nav a:hover{border-bottom-color:var(--border-2)}
+  /* na Přehledu svítí Lety jen vzhledem (hledání letů je jeho hlavní část), aria-current zůstává jen u skutečné sekce */
+  .web-nav a.active,body:has(#view-dashboard.active) .web-nav [data-view="flights"]{border-bottom-color:var(--text)}
+  .topbar .web-logo:focus-visible{outline:2px solid var(--text);outline-offset:4px;border-radius:4px}
+  /* odkaz sekce má celou výšku lišty: obrys dovnitř (jinak přesahuje lištu), odsazení vyrovnané okrajem – sousedé stojí */
+  .web-nav a:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:4px;padding-inline:6px;margin-inline:-6px}
+  /* tlačítka v přilepené liště: fokus (Tab, Shift+Tab z obsahu) nesmí stránku posouvat – scroll-padding-top stránky
+     by je bral jako zakrytá lištou; záporný okraj je větší než největší scroll-padding (Země, 232 px) */
+  .topbar :is(a,button){scroll-margin-top:-100vh}
+
+  /* ---------- vpravo obrysové kapsle: Domov (stávající čip), Hlídám N, Další ---------- */
+  :root .topbar :is(#homeChip,#webWatch,#menuBtn){display:inline-flex;align-items:center;gap:8px;flex:none;width:auto;max-width:280px;height:40px;
+    padding:0 15px;overflow:hidden;border:1px solid var(--border-2);border-radius:999px;background:var(--card);box-shadow:none;color:var(--text);
+    font:500 15px/1 var(--letsi-pismo-text,Inter,sans-serif);white-space:nowrap;cursor:pointer}
+  :root .topbar :is(#homeChip,#webWatch,#menuBtn):hover{border-color:var(--text)}
+  :root .topbar :is(#homeChip,#webWatch,#menuBtn) .ico{width:20px;height:20px}
+  /* „Domov: Praha“ beze změny JS (flights.js updateHomeChip): ikona napřed, okruh „+200 km“ pryč; bez domova
+     („Nastavit domov“) se předpona neukáže. Domov s více městy Odkud se zkrátí třemi tečkami a lišta se vejde i do
+     1024 px – proto blok s plovoucí ikonou místo flexu (text-overflow na anonymní položce flexu nefunguje); mezeru
+     za „Domov:“ dává mezera na začátku textu čipu */
+  :root .topbar #homeChip{display:block;flex:0 1 auto;min-width:0;line-height:38px;text-overflow:ellipsis}
+  #homeChip .ico{float:left;margin:9px 8px 0 0}
+  #homeChip:has(span:not(.ico))::before{content:"Domov:"}
+  #homeChip span:not(.ico){display:none}
+  :root .topbar #webWatch[data-n="0"]{display:none}
+  /* Další s viditelným textem (jméno tlačítka v index.html začíná stejně); svítí, když je otevřená sekce mimo lištu
+     (Objevuj) – jako ⋯ Další ve spodní liště telefonu */
+  #menuBtn::after{content:"Další"}
+  #menuBtn>svg{width:20px;height:20px}
+  :root .topbar #menuBtn.active{border-color:var(--text)}
+
+  /* Mapa a Země: přepínač nahoře – v liště je jen Země (Mapa svítí pod ní), panel s Mapou tu není */
+  .world-tabs{display:flex;width:max-content;margin:0 0 18px}
+  /* Mapa bez panelu a bez viditelného nadpisu lišty: řádek, k čemu mapa je (pro čtečku nese jméno #pageTitle) */
+  .web-lead{display:block;margin:0 0 14px;font:600 20px/1.25 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.02em;color:var(--text)}
+
+  /* ---------- patička = mapa webu: Noc s Vápnem jako maketa (záložní barvy pro ?vzhled=atlas bez tokenů Letsi) ---------- */
+  .web-foot{display:block;margin-top:auto;padding:56px max(var(--gutter),calc((100% - var(--content-max)) / 2)) 28px;background:var(--letsi-noc,#14161F);color:var(--letsi-vapno,#F3F4F0)}
+  /* tmavý režim: Noc patičky by splynula se stránkou – plocha karet a linka jako dřív panel (desktop.css) */
+  [data-theme="dark"] .web-foot{background:var(--bg2);border-top:1px solid #343A48}
+  .wf-cols{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr));gap:32px}
+  .web-foot .web-logo{color:var(--letsi-vapno,#F3F4F0);height:26px;width:121px}
+  .wf-brand p{max-width:300px;margin:16px 0 0;font-size:14px;line-height:1.55;color:#C9CDC2}
+  /* !important: nadpisy mají v letsi.css písmo titulků přes :is() s vysokou specificitou; tady je to popisek sloupce */
+  .web-foot h2{margin:0 0 14px;font:600 15px/1.3 var(--letsi-pismo-text,Inter,sans-serif)!important;letter-spacing:0!important;color:var(--letsi-vapno,#F3F4F0)}
+  .web-foot ul{display:grid;gap:9px;margin:0;padding:0;list-style:none;font-size:14.5px;line-height:1.4}
+  .web-foot li>:is(a,button){padding:0;border:0;background:none;color:#C9CDC2;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+  .web-foot li>:is(a,button):hover{color:var(--letsi-vapno,#F3F4F0);text-decoration:underline;text-underline-offset:3px}
+  .web-foot :focus-visible{outline:2px solid var(--letsi-vapno,#F3F4F0);outline-offset:3px;border-radius:2px}
+  .wf-bottom{margin:44px 0 0;padding-top:20px;border-top:1px solid #2A2E3A;font-size:13.5px;color:#A6ACB6}
+  [data-theme="dark"] .wf-bottom{border-top-color:#343A48} /* #2A2E3A na ploše karet by skoro zmizela */
+  /* tisk na šířku (A4 má přes 1024 px): mapa webu na papír nepatří – tiskový styl (pretrip.css) schová jen lištu */
+  @media print{.web-foot{display:none}}
+
+  /* ---------- přilepené prvky pod nižší lištou ----------
+     Lišta má 68 px a je celá plná; dřív měla ~94,5 px, z toho plných ~80,5 px (spodních 14 px přecházelo do
+     průhledna). Posuny navázané na lištu se proto posouvají o rozdíl plných částí (změřeno scripts/snimky.mjs).
+     Lišta kroků Cesty začínala hned pod plnou částí; tady o 8 px níž, ať zaoblený horní okraj nelepí na linku lišty. */
+  :root{--web-d:-12px;--sticky-top:calc(104px + var(--web-d));--trip-bar:calc(80px + var(--web-d) + 8px);--trip-stick:calc(160px + var(--web-d) + 8px)}
+  html{scroll-padding-top:calc(104px + var(--web-d))}
+}
+/* výsledky Letů ve dvou sloupcích (desktop-flights.css): panel filtrů pod lištou */
+@media (min-width:1200px) and (display-mode: browser){
+  #results>.res-more{top:calc(96px + var(--web-d));max-height:calc(100vh - 112px - var(--web-d))}
+}
+/* Země: filtry přilepené pod lištou (desktop-flights.css, jen na dost vysoké obrazovce) */
+@media (min-width:1024px) and (display-mode: browser) and (min-height:821px){
+  #view-countries .toolbar{top:calc(80px + var(--web-d))}
+  html:has(#view-countries.active){scroll-padding-top:calc(232px + var(--web-d))}
+}
+/* menší notebook: lišta se sedmi prvky se vejde i do 1024 px */
+@media (min-width:1024px) and (display-mode: browser) and (max-width:1279px){
+  .web-top{gap:28px}
+  .web-nav{gap:22px}
+  .web-nav a{font-size:16px}
+  :root .topbar :is(#homeChip,#webWatch,#menuBtn){padding:0 13px;font-size:14.5px}
+  .wf-cols{grid-template-columns:1.1fr repeat(4,minmax(0,1fr));gap:24px}
+}

@@ -178,7 +178,8 @@
     list.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost" id="moreAbout"><span class="ico i-info" aria-hidden="true"></span> O aplikaci a soukromí <span class="faint">data, verze</span></button>');
     list.querySelector('#moreAbout').onclick = open;
   }
-  // Počítač a tablet nemají ⋯ Další (lišta dole je jen na telefonu): odkaz v postranním panelu pod přepínačem motivu,
+  // Tablet a nainstalovaná aplikace na počítači nemají ⋯ Další (lišta dole je jen na telefonu, web v prohlížeči má
+  // Další vpravo nahoře): odkaz v postranním panelu pod přepínačem motivu,
   // vzhled jako přepínač motivu (atlas.css .side-about). Na telefonu je panel skrytý. V node testu (vm) DOM není.
   if (typeof document !== 'undefined') {
     const toggle = document.querySelector('#themeToggle');

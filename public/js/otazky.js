@@ -145,7 +145,8 @@
     });
   }
 
-  // Počítač a tablet: značka v postranním panelu nad řadou tlačítek (na telefonu je panel skrytý). V node testu DOM není.
+  // Tablet a nainstalovaná aplikace na počítači: značka v postranním panelu nad řadou tlačítek (na telefonu a na webu
+  // v prohlížeči je panel skrytý, značka je tam v ⋯ Další). V node testu DOM není.
   if (typeof document !== 'undefined') {
     const tools = document.querySelector('.side-foot .side-tools');
     if (tools && !document.querySelector('#sideFb')) {
