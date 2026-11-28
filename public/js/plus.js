@@ -425,7 +425,8 @@
     list.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost" id="morePlus"><span class="ico i-oblibene" aria-hidden="true"></span> ${h(NAME)} <span class="faint">co je zdarma a co v Plus</span></button>`);
     list.querySelector('#morePlus').onclick = open;
   }
-  // Počítač a tablet nemají ⋯ Další: odkaz v postranním panelu pod přepínačem motivu jako O aplikaci (about.js) –
+  // Tablet a nainstalovaná aplikace na počítači nemají ⋯ Další (web v prohlížeči ho má vpravo nahoře): odkaz
+  // v postranním panelu pod přepínačem motivu jako O aplikaci (about.js) –
   // jinak by stránka Zdarma × Plus s otázkou na cenu na počítači nešla otevřít. V node testu (vm) DOM není.
   if (typeof document !== 'undefined') {
     const toggle = document.querySelector('#themeToggle');

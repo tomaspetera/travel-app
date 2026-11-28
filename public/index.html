@@ -232,6 +232,9 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
 <link rel="stylesheet" href="css/desktop-flights.css" media="(min-width:1024px)">
 <link rel="stylesheet" href="css/desktop-explore.css" media="(min-width:1024px)">
 <link rel="stylesheet" href="css/desktop-trip.css" media="(min-width:1024px)">
+<!-- web na počítači v prohlížeči (lišta nahoře místo panelu, patička): nainstalovaná aplikace a telefon ho nepoužijí,
+     a proto na něm nečekají s prvním vykreslením (css/desktop-web.css, app.js WEB_MQ) -->
+<link rel="stylesheet" href="css/desktop-web.css" media="(min-width:1024px) and (display-mode: browser)">
 <script src="js/errlog.js"></script>
 <script src="js/flags.js"></script>
 </head>
@@ -275,12 +278,27 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
         <div class="page-title" id="pageTitle">Přehled</div>
         <div class="page-sub" id="pageSub">Tvůj cestovní přehled</div>
       </div>
+      <!-- web na počítači v prohlížeči: logo a hlavní sekce (ukáže je jen desktop-web.css, obsluha app.js buildNav).
+           Až za titulkem – na telefonu se váže styl na první <div> lišty (flights.css .topbar>div:first-child). -->
+      <div class="web-top web-only" hidden>
+        <a class="web-logo" href="#dashboard" data-view="dashboard"><span class="sr-only">Letsi – Přehled</span></a>
+        <nav class="web-nav" aria-label="Hlavní">
+          <a href="#flights" data-view="flights">Lety</a>
+          <a href="#flights" data-act="anywhere">Kamkoliv</a>
+          <a href="#recommend" data-view="recommend">Kdy letět</a>
+          <a href="#countries" data-view="countries">Země</a>
+          <a href="#trip" data-view="trip">Cesty</a>
+        </nav>
+      </div>
       <div class="topbar-spacer"></div>
       <button class="home-chip" id="homeChip" title="Odkud obvykle létáš"></button>
       <button class="icon-btn" id="refreshBtn" title="Aktualizovat data" aria-label="Aktualizovat data">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg>
       </button>
-      <button class="icon-btn menu-btn" id="menuBtn" title="Menu" aria-label="Menu – doporučení, záloha, vzhled">
+      <!-- web: „Hlídám N“ – počet hlídaných cen, kreslí flights.js updateWatchBadges; 0 = schované (desktop-web.css) -->
+      <button type="button" class="web-watch web-only" id="webWatch" data-n="0" hidden></button>
+      <!-- na webu s viditelným textem „Další“ (desktop-web.css), proto jméno začíná stejně -->
+      <button class="icon-btn menu-btn" id="menuBtn" title="Další" aria-label="Další – sekce, záloha, vzhled">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
     </header>
@@ -559,6 +577,8 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
 
       <!-- MAP -->
       <section class="view" id="view-map">
+        <!-- web: řádek místo nadpisu lišty (desktop-web.css); čtečka má jméno sekce v #pageTitle -->
+        <p class="web-only web-lead" aria-hidden="true" hidden>Moje mapa – kde jsem byl/a</p>
         <div class="seg world-tabs" role="group" aria-label="Svět"><button type="button" data-w="map"><span class="ico i-mapa" aria-hidden="true"></span> Mapa</button><button type="button" data-w="countries"><span class="ico i-jazyk" aria-hidden="true"></span> Země</button></div>
         <div class="map-layout">
           <div class="map-wrap" id="mapWrap">
@@ -626,6 +646,39 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
         <div class="rec-foot faint" id="recFoot"></div>
       </section>
     </main>
+    <!-- web na počítači v prohlížeči: patička jako mapa webu (desktop-web.css, odkazy obsluhuje app.js buildNav). Je
+         v .app, takže pod otevřeným oknem je stejně jako lišta neaktivní (inert). -->
+    <footer class="web-foot web-only" hidden>
+      <nav class="wf-cols" aria-label="Mapa webu">
+        <div class="wf-brand">
+          <a class="web-logo" href="#dashboard" data-view="dashboard"><span class="sr-only">Letsi – Přehled</span></a>
+          <p>Levné letenky ze všech letišť v okolí, i&nbsp;s&nbsp;cestou na letiště.</p>
+        </div>
+        <div><h2>Letenky</h2><ul>
+          <li><a href="#flights" data-view="flights">Lety</a></li>
+          <li><a href="#flights" data-act="anywhere">Kamkoliv</a></li>
+          <li><a href="#recommend" data-view="recommend">Kdy letět</a></li>
+        </ul></div>
+        <div><h2>Svět</h2><ul>
+          <li><a href="#countries" data-view="countries">Země</a></li>
+          <li><a href="#map" data-view="map">Mapa</a></li>
+          <li><a href="#explore" data-view="explore">Objevuj</a></li>
+        </ul></div>
+        <div><h2>Moje</h2><ul>
+          <li><a href="#trip" data-view="trip">Cesty</a></li>
+          <li><button type="button" data-act="watch">Hlídané ceny</button></li>
+          <li><button type="button" data-act="home">Domov</button></li>
+        </ul></div>
+        <div><h2>O Letsi</h2><ul>
+          <li><button type="button" data-act="about">Jak Letsi vydělává a řadí</button></li>
+          <li><button type="button" data-act="about" data-sec="Odkud jsou data">Odkud jsou data</button></li>
+          <li><button type="button" data-act="wn">Co je nového</button></li>
+          <li><a href="/soukromi">Soukromí</a></li>
+          <li><a href="/podminky">Podmínky</a></li>
+        </ul></div>
+      </nav>
+      <p class="wf-bottom">Letsi letenky neprodává.</p>
+    </footer>
   </div>
 </div>
 

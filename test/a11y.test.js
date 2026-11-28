@@ -76,7 +76,7 @@ test('okno dostane fokus i na telefonu (dřív jen počítač s myší) a po zav
 });
 
 test('tlačítka bez textu (ikona, ✕, ♡, +, symbol) mají aria-label – jinak je čtečka přečte jako „tlačítko“ nebo název emoji', () => {
-  const filled = /id="(homeChip|apSum|exBack)"/; // text doplní skript (📍 Praha, letiště, ← Zpět)
+  const filled = /id="(homeChip|apSum|exBack|webWatch)"/; // text doplní skript (📍 Praha, letiště, ← Zpět, Hlídám N)
   const bad = [];
   for (const [f, src] of templates) {
     for (const m of src.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
@@ -422,7 +422,8 @@ test('úvodní Odkud/Kam bez rámečku: obrys při fokusu z klávesnice (ve svě
 test('index.html: hlavní obsah v <main>, dekorativní SVG skryté před čtečkou (mapa světa ne – ovládá se)', () => {
   assert.equal((html.match(/<main class=/g) || []).length, 1);
   // id a tabindex: cíl odkazu Přeskočit na obsah (test/klavesnice.test.js)
-  assert.match(html, /<main class="content" id="main" tabindex="-1">[\s\S]*<\/main>\n {2}<\/div>\n<\/div>/);
+  // za ním už jen patička webu (jen v prohlížeči na počítači, desktop-web.css)
+  assert.match(html, /<main class="content" id="main" tabindex="-1">[\s\S]*<\/main>\n(?: {4}<!--[^]*?-->\n)? {4}<footer class="web-foot web-only" hidden>[\s\S]*?<\/footer>\n {2}<\/div>\n<\/div>/);
   // l-ico a l-jet jsou uvnitř #launch s aria-hidden, ikony polí v <span aria-hidden="true">
   const bare = [...html.matchAll(/(aria-hidden="true">)?(<svg\b[^>]*>)/g)].filter((x) => !x[1]).map((x) => x[2])
     .filter((t) => !/aria-hidden="true"|id="worldmap"|class="l-(ico|jet)"/.test(t));

@@ -44,7 +44,9 @@ test('desktopové styly mají v index.html media od 1024 px (na telefonu nebloku
   // každý desktop*.css ze složky je v index.html (nový soubor se tak nevyhne kontrole níž)
   const files = readdirSync(new URL('../public/css/', import.meta.url)).filter((f) => /^desktop.*\.css$/.test(f)).map((f) => `css/${f}`);
   assert.deepEqual(desk.map(([h]) => h).sort(), files.sort());
-  for (const [h, media] of links) assert.equal(media, /^css\/desktop/.test(h) ? '(min-width:1024px)' : undefined, h);
+  // web v prohlížeči (desktop-web.css) navíc jen mimo nainstalovanou aplikaci (test/desktop-web.test.js)
+  const WEB = '(min-width:1024px) and (display-mode: browser)';
+  for (const [h, media] of links) assert.equal(media, h === 'css/desktop-web.css' ? WEB : /^css\/desktop/.test(h) ? '(min-width:1024px)' : undefined, h);
   // media u odkazu je bezpečné, jen když je celý soubor v @media od 1024 px (užší okno ho nesmí potřebovat)
   for (const [h] of desk) {
     const { rest, media } = topLevel(readFileSync(new URL(`../public/${h}`, import.meta.url), 'utf8'));

@@ -337,9 +337,9 @@ test('prázdné zařízení: 📲 Přenést nabídne i obnovu ze souboru zálohy
     Object.assign(B, old);
     delete ctx.modalOpen; delete ctx.$;
   }
-  // na telefonu je 💾 vždy v ⋯ Další (Moje cesty se bez uložené cesty neukážou), na počítači 📲 vlevo dole
+  // na telefonu je 💾 vždy v ⋯ Další (Moje cesty se bez uložené cesty neukážou), na počítači v prohlížeči ⋯ Další vpravo nahoře, v nainstalované aplikaci 📲 vlevo dole
   const bk = read('public/js/backup.js');
-  assert.match(bk, /otevři Letsi → ⋯ Další → 💾 Záloha do souboru → 📂 Obnovit ze zálohy \(na počítači vlevo dole 📲 Přenést do jiného zařízení/);
+  assert.match(bk, /otevři Letsi → ⋯ Další → 💾 Záloha do souboru → 📂 Obnovit ze zálohy \(na počítači v prohlížeči je ⋯ Další vpravo nahoře, v nainstalované aplikaci vlevo dole 📲 Přenést do jiného zařízení → soubor zálohy\)/);
   assert.doesNotMatch(bk, /'Cesty nebo ⋯ Další'/);
 });
 

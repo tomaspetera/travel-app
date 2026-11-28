@@ -129,6 +129,9 @@ const NAV = [['dashboard', 'Přehled', 'Levné lety a tvoje cesty', 'M3 12l9-9 9
 ['countries', 'Země', 'Země – vstup, sezóna, ceny', 'M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20M12 2c2.5 2.7 4 6.3 4 10s-1.5 7.3-4 10c-2.5-2.7-4-6.3-4-10s1.5-7.3 4-10z'],
 ['recommend', 'Doporučení', 'Kam se vyplatí jet právě teď', 'M12 2l2.4 7.4H22l-6 4.3 2.3 7.3-6.3-4.6L5.7 21 8 13.7 2 9.4h7.6z']];
 let activeView = 'dashboard';
+// Web na počítači v prohlížeči (lišta nahoře, patička): stejný dotaz jako media odkazu css/desktop-web.css – nainstalovaná
+// aplikace a telefon ho nesplní. JS se podle něj rozhoduje jen tam, kde by jinak dělal práci navíc i na telefonu.
+const WEB_MQ = '(min-width:1024px) and (display-mode: browser)';
 function ico(d) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; }
 /** Ikona rozhraní Letsi místo emoji (public/vendor/letsi/ikony/<n>.svg, maska a velikost v atlas.css .ico / .i-<n>).
  *  Vždy aria-hidden: přístupný název nese text tlačítka (manuál: ikona stojí s textem). */
@@ -153,9 +156,34 @@ function buildNav() {
     el.onclick = () => tabGo(el.dataset.view, { drill: true });
     el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
   });
+  // Lišta a patička webu: sekce s krokem historie (Zpět vrátí, kde uživatel byl) jako panel – obecné [data-view] výš by
+  // dalo tabGo bez kroku a odkaz by navíc přepsal adresu. Ctrl/⌘/Shift+klik na odkaz nechá prohlížeči: nová karta
+  // otevře sekci z #hash při startu.
+  $$('.web-only a[data-view], .web-only [data-act]').forEach(el => el.onclick = e => {
+    if (el.href && (e.ctrlKey || e.metaKey || e.shiftKey || e.button)) return;
+    e.preventDefault(); webAct(el);
+  });
   $$('.world-tabs [data-w]').forEach(b => b.onclick = () => go(b.dataset.w, { keepScroll: true }));
   $('#moreNav').onclick = openMore;
   $('#menuBtn').onclick = openMore;
+}
+/** Odkaz nebo tlačítko v liště či patičce webu: sekce (data-view), nebo akce stávajících funkcí (data-act). */
+function webAct(el) {
+  const v = el.dataset.view;
+  if (v) return tabGo(v, { drill: true });
+  switch (el.dataset.act) {
+    case 'anywhere': return window.Flights && Flights.searchTo([]); // jako tip „Hledat kamkoliv“; bez domova se zeptá odkud
+    case 'watch': // bez hlídání by Přehled nic o hlídání neukázal – hlídat se začíná u výsledků v Letech
+      if (!(S.watch || []).length) { tabGo('flights', { drill: true }); return toast('Zatím nic nehlídáš – ulož hledání tlačítkem Hlídat cenu'); }
+      return $('#webWatch').click();
+    case 'home': return $('#homeChip').click();
+    case 'about': // data-sec: rovnou na oddíl okna (nadpis .ab-h v about.js)
+      if (!window.About) return;
+      About.open();
+      if (el.dataset.sec) $$('#modal .ab-h').find(h => h.textContent === el.dataset.sec)?.scrollIntoView({ block: 'start' });
+      return;
+    case 'wn': return whatsNewOpen();
+  }
 }
 // nadpisy skupin v postranním panelu (před kterou sekcí); pro čtečku jen vzhled – sekce mají vlastní jména
 const NAV_GROUP = { dashboard: 'Cestování', map: 'Svět' };
@@ -163,7 +191,7 @@ const NAV_GROUP = { dashboard: 'Cestování', map: 'Svět' };
 const NAV_PICK = ['flights', 'trip', 'explore', 'world', 'recommend'];
 // sekce ve spodní liště (pevně) a sekce v ⋯ Další: [název, popis, ikona Letsi]
 const navBar = ['flights', 'trip', 'explore'];
-const NAV_INFO = { world: ['Svět', 'Mapa procestovaných zemí a průvodce zeměmi', 'mapa'], recommend: ['Doporučení', 'Kam se vyplatí jet právě teď', 'super-cena'] };
+const NAV_INFO = { world: ['Svět', 'Mapa procestovaných zemí a průvodce zeměmi', 'mapa'], recommend: ['Doporučení', 'Kam se vyplatí jet právě teď', 'super-cena'], explore: ['Objevuj', 'Co vidět a kam vyrazit kdekoliv na světě', 'kompas'] };
 let navLast = null;
 /** Otevření sekce do počtů (staré se časem vytrácí – nad 200 otevření se vše vydělí dvěma). Lištu už neřadí –
  *  slouží tipům na Přehledu (co uživatel ještě nezkusil). */
@@ -198,9 +226,11 @@ function homeRow(h) {
 function openMore() {
   const row = (attr, i, t, sub) => `<button type="button" class="btn ghost" ${attr}>${ikona(i)} ${t} <span class="faint">${esc(sub)}</span></button>`;
   const grp = (h, id, html = '') => `<div class="more-h" id="${id}H">${h}</div><div class="mg" id="${id}" role="group" aria-labelledby="${id}H">${html}</div>`;
+  // Sekce mimo lištu: na telefonu Svět a Doporučení; bez spodní lišty (web v prohlížeči) jen Objevuj – Země, Mapa
+  // a Kdy letět (= Doporučení) má web v liště nahoře. Spodní lišta je position:fixed – offsetParent má vždy null.
   modalOpen(`<div class="modal-body more-sheet"><h3>Další</h3>
     <div class="mg">${homeRow(S.home)}</div>
-    ${grp('Sekce', 'mgSec', ['world', 'recommend'].map(k => row(`data-mv="${k === 'world' ? lastWorld : k}"`, NAV_INFO[k][2], NAV_INFO[k][0], NAV_INFO[k][1])).join(''))}
+    ${grp('Sekce', 'mgSec', ($('#mobileNav').getClientRects().length ? ['world', 'recommend'] : ['explore']).map(k => row(`data-mv="${k === 'world' ? lastWorld : k}"`, NAV_INFO[k][2], NAV_INFO[k][0], NAV_INFO[k][1])).join(''))}
     ${grp('Moje data', 'mgData')}${grp('Vzhled', 'mgLook')}${grp('O Letsi', 'mgAbout')}</div>`, { x: true });
   const m = $('#modal'), data = $('#mgData', m), look = $('#mgLook', m), about = $('#mgAbout', m);
   if (window.Otazky) Otazky.addToMenu(m); // Testovací verze · Napiš, co ti vadí (otazky.js)
@@ -470,6 +500,10 @@ function go(v, opts = {}) {
   // aktivní sekce i pro čtečku obrazovky (aria-current) – jen barvou by ji nepoznala
   const cur = (el, on) => { el.classList.toggle('active', on); if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); };
   $$('.nav-item').forEach(el => cur(el, el.dataset.view === v));
+  // v liště webu svítí Země i na Mapě – jedna sekce Svět, mezi nimi přepínač .world-tabs (panel má Mapu zvlášť)
+  $$('.web-nav [data-view]').forEach(el => cur(el, el.dataset.view === v || (el.dataset.view === 'countries' && v === 'map')));
+  // sekce mimo lištu webu (Objevuj) rozsvítí Další (vidět jen na webu, desktop-web.css)
+  $('#menuBtn')?.classList.toggle('active', v !== 'dashboard' && !$('.web-nav a.active'));
   // sekce mimo lištu (z ⋯ Další) rozsvítí Další
   const inBar = v === 'dashboard' || navBar.includes(WORLD_VIEWS.includes(v) ? 'world' : v);
   $$('.mobile-nav .mi').forEach(el => cur(el, el.dataset.view === v || (el.id === 'moreNav' && !inBar)));
@@ -1081,12 +1115,12 @@ function showNow() {
    WN_ID = verze sady (O aplikaci ji ukazuje, uvítání nováčka se k ní váže). První prvek = ikona Letsi (ikona()), ne emoji. */
 const WN_ID = '2026-11-27a';
 const WHATS_NEW = [
-  ['napoveda', 'Řekni mi, co ti vadí', 'Letsi je zatím testovací verze. Pod <b>Další</b> (na počítači vlevo dole) najdeš <b>Napiš, co ti vadí</b> a na <b>Přehledu</b> se občas zeptám na jednu krátkou otázku – nejvýš jednou denně a jde ji zavřít <b>Teď ne</b>.', '2026-11-27a'],
-  ['novinky', 'ATLAS je teď Letsi', 'nový vzhled, kukátko, které hledá s tebou, nové ikony a adresa letsi.cz. Cesty a nastavení z dřívější adresy se sem samy nepřenesou – zálohu ze souboru obnovíš přes <b>Další</b> → <b>Záloha do souboru</b> (na počítači vlevo dole v <b>O aplikaci a soukromí</b>).', '2026-11-26c'],
-  ['cestujici', 'Pomáhat se zlepšováním', 'když chceš, zapni pod <b>Další</b> → <b>Pomáhat se zlepšováním</b> (na počítači vlevo dole v <b>O aplikaci a soukromí</b>). Aplikace pak posílá, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy co píšeš, kam jedeš, ceny ani nic o tobě. Záznam se smaže do 31 dnů a vypneš to tamtéž. Ve výchozím stavu je to vypnuté.', '2026-11-26b'],
-  ['oblibene', 'Letsi Plus', 'podívej se, co zůstane zdarma a co chystáme navíc – a řekni nám, kolik by ti stálo za to. Najdeš ho pod <b>Další</b> → <b>Letsi Plus</b> (na počítači vlevo dole).', '2026-11-26a'],
+  ['napoveda', 'Řekni mi, co ti vadí', 'Letsi je zatím testovací verze. Pod <b>Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) najdeš <b>Napiš, co ti vadí</b> a na <b>Přehledu</b> se občas zeptám na jednu krátkou otázku – nejvýš jednou denně a jde ji zavřít <b>Teď ne</b>.', '2026-11-27a'],
+  ['novinky', 'ATLAS je teď Letsi', 'nový vzhled, kukátko, které hledá s tebou, nové ikony a adresa letsi.cz. Cesty a nastavení z dřívější adresy se sem samy nepřenesou – zálohu ze souboru obnovíš přes <b>Další</b> → <b>Záloha do souboru</b> (na počítači v prohlížeči je Další vpravo nahoře, v nainstalované aplikaci vlevo dole v <b>O aplikaci a soukromí</b>).', '2026-11-26c'],
+  ['cestujici', 'Pomáhat se zlepšováním', 'když chceš, zapni pod <b>Další</b> → <b>Pomáhat se zlepšováním</b> (na počítači v prohlížeči je Další vpravo nahoře, v nainstalované aplikaci vlevo dole v <b>O aplikaci a soukromí</b>). Aplikace pak posílá, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy co píšeš, kam jedeš, ceny ani nic o tobě. Záznam se smaže do 31 dnů a vypneš to tamtéž. Ve výchozím stavu je to vypnuté.', '2026-11-26b'],
+  ['oblibene', 'Letsi Plus', 'podívej se, co zůstane zdarma a co chystáme navíc – a řekni nám, kolik by ti stálo za to. Najdeš ho pod <b>Další</b> → <b>Letsi Plus</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole).', '2026-11-26a'],
   ['let', 'Letenku už máš?', 'na <b>Přehledu</b> doplníš zbytek cesty – trasu, ubytování i program.', '2026-11-26a'],
-  ['skryt', 'Soukromí', 'počítám jen souhrnné denní počty, žádné sledování jednotlivců, pokud sám nezapneš Pomáhat se zlepšováním. Podrobnosti pod <b>Další</b> (na počítači vlevo dole) → <b>O aplikaci a soukromí</b>.', '2026-11-25a'],
+  ['skryt', 'Soukromí', 'počítám jen souhrnné denní počty, žádné sledování jednotlivců, pokud sám nezapneš Pomáhat se zlepšováním. Podrobnosti pod <b>Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) → <b>O aplikaci a soukromí</b>.', '2026-11-25a'],
 ];
 // Úplně nový uživatel (nic uloženého): místo seznamu novinek krátké „Vítej“ ve 3 krocích – novinky by ho jen zahltily.
 // Uvítání vydrží celou první návštěvu, dokud ho uživatel neskryje: atlas_wn = WN_ID + WN_NEW. Bez toho by po výběru

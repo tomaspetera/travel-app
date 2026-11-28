@@ -95,7 +95,8 @@ test('⋯ Další: domov nahoře, skupiny Sekce · Moje data · Vzhled · O Lets
   assert.match(om, /data\.insertAdjacentHTML\('beforeend', helpBtn\('moreHelp'\)\);/);
   assert.match(om, /about\.insertAdjacentHTML\('beforeend', `<button type="button" class="btn ghost" id="moreWn">/);
   assert.match(om, /\$\('#moreHome', m\)\.onclick = \(\) => \{ modalClose\(\); \$\('#homeChip'\)\.click\(\); \};/, 'domov stejnou cestou jako čip nahoře');
-  assert.match(om, /\['world', 'recommend'\]\.map/, 'Svět a Doporučení (sekce mimo lištu)');
+  // bez spodní lišty (web v prohlížeči na počítači) jen Objevuj – jinak by nebyl nikde; Země a Kdy letět má lišta webu
+  assert.match(om, /\(\$\('#mobileNav'\)\.getClientRects\(\)\.length \? \['world', 'recommend'\] : \['explore'\]\)\.map/, 'Svět a Doporučení (sekce mimo lištu)');
   assert.doesNotMatch(om, /more-tip|mn-grid|more-tile/);
 });
 

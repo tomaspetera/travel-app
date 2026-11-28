@@ -117,7 +117,7 @@
   // postranní panel místo lišty dole (atlas.css: lišta a ⋯ Další do 860 px) – tady není fotoaparát, kterým skenovat
   const desk = () => Boolean(window.matchMedia && window.matchMedia('(min-width:861px)').matches);
   /** Úvod prázdného okna: odkaz poslaný sem (QR kód je schovaný); na telefonu jde poslat i AirDropem a Quick Share. */
-  const emptyLead = d => 'V tomhle zařízení zatím nic uloženého není. Data sem přeneseš z druhého: otevři tam Letsi → <b>⋯ Další</b> (na počítači vlevo dole) → <b>📲 Přenést do jiného zařízení</b> a ' +
+  const emptyLead = d => 'V tomhle zařízení zatím nic uloženého není. Data sem přeneseš z druhého: otevři tam Letsi → <b>⋯ Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) → <b>📲 Přenést do jiného zařízení</b> a ' +
     (d ? 'pošli si odkaz sem (e-mailem nebo do chatu sám sobě) – otevři ho tady, nebo ho vlož do pole níž.' : 'pošli si odkaz sem (AirDropem, Quick Share, e-mailem nebo do chatu sám sobě) – otevři ho tady, nebo ho vlož do pole níž.') +
     ' Máš soubor zálohy? Obnovíš ho tady.';
 
@@ -186,7 +186,8 @@
     list.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost" id="moreXfer"><span class="ico i-sdilet" aria-hidden="true"></span> Přenést do jiného zařízení <span class="faint">odkaz nebo soubor</span></button>');
     list.querySelector('#moreXfer').onclick = () => open();
   }
-  // Počítač a tablet nemají ⋯ Další: odkaz v postranním panelu pod přepínačem motivu (vzhled .side-about jako
+  // Tablet a nainstalovaná aplikace na počítači nemají ⋯ Další (web v prohlížeči ho má vpravo nahoře): odkaz
+  // v postranním panelu pod přepínačem motivu (vzhled .side-about jako
   // ℹ️ O aplikaci). Na telefonu je panel skrytý. V node testu (vm) DOM není.
   if (typeof document !== 'undefined') {
     const toggle = document.querySelector('#themeToggle');
