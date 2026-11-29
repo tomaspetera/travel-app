@@ -630,6 +630,8 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
 
       <!-- TRIP BUILDER -->
       <section class="view" id="view-trip">
+        <!-- web: řádek místo nadpisu lišty jako u Mapy (desktop-web.css); čtečka má jméno sekce v #pageTitle -->
+        <p class="web-only web-lead" aria-hidden="true" hidden>Cesty – od letenky po program na každý den</p>
         <div id="tripRoot"></div>
       </section>
 
@@ -678,6 +680,8 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
       <!-- COUNTRIES -->
       <section class="view" id="view-countries">
         <div class="seg world-tabs" role="group" aria-label="Svět"><button type="button" data-w="map"><span class="ico i-mapa" aria-hidden="true"></span> Mapa</button><button type="button" data-w="countries"><span class="ico i-jazyk" aria-hidden="true"></span> Země</button></div>
+        <!-- web: řádek pod přepínačem na stejném místě jako „Moje mapa“ (desktop-web.css); pro čtečku #pageTitle -->
+        <p class="web-only web-lead" aria-hidden="true" hidden>Průvodce zeměmi – vstup, ceny a sezóna</p>
         <div class="toolbar">
           <div class="search-wide">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -695,6 +699,8 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
 
       <!-- RECOMMEND -->
       <section class="view" id="view-recommend">
+        <!-- web: řádek místo nadpisu lišty (desktop-web.css); pro čtečku #pageTitle. Neopakuje „Kam vyrazit · měsíc“ pod filtry -->
+        <p class="web-only web-lead" aria-hidden="true" hidden>Kdy letět – počasí a sezóna podle měsíce</p>
         <div class="card" style="padding:20px;margin-bottom:18px">
           <div class="row wrap rec-filters">
             <div class="field" style="margin:0"><label for="rMonth">Kdy chceš jet</label><select id="rMonth"></select></div>
