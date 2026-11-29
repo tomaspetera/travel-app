@@ -538,6 +538,11 @@ a.search{text-decoration:none;color:inherit}
 @media (max-width:760px){
   .kl3t th+th,.kl3t td+td{padding-left:10px}  /* úzký telefon: dlouhé jméno letiště (Šarm aš-Šajch) se zalomí a sloupce se neslepí */
 }
+@media (max-width:359px){
+  /* 320 px: dvě dlouhé hodnoty pásu vedle sebe (~10 h 25 min a +4,5/+3,5 h u Srí Lanky, ~15 h 25 min na Bali) se ve 22 px
+     nevejdou – hodiny a minuty drží nezlomitelná mezera, stránka by jezdila do strany */
+  .fk dd{font-size:20px}
+}
 
 /* === stránky měsíců /kam-v-…: tabulka teplých zemí (.tep z úvodu, bez fotek), pruh 12 měsíců, řádek Horko === */
 .tab.tep td.dok,.tab.tep td.let,.tab.tep td.cen{white-space:nowrap}

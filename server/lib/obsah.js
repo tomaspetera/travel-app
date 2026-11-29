@@ -73,7 +73,8 @@ export const CUR_CS = {
   DKK: 'Dánská koruna', ISK: 'Islandská koruna', RON: 'Rumunský leu', RSD: 'Srbský dinár',
   MDL: 'Moldavský leu', ALL: 'Albánský lek', TRY: 'Turecká lira', EGP: 'Egyptská libra', TND: 'Tuniský dinár',
   MAD: 'Marocký dirham', GEL: 'Gruzínský lari', THB: 'Thajský baht', MVR: 'Maledivská rupie', JPY: 'Japonský jen',
-  USD: 'Americký dolar', MXN: 'Mexické peso',
+  USD: 'Americký dolar', MXN: 'Mexické peso', VND: 'Vietnamský dong', IDR: 'Indonéská rupie', LKR: 'Srílanská rupie',
+  CAD: 'Kanadský dolar', DOP: 'Dominikánské peso',
 };
 
 /** Režim vstupu jako kind() v public/js/entry.js – stejný klíč a štítek (test je porovná přes node:vm). */
@@ -209,7 +210,8 @@ function shiftFact(rows) {
   const per = rows.map((r) => shifts(r.a.tz)), v = [...new Set(per.flat())];
   // popisek říká, co se mění: jen roční období (Japonsko, Turecko – zima první), jen letiště (Kanáry), nebo obojí
   const bySeason = per.some(([w, s]) => w !== s), byAirport = new Set(per.map(String)).size > 1;
-  const txt = (a) => `${a.map((m) => (m ? hoursTxt(m) : '0')).join(' / ')}${NB}h`;
+  // půlhodinové pásmo (Srí Lanka „+4,5 / +3,5 h“) by se do sloupce pásu na telefonu nevešlo – pak lomítko bez mezer
+  const txt = (a) => { const s = a.map((m) => (m ? hoursTxt(m) : '0')), j = s.join(' / '); return `${j.length > 10 ? s.join('/') : j}${NB}h`; };
   if (v.length > 1) return byAirport ? [txt(v), `časový posun podle letiště${bySeason ? ' a ročního období' : ''}`] : [txt(per[0]), 'časový posun v zimě / v létě'];
   if (!v[0]) return ['žádný', 'stejný čas jako v Česku'];
   const h = Math.abs(v[0]) / 60;

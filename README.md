@@ -2135,7 +2135,7 @@ přes víc míst jedou úseky v ty dny autem a ostatní vlakem / busem. Srovnáv
 - Před cestou (`public/data/pretrip.json`): MZV ČR, Kancelář zdravotního pojištění, VZP, Portál veřejné správy, OSN
   (úmluvy o silničním provozu), gov.uk; zásuvky a napětí z Wikipedie (CC BY-SA 4.0), viz
   [Před cestou: co zařídit a co sbalit](#před-cestou-co-zařídit-a-co-sbalit).
-- Fotky zemí na obsahových stránkách (`public/obsah/foto/`, 36 souborů): [Wikimedia Commons](https://commons.wikimedia.org/),
+- Fotky zemí na obsahových stránkách (`public/obsah/foto/`, 42 souborů): [Wikimedia Commons](https://commons.wikimedia.org/),
   jen CC0, volné dílo, CC BY a CC BY-SA (stejné pravidlo jako fotky měst – `commonsCredit()`), oříznuté na 236×368 a uložené
   jako WebP; oříznutá fotka pod CC BY-SA zůstává pod CC BY-SA. Autor, licence s odkazem na její znění a stránka souboru
   jsou u každé fotky v `data/obsah-foto.json` a na stránce pod ikonou „i“ v rohu okénka. Nová fotka: vybrat a ověřit

@@ -476,6 +476,7 @@ test('texty z dat: posun času podle toho, co se mění, teplota pod nulou „a�
   assert.ok(band('/zeme/japonsko').includes('+8 / +7 h | časový posun v zimě / v létě'), 'jedno letiště, jen roční období');
   assert.ok(band('/zeme/spanelsko').includes('0 / −1 h | časový posun podle letiště'), 'Kanáry: jen letiště');
   assert.ok(band('/zeme/turecko').includes('+2 / +1 h | časový posun v zimě / v létě'), 'tři letiště v jednom pásmu');
+  assert.ok(band('/zeme/sri-lanka').includes('+4,5/+3,5 h | časový posun v zimě / v létě'), 'půlhodinové pásmo: lomítko bez mezer, aby se vešlo');
   assert.ok(sp(pages['/zeme/finsko']).includes('<p class="pod">Přes den −5 až 23 °C.</p>'));
 });
 
