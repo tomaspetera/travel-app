@@ -73,7 +73,8 @@ export const CUR_CS = {
   DKK: 'Dánská koruna', ISK: 'Islandská koruna', RON: 'Rumunský leu', RSD: 'Srbský dinár',
   MDL: 'Moldavský leu', ALL: 'Albánský lek', TRY: 'Turecká lira', EGP: 'Egyptská libra', TND: 'Tuniský dinár',
   MAD: 'Marocký dirham', GEL: 'Gruzínský lari', THB: 'Thajský baht', MVR: 'Maledivská rupie', JPY: 'Japonský jen',
-  USD: 'Americký dolar', MXN: 'Mexické peso',
+  USD: 'Americký dolar', MXN: 'Mexické peso', VND: 'Vietnamský dong', IDR: 'Indonéská rupie', LKR: 'Srílanská rupie',
+  CAD: 'Kanadský dolar', DOP: 'Dominikánské peso',
 };
 
 /** Režim vstupu jako kind() v public/js/entry.js – stejný klíč a štítek (test je porovná přes node:vm). */
@@ -209,7 +210,8 @@ function shiftFact(rows) {
   const per = rows.map((r) => shifts(r.a.tz)), v = [...new Set(per.flat())];
   // popisek říká, co se mění: jen roční období (Japonsko, Turecko – zima první), jen letiště (Kanáry), nebo obojí
   const bySeason = per.some(([w, s]) => w !== s), byAirport = new Set(per.map(String)).size > 1;
-  const txt = (a) => `${a.map((m) => (m ? hoursTxt(m) : '0')).join(' / ')}${NB}h`;
+  // půlhodinové pásmo (Srí Lanka „+4,5 / +3,5 h“) by se do sloupce pásu na telefonu nevešlo – pak lomítko bez mezer
+  const txt = (a) => { const s = a.map((m) => (m ? hoursTxt(m) : '0')), j = s.join(' / '); return `${j.length > 10 ? s.join('/') : j}${NB}h`; };
   if (v.length > 1) return byAirport ? [txt(v), `časový posun podle letiště${bySeason ? ' a ročního období' : ''}`] : [txt(per[0]), 'časový posun v zimě / v létě'];
   if (!v[0]) return ['žádný', 'stejný čas jako v Česku'];
   const h = Math.abs(v[0]) / 60;
@@ -716,8 +718,9 @@ export function monthHtml(m, base) {
   const all = Object.keys(OBSAH.zeme).length, cz = COUNTRY_BY_ISO.get('CZ'), [y, mo] = ENTRY.checked.split('-');
   const isOp = (x) => kindOf(x.cc).key === 'op', same = (a, h) => a.filter((x) => x.hi === h);
   const top = rows[0], tie = same(rows, top.hi), ops = rows.filter(isOp); // řádky jsou od nejteplejšího
-  // stačí-li občanka ve všech nejteplejších (srpen: Řecko, Španělsko, Kypr), řekne to první fakt a třetí ukáže další
-  // teplo s občankou – „nejtepleji s občankou“ by jen zopakovalo první fakt
+  // stačí-li občanka ve všech nejteplejších (do 11/2026 srpen: Řecko, Španělsko, Kypr; s Vietnamem v sadě teď žádný
+  // měsíc), řekne to první fakt a třetí ukáže další teplo s občankou – „nejtepleji s občankou“ by jen zopakovalo
+  // první fakt
   const allOp = tie.every(isOp), opRest = allOp ? ops.filter((x) => x.hi < top.hi) : ops, opTop = same(opRest, opRest[0]?.hi);
   // při shodě teplot všechny země (jedna by vypadala tepleji než ostatní), jinak země a město; za spojovníkem
   // ve jménu nezalomit (Šarm aš-Šajch)

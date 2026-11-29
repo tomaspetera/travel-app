@@ -468,6 +468,84 @@
       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Orheiul_Vechi_hillside_view_%28182410493%29.jpg/960px-Orheiul_Vechi_hillside_view_%28182410493%29.jpg",
       "crop": [0.5, 0.5, 1],
       "checked": "2026-11-28"
+    },
+    "ME": {
+      "file": "cerna-hora.webp",
+      "w": 236,
+      "h": 368,
+      "alt": "Ostrůvek Sveti Stefan s oranžovými střechami v tyrkysovém moři u Budvy",
+      "by": "Marcin Konsek",
+      "lic": "CC BY-SA 4.0",
+      "lu": "https://creativecommons.org/licenses/by-sa/4.0",
+      "pg": "https://commons.wikimedia.org/wiki/File:Sveti_Stefan_(06).jpg",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Sveti_Stefan_%2806%29.jpg/960px-Sveti_Stefan_%2806%29.jpg",
+      "crop": [0.42, 0.5, 1],
+      "checked": "2026-11-29"
+    },
+    "VN": {
+      "file": "vietnam.webp",
+      "w": 236,
+      "h": 368,
+      "alt": "Tradiční džunka s oranžovými plachtami mezi vápencovými ostrůvky zálivu Ha Long",
+      "by": "Arianos",
+      "lic": "Public domain",
+      "lu": "",
+      "pg": "https://commons.wikimedia.org/wiki/File:Asia_Cruise_Junk_in_Halong_bay.JPG",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Asia_Cruise_Junk_in_Halong_bay.JPG/960px-Asia_Cruise_Junk_in_Halong_bay.JPG",
+      "crop": [0.6, 0.5, 1],
+      "checked": "2026-11-29"
+    },
+    "ID": {
+      "file": "indonesie.webp",
+      "w": 236,
+      "h": 368,
+      "alt": "Zelené rýžové terasy s palmami na Bali",
+      "by": "Vyacheslav Argenberg",
+      "lic": "CC BY 4.0",
+      "lu": "https://creativecommons.org/licenses/by/4.0",
+      "pg": "https://commons.wikimedia.org/wiki/File:Rice_terraces,_Bali.jpg",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Rice_terraces%2C_Bali.jpg/960px-Rice_terraces%2C_Bali.jpg",
+      "crop": [0.6, 0.5, 1],
+      "checked": "2026-11-29"
+    },
+    "LK": {
+      "file": "sri-lanka.webp",
+      "w": 236,
+      "h": 368,
+      "alt": "Skalní pevnost Sigiriya nad zelenými zahradami, k níž vede cesta",
+      "by": "Bernard Gagnon",
+      "lic": "CC BY-SA 3.0",
+      "lu": "https://creativecommons.org/licenses/by-sa/3.0",
+      "pg": "https://commons.wikimedia.org/wiki/File:Sigiriya.jpg",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Sigiriya.jpg/960px-Sigiriya.jpg",
+      "crop": [0.5, 0.5, 1],
+      "checked": "2026-11-29"
+    },
+    "CA": {
+      "file": "kanada.webp",
+      "w": 236,
+      "h": 368,
+      "alt": "CN Tower nad mrakodrapy a přístavem v Torontu proti modré obloze",
+      "by": "Wladyslaw",
+      "lic": "CC BY-SA 3.0",
+      "lu": "https://creativecommons.org/licenses/by-sa/3.0",
+      "pg": "https://commons.wikimedia.org/wiki/File:Toronto_-_ON_-_Toronto_Harbourfront7.jpg",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Toronto_-_ON_-_Toronto_Harbourfront7.jpg/960px-Toronto_-_ON_-_Toronto_Harbourfront7.jpg",
+      "crop": [0.5, 0.5, 1],
+      "checked": "2026-11-29"
+    },
+    "DO": {
+      "file": "dominikanska-republika.webp",
+      "w": 236,
+      "h": 368,
+      "alt": "Palmy nad bílou pláží Bávaro v Punta Caně s tyrkysovým mořem",
+      "by": "Oleg Yunakov",
+      "lic": "CC BY-SA 4.0",
+      "lu": "https://creativecommons.org/licenses/by-sa/4.0",
+      "pg": "https://commons.wikimedia.org/wiki/File:2023_-_Playa_Bavaro_Punta_Cana_-_11.jpg",
+      "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/2023_-_Playa_Bavaro_Punta_Cana_-_11.jpg/960px-2023_-_Playa_Bavaro_Punta_Cana_-_11.jpg",
+      "crop": [0.56, 0.4, 1.1],
+      "checked": "2026-11-29"
     }
   }
 }
