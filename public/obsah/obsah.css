@@ -411,6 +411,7 @@ footer .bottom span:first-child,footer .bottom span:last-child{white-space:nowra
   .pozn .src{text-align:left}
   .two,.two>*{display:block}
   .rel{margin-top:56px}
+  .rel .rel{margin-top:0}  /* vnořené bloky (Další trasy, Letenky z Prahy) odsadí už nadpis h3.rk jako Kam v měsících */
   .faq summary{font-size:16.5px;min-height:60px}
   .faq details p{padding:0 0 20px}
   .search{grid-template-columns:1fr 1fr;border-radius:20px}
