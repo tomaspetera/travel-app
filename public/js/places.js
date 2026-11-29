@@ -48,7 +48,10 @@
   // Na telefonu přepínač režimů v jednom řádku jen krátkým názvem (celý název přečte čtečka); emoji v tlačítku ne,
   // kolo a turistika v sadě ikon Letsi nejsou
   const MODE_SHORT = { city: 'Město', day: 'Výlety', loop: 'Okruh', bike: 'Kolo', hike: 'Pěšky' };
-  const modeBtns = cur => MODES.map(([id, l]) => `<button type="button" data-mode="${id}" class="${cur === id ? 'on' : ''}" aria-label="${l}"><span class="m-long">${l}</span><span class="m-short">${MODE_SHORT[id]}</span></button>`).join('');
+  // Přístupné jméno musí obsahovat viditelný název, krátký i dlouhý (WCAG 2.5.3 – hlasem „klikni Město“); kde krátký
+  // v celém názvu není, jde napřed
+  const MODE_NAME = { city: 'Město – program ve městě', bike: 'Kolo – na kole' };
+  const modeBtns = cur => MODES.map(([id, l]) => `<button type="button" data-mode="${id}" class="${cur === id ? 'on' : ''}" aria-label="${MODE_NAME[id] || l}"><span class="m-long">${l}</span><span class="m-short">${MODE_SHORT[id]}</span></button>`).join('');
   const BIKE_KINDS = [['loop', 'Okruh'], ['train', 'Vlakem tam, na kole zpět']];
   // Pěšky: jeden okruh, nebo na každý den pobytu jiná túra (hory a příroda – server/lib/hikeplan.js)
   const HIKE_KINDS = [['loop', 'Jeden okruh'], ['days', 'Túra na každý den']];

@@ -100,9 +100,10 @@
   .dest-grid.res-top>.dest[data-photo]{aspect-ratio:auto;min-height:0;padding-top:62px}
 
   /* ---------- Doporučení: filtry ve čtyřech stejných sloupcích přes šířku karty ---------- */
-  #view-recommend>.card:first-child{padding:22px 24px !important}
-  #view-recommend>.card:first-child>.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px !important}
-  #view-recommend>.card:first-child select{width:100%}
+  /* first-of-type: před kartou je v HTML řádek nadpisu jen pro web (<p class="web-lead">, jinde skrytý) */
+  #view-recommend>.card:first-of-type{padding:22px 24px !important}
+  #view-recommend>.card:first-of-type>.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px !important}
+  #view-recommend>.card:first-of-type select{width:100%}
   #view-countries .toolbar{gap:12px}
 }
 /* ---------- klávesnice, myš a dlouhé řádky (kontrola na počítači 1366–2560 px) ---------- */

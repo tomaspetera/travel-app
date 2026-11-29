@@ -307,3 +307,66 @@ test('14: Lety, Objevuj a průvodce pod lištou – pás hlavičky začíná na 
   const gap = /--trip-bar:calc\(80px \+ var\(--web-d\) \+ (\d+)px\)/.exec(c)[1];
   assert.match(c, new RegExp(`#tripRoot>\\.stepbar\\{[^}]*box-shadow:0 -${gap}px 0 ${gap}px var\\(--bg\\)`));
 });
+
+test('15: nadpisy Země, Kdy letět a Cesty, Inspirace bez osiřelých karet, režimy plánovače v jednom řádku – jen web', () => {
+  const c = noComments(css), view = (id) => html.slice(html.indexOf(`<section class="view" id="view-${id}">`), html.indexOf('</section>', html.indexOf(`id="view-${id}"`)));
+  // řádek nadpisu: jen web (web-only + hidden), pro čtečku skrytý (aria-hidden – jméno sekce nese #pageTitle s role=heading)
+  // a v každé sekci jeden; žádný druhý h1 vedle h1 ve fotce (app.js pageHeading)
+  for (const id of ['countries', 'recommend', 'trip', 'map']) {
+    const leads = [...view(id).matchAll(/<p class="([^"]*\bweb-lead\b[^"]*)"([^>]*)>[^<]+<\/p>/g)];
+    assert.equal(leads.length, 1, id);
+    assert.match(leads[0][1], /\bweb-only\b/, id);
+    assert.match(leads[0][2], /\saria-hidden="true"/, id);
+    assert.match(leads[0][2], /\shidden(\s|$)/, id);
+    assert.doesNotMatch(view(id), /<h1\b/, id);
+  }
+  // „Kam vyrazit · měsíc“ pod filtry se v řádku Kdy letět neopakuje
+  assert.doesNotMatch(/web-lead[^>]*>([^<]+)</.exec(view('recommend'))[1], /Kam vyrazit/);
+  assert.match(c, /\.web-lead\{display:block;[^}]*font:600 26px\/1\.2 var\(--letsi-pismo-titulky/);
+  // tisk na šířku (A4 přes 1024 px) dostane pravidla webu – řádek na papír nepatří
+  assert.match(c, /@media print\{[^{}]*\.web-lead[^{}]*\{display:none\}\}/);
+  // filtry Kdy letět (desktop.css, i aplikace): řádek před kartou ji nesmí vyřadit z :first-child
+  const dk = noComments(read('public/css/desktop.css'));
+  assert.doesNotMatch(dk, /#view-recommend>\.card:first-child/);
+  assert.match(dk, /#view-recommend>\.card:first-of-type\{padding/);
+
+  // Inspirace: hranice dotazů na šířku = šířka, do které auto-fill z desktop.css dá C sloupců (C × --card-min + (C − 1) × mezera)
+  const min = Number(/--card-min:(\d+)px/.exec(dk)[1]), gap = Number(/\.dest-grid,\.radar-grid\{[^}]*gap:(\d+)px/.exec(dk)[1]);
+  const at = (n) => n * min + (n - 1) * gap;
+  // nejvyšší blok počítá s 5 sloupci: šestý se do obsahu (--content-max, i na širokém monitoru) nevejde
+  for (const m of dk.matchAll(/--content-max:(\d+)px/g)) assert.ok(+m[1] < at(6), `--content-max ${m[1]} px`);
+  assert.match(c, /\.ex-insp\{container:insp\/inline-size\}/);
+  const blocks = [...c.matchAll(/@container insp ([^{]+)\{\s*\.ex-insp>:nth-child\((\d+)n\+(\d+)\):nth-last-child\(-n\+(\d+)\),\.ex-insp>:nth-child\(\2n\+\3\):nth-last-child\(-n\+\4\)~\*\{display:none\}\s*\}/g)];
+  assert.deepEqual(blocks.map((m) => +m[2]), [3, 4, 5]);
+  for (const [, cond, a, b, l] of blocks) {
+    const C = +a;
+    const lo = C === 3 ? '' : `(min-width:${at(C)}px)`, hi = C === 5 ? '' : `(max-width:${at(C + 1) - 0.02}px)`;
+    assert.equal(cond.trim(), [lo, hi].filter(Boolean).join(' and '), `${C} sloupce`);
+    // výběr podle CSS: první skrytá je karta na pozici i ≡ b (mod C), i ≥ b, mezi posledními l, a za ní všechny
+    for (let n = 1; n <= 24; n++) {
+      let shown = n;
+      for (let i = +b; i <= n; i += C) if (n - i + 1 <= +l) { shown = i - 1; break; }
+      assert.equal(shown, n <= C ? n : Math.floor(n / C) * C, `${C} sloupce, ${n} karet`);
+    }
+  }
+  // plánovač: krátké názvy (.m-short) mají všechny režimy; přístupné jméno obsahuje krátký i celý název (WCAG 2.5.3 –
+  // na webu a telefonu je vidět krátký, v aplikaci celý)
+  const pl = read('public/js/places.js'), obj = (name) => Object.fromEntries([...new RegExp(`const ${name} = \\{([^}]*)\\}`).exec(pl)[1].matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]));
+  const modes = [.../const MODES = \[(.*)\];/.exec(pl)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)];
+  const short = obj('MODE_SHORT'), names = obj('MODE_NAME');
+  assert.equal(modes.length, 5);
+  for (const [, id, long] of modes) {
+    const name = (names[id] || long).toLowerCase();
+    assert.ok(short[id] && name.includes(short[id].toLowerCase()) && name.includes(long.toLowerCase()), `${id}: ${name}`);
+  }
+  assert.match(pl, /aria-label="\$\{MODE_NAME\[id\] \|\| l\}"><span class="m-long">\$\{l\}<\/span><span class="m-short">/);
+  assert.match(c, /\.ex-plan #exMode\{flex-wrap:nowrap\}/);
+  assert.match(c, /\.ex-plan #exMode \.m-long\{display:none\}/);
+  assert.match(c, /\.ex-plan #exMode \.m-short\{display:inline\}/);
+  // nic z toho mimo desktop-web.css: kontejner Inspirace ani krátké názvy na počítači jinde nejsou (telefon má svoje v trip.css)
+  for (const f of cssFiles.filter((n) => n !== 'desktop-web.css')) {
+    const src = noComments(read(`public/css/${f}`));
+    assert.doesNotMatch(src, /container:insp|@container insp|\.web-lead/, f);
+    if (f.startsWith('desktop')) assert.doesNotMatch(src, /\.m-short\{display:(?!none)/, f);
+  }
+});

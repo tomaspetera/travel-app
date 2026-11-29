@@ -61,8 +61,10 @@
 
   /* Mapa a Země: přepínač nahoře – v liště je jen Země (Mapa svítí pod ní), panel s Mapou tu není */
   .world-tabs{display:flex;width:max-content;margin:0 0 18px}
-  /* Mapa bez panelu a bez viditelného nadpisu lišty: řádek, k čemu mapa je (pro čtečku nese jméno #pageTitle) */
-  .web-lead{display:block;margin:0 0 14px;font:600 20px/1.25 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.02em;color:var(--text)}
+  /* Mapa, Země, Kdy letět a Cesty bez panelu a bez viditelného nadpisu lišty: řádek, co sekce je (aria-hidden – pro
+     čtečku nese jméno nadpis 1. úrovně #pageTitle, jinak by ho slyšela dvakrát). Velikost jako nadpis Letů a Objevuj
+     (.fl-hero h1, 26 px) – nadpisy oddílů pod ním (Kam vyrazit, Moje cesty) mají 20 px */
+  .web-lead{display:block;margin:0 0 16px;font:600 26px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
 
   /* ---------- patička = mapa webu: Noc s Vápnem jako maketa (záložní barvy pro ?vzhled=atlas bez tokenů Letsi) ---------- */
   .web-foot{display:block;margin-top:auto;padding:56px max(var(--gutter),calc((100% - var(--content-max)) / 2)) 28px;background:var(--letsi-noc,#14161F);color:var(--letsi-vapno,#F3F4F0)}
@@ -79,9 +81,9 @@
   .web-foot :focus-visible{outline:2px solid var(--letsi-vapno,#F3F4F0);outline-offset:3px;border-radius:2px}
   .wf-bottom{margin:44px 0 0;padding-top:20px;border-top:1px solid #2A2E3A;font-size:13.5px;color:#A6ACB6}
   [data-theme="dark"] .wf-bottom{border-top-color:#343A48} /* #2A2E3A na ploše karet by skoro zmizela */
-  /* tisk na šířku (A4 má přes 1024 px): mapa webu ani konec Přehledu na papír nepatří – tiskový styl (pretrip.css)
-     schová jen lištu */
-  @media print{.web-foot,.web-home{display:none}}
+  /* tisk na šířku (A4 má přes 1024 px): mapa webu, konec Přehledu ani řádek nadpisu sekce na papír nepatří – tiskový
+     styl (pretrip.css) schová jen lištu a Před cestou jen děti #tripRoot, řádek Cest je vedle */
+  @media print{.web-foot,.web-home,.web-lead{display:none}}
 
   /* ---------- konec Přehledu (app.js renderWebHome): kam za teplem, prodloužené víkendy, otázky, jak Letsi funguje ----------
      Jako maketa pod ceníkem: oddíl začíná linkou barvy textu, na řádek jedno velké číslo, celý řádek (sloupec) je
@@ -338,10 +340,31 @@
   :root[data-brand="letsi"] #results>.res-more::before,:root[data-brand="letsi"] #tripRoot .ta-h b,
   :root[data-brand="letsi"] #tripRoot .ta-tot>b{font-family:var(--letsi-pismo-titulky);font-weight:600;letter-spacing:-.03em}
   :root[data-brand="letsi"] :is(#view-flights .res-head h2,#tripRoot>.trip-head .th-dest h2){font-weight:600}
-  /* Mapa a Země: přepínač na obou stejně vysoko – řádek .web-lead (jen Mapa) ho jinak posunul o 39 px níž; pořadí
-     v HTML zůstává (řádek je pro čtečku skrytý) */
+  /* Mapa a Země: přepínač na obou stejně vysoko – řádek .web-lead je v HTML Mapy nad přepínačem (v Zemích pod ním)
+     a posunul by ho o svou výšku níž; pořadí v HTML zůstává (řádek je pro čtečku skrytý) */
   #view-map.active{display:flex;flex-direction:column}
   #view-map>.world-tabs{order:-1}
+  /* Objevuj, Inspirace: v posledním řádku žádné osiřelé karty – neúplný řádek se schová. Sloupce dál dává auto-fill
+     z desktop.css (karty stejně široké jako v Zemích), počet sloupců C pozná dotaz na šířku mřížky: C sloupců se vejde
+     od C × 228 + (C − 1) × 20 px (--card-min a mezera .dest-grid; hlídá test/desktop-web.test.js). Karet je různě
+     (inspList dává dopředu vlastní cesty a hledaná místa, ty jsou vždy v plných řádcích); první řádek zůstane vždy
+     (nth-child(Cn+C+1)) a kratší seznam než jeden řádek se nekrátí. */
+  .ex-insp{container:insp/inline-size}
+  @container insp (max-width:971.98px){
+    .ex-insp>:nth-child(3n+4):nth-last-child(-n+2),.ex-insp>:nth-child(3n+4):nth-last-child(-n+2)~*{display:none}
+  }
+  @container insp (min-width:972px) and (max-width:1219.98px){
+    .ex-insp>:nth-child(4n+5):nth-last-child(-n+3),.ex-insp>:nth-child(4n+5):nth-last-child(-n+3)~*{display:none}
+  }
+  @container insp (min-width:1220px){
+    .ex-insp>:nth-child(5n+6):nth-last-child(-n+4),.ex-insp>:nth-child(5n+6):nth-last-child(-n+4)~*{display:none}
+  }
+  /* Objevuj, plánovač: režimy v jednom řádku krátkými názvy jako na telefonu (celý název je v aria-label) – dlouhé se
+     do levého sloupce nevejdou ani při 1920 px (obsah má nejvýš 1360 px, --content-max) a zalamovaly se 4 + 1 */
+  .ex-plan #exMode{flex-wrap:nowrap}
+  .ex-plan #exMode button{flex:1 1 0;min-width:0}
+  .ex-plan #exMode .m-long{display:none}
+  .ex-plan #exMode .m-short{display:inline}
   /* průvodce cestou: lišta kroků plná (90 % s rozmazáním z desktop-trip.css prosvítalo) a 8 px mezi ní a linkou lišty
      zakrývá stín barvy stránky – jinak tam při posunu prosvítal obsah (::before by ořízl overflow-x lišty). Rozšíření
      o 8 px zakryje i rohy (stín je zaoblený jako lišta); co přesáhne nahoru, schová lišta webu (z-index 20 proti 6). */
