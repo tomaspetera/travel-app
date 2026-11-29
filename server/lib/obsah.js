@@ -851,8 +851,8 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 <header class="top"><div class="wrap">
 <a class="logo" href="/"><img src="/vendor/letsi/letsi-logo-hlavni.svg" alt="${n}" width="113" height="25"></a>
 <nav aria-label="Hlavní">${top('/#flights', 'Lety')}${top('/#hledat=-', 'Kamkoliv', false)}${top('/#recommend', 'Kdy letět')}${top('/zeme', 'Země')}</nav>
-<div class="right"><a class="pill" href="/">Otevřít ${n}</a></div>
-<a class="pill tel" href="/">Otevřít ${n}</a>
+<div class="right"><a class="pill" href="/">${ICO.lupa} Hledat lety</a></div>
+<a class="pill tel" href="/">${ICO.lupa} Hledat lety</a>
 </div></header>
 <main id="obsah">
 ${main}

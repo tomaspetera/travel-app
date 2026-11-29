@@ -134,6 +134,21 @@ let activeView = 'dashboard';
 // Web na počítači v prohlížeči (lišta nahoře, patička): stejný dotaz jako media odkazu css/desktop-web.css – nainstalovaná
 // aplikace a telefon ho nesplní. JS se podle něj rozhoduje jen tam, kde by jinak dělal práci navíc i na telefonu.
 const WEB_MQ = '(min-width:1024px) and (display-mode: browser)';
+// Web na telefonu a tabletu v prohlížeči (css/mobile-web.css): do spuštění vypnutý. Náhled zapne jen odkaz ?novyweb=1
+// (příznak v localStorage tohoto prohlížeče, ?novyweb=0 ho smaže); bez něj 'not all' a telefon zůstává jako dřív.
+// Nainstalovaná aplikace dotaz nesplní ani s příznakem (display-mode standalone). Odkaz na styl se přepne hned tady,
+// před prvním vykreslením lišty a menu.
+const WEBM_MQ = (() => {
+  const q = /[?&]novyweb=([01])(?:&|$)/.exec(typeof location === 'object' ? location.search : ''), MQ = '(max-width:1023px) and (display-mode: browser)';
+  try {
+    if (!q) return localStorage.getItem('letsi_novyweb') === '1' ? MQ : 'not all';
+    if (q[1] === '1') localStorage.setItem('letsi_novyweb', '1'); else localStorage.removeItem('letsi_novyweb');
+    // parametr z adresy pryč (jako ?vzhled v index.html): sdílený nebo zkopírovaný odkaz by náhled zapnul i jiným
+    const u = new URL(location.href); u.searchParams.delete('novyweb'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  } catch (e) { /* zablokované úložiště: náhled jen v této návštěvě (parametr pak v adrese zůstane) */ }
+  return q && q[1] === '1' ? MQ : 'not all';
+})();
+if (WEBM_MQ !== 'not all') $('link[href*="css/mobile-web.css"]').media = WEBM_MQ;
 // Web: nadpis Přehledu „Kam [kukátko] to bude?“ – kukátko mezi slovy (kukatko.js hostPrehled použije připravený .kuk-host;
 // připojí se až po DOMContentLoaded, proto hned tady). Telefon a aplikace mají dál statický nadpis z index.html.
 // shortcut: nadpis se rozhodne jen při startu – po roztažení okna přes 1024 px zůstane původní, platí až po obnovení stránky
@@ -203,6 +218,18 @@ const NAV_PICK = ['flights', 'trip', 'explore', 'world', 'recommend'];
 // sekce ve spodní liště (pevně) a sekce v ⋯ Další: [název, popis, ikona Letsi]
 const navBar = ['flights', 'trip', 'explore'];
 const NAV_INFO = { world: ['Svět', 'Mapa procestovaných zemí a průvodce zeměmi', 'mapa'], recommend: ['Doporučení', 'Kam se vyplatí jet právě teď', 'super-cena'], explore: ['Objevuj', 'Co vidět a kam vyrazit kdekoliv na světě', 'kompas'] };
+// ☰ na webu v telefonu (WEBM_MQ): bez spodní lišty všechny sekce jako odkazy – [sekce nebo akce webAct, ikona Letsi, název, popis]
+const WEBM_SECS = [['flights', 'let', 'Lety', 'Hledání ze všech letišť v okolí'], ['anywhere', 'super-cena', 'Kamkoliv', 'Nejlevnější cíle z tvého okolí'],
+  ['recommend', 'kalendar', 'Kdy letět', 'Teplo a ceny po měsících'], ['countries', 'jazyk', 'Země', 'Vstup, sezóna a ceny'],
+  ['map', 'mapa', 'Mapa', 'Tvoje procestované země'], ['trip', 'moje-cesty', 'Cesty', 'Uložené cesty a plán dovolené'],
+  ['explore', 'kompas', 'Objevuj', 'Co vidět a kam vyrazit'], ['watch', 'hlidam', 'Hlídané ceny', '']];
+/** Řádek sekce v ☰ webu na telefonu: odkaz na sekci (data-view), Kamkoliv a Hlídané ceny jako akce webAct (data-act). */
+function webmSec([k, i, t, sub]) {
+  const act = k === 'anywhere' || k === 'watch';
+  if (k === 'watch') { const n = +$('#webWatch').dataset.n || 0; sub = !n ? 'zatím nic nehlídáš' : `${n} ${n === 1 ? 'hlídaná cena' : n <= 4 ? 'hlídané ceny' : 'hlídaných cen'}`; }
+  // otevřená sekce: ☰ nahrazuje spodní lištu, ta ji čtečce i očima ukazuje (aria-current, mobile-web.css)
+  return `<a class="btn ghost" href="#${act ? (k === 'watch' ? 'dashboard' : 'flights') : k}" data-${act ? 'act' : 'view'}="${k}"${!act && k === activeView ? ' aria-current="page"' : ''}>${ikona(i)} ${t} <span class="faint">${esc(sub)}</span></a>`;
+}
 let navLast = null;
 /** Otevření sekce do počtů (staré se časem vytrácí – nad 200 otevření se vše vydělí dvěma). Lištu už neřadí –
  *  slouží tipům na Přehledu (co uživatel ještě nezkusil). */
@@ -239,13 +266,24 @@ function openMore() {
   const grp = (h, id, html = '') => `<div class="more-h" id="${id}H">${h}</div><div class="mg" id="${id}" role="group" aria-labelledby="${id}H">${html}</div>`;
   // Sekce mimo lištu: na telefonu Svět a Doporučení; bez spodní lišty (web v prohlížeči) jen Objevuj – Země, Mapa
   // a Kdy letět (= Doporučení) má web v liště nahoře. Spodní lišta je position:fixed – offsetParent má vždy null.
+  // Web na telefonu nemá lištu žádnou: všechny sekce (webmSec).
+  const webm = matchMedia(WEBM_MQ).matches;
   modalOpen(`<div class="modal-body more-sheet"><h3>Další</h3>
     <div class="mg">${homeRow(S.home)}</div>
-    ${grp('Sekce', 'mgSec', ($('#mobileNav').getClientRects().length ? ['world', 'recommend'] : ['explore']).map(k => row(`data-mv="${k === 'world' ? lastWorld : k}"`, NAV_INFO[k][2], NAV_INFO[k][0], NAV_INFO[k][1])).join(''))}
+    ${grp('Sekce', 'mgSec', webm ? WEBM_SECS.map(webmSec).join('') : ($('#mobileNav').getClientRects().length ? ['world', 'recommend'] : ['explore']).map(k => row(`data-mv="${k === 'world' ? lastWorld : k}"`, NAV_INFO[k][2], NAV_INFO[k][0], NAV_INFO[k][1])).join(''))}
     ${grp('Moje data', 'mgData')}${grp('Vzhled', 'mgLook')}${grp('O Letsi', 'mgAbout')}</div>`, { x: true });
   const m = $('#modal'), data = $('#mgData', m), look = $('#mgLook', m), about = $('#mgAbout', m);
   if (window.Otazky) Otazky.addToMenu(m); // Testovací verze · Napiš, co ti vadí (otazky.js)
   $$('[data-mv]', m).forEach(b => b.onclick = () => { modalClose(); go(b.dataset.mv); });
+  // odkazy sekcí webu na telefonu jako lišta webu (buildNav): krok historie, Ctrl/⌘/Shift+klik nechá prohlížeči
+  $$('#mgSec a', m).forEach(a => a.onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault(); modalClose(); webAct(a);
+    // fokus na nadpis nové stránky – zavřené okno by ho vrátilo na ☰ a čtečka by stránku neohlásila; akce, která fokus
+    // dala jinam (Kamkoliv do pole hledání) nebo otevřela další okno, ho má mít
+    const f = document.activeElement;
+    if (!$('#modalBg').classList.contains('show') && (!f || f === document.body || $('#modalBg').contains(f))) headFocus();
+  });
   // domov mění nastavení radaru na Přehledu – stejná cesta jako čip domova nahoře (flights.js updateHomeChip)
   $('#moreHome', m).onclick = () => { modalClose(); $('#homeChip').click(); };
   if (window.Transfer) Transfer.addToMenu(data); // Přenést do jiného zařízení – odkaz nebo soubor (transfer.js)
@@ -525,7 +563,7 @@ function go(v, opts = {}) {
   const nv = NAV.find(x => x[0] === v); $('#pageTitle').textContent = WORLD_VIEWS.includes(v) ? NAV_INFO.world[0] : nv[1]; $('#pageSub').textContent = nv[2];
   // web: nadpis pro čtečku podle viditelného řádku .web-lead (ten je aria-hidden) – lišta webu i stránka říkají „Kdy letět“
   // a „Země“, čtečka by slyšela „Doporučení“ a „Svět“. Řádek „Kdy letět – počasí…“ = nadpis – podnadpis
-  const wl = matchMedia(WEB_MQ).matches && $(`#view-${v}>.web-lead`);
+  const wl = (matchMedia(WEB_MQ).matches || matchMedia(WEBM_MQ).matches) && $(`#view-${v}>.web-lead`);
   if (wl) { const [t, ...sub] = wl.textContent.split(' – '); $('#pageTitle').textContent = t; $('#pageSub').textContent = sub.join(' – '); }
   // i left: 0 – posun na (0, 0) prohlížeč provede bez vynuceného rozvržení stránky (jen top by si ho vyžádal)
   if (!opts.keepScroll) window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
@@ -557,6 +595,10 @@ function viewFocus(a) {
   // dvojče jen u přepínače Svět (Mapa ↔ Země) – dlaždice z Přehledu má dvojče v Letech, fokus ale patří k průběhu hledání
   const sel = a.matches && a.matches('.world-tabs [data-w]') && kbSel(a), twin = sel && $('.view.active ' + sel);
   if (twin && twin.getClientRects().length) return twin.focus({ preventScroll: true });
+  headFocus();
+}
+/** Fokus na nadpis otevřené sekce: h1 ve fotce, je-li vidět, jinak název v liště (viewFocus, sekce z ☰ webu na telefonu). */
+function headFocus() {
   const h = $('.view.active h1'), el = h && h.getClientRects().length ? h : $('#pageTitle');
   el.tabIndex = -1; el.focus({ preventScroll: true });
 }

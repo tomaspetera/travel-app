@@ -295,9 +295,14 @@
   side.onclick = () => install();
   const toggle = $('#themeToggle');
   if (toggle) toggle.before(side);
+  // Nainstalovat v liště webu na telefonu (index.html .web-only): ukazuje ho jen mobile-web.css, tady jen stav a klepnutí –
+  // hidden nemění (prázdné data-m = instalace tu nejde nebo už je hotová, CSS ho schová)
+  const webBtn = $('#webInstall');
+  if (webBtn) webBtn.onclick = () => install();
   function paintInstall() {
     const m = mode();
     side.hidden = !m;
+    if (webBtn) webBtn.dataset.m = m || '';
     document.querySelectorAll('.pwa-menu-item').forEach((b) => { b.hidden = !m; });
   }
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -342,7 +347,9 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn ghost pwa-menu-item';
-    b.innerHTML = `${ICON}${LABEL} <span class="faint">i offline</span>`;
+    // web na telefonu (WEBM_MQ z app.js): stejné slovo jako tlačítko Nainstalovat v liště; aplikace a počítač beze změny
+    const webm = typeof WEBM_MQ === 'string' && window.matchMedia && window.matchMedia(WEBM_MQ).matches;
+    b.innerHTML = webm ? `${ICON}Nainstalovat aplikaci <span class="faint">ikona na ploše, i offline</span>` : `${ICON}${LABEL} <span class="faint">i offline</span>`;
     b.onclick = () => install();
     b.hidden = !mode();
     list.append(b);

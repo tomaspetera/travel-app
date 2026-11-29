@@ -48,6 +48,7 @@ h1,h2,h3{font-family:var(--h);font-weight:600;letter-spacing:-.03em;line-height:
 .top nav a{text-decoration:none;display:flex;align-items:center;border-bottom:2px solid transparent;margin-bottom:-1px}
 .top nav a.on{border-color:var(--noc)}
 .top .right{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500}
+.top .right .pill{min-height:44px}
 .top .tel{display:none}
 
 /* === okénko: tvar okna ze znaku Letsi, vždy na výšku (0,64), jediný tvar fotky === */

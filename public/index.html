@@ -227,6 +227,9 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
 <link rel="stylesheet" href="css/pretrip.css">
 <!-- vzhled Letsi (výchozí): všechna pravidla pod <html data-brand="letsi">, který úvodní skript nastaví všem kromě volby ?vzhled=atlas -->
 <link rel="stylesheet" href="css/letsi.css">
+<!-- web na telefonu a tabletu v prohlížeči (lišta s logem a ☰ místo spodní lišty): do spuštění vypnutý – media
+     „not all“ přepne app.js (WEBM_MQ) jen v prohlížeči s náhledem ?novyweb=1; nainstalovaná aplikace ho nepoužije nikdy -->
+<link rel="stylesheet" href="css/mobile-web.css" media="not all">
 <!-- desktopové styly (vše v @media od 1024 px): na telefonu neblokují první vykreslení, stáhnou se až po ostatním -->
 <link rel="stylesheet" href="css/desktop.css" media="(min-width:1024px)">
 <link rel="stylesheet" href="css/desktop-flights.css" media="(min-width:1024px)">
@@ -297,6 +300,9 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
       </button>
       <!-- web: „Hlídám N“ – počet hlídaných cen, kreslí flights.js updateWatchBadges; 0 = schované (desktop-web.css) -->
       <button type="button" class="web-watch web-only" id="webWatch" data-n="0" hidden></button>
+      <!-- web na telefonu: Nainstalovat – ukáže ho jen mobile-web.css, stav (data-m podle installMode) a klepnutí obsluhuje
+           pwa.js; prázdné data-m = instalace tu nejde nebo už je hotová, tlačítko schované -->
+      <button type="button" class="web-install web-only" id="webInstall" data-m="" hidden><span class="ico i-stahnout" aria-hidden="true"></span> Nainstalovat</button>
       <!-- na webu s viditelným textem „Další“ (desktop-web.css), proto jméno začíná stejně -->
       <button class="icon-btn menu-btn" id="menuBtn" title="Další" aria-label="Další – sekce, záloha, vzhled">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
