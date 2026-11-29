@@ -2294,7 +2294,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // ceny a uložením cena přibude k vybranému ubytování (odkaz na hledání u partnera zůstane), jiný název = vlastní ubytování
   const noPricePick = s => Boolean(s && s.mode === 'pick' && !(s.totalCzk > 0));
   // řádek u vybraného ubytování bez ceny (krok Ubytování, Shrnutí): doplnit ručně (pole níž / krok Ubytování), nebo nabídka partnera
-  const noPriceHtml = s => ` · <span class="st-noprice">${NO_PRICE}</span>${s.url ? ` <a href="${esc(safeUrl(s.url))}" target="_blank" rel="${affUrl(s.url) ? 'sponsored nofollow noopener' : 'noopener'}">Otevřít nabídku ↗</a>` : ''}`;
+  const noPriceHtml = s => ` · <span class="st-noprice">${NO_PRICE}</span>${s.url ? ` <a href="${esc(safeUrl(s.url))}" target="_blank" rel="${affUrl(s.url) ? 'sponsored nofollow noopener' : 'noopener'}">Otevřít nabídku ↗</a>${affUrl(s.url) ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}` : ''}`;
   const manNameVal = s => (s && (s.mode === 'manual' || noPricePick(s)) ? s.name || '' : '');
   const manualStay = (cur, name, price) => (noPricePick(cur) && (!name || name === cur.name)
     ? { ...cur, totalCzk: price } : { mode: 'manual', name: name || 'Vlastní ubytování', totalCzk: price });

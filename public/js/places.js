@@ -2,6 +2,8 @@
 (function () {
   // ikona rozhraní Letsi (stejná jako ikona() v app.js): modul běží i v testech (node:vm) bez app.js
   const ikona = n => `<span class="ico i-${n}" aria-hidden="true"></span>`;
+  // partnerský odkaz (Travelpayouts): přespání přes Booking v TRAVELPAYOUTS_PROGRAMS vede na tp.media – musí být označený
+  const TP_AFF = /^https:\/\/tp\.media\//;
   const CAT = {
     museum: ['🏛️', 'Muzea', '#5b8cff'], gallery: ['🖼️', 'Galerie', '#7c6cff'], church: ['⛪', 'Kostely', '#a855f7'],
     castle: ['🏰', 'Hrady', '#f59e0b'], palace: ['👑', 'Paláce', '#f59e0b'], monument: ['🗿', 'Památníky', '#94a3b8'],
@@ -2205,7 +2207,7 @@
         <div class="dp-walk" style="margin:2px 0 4px">${transit ? 'vyrazit kolem' : 'odjezd'} ~09:00 z: ${esc(d.from.name)}</div>
         ${d.stops.map((s, j) => tripStopHtml(s, j, transit, j === 0 ? from : stopQ(d.stops[j - 1], center), d.date, center)).join('')}
         ${d.back ? `<div class="dp-end">🏁 zpět na start (${esc(center.label)})${transit ? ` · odjezd ~${esc(d.back.depart)}` : ''} · příjezd ~${esc(d.back.arrive)} · ${legTxt(transit, d.back.km, d.back.min, lastQ, origin || center.label, `${dayLbl(d.date)} ~${d.back.depart}`)}</div>`
-          : `<div class="dp-end">🛏️ přespání: <b>${esc(d.overnight.name)}</b> · <a href="${esc(safeUrl(d.overnight.bookUrl))}" target="_blank" rel="noopener">najít ubytování ↗</a></div>`}
+          : `<div class="dp-end">🛏️ přespání: <b>${esc(d.overnight.name)}</b> · <a href="${esc(safeUrl(d.overnight.bookUrl))}" target="_blank" rel="${TP_AFF.test(d.overnight.bookUrl || '') ? 'sponsored nofollow noopener' : 'noopener'}">najít ubytování ↗</a>${TP_AFF.test(d.overnight.bookUrl || '') ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</div>`}
         ${d.back ? sunSlot(wxAt, d.date, d.back.arrive) : ''}
         <div class="faint" style="font-size:11.5px;margin-top:4px">${transit ? `na cestě ~${minTxt(d.travelMin)}` : `za volantem ~${minTxt(d.travelMin)} (${d.travelKm} km)`} · celkem ~${minTxt(d.minutes)}</div>
       </div>`;
