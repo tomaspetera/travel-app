@@ -3288,20 +3288,42 @@ function launchWait({ brand, calm, app, at, now }) {
 }
 /* Úvodní obrazovka aplikace na ploše (index.html #launch): zmizí, až je přehled vykreslený a písma načtená (na písma
    nejvýš 0,8 s) – start bez poskakování obsahu. Pojistka: 3,1 s od otevření stránky začne mizet (bez čekání na písma),
-   za 3,5 s je pryč; přišla-li stránka pozdě (pomalá síť, uspaný server), drží se aspoň 2 s, než se přehled vykreslí. */
+   za 3,5 s je pryč; přišla-li stránka pozdě (pomalá síť, uspaný server), drží se aspoň 2 s, než se přehled vykreslí.
+   Uspaný server: v aplikaci počká (i pojistka), jestli stav serveru (Flights.warm – stejný dotaz, který start stejně
+   posílá) přijde do Pwa.WAKE_MS; nepřijde-li, zůstane s „Probouzím se…“ (launchWake), dokud server neodpoví. */
 function launchDone(now) {
   const el = $('#launch'); if (!el || el.dataset.out) return;
   el.dataset.out = '1';
-  const out = () => { el.classList.add('out'); setTimeout(() => el.remove(), 700); };
-  if (now === true) return out();
+  const out = () => launchOut(el);
   const mq = q => Boolean(window.matchMedia && matchMedia(q).matches);
+  const app = mq('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)') || navigator.standalone === true;
+  const server = app && window.Flights && window.Pwa ? Promise.race([Promise.resolve(Flights.warm()).catch(() => { }), new Promise(r => setTimeout(r, Pwa.WAKE_MS))]) : null;
+  if (now === true) return Promise.resolve(server).then(out);
   const takeoff = new Promise(r => setTimeout(r, launchWait({
-    brand: document.documentElement.dataset.brand, calm: mq('(prefers-reduced-motion: reduce)'),
-    app: mq('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)') || navigator.standalone === true,
+    brand: document.documentElement.dataset.brand, calm: mq('(prefers-reduced-motion: reduce)'), app,
     at: window.atlasLaunchAt || 0, now: performance.now(),
   })));
   const fonts = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]) : Promise.resolve();
-  Promise.all([fonts, takeoff]).then(() => requestAnimationFrame(() => requestAnimationFrame(out)));
+  Promise.all([fonts, takeoff, server]).then(() => requestAnimationFrame(() => requestAnimationFrame(out)));
+}
+/* Úvodní obrazovka se rozplyne. S „Probouzím se…“ (.wake) jen s force – server odpověděl, chyba, offline, Pokračovat
+   (flights.js wakeBar); oči ve výrazu Chvilku při mizení zůstanou (.wake se neodebírá), nic neposkočí. */
+function launchOut(el, force) {
+  if (!el || (!force && el.classList.contains('wake'))) return;
+  if (el.classList.contains('wake')) launchInert(false);
+  el.classList.add('out'); setTimeout(() => el.remove(), 700);
+}
+/* Stránka pod čekající úvodní obrazovkou (až minutu a déle): Tab ani čtečka se na skryté prvky nedostanou – jako pod
+   oknem (modalShow). */
+function launchInert(on) { for (const n of [$('.skip'), $('.app'), $('#mobileNav')]) if (n) n.inert = on; }
+/* Uspaný server (flights.js wakeBar): úvodní obrazovka aplikace na ploše zůstane s „Probouzím se…“ – jen když je vidět
+   (v prohlížeči ji CSS skryje) a ještě nemizí; jinak null a čekání ukáže plovoucí karta. */
+function launchWake() {
+  const el = $('#launch'), cs = el && getComputedStyle(el);
+  if (!el || el.classList.contains('out') || cs.display === 'none' || cs.visibility === 'hidden') return null;
+  el.classList.add('wake'); el.removeAttribute('aria-hidden'); // teď nese stav pro čtečku (role="status" v textu)
+  launchInert(true);
+  return el;
 }
 setTimeout(() => launchDone(true), Math.max(2000, 3100 - performance.now()));
 /* „Najít lety“ klepnuté během načítání (index.html ho zastavil): po startu hledat, pokud jsme zůstali na Přehledu

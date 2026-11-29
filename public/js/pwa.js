@@ -161,43 +161,54 @@
 
   /* Probouzení uspaného serveru (Render zdarma usíná po ~15 min bez návštěvy a startuje 30–60 s): vracející se uživatel
      má kostru aplikace hned ze service workeru, ale dotazy na API visí bez odpovědi. Dotaz, na který do WAKE_MS nepřijde
-     ani hlavička, ukáže klidný pruh „Probouzím server…“ (flights.js wakeBar) – jen když server od začátku dotazu (ani
-     AWAKE_MS před ním) neodpověděl: pomalý výpočet u vzhůru serveru (místa v okolí přes minutu) probouzení není. Žádné
-     dotazy navíc – jen hlídá ty, které aplikace stejně posílá. */
-  const WAKE_MS = 4000;
+     ani hlavička, ukáže „Probouzím se…“ s očima Letsi (flights.js wakeBar) – jen když server od začátku dotazu (ani
+     AWAKE_MS před ním) neodpověděl: pomalý výpočet u vzhůru serveru (místa v okolí přes minutu) probouzení není. Po
+     WAKE_LONG ms čekání (od nejstaršího čekajícího dotazu, po „Zkusit znovu“ od klepnutí) další fáze: 2 = „Ještě
+     chvilku“, 3 = tlačítko Zkusit znovu. Bez sítě (navigator.onLine false) to probouzení není – nic se neukáže, platí
+     pruh „Jsi offline“. Žádné dotazy navíc – jen hlídá ty, které aplikace stejně posílá. */
+  const WAKE_MS = 2500;
+  const WAKE_LONG = [20e3, 60e3];
   const AWAKE_MS = 10 * 60e3;
   /** Má dotaz na API odeslaný v since ukázat „Probouzím server“? lastOk = poslední odpověď serveru (ms) | null. */
   function wakeDue(since, lastOk, now) {
     return now - since >= WAKE_MS && !(lastOk != null && lastOk >= since - AWAKE_MS);
   }
   /**
-   * Hlídač probouzení: start() u každého dotazu na API → done(ok) při hlavičce odpovědi (ok) nebo chybě. notify('wait')
-   * jednou, když některý čekající dotaz splní wakeDue; až žádný nečeká, notify('ok') (server odpověděl) / 'fail'.
+   * Hlídač probouzení: start() u každého dotazu na API → done(ok) při hlavičce odpovědi (ok) nebo chybě. notify('wait',
+   * fáze 1–3), když některý čekající dotaz splní wakeDue, a znovu s každou další fází; až žádný nečeká (nebo bez sítě),
+   * notify('ok') (server odpověděl) / 'fail'. start(since) = dotaz odeslaný dřív (stav serveru, který se začal stahovat
+   * ještě před obalem fetch). retry() = Zkusit znovu: fáze zase od 1, počítá se od teď. check() = přepočítat (přechod
+   * do offline).
    */
-  function wakeWatch(notify, { now = () => Date.now(), later = setTimeout } = {}) {
+  function wakeWatch(notify, { now = () => Date.now(), later = setTimeout, online = () => true } = {}) {
     const pending = new Set();
-    let lastOk = null, shown = false;
+    let lastOk = null, shown = 0, base = -Infinity;
     const paint = (ok) => {
-      const t = now(), due = [...pending].some((x) => wakeDue(x.since, lastOk, t));
-      if (due && !shown) { shown = true; notify('wait'); }
-      else if (!due && shown) { shown = false; notify(ok ? 'ok' : 'fail'); }
+      const t = now(), due = [...pending].filter((x) => wakeDue(x.since, lastOk, t));
+      if (due.length && online()) {
+        const from = Math.max(base, Math.min(...due.map((x) => x.since)));
+        const phase = 1 + WAKE_LONG.filter((ms) => t - from >= ms).length;
+        if (phase !== shown) { shown = phase; notify('wait', phase); }
+      } else if (shown) { shown = 0; notify(ok ? 'ok' : 'fail'); }
     };
     return {
-      start() {
-        const x = { since: now() };
+      start(since = now()) {
+        const x = { since };
         pending.add(x);
-        later(() => { if (pending.has(x)) paint(false); }, WAKE_MS);
+        [WAKE_MS, ...WAKE_LONG].forEach((ms) => later(() => { if (pending.has(x)) paint(false); }, Math.max(0, since + ms - now())));
         return (ok) => {
           if (!pending.delete(x)) return;
           if (ok) lastOk = now();
           paint(ok);
         };
       },
+      retry() { base = now(); WAKE_LONG.forEach((ms) => later(() => paint(false), ms)); paint(false); },
+      check() { paint(false); },
       get shown() { return shown; },
     };
   }
 
-  const api = { wakeDue, wakeWatch, WAKE_MS, onWake() {}, every, iosSteps, netError, installMode, isApi, slowError, withDeadline, readOrStall, whenOnline, flushOnline, retryAfterS, statusMsg, httpError, waitTxt, OFFLINE_MSG, DOWN_MSG, SLOW_MSG, API_WAIT, THEME, THEME_LETSI, addToMenu() {} };
+  const api = { wakeDue, wakeWatch, WAKE_MS, WAKE_LONG, onWake() {}, wakeRetry() {}, wakeTrack() {}, every, iosSteps, netError, installMode, isApi, slowError, withDeadline, readOrStall, whenOnline, flushOnline, retryAfterS, statusMsg, httpError, waitTxt, OFFLINE_MSG, DOWN_MSG, SLOW_MSG, API_WAIT, THEME, THEME_LETSI, addToMenu() {} };
   window.Pwa = api;
   if (typeof document === 'undefined' || !document.documentElement) return; // testy v node:vm – jen funkce výše
 
@@ -210,8 +221,16 @@
   const downDue = every(60e3);
   // pruh „Probouzím server“ kreslí flights.js (Pwa.onWake) – až se přihlásí, dostane i stav, který už běží
   let wakeFn = null;
-  const wake = wakeWatch((st) => { if (wakeFn) wakeFn(st); });
-  api.onWake = (fn) => { wakeFn = fn; if (wake.shown) fn('wait'); };
+  const wake = wakeWatch((st, phase) => { if (wakeFn) wakeFn(st, phase); }, { online: () => navigator.onLine !== false });
+  api.onWake = (fn) => { wakeFn = fn; if (wake.shown) fn('wait', wake.shown); };
+  api.wakeRetry = () => wake.retry();
+  // dotaz, který odešel dřív, než tenhle (odložený) skript obalil fetch – hlídat od chvíle odeslání; nemá limit
+  // API_WAIT z obalu, hlídač ho po něm pustí sám (jinak by uvízlé spojení drželo „Probouzím se…“ navždy)
+  api.wakeTrack = (p, since) => {
+    const done = wake.start(since);
+    p.then(() => done(true), () => done(false));
+    setTimeout(() => done(false), Math.max(0, since + API_WAIT - Date.now()));
+  };
   if (nativeFetch) {
     window.fetch = function (input, init) {
       const p = isApi(input, document.baseURI)
@@ -240,7 +259,9 @@
   if (demo) demo.after(offBar); else if (main) main.prepend(offBar);
   const paintOnline = () => { offBar.hidden = navigator.onLine !== false; };
   window.addEventListener('offline', paintOnline);
-  window.addEventListener('online', () => { paintOnline(); checkVersion(true); flushOnline(); });
+  window.addEventListener('offline', wake.check); // spojení spadlo: to není spící server – „Probouzím se…“ pryč
+  // wake.check: spojení je zpět a dotazy pořád visí – „Probouzím se…“ hned, ne až s další fází
+  window.addEventListener('online', () => { paintOnline(); checkVersion(true); flushOnline(); wake.check(); });
   paintOnline();
 
   /* 3) Barva lišty prohlížeče a okna aplikace podle motivu ATLASu (přepínač v aplikaci, bez vlastní volby systém –
