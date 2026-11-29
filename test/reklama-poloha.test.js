@@ -160,6 +160,20 @@ test('Objevuj → Tady: poloha na 3 desetinná místa před openOther (adresa /a
   assert.deepEqual(opened, { lat: 50.088, lon: 14.421, label: 'Moje okolí', geo: true });
 });
 
+test('přespání v plánu roadtripu a „Otevřít nabídku“ u ubytování bez ceny: tp.media je označený a sponsored', () => {
+  // places.js: odkaz „najít ubytování“ vede s Booking v TRAVELPAYOUTS_PROGRAMS na tp.media (affiliate) – štítek i rel
+  const line = PLACES.split('\n').find((l) => l.includes('najít ubytování ↗'));
+  assert.ok(line, 'řádek s odkazem na přespání');
+  assert.match(line, /TP_AFF\.test\(d\.overnight\.bookUrl[^)]*\) \? 'sponsored nofollow noopener'/);
+  assert.match(line, /TP_AFF\.test\(d\.overnight\.bookUrl[^)]*\) \? ' <span class="ad-tag">partnerský odkaz<\/span>'/);
+  const TP_AFF = new Function(`${PLACES.match(/const TP_AFF = [^;]+;/)[0]} return TP_AFF;`)();
+  assert.ok(TP_AFF.test(TP) && !TP_AFF.test('https://www.booking.com/searchresults.html'));
+  // trip.js noPriceHtml: „Otevřít nabídku ↗“ na tp.media má vedle sebe štítek
+  const TRIP = read('public/js/trip.js');
+  const np = TRIP.split('\n').find((l) => l.includes('const noPriceHtml'));
+  assert.match(np, /Otevřít nabídku ↗<\/a>\$\{affUrl\(s\.url\) \? ' <span class="ad-tag">partnerský odkaz<\/span>'/);
+});
+
 let server, base;
 before(async () => {
   server = createServer();
