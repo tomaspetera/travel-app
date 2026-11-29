@@ -138,7 +138,7 @@ test('ostatní háčky na místě: hledání, věta, výsledky, nákup', () => {
   assert.match(start, /if \(e\.name === 'AbortError'\) return;\n.*\n\s+if \(e\.timeout && window\.Count && Count\.deep\) Count\.deep\('search_slow'\);/);
   // ↺ Začít znovu ruší hledání taky, ale to není „jiné hledání“
   assert.doesNotMatch(body(FL, 'function resetSearch() {', '\n  }'), /search_redo/);
-  assert.match(body(FL, 'function smartRun(hit, from) {', '\n  }'), /'sentence_nofrom' : hit\.miss && hit\.miss\.length \? 'sentence_miss' : 'sentence_ok'/);
+  assert.match(body(FL, 'function smartRun(hit, from, ex = {}) {', '\n  }'), /'sentence_nofrom' : hit\.miss && hit\.miss\.length \? 'sentence_miss' : 'sentence_ok'/);
   assert.match(body(FL, 'function ageBuy(e) {', '\n  }'), /e\.preventDefault\(\);\n\s+ageWarned = at;\n\s+if \(window\.Count && Count\.deep\) Count\.deep\('buy_age_warn'\);/);
   const wr = body(FL, 'function wireResults() {', '$$(\'[data-fo]\'');
   for (const e of ['res_sort', 'res_best_jump', 'res_filters', 'res_view_map', 'res_view_cal']) assert.ok(wr.includes(`deep('${e}')`), e);
