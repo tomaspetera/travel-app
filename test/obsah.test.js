@@ -474,6 +474,45 @@ test('Na místě a zdroje: den kurzu ČNB podle měny, jízdné nejvýš od–do
   assert.ok(sp(pages['/zeme/island']).includes('3 999 ISK'));
 });
 
+test('taxi z letiště (mode taxi): jízdné na osobu ve dvou a k němu cena za auto; stránky bez taxi beze změny', () => {
+  // arrival.json: u taxi je fare cena za auto děleno dvěma → auto = fare × 2 (Punta Cana 17,50 $ → 35 $)
+  const fmt = (x) => (Number.isInteger(x) ? O.nb(x) : x.toFixed(2).replace('.', ','));
+  const taxiOf = (iatas) => iatas.filter((i) => arrivalTransfer(i).mode === 'taxi');
+  const txt = (t) => `${fmt(t.fare)} ${t.cur === 'USD' ? '$' : t.cur}`;
+  const per = (t) => ` na osobu ve dvou (auto ${fmt(t.fare * 2)} ${t.cur === 'USD' ? '$' : t.cur})`;
+  assert.equal(per(arrivalTransfer('PUJ')), ' na osobu ve dvou (auto 35 $)');
+  let seen = 0;
+  for (const cc of CCS) {
+    const html = sp(pages[O.countryPath(cc)]), taxi = taxiOf(O.OBSAH.zeme[cc].letiste);
+    if (!taxi.length) { assert.ok(!html.includes('na osobu ve dvou'), `${cc}: bez taxi`); continue; }
+    for (const i of taxi) {
+      const t = arrivalTransfer(i);
+      // řádek tabulky letišť: „17,50 $ (~410 Kč) na osobu ve dvou (auto 35 $)“
+      assert.match(html, new RegExp(`<td class="cen">[^<]*<span class="s num">~${t.min} min · ${reEsc(txt(t))}(?: \\(~[\\d ]+ Kč\\))?${reEsc(per(t))}</span>`), `${cc} ${i}: tabulka`);
+      seen++;
+    }
+    // otázka „Jak se dostanu z letiště“ je o letišti hlavního města (Egypt: Káhira, bez taxi), jinak o prvním
+    const faq = /<summary>Jak se dostanu z letiště[^<]*<i[^>]*><\/i><\/summary><p>(.*?)<\/p>/.exec(html)[1];
+    const t0 = O.OBSAH.zeme[cc].letiste.map(arrivalTransfer).find((t) => new RegExp(`jízdné (?:od )?${reEsc(txt(t))}`).test(faq));
+    assert.ok(t0, `${cc}: otázka bez jízdného`);
+    assert.equal(faq.includes(`jízdné ${txt(t0)}${per(t0)}.`), t0.mode === 'taxi', `${cc}: otázka`);
+    if (t0.mode !== 'taxi') assert.ok(!faq.includes('na osobu ve dvou'), `${cc}: otázka bez taxi`);
+  }
+  for (const cc of ['TN', 'DO']) assert.ok(sp(pages[O.countryPath(cc)]).includes(`jízdné ${txt(arrivalTransfer(O.OBSAH.zeme[cc].letiste[0]))} na osobu ve dvou`), `${cc}: otázka s taxi`);
+  assert.ok(seen >= 4, 'Egypt, Tunisko, Dominikánská republika');
+  for (const p of ROUTE_PATHS) {
+    const html = sp(pages[p]), main = /href="\/#hledat=PRG-([A-Z]{3})"/.exec(html)[1], t = arrivalTransfer(main);
+    const noc = /<section class="noc"[\s\S]*?<\/section>/.exec(html)[0];
+    if (t.mode !== 'taxi') { assert.ok(!html.includes('na osobu ve dvou'), `${p}: bez taxi`); continue; }
+    const kc = Math.round(t.fare * ARRIVAL_FX.czk[t.cur]);
+    assert.ok(noc.includes(`${txt(t)}${per(t)}.</p>`), `${p}: pás cesty`);
+    assert.ok(html.includes(`jízdné ${txt(t)} (~${O.nb(kc)} Kč)${per(t)}.`), `${p}: otázka`);
+    // součet na osobu a směr počítá dál s jízdným na osobu (fare), ne s cenou za auto
+    assert.match(noc, new RegExp(`připočítám asi ${reEsc(O.nb(Math.round((arrivalTransfer('PRG').czk + kc) / 10) * 10))} Kč na osobu a směr\\.`), p);
+  }
+  for (const k of ['HRG', 'SSH', 'DJE']) assert.ok(sp(pages[O.routePath(k)]).includes('na osobu ve dvou'), `trasa ${k}`);
+});
+
 test('texty z dat: posun času podle toho, co se mění, teplota pod nulou „až“', () => {
   const band = (p) => [...sp(pages[p]).matchAll(/<dt>([^<]+)<\/dt><dd class="num">([^<]+)<\/dd>/g)].map((m) => `${m[2]} | ${m[1]}`);
   assert.ok(band('/zeme/japonsko').includes('+8 / +7 h | časový posun v zimě / v létě'), 'jedno letiště, jen roční období');

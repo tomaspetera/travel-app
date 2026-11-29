@@ -337,7 +337,7 @@ export function countryHtml(cc, base) {
     const to = (r) => `~${r.t.min}${NB}min${r.t.city !== r.city ? ` do ${esc(r.t.gen || r.t.city)}` : ''}`;
     faq.push([`${A.city}, nebo ${B.city}?`, `Přes den v${NB}${MON_LOC[mHot]}: ${esc(A.city)}${NB}${int(A.c.hi[mHot])}${NB}°C, ${esc(B.city)}${NB}${int(B.c.hi[mHot])}${NB}°C. Srážky v${NB}${MON_LOC[mWet]}: ${esc(A.city)}${NB}${A.c.p[mWet]}${NB}mm, ${esc(B.city)}${NB}${B.c.p[mWet]}${NB}mm. Z${NB}Prahy: ${esc(A.city)}${NB}${kmTxt(A.km)}, ${esc(B.city)}${NB}${kmTxt(B.km)}. Z${NB}letiště do centra: ${esc(A.city)} ${to(A)}, ${esc(B.city)} ${to(B)}.`]);
   }
-  faq.push([`Jak se dostanu z letiště do ${cap.gen}?`, `${esc(ucfirst(cap.t.how))}, asi ${cap.t.min} minut, jízdné ${cap.t.from ? 'od ' : ''}${cur(cap.t.cur, cap.t.fare)}.`]);
+  faq.push([`Jak se dostanu z letiště do ${cap.gen}?`, `${esc(ucfirst(cap.t.how))}, asi ${cap.t.min} minut, jízdné ${cap.t.from ? 'od ' : ''}${cur(cap.t.cur, cap.t.fare)}${perTaxi(cap.t)}.`]);
 
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', '/zeme'], [name, rel, flagOf(cc)]], base);
   const sim = similar(cc), trasy = routesOf(cc);
@@ -393,6 +393,9 @@ ${sim.map((x) => { const d = COUNTRY_BY_ISO.get(x); return `<li class="ph">${pho
 
 const fx = ARRIVAL_FX.czk;
 const cur = (code, x) => `${fare(x)}${NB}${SYM[code] || code}`;
+// taxi z letiště (mode taxi): jízdné v arrival.json je cena za auto děleno dvěma – samotné „17,50 $“ by vypadalo jako
+// cena pro jednoho, proto vždy říct, že je na osobu ve dvou, a dát k ní cenu za auto
+const perTaxi = (t) => (t.mode === 'taxi' ? ` na osobu ve dvou (auto ${cur(t.cur, t.fare * 2)})` : '');
 const ucfirst = (s) => s[0].toUpperCase() + s.slice(1);
 /** Řádky tabulky letišť (země i trasa): jméno, vzdálenost a odhad letu, cesta do centra, odkaz do aplikace na to
     letiště. label(r) = [jméno, podtitulek]. */
@@ -402,7 +405,7 @@ function airportTrs(rows, label) {
     const czk = fx[r.t.cur] ? ` (~${nb(Math.round(r.t.fare * fx[r.t.cur]))}${NB}Kč)` : '';
     return `<tr><td class="cil"><span class="mn">${esc(mn)}</span><span class="s">${esc(sub)}</span></td>
 <td class="km"><b class="num">${kmTxt(r.km)}</b><span class="s">odhad přímého letu ~${dur(r.fly)}</span></td>
-<td class="cen">${esc(vlna(r.t.how))}<span class="s num">~${r.t.min}${NB}min · ${r.t.from ? 'od ' : ''}${cur(r.t.cur, r.t.fare)}${czk}</span></td>
+<td class="cen">${esc(vlna(r.t.how))}<span class="s num">~${r.t.min}${NB}min · ${r.t.from ? 'od ' : ''}${cur(r.t.cur, r.t.fare)}${czk}${perTaxi(r.t)}</span></td>
 <td class="hl r"><a class="go row" href="/#hledat=PRG-${r.iata}" rel="nofollow">Hledat Praha → ${esc(mn)}</a></td></tr>`;
   }).join('\n');
 }
@@ -491,7 +494,7 @@ export function routeHtml(key, base, price = null) {
   const faq = [
     [`Kdy letět ${r.kam}?`, `Nejhezčí bývá ${mo.when} (doporučení pro celou zemi). ${esc(A.city)} přes den ${hiRange}${NB}°C, nejtepleji v${NB}${hot.when}: ${int(hot.v)}${NB}°C.`],
     docFaq(r.kam),
-    [`Jak se dostanu z letiště do centra ${r.gen}?`, `${esc(ucfirst(t.how))}, asi ${t.min} minut, jízdné ${fareTxt} (~${nb(kc)}${NB}Kč).`],
+    [`Jak se dostanu z letiště do centra ${r.gen}?`, `${esc(ucfirst(t.how))}, asi ${t.min} minut, jízdné ${fareTxt} (~${nb(kc)}${NB}Kč)${perTaxi(t)}.`],
     [`Kolik stojí letenka Praha → ${name}?`, `Záleží na termínu a dopravci. ${price ? `Nejnižší cenu, kterou jsem viděl, máš nahoře – je orientační. Aktuální` : 'Ceny letenek tu neukazuju – rychle stárnou.'} Najdu je v${NB}aplikaci.<br><a class="go" href="${hledat}" rel="nofollow">Hledat Praha → ${esc(name)}</a>`],
   ];
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', '/zeme'], [country, countryPath(cc)], [`Praha → ${name}`, rel]], base);
@@ -532,7 +535,7 @@ ${jak(P)}
 <span class="kol num">~${dur(A.fly)}</span><p>${vlna(`Odhad přímého letu podle vzdálenosti ${kmTxt(A.km)}, ne jízdní řád.`)}</p></div>
 <div class="leg"><span class="od">Letiště<small>${A.iata}</small></span><span class="do">${esc(t.city)}<small>centrum</small></span>
 ${jak(t)}
-<span class="kol num">~${t.min}${NB}min<span>~${nb(kc)}${NB}Kč</span></span><p>${legTxt(`${t.how}, ${fareTxt}.`)}</p></div>
+<span class="kol num">~${t.min}${NB}min<span>~${nb(kc)}${NB}Kč</span></span><p>${legTxt(`${t.how}, ${fareTxt}${perTaxi(t)}.`)}</p></div>
 </div>
 <p class="src">${vlna(`Jízdné ověřeno: Praha ${+pm}/${py}, ${esc(t.city)} ${dmy(t.date)} (${esc(new URL(t.src).hostname.replace(/^www\./, ''))}${t.sec ? ', sekundární zdroj' : ''}) · kurz ČNB ${dmy(fxDate(t.cur))} · součet zaokrouhlený na desítky korun.`)}</p>
 </div></section>
