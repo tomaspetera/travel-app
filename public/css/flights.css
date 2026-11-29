@@ -1080,12 +1080,42 @@ ol.guide code,.note code{background:var(--surface-2);padding:1px 6px;border-radi
 [data-theme=light] .gnd-chip.hot{color:#047857}
 [data-theme=light] .gb-l em,[data-theme=light] .gc-t small,[data-theme=light] .gc-x .warn{color:#8a5a00}
 
-/* Čekám na server (uspaný server na Renderu zdarma – flights.js wakeBar): letadlo letí po trase, dokud server neodpoví */
+/* Probouzím se… (uspaný server na Renderu zdarma – flights.js wakeBar): kukátko ve výrazu Chvilku (bez vzhledu Letsi
+   letadlo po trase), dokud server neodpoví; text v .wake-txt (role="status"), po minutě Zkusit znovu v .wake-act */
 /* plovoucí karta na místě lišty nové verze (pwa.css .pwa-update), pod oknem (z-index 100): v toku stránky posouvala obsah */
-.wake-bar{position:fixed;right:22px;bottom:22px;z-index:90;width:min(400px,calc(100vw - 44px));display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:14px;font-size:13px;color:var(--text);background:var(--surface-solid);border:1px solid var(--border);box-shadow:var(--shadow-lg)}
+.wake-bar{position:fixed;right:22px;bottom:22px;z-index:90;width:min(400px,calc(100vw - 44px));display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:14px;font-size:13px;color:var(--text);background:var(--surface-solid);border:1px solid var(--border);box-shadow:var(--shadow-lg);animation:fade .3s var(--ease)}
+@media(prefers-reduced-motion:reduce){.wake-bar{animation:none}}
 /* lišta nové verze má přednost (server už odpověděl) */
 body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
-.wake-bar span{min-width:0}
+.wake-body{min-width:0;flex:1}
+.wake-txt{margin:0}
+.wake-txt span{color:var(--muted)}
+.wake-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.wake-act:empty{display:none}
+/* hlavní akce po minutě čekání: plocha pro prst 44 px; fokus se sem přesouvá sám – výchozí tmavý obrys na tmavém
+   tlačítku nebyl ve světlém režimu vidět (jako desktop-web.css #heroBox) */
+.wake-act .btn{min-height:44px}
+.wake-act .btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.wake-eyes{flex:none;line-height:0}
+.wake-eyes .kukatko{--k-pozadi:var(--surface-2)} /* okénka v tmavém režimu = plocha karty (letsi.css) */
+/* úvodní obrazovka aplikace na ploše čeká na uspaný server (app.js launchWake): pojistka launch-off neplatí, text pod
+   logem, oči loga ve výrazu Chvilku jako kukátko (clony do 40 %, pohled dolů, pomalé mrknutí). Omezený pohyb vypne
+   animace loga v index.html (.l-logo * bez animace) – zůstane logo s očima ve výrazu Chvilku (pravidlo níž) a text. */
+#launch.wake{animation:none}
+#launch .l-wake{position:absolute;left:16px;right:16px;top:calc(50% + 64px);display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+#launch .wake-txt{max-width:340px;font-size:16px;line-height:1.45}
+#launch .wake-txt span{display:block;margin-top:4px;font-size:14px}
+#launch .wake-act{justify-content:center;gap:10px;margin:0}
+[data-brand=letsi] #launch.wake .l-hl{animation:lw-hl .4s ease-out forwards}
+[data-brand=letsi] #launch.wake .l-zor{animation:lw-zor .4s ease-out forwards}
+[data-brand=letsi] #launch.wake .l-lid{animation:lw-lid-in .4s ease-out forwards,lw-lid 7s .4s infinite}
+@keyframes lw-hl{to{transform:none}}
+@keyframes lw-zor{to{transform:translate(0,14px)}}
+@keyframes lw-lid-in{to{transform:scaleY(.41)}}
+/* dvě mrknutí za 7 s v nestejném odstupu (~4 s a ~3 s) – pravidelné mrkání působilo jako ukazatel načítání */
+@keyframes lw-lid{0%,20%,28.1%,78%,86.1%,100%{transform:scaleY(.41)}22.7%,24.1%,80.7%,82.1%{transform:scaleY(.9)}}
+/* omezený pohyb: výraz Chvilku bez pohybu (jako kukátko v kartě), ne oči loga v klidu */
+@media(prefers-reduced-motion:reduce){[data-brand=letsi] #launch.wake .l-hl{transform:none}[data-brand=letsi] #launch.wake .l-zor{transform:translate(0,14px)}[data-brand=letsi] #launch.wake .l-lid{transform:scaleY(.41)}}
 .wake-track{position:relative;flex:0 0 132px;height:22px;border-bottom:1.5px dashed rgba(148,163,200,.55)}
 .wake-jet{position:absolute;left:0;bottom:-10px;width:20px;height:20px;color:var(--accent-ink);animation:wake-fly 30s cubic-bezier(.2,.65,.35,1) forwards}
 @keyframes wake-fly{to{left:calc(92% - 20px)}}

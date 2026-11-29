@@ -6416,35 +6416,70 @@
     el.innerHTML = `<b>Hlídej vstupní podmínky.</b> Do USA potřebuješ ${reg('US')}, do Kanady ${reg('CA')}, do Británie ${reg('GB')}. Vyřizuj je jen na oficiálních webech (zprostředkovatelé si účtují víc). Letsi je ukáže u výsledků (🛂) a podrobně v detailu země – zdroj MZV ČR, ověřeno ${esc(Entry.checkedTxt() + Entry.ageTxt())}.`;
   }
 
-  /* Pruh „Probouzím server“ s letadlem (uspaný server na Renderu zdarma; kdy – pwa.js wakeWatch přes Pwa.onWake, pro
-     každý dotaz na API): 'wait' ukázat, 'ok' doletět a zmizet, jinak zmizet. */
+  /* „Probouzím se…“ s očima Letsi (uspaný server na Renderu zdarma; kdy a fáze – pwa.js wakeWatch přes Pwa.onWake, pro
+     každý dotaz na API): 'wait' ukázat nebo posunout fázi (1 Probouzím se, 2 Ještě chvilku, 3 Zkusit znovu), 'ok' a
+     'fail' pryč. V aplikaci na ploše při startu zůstane úvodní obrazovka (app.js launchWake) s textem pod logem a očima
+     loga ve výrazu Chvilku (flights.css); jinde plovoucí karta s kukátkem, bez vzhledu Letsi s letadlem po trase.
+     Zkusit znovu = jeden nový dotaz na stav serveru, jen na klepnutí. */
   const JET = 'M97 50C97 47 94 45.5 90 45.5H60L40 9H33L45 45.5H22L14 31H9L12 47L11 50L12 53L9 69H14L22 54.5H45L33 91H40L60 54.5H90C94 54.5 97 53 97 50Z';
-  function wakeBar(state) {
-    let bar = $('#wakeBar');
+  const WAKE_TXT = [null, ['Probouzím se…', ''], ['Ještě chvilku, dával jsem si šlofíka.', 'Po delší pauze se probouzím do minuty.'],
+    ['Probouzím se déle než obvykle.', 'Uložené cesty fungují i tak.']];
+  let wakeKuk = null;
+  const wakeEnd = (bar) => { bar.remove(); if (wakeKuk) wakeKuk.destroy(); wakeKuk = null; };
+  function wakeBar(state, phase) {
+    let bar = $('#launch.wake:not(.out)') || $('#wakeBar');
     if (state === 'wait') {
-      if (bar || navigator.onLine === false) return;
-      bar = document.createElement('div');
-      bar.id = 'wakeBar';
-      bar.className = 'wake-bar';
-      bar.setAttribute('role', 'status');
-      bar.innerHTML = `<div class="wake-track" aria-hidden="true"><svg class="wake-jet" viewBox="0 0 100 100"><path fill="currentColor" d="${JET}"/></svg></div><span><b>Probouzím server, chvilku to trvá…</b> Po delší pauze usíná a probouzí se do minuty. Uložené cesty fungují hned.</span>`;
-      // plovoucí karta (flights.css .wake-bar), ne v toku stránky: vložená nad obsah posunula celý Přehled o ~70 px dolů
-      // a po probuzení zpátky – uživatel klepl vedle
-      document.body.append(bar);
+      if (!bar && (bar = launchWake())) bar.insertAdjacentHTML('beforeend', '<div class="l-wake"><p class="wake-txt" role="status"></p><div class="wake-act"></div></div>');
+      if (!bar) {
+        const K = window.Kukatko;
+        bar = document.createElement('div');
+        bar.id = 'wakeBar';
+        bar.className = 'wake-bar';
+        bar.innerHTML = `<div class="${K ? 'wake-eyes' : 'wake-track'}" aria-hidden="true">${K ? '' : `<svg class="wake-jet" viewBox="0 0 100 100"><path fill="currentColor" d="${JET}"/></svg>`}</div><div class="wake-body"><p class="wake-txt" role="status"></p><div class="wake-act"></div></div>`;
+        // plovoucí karta (flights.css .wake-bar), ne v toku stránky: vložená nad obsah posunula celý Přehled o ~70 px dolů
+        // a po probuzení zpátky – uživatel klepl vedle
+        document.body.append(bar);
+        // oči se z Noci otevřou do výrazu Chvilku (probouzím se) – až ve stránce, jinak by přechod neměl odkud; s omezeným
+        // pohybem rovnou Chvilku bez pohybu (kukatko.js)
+        if (K) (wakeKuk = K.mount(bar.firstChild, { size: 44, stav: 'noc' })).state('chvilku');
+      } else if (bar.classList.contains('done')) { bar.classList.remove('done'); if (wakeKuk) wakeKuk.state('chvilku'); }
+      const [head, more] = WAKE_TXT[phase] || WAKE_TXT[1], app = bar.id === 'launch';
+      // <strong>, ne <b>: #launch b je název pod ikonou (index.html), vzhled Letsi ho skrývá
+      const txt = $('.wake-txt', bar), html = `<strong>${head}</strong>${more ? ` <span>${more}</span>` : ''}`;
+      // právě vložená živá oblast (role="status"): text až za chvilku, jinak ho čtečka (NVDA, VoiceOver) často neohlásí;
+      // mezitím došlé „Jsem vzhůru“ nepřepíše
+      if (txt.innerHTML) txt.innerHTML = html; else setTimeout(() => { if (!bar.classList.contains('done')) txt.innerHTML = html; }, 100);
+      const act = $('.wake-act', bar);
+      act.innerHTML = phase === 3 ? `<button type="button" class="btn primary${app ? '' : ' sm'}">Zkusit znovu</button>${app ? '<button type="button" class="btn ghost">Pokračovat</button>' : ''}` : '';
+      if (phase !== 3) return;
+      const [again, go] = act.children;
+      again.onclick = () => { Pwa.wakeRetry(); warmAgain(); };
+      // Pokračovat: aplikace bez serveru (uložené cesty), čekání dál ukáže karta; fokus z mizejícího tlačítka pryč, ať ho
+      // karta dá na své Zkusit znovu
+      if (go) go.onclick = () => { go.blur(); launchOut(bar, true); wakeBar('wait', 3); };
+      // fokus na Zkusit znovu – v kartě jen když ho uživatel nemá jinde (nepsal by do pole, které právě drží)
+      if (app || document.activeElement === document.body || !document.activeElement) again.focus({ preventScroll: true });
       return;
     }
     if (!bar) return;
-    if (state !== 'ok') return bar.remove();
+    if (bar.id === 'launch') return launchOut(bar, true); // aplikace pod ní je hotová; chyba má svou hlášku (init)
+    if (state !== 'ok') return wakeEnd(bar);
     bar.classList.add('done');
-    bar.querySelector('span').innerHTML = '<b>✓ Server je vzhůru</b> – hledání letů a ceny jsou k dispozici.';
-    setTimeout(() => bar.remove(), 2400);
+    $('.wake-act', bar).innerHTML = '';
+    $('.wake-txt', bar).innerHTML = '<strong>Jsem vzhůru</strong> – hledání letů a ceny jsou k dispozici.';
+    if (wakeKuk) wakeKuk.state('koukam');
+    setTimeout(() => { if (bar.classList.contains('done')) wakeEnd(bar); }, 2400);
   }
 
   // Stav serveru (aerolinky, DEMO, kurz) se začne stahovat hned při startu aplikace (app.js) souběžně s daty zemí.
-  let healthReq = null;
+  let healthReq = null, healthAt = 0;
   let healthNow = null; // čekající nový pokus o stav serveru – zavolat hned (úspěšné hledání = server žije)
   // nepovedený dotaz se nepamatuje – další warm() (nový pokus v init) se serveru zeptá znovu
-  const warm = () => { if (!healthReq) { const p = healthReq = api('api/health'); p.catch(() => { if (healthReq === p) healthReq = null; }); } return healthReq; };
+  const warm = () => { if (!healthReq) { healthAt = Date.now(); const p = healthReq = api('api/health'); p.catch(() => { if (healthReq === p) healthReq = null; }); } return healthReq; };
+  // Zkusit znovu (wakeBar): nový dotaz na stav serveru, i když původní ještě visí (uvízlé spojení) – obsluha z init
+  // (healthUse: zdroje cen, DEMO, kurz) jinak čeká jen na ten původní a odpověď nového by minula
+  let healthUse = () => { }, healthFail = () => { };
+  const warmAgain = () => { healthReq = null; warm().then(healthUse, healthFail); };
   async function init() {
     // domov radaru z dřívější verze (bez počtu cestujících): jednou podle formuláře – sólo cestovatel zůstane u 1 os.
     if (S.home?.from?.length && S.home.adults == null) { S.home.adults = Math.min(6, Math.max(1, Math.round(+S.form?.adults) || 2)); save(); }
@@ -6461,7 +6496,7 @@
       if (window.Entry && h.fx) Entry.setRate(h.fx.eurCzk); // vstupní poplatky v € → Kč
     };
     let wasDown = false;
-    const down = e => { if (!e.offline) { wasDown = true; toast('Server Letsi neodpovídá – vyhledávání letů nepůjde', 'err'); } }; // offline: pruh „Jsi offline“ (pwa.js)
+    const down = e => { if (!e.offline && !wasDown) { wasDown = true; toast('Server Letsi neodpovídá – vyhledávání letů nepůjde', 'err'); } }; // offline: pruh „Jsi offline“ (pwa.js)
     // Stav serveru nedorazil (start bez spojení, server se probouzí / nasazuje, 5xx): znovu po návratu online, po úspěšném
     // hledání, jinak za 15 s, 30 s … nejdéle 5 min – zdroje cen, DEMO, jména aerolinek ve výsledcích. Čeká vždy jen jeden pokus.
     let wait = 15000;
@@ -6484,14 +6519,20 @@
       window.addEventListener('online', go);
       healthNow = go;
     };
-    // pruh s letadlem, když dotaz na API (stav serveru, radar, hledání…) přes 4 s visí – server se probouzí (pwa.js)
+    healthUse = x => { useHealth(x); renderSources(); };
+    healthFail = e => { down(e); retry(); };
+    // „Probouzím se…“, když dotaz na API (stav serveru, radar, hledání…) přes 2,5 s visí – server se probouzí (pwa.js)
     if (window.Pwa && Pwa.onWake) Pwa.onWake(wakeBar);
+    // stav serveru často odešel už při načítání stránky (otazky.js), dřív než pwa.js obalil fetch – hlídat i ten, jinak
+    // by „Probouzím se“ záviselo na jiných dotazech (podnebí, fotky); dvakrát hlídaný dotaz nevadí
+    if (healthReq && window.Pwa && Pwa.wakeTrack) Pwa.wakeTrack(healthReq, healthAt);
     try {
       // Na stav serveru se při startu čeká nejvýš 1 s: uspaný server (Render zdarma) se probouzí až minutu –
       // aplikace se zatím vykreslí bez něj a zdroje cen se doplní, až odpoví.
       const h = await Promise.race([warm(), new Promise(r => setTimeout(r, 1000, null))]);
       if (h) useHealth(h);
-      else warm().then(x => { useHealth(x); renderSources(); }, e => { down(e); retry(); });
+      // uvízlý dotaz, který selže až po odpovědi na Zkusit znovu (health už je): bez falešného „neodpovídá“
+      else warm().then(healthUse, e => { if (!health) healthFail(e); });
     } catch (e) {
       down(e); retry();
     }

@@ -174,9 +174,63 @@ test('úvodní obrazovka: oči dohrají hlavní pohyb jen v aplikaci na ploše, 
   assert.equal(w({ calm: true }), 0, 'omezený pohyb: statické logo, hned pryč');
   assert.equal(w({ brand: undefined, app: false }), 650, 'vlaštovka ATLASu ~0,95 s jako dřív');
   assert.equal(w({ brand: undefined, calm: true }), 0);
-  assert.match(pick('launchDone'), /launchWait\(\{\s*brand: document\.documentElement\.dataset\.brand, calm: mq\('\(prefers-reduced-motion: reduce\)'\),\s*app: mq\('\(display-mode: standalone\), \(display-mode: fullscreen\), \(display-mode: minimal-ui\)'\) \|\| navigator\.standalone === true,/);
+  assert.match(pick('launchDone'), /const app = mq\('\(display-mode: standalone\), \(display-mode: fullscreen\), \(display-mode: minimal-ui\)'\) \|\| navigator\.standalone === true;[\s\S]*?const takeoff = new Promise\(r => setTimeout\(r, launchWait\(\{\s*brand: document\.documentElement\.dataset\.brand, calm: mq\('\(prefers-reduced-motion: reduce\)'\), app,/);
   // pojistka 6 s v CSS zůstává
   assert.match(html, /animation:launch-off 0s linear 6s forwards/);
+});
+
+test('úvodní obrazovka a uspaný server: v aplikaci počká na stav serveru nejvýš WAKE_MS, s „Probouzím se…“ zůstane do odpovědi', () => {
+  // čekání jen v aplikaci na ploše a jen na dotaz, který start stejně posílá (Flights.warm), nejvýš Pwa.WAKE_MS
+  assert.match(pick('launchDone'), /const server = app && window\.Flights && window\.Pwa \? Promise\.race\(\[Promise\.resolve\(Flights\.warm\(\)\)\.catch\(\(\) => \{ \}\), new Promise\(r => setTimeout\(r, Pwa\.WAKE_MS\)\)\]\) : null;/);
+  assert.match(pick('launchDone'), /Promise\.all\(\[fonts, takeoff, server\]\)/);
+  assert.match(pick('launchDone'), /: null;\n\s*if \(now === true\) return Promise\.resolve\(server\)\.then\(out\);/, 'i pojistka 3,1 s počká na rozhodnutí o serveru a jde přes launchOut');
+  const el = (cls = [], style = { display: 'block', visibility: 'visible' }) => {
+    const c = new Set(cls), attrs = { 'aria-hidden': 'true' };
+    return { style, attrs, removed: 0, classList: { contains: (x) => c.has(x), add: (x) => c.add(x) }, has: (x) => c.has(x),
+      removeAttribute: (a) => { delete attrs[a]; }, remove() { this.removed++; } };
+  };
+  const timers = [];
+  const page = { '.skip': {}, '.app': {}, '#mobileNav': {} };
+  const make = (node) => new Function('$', 'getComputedStyle', 'setTimeout', `${pick('launchOut')}\n${pick('launchInert')}\n${pick('launchWake')}\nreturn { launchOut, launchWake };`)(
+    (sel) => (sel === '#launch' ? node : page[sel]), (n) => n.style, (fn) => timers.push(fn));
+  const inert = () => Object.values(page).map((n) => Boolean(n.inert));
+  // launchOut: s .wake jen s force (server odpověděl, chyba, offline, Pokračovat); jinak se rozplyne a za 0,7 s zmizí
+  let n = el(['wake']), f = make(n);
+  f.launchOut(n); assert.equal(n.has('out'), false, 'čeká se na server');
+  f.launchOut(n, true); assert.equal(n.has('out'), true);
+  timers.splice(0).forEach((fn) => fn()); assert.equal(n.removed, 1);
+  n = el(); f = make(n); f.launchOut(n); assert.equal(n.has('out'), true, 'bez čekání jako dřív');
+  assert.deepEqual(inert(), [false, false, false], 'bez čekání stránku nezamyká ani neodemyká (okno otevřené při startu)');
+  // launchWake: jen viditelná a nemizející obrazovka (v prohlížeči ji CSS skryje → karta), pak .wake a stav pro čtečku;
+  // stránka pod ní je inert (Tab, čtečka), dokud obrazovka nezmizí
+  n = el(); f = make(n);
+  assert.equal(f.launchWake(), n); assert.equal(n.has('wake'), true); assert.equal(n.attrs['aria-hidden'], undefined);
+  assert.deepEqual(inert(), [true, true, true]);
+  f.launchOut(n); assert.deepEqual(inert(), [true, true, true], 'čeká dál');
+  f.launchOut(n, true); assert.deepEqual(inert(), [false, false, false], 'server odpověděl / Pokračovat');
+  n = el([], { display: 'none', visibility: 'visible' }); assert.equal(make(n).launchWake(), null, 'prohlížeč: #launch skrytý');
+  n = el([], { display: 'block', visibility: 'hidden' }); assert.equal(make(n).launchWake(), null, 'pojistka launch-off 6 s už ji skryla');
+  n = el(['out']); assert.equal(make(n).launchWake(), null, 'už mizí');
+  assert.equal(make(null).launchWake(), null, 'už je pryč');
+  // pojistka launch-off 6 s při čekání neplatí; oči ve výrazu Chvilku jen ve vzhledu Letsi, omezený pohyb je vypne (index.html)
+  const fcss = readFileSync(new URL('../public/css/flights.css', import.meta.url), 'utf8');
+  assert.match(fcss, /^#launch\.wake\{animation:none\}$/m);
+  assert.match(fcss, /^\[data-brand=letsi\] #launch\.wake \.l-lid\{animation:lw-lid-in \.4s ease-out forwards,lw-lid 7s \.4s infinite\}$/m);
+  assert.match(html, /@media \(prefers-reduced-motion:reduce\)\{\[data-brand=letsi\] #launch :is\(\.l-logo \*,\.l-tile\)\{animation:none!important\}\}/);
+  // s omezeným pohybem výraz Chvilku bez pohybu: stejné hodnoty, kde animace výrazu končí
+  const still = fcss.match(/^@media\(prefers-reduced-motion:reduce\)\{\[data-brand=letsi\] #launch\.wake [^\n]*$/m)[0];
+  for (const [k, v] of [['hl', 'none'], ['zor', 'translate(0,14px)'], ['lid', 'scaleY(.41)']]) {
+    assert.ok(still.includes(`#launch.wake .l-${k}{transform:${v}}`), k);
+    assert.ok(fcss.includes(`{to{transform:${v}}}`), `lw-${k} končí na ${v}`);
+  }
+  // mrknutí dvakrát za cyklus v nestejném odstupu (ne pravidelný ukazatel načítání)
+  const shut = fcss.match(/@keyframes lw-lid\{[^\n]*\}/)[0].match(/\}([\d.%,]+)\{transform:scaleY\(\.9\)\}/)[1].split(',').map(parseFloat);
+  assert.equal(shut.length, 4, 'dvě mrknutí');
+  const gap = shut[2] - shut[0];
+  assert.ok(Math.abs(gap - 50) >= 5, `odstup mrknutí ${gap} % a ${100 - gap} % cyklu`);
+  // víčka ani při čekání nezavřou oči víc než na 90 % (jako úvodní animace)
+  const lw = fcss.match(/@keyframes lw-lid\{[^\n]*\}/)[0];
+  assert.equal(Math.max(...[...lw.matchAll(/scaleY\(([\d.]+)\)/g)].map((m) => +m[1])), 0.9);
 });
 
 test('úvodní obrazovka: víčka zavřou oči jen do 90 % (bez plného tmavého tvaru), bez přechodu ATLASu ve vzhledu Letsi', () => {

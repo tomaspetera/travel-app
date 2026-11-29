@@ -1,6 +1,7 @@
 // Prázdné a pomalé stavy v čistém režimu (ceny jen z mezipaměti Aviasales): prázdné hledání v Letech a prázdný radar
 // neříkají „nic jsem nenašel“, ale proč a kudy dál (Kamkoliv, delší termín, hledání trasy rovnou na Aviasales – odkaz
-// ze serveru, žádné ceny navíc); dotaz na API, který přes 4 s visí u uspaného serveru, ukáže „Probouzím server…“.
+// ze serveru, žádné ceny navíc); dotaz na API, který přes 2,5 s visí u uspaného serveru, ukáže „Probouzím se…“ s očima
+// Letsi (po 20 s „Ještě chvilku“, po minutě Zkusit znovu).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -119,18 +120,19 @@ test('hledání: prázdná trasa jen s Aviasales → tpSearch ve výsledku; s na
   }
 });
 
-test('wakeDue: „Probouzím server“ po 4 s bez odpovědi – ne, když server v posledních 10 min odpověděl', () => {
+test('wakeDue: „Probouzím se“ po 2,5 s bez odpovědi – ne, když server v posledních 10 min odpověděl', () => {
   const P = loadPwa();
-  assert.equal(P.WAKE_MS, 4000);
-  assert.equal(P.wakeDue(0, null, 3999), false, 'krátké čekání');
-  assert.equal(P.wakeDue(0, null, 4000), true);
+  assert.equal(P.WAKE_MS, 2500);
+  assert.deepEqual([...P.WAKE_LONG], [20e3, 60e3]);
+  assert.equal(P.wakeDue(0, null, 2499), false, 'krátké čekání (server odpoví do 2–3 s: nic se neukáže)');
+  assert.equal(P.wakeDue(0, null, 2500), true);
   const T = 3600e3;
   assert.equal(P.wakeDue(T, T - 5 * 60e3, T + 9000), false, 'server je vzhůru, jen dlouho počítá');
   assert.equal(P.wakeDue(T, T - 20 * 60e3, T + 5000), true, 'po 20 min nečinnosti usnul');
   assert.equal(P.wakeDue(T, T + 1000, T + 5000), false, 'mezitím odpověděl jiný dotaz');
 });
 
-test('wakeWatch: pruh jednou po 4 s, „ok“ s odpovědí, „fail“ s chybou; odpověď jiného dotazu ho schová; rychlá odpověď nic', () => {
+test('wakeWatch: pruh jednou po 2,5 s, „ok“ s odpovědí, „fail“ s chybou; odpověď jiného dotazu ho schová; rychlá odpověď nic', () => {
   const P = loadPwa();
   let t = 0;
   const timers = [];
@@ -139,13 +141,13 @@ test('wakeWatch: pruh jednou po 4 s, „ok“ s odpovědí, „fail“ s chybou;
 
   let { seen, w } = mk();
   const quick = w.start();
-  run(300); quick(true); run(5000);
+  run(300); quick(true); run(70e3);
   assert.deepEqual(seen, [], 'server vzhůru: žádný pruh');
 
   ({ seen, w } = mk());
   const a = w.start(); run(1000);
-  const b = w.start(); run(3000);
-  assert.deepEqual(seen, ['wait'], 'po 4 s');
+  const b = w.start(); run(1500);
+  assert.deepEqual(seen, ['wait'], 'po 2,5 s');
   run(1000);
   assert.deepEqual(seen, ['wait'], 'druhý čekající dotaz pruh neopakuje');
   a(true);
@@ -158,17 +160,111 @@ test('wakeWatch: pruh jednou po 4 s, „ok“ s odpovědí, „fail“ s chybou;
   c(true);
 
   ({ seen, w } = mk());
-  const d = w.start(); run(4000);
+  const d = w.start(); run(2500);
   d(false);
   assert.deepEqual(seen, ['wait', 'fail'], 'chyba / limit 2 min: pruh pryč, hlášku s Zkusit znovu ukáže obsah');
+});
+
+test('wakeWatch: fáze 1 po 2,5 s, 2 po 20 s, 3 (Zkusit znovu) po minutě; Zkusit znovu počítá od klepnutí; bez sítě nic', () => {
+  const P = loadPwa();
+  let t = 0, online = true;
+  const timers = [];
+  const run = (ms) => { const end = t + ms; for (;;) { timers.sort((x, y) => x.at - y.at); const f = timers[0]; if (!f || f.at > end) break; timers.shift(); t = f.at; f.fn(); } t = end; };
+  const seen = [];
+  const w = P.wakeWatch((s, ph) => seen.push(ph ? `${s}${ph}` : s), { now: () => t, later: (fn, ms) => timers.push({ fn, at: t + ms }), online: () => online });
+  const a = w.start();
+  run(2499); assert.deepEqual(seen, []);
+  run(1); assert.deepEqual(seen, ['wait1'], 'Probouzím se…');
+  run(17499); assert.deepEqual(seen, ['wait1']);
+  run(1); assert.deepEqual(seen, ['wait1', 'wait2'], 'po 20 s Ještě chvilku');
+  const b = w.start(); run(40e3);
+  assert.deepEqual(seen, ['wait1', 'wait2', 'wait3'], 'po minutě od nejstaršího dotazu tlačítko, další dotaz fázi nevrací');
+  assert.equal(w.shown, 3);
+  w.retry(); assert.deepEqual(seen.slice(3), ['wait1'], 'Zkusit znovu: zase od začátku');
+  run(20e3); assert.deepEqual(seen.slice(3), ['wait1', 'wait2']);
+  run(40e3); assert.deepEqual(seen.slice(3), ['wait1', 'wait2', 'wait3']);
+  b(true); assert.equal(seen.at(-1), 'ok', 'server odpověděl – pryč (i když první dotaz ještě visí)');
+  a(true); assert.equal(seen.length, 7);
+
+  // bez sítě to probouzení není: nic se neukáže; spadne-li spojení během čekání, zmizí (check z události offline)
+  seen.length = 0; online = false;
+  t += 11 * 60e3; // server naposledy odpověděl před 11 min – mohl zase usnout
+  const c = w.start(); run(70e3);
+  assert.deepEqual(seen, [], 'offline: platí pruh „Jsi offline“');
+  c(false);
+  online = true;
+  const d = w.start(); run(30e3);
+  assert.deepEqual(seen, ['wait1', 'wait2']);
+  online = false; w.check();
+  assert.deepEqual(seen, ['wait1', 'wait2', 'fail']);
+  d(false); run(70e3);
+  assert.equal(seen.length, 3);
+
+  // dotaz odeslaný dřív, než pwa.js obalil fetch (stav serveru při načítání stránky): fáze od jeho odeslání
+  seen.length = 0; online = true; t += 11 * 60e3;
+  const e = w.start(t - 2000); run(499);
+  assert.deepEqual(seen, []);
+  run(1); assert.deepEqual(seen, ['wait1'], '2,5 s od odeslání, ne od začátku hlídání');
+  run(17500); assert.deepEqual(seen, ['wait1', 'wait2']);
+  e(true); assert.deepEqual(seen, ['wait1', 'wait2', 'ok']);
 });
 
 test('pwa.js obal fetch hlídá probouzení u každého dotazu na API (502–504 = ještě spí); flights.js kreslí pruh přes Pwa.onWake', () => {
   const pw = read('public/js/pwa.js');
   assert.match(pw, /const done = wake\.start\(\);\n\s+\/\/[^\n]*\n\s+p\.then\(\(r\) => done\(!\(r\.status >= 502 && r\.status <= 504\)\), \(\) => done\(false\)\);/);
-  assert.match(pw, /api\.onWake = \(fn\) => \{ wakeFn = fn; if \(wake\.shown\) fn\('wait'\); \};/);
+  assert.match(pw, /api\.onWake = \(fn\) => \{ wakeFn = fn; if \(wake\.shown\) fn\('wait', wake\.shown\); \};/);
   assert.match(fl, /if \(window\.Pwa && Pwa\.onWake\) Pwa\.onWake\(wakeBar\);/);
-  assert.match(fl, /<b>Probouzím server, chvilku to trvá…<\/b>/);
   assert.doesNotMatch(fl, /setTimeout\(\(\) => wakeBar\('wait'\)/, 'pruh už nespouští jen stav serveru při startu');
   assert.doesNotMatch(pw + fl, /setInterval\([^)]*api\//, 'žádné periodické dotazy na server (keep-alive)');
+});
+
+test('Probouzím se: žádné dotazy navíc (Zkusit znovu jen na klepnutí), offline ≠ spící server, texty bez emoji', () => {
+  const wb = cut('  function wakeBar(state, phase)', '  // Stav serveru (aerolinky');
+  assert.doesNotMatch(wb, /fetch\(|setInterval|api\(/, 'karta ani úvodní obrazovka se serveru samy neptají');
+  assert.deepEqual(wb.match(/warm\w*\(\)/g), ['warmAgain()'], 'jediný dotaz: v obsluze Zkusit znovu');
+  assert.match(wb, /again\.onclick = \(\) => \{ Pwa\.wakeRetry\(\); warmAgain\(\); \};/);
+  // Pokračovat: fokus z mizejícího tlačítka pryč, karta ho pak dá na své Zkusit znovu
+  assert.match(wb, /go\.onclick = \(\) => \{ go\.blur\(\); launchOut\(bar, true\); wakeBar\('wait', 3\); \};/);
+  assert.match(wb, /if \(app \|\| document\.activeElement === document\.body \|\| !document\.activeElement\) again\.focus\(\{ preventScroll: true \}\);/, 'fokus na Zkusit znovu');
+  assert.match(wb, /<p class="wake-txt" role="status">/, 'text pro čtečku, tlačítko mimo živou oblast');
+  // nová (prázdná) živá oblast dostane text až za chvilku – vložená i s textem by ji čtečka často neohlásila
+  assert.match(wb, /if \(txt\.innerHTML\) txt\.innerHTML = html; else setTimeout\(\(\) => \{ if \(!bar\.classList\.contains\('done'\)\) txt\.innerHTML = html; \}, 100\);/);
+  const txt = cut('  const WAKE_TXT = ', '  let wakeKuk');
+  for (const t of ['Probouzím se…', 'Ještě chvilku, dával jsem si šlofíka.', 'Probouzím se déle než obvykle.']) assert.ok(txt.includes(t), t);
+  assert.doesNotMatch(txt, /Zkus to znovu/, 'fáze 3 neopakuje tlačítko pod sebou (ton-hlasu.md, př. 14)');
+  assert.doesNotMatch(wb + txt, /\p{Extended_Pictographic}/u, 'bez emoji (i v tlačítkách)');
+  // offline: wakeWatch se bez sítě neozve a přechod do offline čekání ukončí (pruh „Jsi offline“ z pwa.js)
+  const pw = read('public/js/pwa.js');
+  assert.match(pw, /wakeWatch\(\(st, phase\) => \{ if \(wakeFn\) wakeFn\(st, phase\); \}, \{ online: \(\) => navigator\.onLine !== false \}\);/);
+  assert.match(pw, /window\.addEventListener\('offline', wake\.check\);/);
+  assert.match(pw, /window\.addEventListener\('online', \(\) => \{ paintOnline\(\); checkVersion\(true\); flushOnline\(\); wake\.check\(\); \}\);/, 'zpět online a dotazy visí: hned zase čekání');
+  // stav serveru ze startu (odešel i dřív, než pwa.js obalil fetch) hlídá taky – od chvíle odeslání
+  assert.match(pw, /api\.wakeTrack = \(p, since\) => \{\n\s+const done = wake\.start\(since\);\n\s+p\.then\(\(\) => done\(true\), \(\) => done\(false\)\);\n\s+setTimeout\(\(\) => done\(false\), Math\.max\(0, since \+ API_WAIT - Date\.now\(\)\)\);/, 'bez obalu fetch i bez jeho limitu 2 min – hlídač ho pustí sám');
+  assert.match(fl, /const warm = \(\) => \{ if \(!healthReq\) \{ healthAt = Date\.now\(\); const p = healthReq = api\('api\/health'\);/);
+  assert.match(fl, /Pwa\.onWake\(wakeBar\);\n(?:\s*\/\/[^\n]*\n)*\s*if \(healthReq && window\.Pwa && Pwa\.wakeTrack\) Pwa\.wakeTrack\(healthReq, healthAt\);/);
+});
+
+test('Zkusit znovu: nový dotaz na stav serveru a jeho odpověď do useHealth, i když původní dotaz uvízl', async () => {
+  const reqs = [];
+  const api = () => new Promise((ok, no) => reqs.push({ ok, no }));
+  const H = new Function('api', `${cut('  let healthReq = null, healthAt = 0;', '  async function init() {')}
+    return { warm, warmAgain, set(u, f) { healthUse = u; healthFail = f; } };`)(api);
+  const got = [], failed = [];
+  H.set((h) => got.push(h), (e) => failed.push(e));
+  const first = H.warm(); // start: dotaz uvízl (mrtvé spojení), obsluha z init visí jen na něm
+  assert.equal(H.warm(), first, 'warm() vrací týž dotaz');
+  H.warmAgain();
+  assert.equal(reqs.length, 2, 'Zkusit znovu = jeden nový dotaz');
+  assert.notEqual(H.warm(), first, 'další warm() (otazky.js, app.js) už dostane nový');
+  reqs[1].ok({ demo: true, providers: [] });
+  await new Promise((r) => setTimeout(r));
+  assert.deepEqual(got, [{ demo: true, providers: [] }], 'odpověď na Zkusit znovu došla do useHealth');
+  H.warmAgain(); reqs[2].no(new Error('502'));
+  await new Promise((r) => setTimeout(r));
+  assert.equal(failed.length, 1, 'chyba nového dotazu: hláška a další pokus (init down + retry)');
+  assert.equal(reqs.length, 3);
+  // init: uvízlý dotaz, který selže až po odpovědi na Zkusit znovu, nehlásí „Server Letsi neodpovídá“
+  assert.match(fl, /healthUse = x => \{ useHealth\(x\); renderSources\(\); \};\n\s*healthFail = e => \{ down\(e\); retry\(\); \};/);
+  assert.match(fl, /else warm\(\)\.then\(healthUse, e => \{ if \(!health\) healthFail\(e\); \}\);/);
+  assert.match(fl, /const down = e => \{ if \(!e\.offline && !wasDown\) \{ wasDown = true;/, 'hláška o výpadku jen jednou');
 });
