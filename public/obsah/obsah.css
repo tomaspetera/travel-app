@@ -62,14 +62,15 @@ h1,h2,h3{font-family:var(--h);font-weight:600;letter-spacing:-.03em;line-height:
 .crumbs{font-size:14px;color:var(--olive);display:flex;gap:8px;flex-wrap:wrap}
 .crumbs a{text-decoration:none}.crumbs a:hover{text-decoration:underline}
 .rh{display:flex;align-items:flex-end;justify-content:space-between;gap:48px;margin-top:26px}
-.rt{display:flex;align-items:flex-end;gap:26px;min-width:0}
+/* nadpis s okénkem se nezmenšuje pod nejdelší slovo (min-width:auto); když se nevejde, ustoupí fakta (Moldavsko) */
+.rt{display:flex;align-items:flex-end;gap:26px;flex:1}
 .rt h1{font-size:94px;line-height:.96;letter-spacing:-.045em}
 .rt h1.m{font-size:76px}  /* cíl 10–12 znaků */
 .rt h1.s{font-size:62px}  /* cíl delší než 12 znaků */
 .rt h1 .ar{display:inline-block;margin-left:.16em}  /* mezera uvnitř inline-blocku se ztratí, odstup dělá jen margin */
 .rt figure{position:relative;flex:none;margin-bottom:6px}
 /* fakta: skutečná čísla jako typografie, ne věta v šedém řádku */
-.fk{width:440px;flex:none;display:grid;grid-template-columns:1fr 1fr;column-gap:32px;margin-bottom:2px}
+.fk{width:440px;display:grid;grid-template-columns:1fr 1fr;column-gap:32px;margin-bottom:2px}
 .fk>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;border-top:1.5px solid var(--noc);padding:10px 0 14px}
 .fk dd{font:600 26px/1.1 var(--h);letter-spacing:-.035em;white-space:nowrap}
 .fk dt{font-size:14px;line-height:1.35;color:var(--olive);margin-top:5px}
@@ -269,8 +270,13 @@ h1,h2,h3{font-family:var(--h);font-weight:600;letter-spacing:-.03em;line-height:
 .faq details p{padding:0 72px 24px 0;font-size:16.5px;max-width:740px}
 .rel ul:first-child{border-top:1.5px solid var(--noc)}
 .rel ul{list-style:none}
-.rel li a{display:flex;align-items:center;gap:18px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
-.rel li a:hover .rn{text-decoration:underline}
+.rel li>a,.rel li.ph{display:flex;align-items:center;gap:18px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.rel li>a:hover .rn,.rel li.ph .rn:hover{text-decoration:underline}  /* ne při najetí na „i“ – to odkaz neotevře */
+/* řádek s okénkem: odkaz na zemi roztažený přes celý řádek, „i“ s autorem fotky leží nad ním (odkaz v odkazu nejde) */
+.rel li.ph{position:relative}
+.rel li.ph .rn{text-decoration:none}
+.rel li.ph .rn::after{content:"";position:absolute;inset:0}
+.rel li.ph .okf{margin-left:3px}  /* obrys okénka (odsazený o 2 px) nesmí přečnívat sloupec */
 .rel .rn{font:600 18px/1.2 var(--h);letter-spacing:-.03em;display:block}
 .rel .rz{display:block;font-size:14px;color:var(--muted)}
 .rel .txt{margin-top:0}
@@ -295,6 +301,10 @@ footer .bottom span:first-child,footer .bottom span:last-child{white-space:nowra
 /* === užší počítač 1024–1279: fakta pod nadpis do jedné řady, pruh bez buňky Let (zavazadla zůstávají vždy) === */
 @media (max-width:1279px){
   .rh{flex-direction:column;align-items:stretch;gap:44px}
+  /* nadpis vedle okénka: nejdelší slovo (--n znaků, Unbounded až 0,8 em na znak) se vejde vedle okénka (116 px
+     + mezera 26 + 4) i na tabletu 761–793 px – jinak by okénko s „i“ vytlačilo stránku do strany */
+  .rt h1{--fit:calc((100vw - 2 * var(--gut) - 146px) * 1.25 / var(--n));font-size:min(94px,var(--fit,94px))}
+  .rt h1.m{font-size:min(76px,var(--fit,76px))}.rt h1.s{font-size:min(62px,var(--fit,62px))}
   .fk{width:auto;grid-template-columns:repeat(4,minmax(0,1fr))}
   .pbar{grid-template-columns:1.5fr 1fr 1.15fr auto}.pbar .c:nth-child(3){display:none}
   .op{grid-template-columns:minmax(0,1fr) 280px;gap:14px 40px}
@@ -313,8 +323,10 @@ footer .bottom span:first-child,footer .bottom span:last-child{white-space:nowra
   .band{padding:16px 0 24px}
   .rh{margin-top:18px;gap:42px}
   .rt{gap:16px;justify-content:space-between}
-  .rt h1{font-size:41px;line-height:.98}
-  .rt h1.m{font-size:34px}.rt h1.s{font-size:29px}
+  /* nadpis vedle okénka: nejdelší slovo (--n znaků, Unbounded až 0,8 em na znak) se vejde vedle okénka (68 px
+     + odstup 4 + mezera 16) i na 320 px – jinak by okénko s „i“ vytlačilo stránku do strany; bez --n pevná velikost */
+  .rt h1{--fit:calc((100vw - 2 * var(--gut) - 88px) * 1.25 / var(--n));font-size:min(41px,var(--fit,41px));line-height:.98}
+  .rt h1.m{font-size:min(34px,var(--fit,34px))}.rt h1.s{font-size:min(29px,var(--fit,29px))}
   .okf.xl{width:68px;height:106px}
   .rt figure{margin:0 4px 0 0}
   .fk{grid-template-columns:1fr 1fr;column-gap:20px}
@@ -482,14 +494,15 @@ footer .bottom span:first-child,footer .bottom span:last-child{white-space:nowra
 .ofo{position:relative;display:block;flex:none;line-height:0}
 .fi summary{position:absolute;right:-7px;bottom:-7px;z-index:2;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--vapno);color:var(--noc);border:1.5px solid var(--noc);cursor:pointer;list-style:none}
 .fi summary::-webkit-details-marker{display:none}
-.fi summary::before{content:"";position:absolute;inset:-9px}  /* cíl 44 px */
+.fi summary::before{content:"";position:absolute;inset:-11px}  /* cíl 44 px (počítá se od vnitřku rámečku) */
 .fi summary .ico{width:16px;height:16px}
 .fi[open] summary{background:var(--noc);color:var(--vapno)}
 .okf.s+.fi summary{width:22px;height:22px;right:-8px;bottom:-8px}
 .okf.s+.fi summary .ico{width:14px;height:14px}
+.okf.s+.fi summary::before{inset:-13px}
 .fi-t{position:absolute;left:-4px;bottom:30px;z-index:3;width:max-content;max-width:190px;padding:8px 11px;border-radius:10px;background:var(--noc);color:var(--vapno);font:500 12px/1.4 var(--t);letter-spacing:0;text-align:left;white-space:normal}
 .ofo .fi .fi-t a{color:inherit;font:inherit;letter-spacing:inherit;text-decoration:underline;text-underline-offset:2px}
-.okf.xl+.fi .fi-t{left:auto;right:-4px}
+.okf.xl+.fi .fi-t{left:auto;right:-4px;max-width:140px}
 .okf.s+.fi .fi-t{bottom:auto;top:calc(100% + 12px)}
 
 /* === opravy oproti maketě === */

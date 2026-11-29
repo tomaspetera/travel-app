@@ -19,6 +19,8 @@ const { haversineKm } = await import('../server/lib/geo.js');
 const { airportClimate } = await import('../server/lib/climate.js');
 const { ARRIVAL, ARRIVAL_CHECKED, ARRIVAL_FX, arrivalTransfer } = await import('../server/lib/arrival.js');
 const O = await import('../server/lib/obsah.js');
+const { commonsCredit } = await import('../server/lib/photos.js');
+const { contentVersion } = await import('../server/lib/pwa.js');
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const PATHS = O.contentPaths();
@@ -211,6 +213,7 @@ test('data/obsah.json: každá země projde pravidlem výběru (POPULAR nebo arr
 
 test('konzistence: vzdálenosti v popisu a pásu = řádky letišť, měsíce v odpovědi = doporučené řádky, buňky = podnebí', () => {
   const num = (s) => Number(sp(s).replace(/\s/g, ''));
+  let unlinked = 0;
   for (const p of COUNTRY_PATHS) {
     const html = sp(pages[p]), cc = CC_OF[p], z = O.OBSAH.zeme[cc];
     const rows = [...html.matchAll(/<td class="km"><b class="num">([\d ]+) km<\/b>/g)].map((m) => num(m[1]));
@@ -228,11 +231,14 @@ test('konzistence: vzdálenosti v popisu a pásu = řádky letišť, měsíce v 
 
     const MON = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
     const MON_S = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
-    // výčet („květen, červen, září a říjen“) nebo úsek přes zimu („říjen až duben“); každý vyjmenovaný měsíc je odkaz
-    // na svou stránku měsíce
+    // výčet („květen, červen, září a říjen“) nebo úsek přes zimu („říjen až duben“); vyjmenovaný měsíc je odkaz na
+    // svou stránku měsíce, jen když je tam země v tabulce (žádná slepá cesta) – podle vykreslené stránky měsíce
     const odp = /<p class="odp">Nejhezčí je (.+?)\.<\/p>/.exec(html)[1], odpTxt = odp.replace(/<[^>]+>/g, '');
+    const inTable = (m) => pages[O.monthPath(m)].split('<tbody>')[1].split('</tbody>')[0].includes(`<a class="row" href="${p}">`);
+    const named = odpTxt.match(/\p{L}+/gu).filter((w) => MON.includes(w)).map((w) => [w, MON.indexOf(w) + 1]);
     assert.deepEqual([...odp.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((x) => [x[2], x[1]]),
-      odpTxt.match(/\p{L}+/gu).filter((w) => MON.includes(w)).map((w) => [w, O.monthPath(MON.indexOf(w) + 1)]), `${p}: odkazy měsíců`);
+      named.filter(([, m]) => inTable(m)).map(([w, m]) => [w, O.monthPath(m)]), `${p}: odkazy měsíců`);
+    unlinked += named.filter(([, m]) => !inTable(m)).length;
     const said = odpTxt.split(/, | a /).flatMap((part) => {
       const [a, b = a] = part.split(' až ').map((m) => MON.indexOf(m) + 1);
       assert.ok(a > 0 && b > 0, part);
@@ -253,6 +259,9 @@ test('konzistence: vzdálenosti v popisu a pásu = řádky letišť, měsíce v 
       });
     });
   }
+  // Island, Norsko… v létě pod 20 °C: měsíc ve větě zůstane, ale bez odkazu na stránku, kde země není
+  assert.ok(unlinked > 0, 'pravidlo se aspoň jednou uplatní');
+  assert.doesNotMatch(pages['/zeme/island'], /<p class="odp">Nejhezčí je [^<]*<a /, 'Island v létě v žádné tabulce měsíce není');
 });
 
 test('rozcestník /zeme: stránek = země v obsah.json + rozcestník + 12 měsíců + trasy, každá země jednou, abecedně, čísla jako na stránce země', () => {
@@ -325,7 +334,7 @@ test('Podobné země: stejný světadíl, společný doporučený měsíc, ceny 
     if (sim.length < 4) assert.deepEqual(CCS.filter((x) => fits(cc, x)).sort(), [...sim].sort(), cc);
     const block = /<nav class="rel" aria-labelledby="h-podobne">([\s\S]*?)<\/nav>/.exec(html);
     assert.equal(Boolean(block), sim.length > 0, cc);
-    if (block) assert.deepEqual([...block[1].matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]), sim.map(O.countryPath), cc);
+    if (block) assert.deepEqual([...block[1].matchAll(/<a class="rn" href="([^"]+)">/g)].map((m) => m[1]), sim.map(O.countryPath), cc);
     // bez podobných zemí místo prázdného sloupce odkaz na rozcestník
     else assert.match(html, /<nav class="rel" aria-labelledby="h-dalsi">[\s\S]*?<a href="\/zeme">Všechny země/, cc);
   }
@@ -337,7 +346,7 @@ test('Podobné země: stejný světadíl, společný doporučený měsíc, ceny 
 test('názvy a adresy: výjimky z obsah.json (Velká Británie, USA), jinak název z countries.json; jména letišť jedinečná', () => {
   assert.equal(O.countryPath('GB'), '/zeme/velka-britanie');
   assert.equal(O.countryPath('US'), '/zeme/usa');
-  assert.match(pages['/zeme/velka-britanie'], /<h1>Velká Británie<\/h1>/);
+  assert.match(pages['/zeme/velka-britanie'], /<h1 style="--n:8">Velká Británie<\/h1>/, 'nadpis podle nejdelšího slova, ne celého názvu');
   assert.match(pages['/zeme/usa'], /Kdy letět do USA/);
   // ostrovní státy s „na“: Kdy letět na Kypr, Vstup na Maltu – nikdy „do Kypru“
   for (const [cc, kam] of [['CY', 'na Kypr'], ['MT', 'na Maltu'], ['IS', 'na Island'], ['MV', 'na Maledivy']]) {
@@ -490,6 +499,70 @@ test('doklad: štítek na serveru = Entry.kind() z public/js/entry.js pro každo
   }
 });
 
+// rozměry z hlavičky WebP (ztrátový VP8, bezeztrátový VP8L, rozšířený VP8X)
+function webpSize(b) {
+  assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP');
+  const kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (kind === 'VP8L') { const n = b.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1]; }
+  assert.equal(kind, 'VP8X');
+  return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+}
+
+test('fotky: každá země má WebP 236×368 do 35 kB z Commons (licence s komerčním užitím, autor, stránka souboru, český popis)', async () => {
+  assert.deepEqual(Object.keys(O.FOTO).sort(), [...CCS].sort(), 'fotka ke každé zemi, žádná navíc');
+  for (const cc of CCS) {
+    const f = O.FOTO[cc], buf = readFileSync(new URL(`../public/obsah/foto/${f.file}`, import.meta.url));
+    assert.equal(f.file, `${O.countryPath(cc).slice('/zeme/'.length)}.webp`, cc);
+    assert.ok(buf.length <= 35000, `${f.file}: ${buf.length} B`);
+    assert.deepEqual([f.w, f.h], [236, 368], cc);
+    assert.deepEqual(webpSize(buf), [f.w, f.h], `${f.file}: rozměry v hlavičce = data`);
+    // stejná pravidla jako fotky měst v aplikaci (LIC_OK, autor, stránka souboru na Commons, odkaz na licenci)
+    const ii = { descriptionurl: f.pg, extmetadata: { Artist: { value: f.by }, LicenseShortName: { value: f.lic }, LicenseUrl: { value: f.lu } } };
+    assert.deepEqual(commonsCredit(ii), { by: f.by, lic: f.lic, lu: f.lu, pg: f.pg }, cc);
+    assert.match(f.lic, /^(CC0|Public domain|CC BY(-SA)? [\d.]+( [a-z]{2})?)$/, `${cc}: jen CC0, volné dílo, CC BY, CC BY-SA`);
+    assert.ok(f.lu || /^(CC0|Public domain)$/.test(f.lic), `${cc}: CC BY a BY-SA mají odkaz na znění licence`);
+    assert.ok(f.alt.length >= 20 && /[áčďéěíňóřšťúůýž]/i.test(f.alt) && !/\.(jpe?g|webp|png)|File:/i.test(f.alt), `${cc}: popis fotky česky – ${f.alt}`);
+    assert.match(f.src, /^https:\/\/(upload|thumb)\.wikimedia\.org\//, cc);
+    // ořez je z téhož souboru, jehož autor a licence jsou v kreditu
+    assert.equal(decodeURIComponent(f.src.split('/').at(-2)), decodeURIComponent(f.pg.split('File:')[1]), `${cc}: src = pg`);
+    assert.ok(f.crop.length === 3 && f.crop.every((x) => x > 0) && f.crop[0] <= 1 && f.crop[1] <= 1 && f.crop[2] >= 1, `${cc}: ořez`);
+  }
+  // soubor jde se správným typem a s otiskem ?v= napořád (jako obsah.css)
+  const src = /<img src="(\/obsah\/foto\/[^"]+)"/.exec(pages['/zeme/portugalsko'])[1];
+  const r = await fetch(base + src);
+  assert.equal(r.headers.get('content-type'), 'image/webp');
+  assert.match(r.headers.get('cache-control'), /immutable/);
+});
+
+test('fotky na stránkách: pás (popis, fetchpriority) a Podobné země (líně), autor a licence jen pod „i“ v details.fi', () => {
+  // autor a licence na dva řádky, volné dílo česky (v datech „Public domain“ kvůli commonsCredit())
+  const lic = (f) => O.esc(f.lic === 'Public domain' ? 'volné dílo' : f.lic).replace(/ /g, '\u00a0').replace(/-/g, '-\u2060');
+  const credit = (f) => `Foto: <a href="${O.esc(f.pg)}">${O.esc(f.by)}</a><br>${f.lu ? `<a href="${O.esc(f.lu)}">${lic(f)}</a>` : lic(f)}\u00a0· oříznuto`;
+  const OKF = /<span class="ofo"><span class="okf (xl|s)"><img src="\/obsah\/foto\/([a-z-]+\.webp)\?v=([0-9a-f]{10})" width="(\d+)" height="(\d+)" alt="([^"]*)" (fetchpriority="high"|loading="lazy")><\/span><details class="fi"><summary aria-label="Kdo fotku vyfotil"><svg [^>]*>.*?<\/svg><\/summary><span class="fi-t">(.*?)<\/span><\/details><\/span>/g;
+  const byFile = Object.fromEntries(Object.values(O.FOTO).map((f) => [f.file, f]));
+  for (const p of PATHS) {
+    const html = pages[p], cc = CC_OF[p];
+    for (const [img] of html.matchAll(/<img\b[^>]*>/g)) for (const re of [/ src="\/(?!\/)/, / width="\d+"/, / height="\d+"/, / alt="/]) assert.match(img, re, `${p}: ${img}`);
+    const oko = [...html.matchAll(OKF)];
+    assert.equal(oko.length, (html.match(/class="okf /g) || []).length, `${p}: každé okénko má „i“ s autorem`);
+    // rozcestník a měsíce fotky ve v1 nemají; země: pás + každá podobná země
+    assert.deepEqual(oko.map((m) => byFile[m[2]]), cc ? [O.FOTO[cc], ...O.similar(cc).map((x) => O.FOTO[x])] : [], p);
+    oko.forEach(([, size, file, v, w, h, alt, load, txt], i) => {
+      const f = byFile[file];
+      assert.equal(v, contentVersion(readFileSync(new URL(`../public/obsah/foto/${file}`, import.meta.url))), `${file}: otisk`);
+      assert.deepEqual([size, w, h, alt, load], i ? ['s', '52', '81', '', 'loading="lazy"'] : ['xl', '116', '181', O.esc(f.alt), 'fetchpriority="high"'], `${p} ${file}`);
+      assert.equal(txt, credit(f), `${p} ${file}: kredit`);
+    });
+    // autor a licence se netisknou (přání majitele): mimo details.fi na stránce nejsou
+    const rest = html.replace(/<details class="fi">.*?<\/details>/g, '');
+    for (const [, , file] of oko) {
+      assert.ok(!rest.includes(O.esc(byFile[file].by)) && !rest.includes(byFile[file].pg), `${p}: autor ${byFile[file].by} mimo „i“`);
+    }
+    assert.doesNotMatch(rest, /Foto:|commons\.wikimedia|creativecommons/, `${p}: kredit jako viditelný text`);
+  }
+});
+
 test('izolace: obsah.js nenačítá nic, co drží ceny letenek', () => {
   const src = read('server/lib/obsah.js');
   for (const [, from] of src.matchAll(/^import .* from '([^']+)';$/gm)) assert.doesNotMatch(from, /search\.js|providers\/|fares\.js|pricelevel/, from);
@@ -500,6 +573,7 @@ test('stáří dat na stránkách: po 6 měsících upozornění, po 12 chyba', 
   const sources = {
     'entry.json checked': O.ENTRY.checked, 'arrival.json checked': ARRIVAL_CHECKED, 'arrival.json fx.date': ARRIVAL_FX.date, 'arrival.json fx.other.date': ARRIVAL_FX.other.date,
     'pretrip.json checked': O.PRETRIP.checked, 'obsah.json safetyChecked': O.OBSAH.safetyChecked, 'obsah.json prgChecked': O.OBSAH.prgChecked,
+    ...Object.fromEntries(Object.entries(O.FOTO).map(([cc, f]) => [`obsah-foto.json ${cc} checked`, f.checked])),
     ...Object.fromEntries(Object.values(O.OBSAH.zeme).flatMap((z) => z.letiste).map((i) => [`arrival.json ${i}`, ARRIVAL[i].date])),
   };
   for (const [k, d] of Object.entries(sources)) {
