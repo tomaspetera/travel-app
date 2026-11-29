@@ -1,6 +1,6 @@
 // Web na počítači v prohlížeči (public/css/desktop-web.css): lišta nahoře a patička jen od 1024 px a jen mimo
 // nainstalovanou aplikaci. Telefon a aplikace musí zůstat pixel po pixelu stejné – v prohlížeči to dokládá
-// scripts/snimky.mjs (CI prohlížeč nemá), tady statické pojistky, na kterých to srovnání stojí.
+// scripts/snimky.mjs (CI prohlížeč nemá), tady statické pojistky, na kterých to srovnání stojí, a ceník Kam teď levně.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -185,4 +185,84 @@ test('11: hledání z hlavičky větou, tipem i čipem Kamkoliv bere Kdy, Kdo a 
   // čip „Kamkoliv z …“ hledá jako Najít lety (Odkud z hlavičky, ne z minulého hledání) a jméno bere z Odkud
   assert.match(fl, /\$\('#heroAnyBtn'\)\.onclick = \(\) => \{ heroTo\.input\.value = ''; heroTo\.set\(\[\]\); \$\('#heroSearch'\)\.requestSubmit\(\); \};/);
   assert.match(fl, /one = heroFrom\.items\.length === 1 && homeWord\(heroFrom\.items\[0\]\), g = one && doGen\(one\)/);
+});
+
+/** Ceník Kam teď levně (flights.js radarWebH, radarAns, radarTab) v node:vm se skutečnými Pins a SearchHelp a pomocníky z app.js / flights.js. */
+function cenik() {
+  const app = read('public/js/app.js'), fl = read('public/js/flights.js');
+  const line = (src, re) => { const m = re.exec(src); assert.ok(m, String(re)); return m[0]; };
+  const ctx = { console };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of ['searchhelp', 'offershare', 'pins']) vm.runInContext(read(`public/js/${f}.js`), ctx, { filename: `${f}.js` });
+  const fn = fl.slice(fl.indexOf('  /** Nadpis ceníku na webu'), fl.indexOf('  /** Ceník: řádek'));
+  vm.runInContext([line(app, /^const esc = .*$/m), line(app, /^const czk = .*$/m), line(app, /^const dowLbl = .*$/m), line(app, /^const doGen = [^]*?^\};$/m), line(fl, /const CACHE_NOTE = .*$/m),
+    line(fl, /const radarOrient = .*$/m), line(fl, /const nightsTxt = .*$/m), line(fl, /const radarFound = .*$/m),
+    "const flag = cc => '[' + cc + ']', byIso = { IT: { cs: 'Itálie' }, PT: { cs: 'Portugalsko' }, PL: { cs: 'Polsko' } };",
+    "var radarSort = 'trip';", fn, 'Object.assign(globalThis, { radarWebH, radarAns, radarTab, radarFound });'].join('\n'), ctx);
+  return ctx;
+}
+
+test('12: ceník – cena i s cestou, odpověď a Pistácie u nejlevnější úplné, Nalezeno jen známé, řádky přes data-rt', () => {
+  const c = cenik(), now = Date.now();
+  const x = (o) => ({ cc: 'IT', from: 'PRG', to: 'FCO', d1: '2027-03-05', d2: '2027-03-08', prov: 'ryanair', ...o });
+  const items = [
+    x({ id: 'a', label: 'Řím', czk: 800, gc: 300, ac: 100, st: 0, cr: 'Ryanair' }), // i s cestou 1 200, živá cena → čas radaru
+    x({ id: 'm', label: 'Skrytý', czk: 100, gc: 0, ac: 0 }), // v 🙈 – radarShown ho vynechá, index 1 se v ceníku neobjeví
+    x({ id: 'b', label: 'Lisabon', cc: 'PT', czk: 700, prov: 'travelpayouts', oc: 1 }), // bez dopravy (starší karta), orientační
+    x({ id: 'c', label: 'Krakov', cc: 'PL', czk: 900, gc: 80, ac: 40, st: 1, cr: 'TAP', fa: now - 2 * 36e5 }), // 1 020
+  ];
+  const r = { at: now, items }, q = { payload: { adults: 2 } }, shown = [0, 2, 3].map((i) => ({ x: items[i], i }));
+  const nb = (s) => s.replace(/ /g, ' ');
+  // odpověď pod nadpisem: nejlevnější úplný součet, na řazení nezávisí
+  assert.equal(nb(c.radarAns(shown, q)), '<p class="rtab-ans">Nejlevněji Krakov za 1 020 Kč, i s cestou na letiště.</p><p class="rtab-side">Za osobu při 2 cestujících, tam i zpět, vč. poplatků a daní.</p>');
+  const out = c.radarTab(r, q, shown);
+  assert.match(out, /^<div class="radar-tab web-only" hidden>/, 'obal web-only s hidden – na telefonu a v aplikaci skrytý');
+  assert.doesNotMatch(out, /data-ri\b/, 'data-ri patří kartám (radarWx, návrat fokusu)');
+  assert.deepEqual([...out.matchAll(/data-rt="(\d+)"/g)].map((m) => m[1]), ['3', '0', '2'], 'podle ceny i s cestou, neúplná na konci, indexy do r.items');
+  assert.match(nb(out), /<th class="r on" aria-sort="ascending">Celkem i s cestou<span aria-hidden="true"> ↓<\/span><\/th>/);
+  assert.match(out, /<thead><tr><th aria-hidden="true"><\/th><th>Cíl/, 'sloupec vlajek bez záhlaví pro čtečku');
+  const rows = out.split('<tr data-rt=').slice(1).map(nb);
+  assert.match(rows[0], /<b class="ans">1 020 Kč<\/b><span class="s">letenka 900 \+ cesta 120<\/span><\/td>/, 'Pistácie jen u odpovědi');
+  assert.match(rows[0], /1 přestup · TAP/);
+  assert.match(rows[0], /data-rfa="\d+">(před 2 h|včera)</, 'před 2 h, mezi půlnocí a 2. hodinou ráno včera');
+  assert.match(rows[1], /přímý · Ryanair/);
+  assert.match(rows[1], /data-rfa="\d+">před chvílí</, 'živá cena bez fa: čas hledání radaru');
+  assert.doesNotMatch(rows[1], /class="ans"/);
+  assert.match(rows[2], /<b><small>aspoň<\/small> 700 Kč<\/b><span class="s">letenka 700<\/span><span class="s">cestu neznám<\/span>/, 'neúplný součet je dolní mez, ne „~“ (přibližně)');
+  assert.match(rows[2], />orientačně<\/span>/, 'orientační cena bez času: žádné vymyšlené „před 2 h“');
+  assert.doesNotMatch(rows[2], /data-rfa|přímý|přestup/, 'přestupy ani dopravce, které zdroj nedal, se nevymýšlejí');
+  assert.match(nb(out), /pod sedadlo – kabinový kufr a kufr k odbavení bývají u aerolinky za příplatek/);
+  assert.match(out, /pod sedadlo – /, 'pomlčka nezačne řádek');
+  assert.match(out, /aria-pressed="true">i s cestou<\/button><button type="button" data-rs="ticket" aria-pressed="false">/);
+  // ze včerejška „včera“, ne „před 26 h“; cena z 23:50 je po půlnoci dál „před 15 min“
+  const y = new Date(now); y.setDate(y.getDate() - 1); y.setHours(12, 0, 0, 0);
+  assert.equal(c.radarFound(+y), 'včera');
+  assert.equal(c.radarFound(now - 15 * 6e4), 'před 15 min');
+  assert.equal(c.radarFound(0), '');
+  // podle letenky: velké číslo je letenka (tu známe u všech – neúplná nejde na konec), pod ním cena i s cestou, bez Pistácie
+  vm.runInContext("radarSort = 'ticket';", c);
+  const t = c.radarTab(r, q, shown), trows = t.split('<tr data-rt=').slice(1).map(nb);
+  assert.deepEqual([...t.matchAll(/data-rt="(\d+)"/g)].map((m) => m[1]), ['2', '0', '3']);
+  assert.match(trows[0], /<b>700 Kč<\/b><span class="s">cestu neznám<\/span><\/td>/);
+  assert.match(trows[2], /<b>900 Kč<\/b><span class="s">i s cestou 1 020<\/span><\/td>/);
+  assert.doesNotMatch(t, /class="ans"/, 'Pistácie patří jen ceně i s cestou');
+  assert.match(nb(t), /<th class="r on" aria-sort="ascending">Letenka<span aria-hidden="true"> ↓<\/span><\/th>/);
+  assert.match(t, /data-rs="ticket" aria-pressed="true"/);
+  // chybí jen cesta z letiště do města (server bez dat o příletu): odpověď to říká přesně, řádek ve vlastním krátkém řádku
+  const noArr = [x({ label: 'Řím', czk: 800, gc: 300 }), x({ label: 'Bari', czk: 600, gc: 500 })].map((o, i) => ({ x: o, i }));
+  assert.equal(nb(c.radarAns(noArr, {})).split('</p>')[0], '<p class="rtab-ans">Nejlevnější letenka: Bari za 600 Kč. Cestu z letiště do města k ní zatím neznám.');
+  assert.match(nb(c.radarTab(r, {}, noArr)), /<b>800 Kč<\/b><span class="s">i s cestou aspoň 1 100<\/span><span class="s">bez cesty do města<\/span>/);
+  vm.runInContext("radarSort = 'trip';", c);
+  assert.match(nb(c.radarTab(r, {}, noArr)), /<b><small>aspoň<\/small> 1 100 Kč<\/b><span class="s">letenka 800 \+ cesta 300<\/span><span class="s">bez cesty do města<\/span>/);
+  assert.match(nb(c.radarAns([{ x: items[2], i: 2 }], {})), /Cestu na letiště k ní zatím neznám/);
+  // nadpis: 2. pád jen jistý, „ze“ před s/z/š/ž, víc míst výčtem, okruh 0 km bez „a okolí“
+  const pl = (...n) => n.map((label) => ({ label }));
+  assert.equal(c.radarWebH(pl('Praha'), 200), 'Kam teď levně z Prahy a okolí');
+  assert.equal(c.radarWebH(pl('Praha'), undefined), 'Kam teď levně z Prahy a okolí', 'bez uloženého okruhu výchozích 200 km');
+  assert.equal(c.radarWebH(pl('Žilina'), 100), 'Kam teď levně ze Žiliny a okolí');
+  assert.equal(c.radarWebH(pl('Brno', 'Vídeň'), 200), 'Kam teď levně: Brno, Vídeň a okolí');
+  assert.equal(c.radarWebH(pl('Praha'), 0), 'Kam teď levně z Prahy');
+  // třídy ceníku styluje jen desktop-web.css (jinak by se na telefonu ukázal nebo rozbil)
+  for (const f of cssFiles.filter((n) => n !== 'desktop-web.css')) assert.doesNotMatch(noComments(read(`public/css/${f}`)), /\.(radar-tab|rtab|rh-app)(?![\w-])/, f);
 });

@@ -458,7 +458,7 @@ test('🔔 Otevřít u hlídání s proběhlým termínem: jen formulář k výb
   assert.match(fn, /if \(Alerts\.isPast\(w\.form, today\(\)\)\) \{ expandForm\(\); toast\('Termín už proběhl – vyber nový a spusť hledání'\); return; \}\s*startSearch\(\);/);
 });
 
-test('radarRows: karty radaru podle ceny i s cestou nebo podle letenky, neúplné za úplnými, při shodě původní pořadí', () => {
+test('radarRows: karty radaru podle ceny i s cestou (neúplné za úplnými) nebo podle letenky, při shodě původní pořadí', () => {
   const a = radarX({ label: 'A', czk: 2000, gc: 900, ac: 100 }); // i s cestou 3 000
   const b = radarX({ label: 'B', czk: 2500, gc: 100, ac: 100 }); // 2 700
   const c = radarX({ label: 'C', czk: 1000 }); // bez dopravy – jen dolní mez 1 000
@@ -466,9 +466,9 @@ test('radarRows: karty radaru podle ceny i s cestou nebo podle letenky, neúpln�
   const rows = P.radarRows([a, b, c, d]);
   assert.deepEqual(plain(rows.map((r) => [r.x.label, r.i, r.d.total, r.d.full])), [['B', 1, 2700, true], ['D', 3, 2700, true], ['A', 0, 3000, true], ['C', 2, 1000, false]]);
   assert.deepEqual(plain(rows[0].d), plain(P.door({ kind: 'r', r: b })), 'stejný výpočet jako 📌 Porovnat');
-  assert.deepEqual(plain(P.radarRows([a, b, c, d], 'ticket').map((r) => r.x.label)), ['A', 'B', 'D', 'C'], 'letenka: B a D stejně → původní pořadí');
-  // neúplná i s levnější letenkou za úplnými; mezi sebou podle ceny
+  // podle letenky: tu známe u všech, neúplná dopravou jde podle ceny (700 Kč nad 1 057 Kč); B a D stejně → původní pořadí
+  assert.deepEqual(plain(P.radarRows([a, b, c, d], 'ticket').map((r) => r.x.label)), ['C', 'A', 'B', 'D']);
   const e = radarX({ label: 'E', czk: 500, gc: 40 });
-  assert.deepEqual(plain(P.radarRows([c, e, a], 'ticket').map((r) => r.x.label)), ['A', 'E', 'C']);
+  assert.deepEqual(plain(P.radarRows([c, e, a], 'ticket').map((r) => r.x.label)), ['E', 'C', 'A']);
   assert.deepEqual(plain(P.radarRows(null)), []);
 });
