@@ -41,6 +41,7 @@ import { serveIndex, serveServiceWorker, contentVersion } from './lib/pwa.js';
 import { headTags, robotsTxt, sitemapXml, sendGenerated, serveManifest, serveNotFound, movedTo } from './lib/seo.js';
 import { serveLegal } from './lib/pravni.js';
 import { serveContent } from './lib/obsah.js';
+import { cheapestReturn, routePricesOn } from './lib/trasa-ceny.js';
 import { BRAND } from './brand.js';
 import { mapyOn, mapyReady, mapyStatus, parseTile, mapyTile } from './lib/mapy.js';
 import { cleanReport, recordClientError, clientErrorCount, MAX_BODY as CLIENT_ERR_MAX } from './lib/clienterr.js';
@@ -662,7 +663,7 @@ async function route(req, res) {
     const feedback = config.feedbackEmail ? { feedback: { email: config.feedbackEmail } } : {};
     const support = config.supportUrl ? { support: { url: config.supportUrl } } : {};
     const operator = config.operator ? { operator: config.operator } : {};
-    return sendJson(req, res, 200, { ok: true, demo: config.mock, maxOrigins: config.maxOrigins, affiliate: affiliateOn('aviasales'), providers: providerStatus(), maps: [mapyStatus()], fx: fxInfo(), cache: cache.stats(), searches: searchStats(), clientErrors: clientErrorCount(), shortLinks: shareStore ? shareStore.kind : false, ...feedback, ...support, ...operator });
+    return sendJson(req, res, 200, { ok: true, demo: config.mock, maxOrigins: config.maxOrigins, affiliate: affiliateOn('aviasales'), providers: providerStatus(), maps: [mapyStatus()], fx: fxInfo(), cache: cache.stats(), searches: searchStats(), clientErrors: clientErrorCount(), shortLinks: shareStore ? shareStore.kind : false, routePrices: routePricesOn(), ...feedback, ...support, ...operator });
   }
   if (p === '/api/client-error') {
     // Chyba z prohlížeče (public/js/errlog.js): jeden řádek do logu Renderu, v paměti posledních 50 – v /api/health
@@ -1263,8 +1264,9 @@ async function route(req, res) {
   if (p === '/sitemap.xml') return sendGenerated(req, res, 200, sitemapXml(config.publicUrl), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
   // Zásady ochrany osobních údajů a podmínky užívání z docs/pravni/*.md, provozovatel a e-mail z prostředí (pravni.js)
   if ((p === '/soukromi' || p === '/podminky') && serveLegal(req, res, p, path.join(config.root, 'docs', 'pravni'), { operator: config.operator, email: config.feedbackEmail })) return;
-  // Obsahové stránky (země, měsíce, trasy z Prahy) vykreslené serverem z dat repozitáře (obsah.js); neznámá adresa → 404 níž
-  if ((p === '/zeme' || p.startsWith('/zeme/') || p.startsWith('/kam-v-') || p.startsWith('/letenky/')) && serveContent(req, res, p, config.publicUrl)) return;
+  // Obsahové stránky (země, měsíce, trasy z Prahy) vykreslené serverem z dat repozitáře (obsah.js); neznámá adresa → 404 níž.
+  // Trasy s ROUTE_PRICES=1 i s nejnižší cenou, kterou server už má v mezipaměti (trasa-ceny.js, nic nestahuje)
+  if ((p === '/zeme' || p.startsWith('/zeme/') || p.startsWith('/kam-v-') || p.startsWith('/letenky/')) && serveContent(req, res, p, config.publicUrl, cheapestReturn)) return;
   if (p === '/manifest.webmanifest' && serveManifest(req, res, path.join(PUBLIC, 'manifest.webmanifest'))) return;
   // Krátký odkaz na sdílenou cestu: náhled odkazu (cíl, termín, fotka) a přesměrování do aplikace na /#s=<id>
   if (/^\/c\/[A-Za-z0-9]{8}$/.test(p) && shareStore) {

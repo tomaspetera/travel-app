@@ -8,6 +8,8 @@
 // by všem ukázala „Je k dispozici nová verze“; sdílené CSS je public/obsah/obsah.css s otiskem ?v=.
 // Texty jen z dat, žádné ceny letenek (ani v titulku, popisu a náhledu): modul nesmí načítat search.js, providers/,
 // fares.js ani pricelevel.js (hlídá test/obsah.test.js). Na stránce je jen jízdné z letiště do centra a kurz ČNB.
+// Výjimka čeká na právníka: se zapnutým ROUTE_PRICES dostane stránka trasy od serveru (serveContent priceOf,
+// trasa-ceny.js) nejnižší cenu z mezipaměti – jen do těla stránky, nikdy do <head>, a takovou stránku si nepamatuje.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +20,8 @@ import { ARRIVAL_FX, arrivalTransfer } from './arrival.js';
 import { haversineKm } from './geo.js';
 import { flightMinOf } from './ground.js';
 import { tzOffsetMin } from './dates.js';
-import { slug } from './links.js';
+import { affiliateOn, slug } from './links.js';
+import { airlineName } from './airlines.js';
 import { contentVersion } from './pwa.js';
 import { sendGenerated } from './seo.js';
 
@@ -125,6 +128,8 @@ const PAGES = new Map([['/zeme', (base) => indexHtml(base)], ...Object.keys(OBSA
 /** Adresy všech obsahových stránek (pro směrování a test). Do sitemap později jen podle vypínačů: země a měsíce s LIVE,
     trasy (/letenky/) až s TRASY_LIVE – test hlídá, že sitemap trasy do té doby nemá. */
 export const contentPaths = () => [...PAGES.keys()];
+// adresa trasy → klíč trasy (jen stránky tras můžou dostat cenu, serveContent priceOf)
+const ROUTE_KEYS = new Map(Object.keys(OBSAH.trasy).map((k) => [routePath(k), k]));
 
 const PRG = getAirport('PRG');
 /** Letiště stránky se vším, co o něm stránka říká. Jméno z arrival.json, výjimka (mesta) z obsah.json je nesklonná. */
@@ -436,7 +441,7 @@ const legTxt = (s) => esc(vlna(ucfirst(s.replace(/^MHD\s*–\s*/, '')).replace(/
  * letiště → centrum z arrival.json, součet zaokrouhlený na desítky), další letiště metropole, Dobré vědět, otázky.
  * Bez cen letenek a bez tvrzení, že přímý let existuje (data o linkách v repozitáři nejsou).
  */
-export function routeHtml(key, base) {
+export function routeHtml(key, base, price = null) {
   const r = routeOf(key), cc = r.cc, c = COUNTRY_BY_ISO.get(cc), name = r.nazev, rel = routePath(key), country = nameOf(cc);
   // letiště trasy: ta z metropole, která mají cestu do centra v tabulce (jen u nich stránka zná jízdné a zdroj)
   const rows = r.airports.filter((i) => arrivalTransfer(i)?.basis === 'table').map((i) => airportRow(i, cc)), A = rows[0], t = A.t;
@@ -471,7 +476,7 @@ export function routeHtml(key, base) {
     [`Kdy letět ${r.kam}?`, `Nejhezčí bývá ${mo.when} (doporučení pro celou zemi). ${esc(A.city)} přes den ${hiRange}${NB}°C, nejtepleji v${NB}${hot.when}: ${int(hot.v)}${NB}°C.`],
     docFaq(r.kam),
     [`Jak se dostanu z letiště do centra ${r.gen}?`, `${esc(ucfirst(t.how))}, asi ${t.min} minut, jízdné ${fareTxt} (~${nb(kc)}${NB}Kč).`],
-    [`Kolik stojí letenka Praha → ${name}?`, `Záleží na termínu a dopravci. Ceny letenek tu neukazuju – rychle stárnou. Najdu je v${NB}aplikaci.<br><a class="go" href="${hledat}" rel="nofollow">Hledat Praha → ${esc(name)}</a>`],
+    [`Kolik stojí letenka Praha → ${name}?`, `Záleží na termínu a dopravci. ${price ? `Nejnižší cenu, kterou jsem viděl, máš nahoře – je orientační. Aktuální` : 'Ceny letenek tu neukazuju – rychle stárnou.'} Najdu je v${NB}aplikaci.<br><a class="go" href="${hledat}" rel="nofollow">Hledat Praha → ${esc(name)}</a>`],
   ];
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', '/zeme'], [country, countryPath(cc)], [`Praha → ${name}`, rel]], base);
   // „Kam v měsíci“ jen tam, kde stránka měsíce zemi opravdu nabízí (Island v srpnu je doporučený, ale pod 20 °C)
@@ -484,8 +489,8 @@ ${crumbNav}
 <div class="rt"><h1${h1Class(name)}>Praha<span class="ar" aria-hidden="true">→</span><span class="sr"> – </span><br>${esc(name)}</h1></div>
 ${fk(facts)}
 </div>
-${searchBar(`PRG-${A.iata}`, `Najít lety z Prahy ${esc(r.kam)} v aplikaci ${esc(BRAND.name)}`, esc(name), `letiště ${A.iata}`, { from: 'Praha', fromSub: 'letiště PRG' })}
-<p class="nema">${OCI}<span><b>Ceny letenek tu neukazuju</b> – rychle stárnou. Najdu je v${NB}aplikaci, až klepneš na Najít lety.</span></p>
+${price ? priceBar(price, A.iata) : `${searchBar(`PRG-${A.iata}`, `Najít lety z Prahy ${esc(r.kam)} v aplikaci ${esc(BRAND.name)}`, esc(name), `letiště ${A.iata}`, { from: 'Praha', fromSub: 'letiště PRG' })}
+<p class="nema">${OCI}<span><b>Ceny letenek tu neukazuju</b> – rychle stárnou. Najdu je v${NB}aplikaci, až klepneš na Najít lety.</span></p>`}
 </div></div>
 
 <section class="sec" aria-labelledby="h-kdy"><div class="wrap">
@@ -582,6 +587,36 @@ const searchBar = (hash, aria, kam, kamSub, { kdy = 'Kdykoliv', kdySub = 'termí
 <span class="f"><span class="lbl">Kdy</span><span class="v">${kdy}</span><span class="s">${kdySub}</span></span>
 <span class="b"><span class="btn">${ICO.lupa} Najít lety</span></span>
 </a>`;
+
+// Věta pod cenou trasy – jediné místo, kde stránka říká, odkud a jak stará cena je (pro posouzení právníkem)
+const PRICE_STAMP = (time) => `Cenu jsem načetl z${NB}mezipaměti Aviasales ${time}. Aviasales ji zaznamenalo při hledání v${NB}posledních ~48${NB}h – je orientační, před nákupem ji ověř.`;
+const DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+const dm = (ymd) => `${DOW[new Date(`${ymd}T00:00:00Z`).getUTCDay()]}${NB}${+ymd.slice(8, 10)}.${NB}${+ymd.slice(5, 7)}.`;
+const noci = (n) => `${n}${NB}${n === 1 ? 'noc' : n < 5 ? 'noci' : 'nocí'}`;
+const p2 = (n) => String(n).padStart(2, '0');
+/** Okamžik načtení ceny pražským časem: <time datetime="2026-11-28T09:40+01:00">28. 11. 2026 v 9:40</time>. */
+function pragueTime(ms) {
+  const off = tzOffsetMin('Europe/Prague', ms), d = new Date(ms + off * 60000), a = Math.abs(off);
+  const iso = `${d.toISOString().slice(0, 16)}${off < 0 ? '-' : '+'}${p2(Math.floor(a / 60))}:${p2(a % 60)}`;
+  return `<time datetime="${iso}">${d.getUTCDate()}.${NB}${d.getUTCMonth() + 1}.${NB}${d.getUTCFullYear()} v${NB}${d.getUTCHours()}:${p2(d.getUTCMinutes())}</time>`;
+}
+/**
+ * Pruh s nejnižší zpáteční cenou z mezipaměti (price z trasa-ceny.js cheapestReturn) místo hledání: cena konečná
+ * včetně poplatků a daní, zavazadla zvlášť (EU 1008/2008 čl. 23), tlačítko otevře v aplikaci stejný termín k ověření.
+ * main = hlavní letiště trasy; přílet jinam (BGY u Milána) ukáže kódem.
+ */
+function priceBar(price, main) {
+  const how = price.direct ? `Přímý${price.carrier ? ` · ${esc(airlineName(price.carrier))}` : ''}` : 'S přestupem';
+  const href = `/#hledat=PRG-${price.to}-${price.out}-${price.back}`;
+  return `<div class="pbar">
+<div class="c cena">${OCI}<span><span class="lbl">Nejníž, co jsem viděl</span><span class="v">${nb(price.czk)}${NB}Kč</span><span class="s">za osobu, tam i${NB}zpět, <span>vč. poplatků a${NB}daní</span></span></span></div>
+<div class="c"><span class="lbl">Termín</span><span><span class="v">${dm(price.out)} – ${dm(price.back)}</span><span class="s">${noci(price.nights)}</span></span></div>
+<div class="c"><span class="lbl">Let</span><span><span class="v">${how}</span><span class="s">${price.to === main ? `PRG → ${esc(price.to)}` : `přílet na ${esc(price.to)}`}</span></span></div>
+<div class="c"><span class="lbl">Zavazadla</span><span><span class="v">Jen malé zavazadlo pod sedadlo</span><span class="s">kabinový kufr a${NB}kufr k${NB}odbavení zvlášť, příplatek ukáže aplikace</span></span></div>
+<div class="b"><a class="btn" href="${esc(href)}" rel="nofollow">${ICO.lupa} Ověřit cenu v${NB}${esc(BRAND.name)}</a></div>
+</div>
+<p class="stamp">${ICO.info}<span>${PRICE_STAMP(pragueTime(price.fetchedAt))}${affiliateOn('aviasales') ? ' Odkazy na prodejce v aplikaci jsou partnerské.' : ''}</span></p>`;
+}
 
 /** Rozcestník /zeme → HTML: tabulka všech zemí (nejhezčí měsíce, doklad, odhad letu k nejbližšímu letišti). */
 export function indexHtml(base) {
@@ -801,15 +836,21 @@ const memo = new Map();
  * GET/HEAD obsahové stránky: false = adresa není (propadne na statiku a 404). Vykreslí se jednou na adresu webu,
  * pak jen ETag z paměti. Mezipaměť 5 min v prohlížeči, den ve sdílené (začne platit až s vlastním Cloudflare před
  * serverem). X-Atlas-Build: verze, kterou žádný service worker nemá – starý by stránku jinak uložil jako aplikaci.
+ * priceOf({ key, airports }) → cena trasy z mezipaměti serveru, nebo null (trasa-ceny.js; sám nic nestahuje). Stránka
+ * s cenou se vykreslí pokaždé znovu, do memo nejde a sdílená mezipaměť ji nesmí držet (cena stárne, vypínač se vypne).
  */
-export function serveContent(req, res, p, base) {
+export function serveContent(req, res, p, base, priceOf) {
   const render = PAGES.get(p);
   if (!render) return false;
+  const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CONTENT_CSP, 'X-Atlas-Build': 'obsah' };
+  const rk = ROUTE_KEYS.get(p);
+  const price = rk && priceOf ? priceOf({ key: rk, airports: routeOf(rk).airports }) : null;
+  if (price) {
+    sendGenerated(req, res, 200, routeHtml(rk, base, price), { ...headers, 'Cache-Control': 'private, no-cache' });
+    return true;
+  }
   const key = `${p}|${base}`;
   if (!memo.has(key)) memo.set(key, render(base));
-  sendGenerated(req, res, 200, memo.get(key), {
-    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=86400',
-    'Content-Security-Policy': CONTENT_CSP, 'X-Atlas-Build': 'obsah',
-  });
+  sendGenerated(req, res, 200, memo.get(key), { ...headers, 'Cache-Control': 'public, max-age=300, s-maxage=86400' });
   return true;
 }

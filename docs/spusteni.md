@@ -37,6 +37,7 @@ Restart smaže mezipaměť v RAM (první hledání a Objevuj pak chvíli čekaj�
 | `XOTELO` | `off` | vypne ceny hotelů z TripAdvisoru přes Xotelo |
 | `LITEAPI_KEY` | smazat (nebo nechat `sand_…`) | testovací klíč `sand_…` nic neukazuje; ostrý klíč by zapnul ceny hotelů, které v čistém režimu nemají být |
 | `REGIOJET_LIVE` | nenastavovat (výchozí = vypnuto) | živé spoje RegioJetu jsou od 28. 11. 2026 ve výchozím stavu vypnuté; zapnout `1` až po smlouvě v partnerském programu RegioJetu. Stav ukazuje `/api/health` (`regiojet`) a O aplikaci (živě, nebo „jen jako odkazy“) |
+| `ROUTE_PRICES` | nenastavovat (výchozí = vypnuto) | nejnižší cena z mezipaměti Aviasales na stránkách tras `/letenky/praha-<cíl>`; nastavit `1` až poté, co cenu (texty pruhu, stáří ceny, zavazadla) schválí právník. Od 23. 10. 2027 se cena neukáže ani s `1` (nařízení EU 2026/2202). Stav ukazuje `/api/health` (`routePrices`) |
 
 ### Musí být nastavené (už dnes zkontrolovat)
 
