@@ -373,7 +373,7 @@ Tabulka odpovídá pořadí větví v `route()` (`server/index.js`). Limity jsou
 |---|---|---|---|---|
 | `data/airport-pax.json` | { IATA: [tisíce cestujících, rok] }, ~2 970 letišť | `server/lib/airports.js` (PAX) | `scripts/build-airport-pax.mjs` | Wikidata P3872, CC0 |
 | `data/airports.json` | ~4 000 letišť: [iata, název, město, cc, lat, lon, typ L/M/S, tz] | `server/lib/airports.js` | `scripts/build-airports.mjs` | OurAirports (public domain) + OpenFlights (ODbL) |
-| `data/arrival.json` | letiště → město MHD (165 letišť), pevné taxi, kurzy ČNB (`fx.date`; ostatní měny MAD, EGP… k jinému dni ve `fx.other`) | `server/lib/arrival.js` | ručně (src, date) | ceníky letišť, dopravců a svazů |
+| `data/arrival.json` | letiště → město MHD (166 letišť), pevné taxi, kurzy ČNB (`fx.date`; ostatní měny MAD, EGP… k jinému dni ve `fx.other`) | `server/lib/arrival.js` | ručně (src, date) | ceníky letišť, dopravců a svazů |
 | `data/climate.json` | cells, airports, stations, near (1 MB na 1 řádku) | `server/lib/climate.js` (líně) | `scripts/build-climate.mjs` → `scripts/build-climate-stations.mjs` | NOAA NCEI / GHCN-Daily, NASA POWER |
 | `data/countries.json` | 197 zemí: cs, cont, cap, cost, safety, months, cur, capLL… | `server/lib/airports.js`; prohlížeč `/data/countries.json` → `public/js/app.js` | ručně; capLL `scripts/build-capitals.mjs` | Světová banka, MZV ČR, FCDO; GeoNames CC BY 4.0 |
 | `data/entry.json` | vstupní podmínky pro občany ČR, 197 zemí | prohlížeč `/data/entry.json` → `public/js/entry.js` | ručně (checked) | MZV ČR, weby e-víz, WHO, CDC |

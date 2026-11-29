@@ -47,7 +47,7 @@
     "LT": { "kam": "do Litvy", "letiste": ["VNO"] },
     "EE": { "kam": "do Estonska", "letiste": ["TLL"] },
     "MD": { "kam": "do Moldavska", "letiste": ["RMO"] },
-    "ME": { "kam": "do Černé Hory", "letiste": ["TGD"] },
+    "ME": { "kam": "do Černé Hory", "letiste": ["TIV", "TGD"] },
     "VN": { "kam": "do Vietnamu", "letiste": ["SGN", "HAN"] },
     "ID": { "kam": "do Indonésie", "letiste": ["DPS"] },
     "LK": { "kam": "na Srí Lanku", "letiste": ["CMB"] },

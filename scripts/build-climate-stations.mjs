@@ -4,7 +4,7 @@
 // tak denní maxima vycházejí o 1–5 °C níž, než jaká naměří stanice na letišti (Tenerife Jih, Málaga,
 // Antalya, Phuket). Pořadí zdrojů pro každé letiště:
 //   0. ručně převzaté normály letiště, které v souborech NOAA nejsou (MANUAL níže – Florencie, Santorini), nebo
-//      ručně určená stanice WMO (OVERRIDE níže – Terst, Istanbul);
+//      ručně určená stanice WMO (OVERRIDE níže – Terst, Istanbul, Tivat);
 //   1. WMO Climatological Standard Normals 1991–2020 (NOAA NCEI, accession 0253808) – oficiální normály,
 //      stanice do 10 km od letiště; nejvýš 2 nesousední chybějící měsíce se dopočtou ze sousedních (fillGaps);
 //   2. NOAA GHCN-Daily – průměr 1991–2020 spočítaný z denních měření (každý kalendářní měsíc aspoň ze 100 dní
@@ -45,8 +45,10 @@ const NEAR_MAX_ELEV = 600; // m – výš už se okolí letiště od něj často
 // Ručně určená stanice WMO tam, kde pravidla výše žádnou nenajdou, i když vhodná je (má přednost; kontrola proti
 // buňce NASA platí dál): Terst – letiště Ronchi dei Legionari je 28 km od města, nejbližší stanice Nova Gorica
 // (15 km) je ve Slovinsku → stanice Terst na pobřeží (normály 1991–2020 jako Aeronautica Militare); Istanbul –
-// nové letiště u Černého moře, stanice Kilyos 26 km na stejném pobřeží (buňka NASA dávala v červenci 25 °C, Kilyos 28 °C).
-const OVERRIDE = { TRS: '00016110', IST: '00017059' };
+// nové letiště u Černého moře, stanice Kilyos 26 km na stejném pobřeží (buňka NASA dávala v červenci 25 °C, Kilyos 28 °C);
+// Tivat – stanice Herceg Novi 16 km na téže Boce Kotorské (10 m n. m.); pravidlo 10–25 km ji nepřijme, protože žádná
+// černohorská stanice neleží do 5 km od letiště a země stanice se tak neurčí (buňka NASA s horami: leden 7 °C místo 13).
+const OVERRIDE = { TRS: '00016110', IST: '00017059', TIV: '00013455' };
 // Normály stanice u letiště, které v souborech NOAA (normály WMO, GHCN-Daily) nejsou, převzaté ručně se zdrojem –
 // jen tam, kde buňka NASA vychází o víc stupňů vedle (klíč „man:IATA“, server/lib/climate.js src 'manual'):
 // Florencie – NOAA normály 1991–2020 stanice Firenze Peretola (en.wikipedia.org/wiki/Template:Florence_weatherbox),

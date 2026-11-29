@@ -76,8 +76,9 @@ test('meteostanice u letišť: přednost před buňkou NASA, zdroj a místa do 1
   assert.equal(airportClimate('RHO').src, 'nasa', 'Rhodos stanici s daty nemá');
 });
 
-test('meteostanice: Terst a Istanbul ručně určená stanice, Janov normály WMO s doplněným březnem a květnem', async () => {
-  // normály 1991–2020 (NOAA NCEI / Météo-Climat): Terst XI 14,3 / VII 29,1 °C, Janov XI 16,1 / III 15,2 / V 21,5, Kilyos XI 15,6
+test('meteostanice: Terst, Istanbul a Tivat ručně určená stanice, Janov normály WMO s doplněným březnem a květnem', async () => {
+  // normály 1991–2020 (NOAA NCEI / Météo-Climat): Terst XI 14,3 / VII 29,1 °C, Janov XI 16,1 / III 15,2 / V 21,5, Kilyos XI 15,6,
+  // Herceg Novi I 13,0 / VIII 31,7 °C, XII 246 mm
   const trs = airportClimate('TRS');
   assert.deepEqual([trs.src, trs.hi[10], trs.hi[6]], ['wmo', 14, 29], 'Terst, ne vnitrozemská buňka NASA (XI 9 °C)');
   const goa = airportClimate('GOA');
@@ -85,6 +86,8 @@ test('meteostanice: Terst a Istanbul ručně určená stanice, Janov normály WM
   assert.ok(goa.p[4] > 20, `Janov: srážky v květnu z buňky NASA, ne neúplná řada stanice (0 mm): ${goa.p[4]}`);
   const ist = airportClimate('IST');
   assert.deepEqual([ist.src, ist.hi[10], ist.hi[6]], ['wmo', 16, 28]);
+  const tiv = airportClimate('TIV');
+  assert.deepEqual([tiv.src, tiv.hi[0], tiv.hi[7], tiv.p[11]], ['wmo', 13, 32, 246], 'Tivat: stanice Herceg Novi, ne horská buňka NASA (I 7 °C)');
   const { fillGaps } = await import('../scripts/build-climate-stations.mjs');
   const m = [12, 13, -99.9, 18, -99.9, 25, 28, 28, 25, 20, 16, 13];
   assert.deepEqual(fillGaps(m), { v: [12, 13, 15.5, 18, 21.5, 25, 28, 28, 25, 20, 16, 13], filled: true });

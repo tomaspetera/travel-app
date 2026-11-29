@@ -859,7 +859,7 @@ na osobu – do ceny letenky se nepřičítá.
 
 **Odkud jsou čísla** (`data/arrival.json`, `server/lib/arrival.js`) – na osobu a jeden směr, jízdenka pro dospělého,
 nejlevnější běžná cesta letištním busem, vlakem nebo metrem do centra; kde z letiště veřejná doprava nejezdí (Hurghada,
-Šarm aš-Šajch, Marsa Alam, Akaba, Djerba; k terminálu Punta Cany), 🚕 taxi – cena za auto děleno dvěma; „od“ = cena online předem; kde je známá i
+Šarm aš-Šajch, Marsa Alam, Akaba, Djerba; k terminálu Punta Cany a Tivatu), 🚕 taxi – cena za auto děleno dvěma; „od“ = cena online předem; kde je známá i
 běžná cena v den cesty (pole `typ` – Stansted Express od 9,90 £, běžně 21 £; flibco Charleroi od 14,99 €, v den odjezdu
 ~19 €; Terravision Bergamo od 5 €, běžně 8 €; Memmingen flibco online od 6,99 €, běžně ~15 € (Allgäu Airport Express online 15 €, v autobuse 20 €); Funchal 702 předem 2 €,
 na palubě 2,65 €; Luton od 10 £, běžně ~17 £; Manchester od 2,90 £, běžně ~6 £; Torp-ekspressen od 289 NOK, běžně
@@ -873,7 +873,7 @@ Off-Peak 13,40 £ platí i v den cesty (ve špičce 20,10 £). Bez běžné ceny
 Arlanda, Västerås) a flibco Hahn – cenu v den cesty neuvádí oficiální ani důvěryhodný sekundární zdroj. Cesta *na*
 letiště (odlet, `access.js`) počítá s cenou „od“ – jízdenka na odlet se kupuje předem:
 
-1. **Ověřená tabulka 165 letišť** z oficiálních stránek letiště, dopravce nebo dopravního svazu, **ověřeno 7. a 18. 10.
+1. **Ověřená tabulka 166 letišť** z oficiálních stránek letiště, dopravce nebo dopravního svazu, **ověřeno 7. a 18. 10.
    2026**: 74 z prvního kola, 59 nejčastějších dalších cílů z Prahy a okolí (živé hledání „kamkoli“ ve třech obdobích –
    britská regionální letiště, Itálie, Francie, Kanáry, Madeira, Řecko, Balkán, Kavkaz, Maroko, Perský záliv, Thajsko,
    Male, Cancún, New York, Tokio) a 24 dalších (18. 10.: řecké a španělské ostrovy, Chorvatsko, turecká letoviska,
@@ -882,7 +882,7 @@ letiště (odlet, `access.js`) počítá s cenou „od“ – jízdenka na odlet
    nízkonákladových cest; opraveno: Stansted běžně 21 £ (TfL, dřív 23 £ ze sekundárního zdroje), Gatwick z TfL (oficiální),
    Alicante C-6 4,70 € (od 24. 7. 2026), Soluň 01X 2 € (od 12/2024), Amsterdam NS 5,50 €, Istanbul Havaist HVL-9 470 TRY,
    Treviso Barzi končí na Tronchettu (ne Piazzale Roma). **28. 11. 2026** 4. kolo: Podgorica, Ho Či Minovo Město, Hanoj,
-   Bali (Kuta), Kolombo, Toronto, Curych a Punta Cana (taxi). U 28 letišť (²) jen sekundární zdroj – oficiální stránka cenu neuvádí,
+   Bali (Kuta), Kolombo, Toronto, Curych a Punta Cana (taxi); **29. 11. 2026** Tivat (taxi). U 29 letišť (²) jen sekundární zdroj – oficiální stránka cenu neuvádí,
    ukazuje ji až po vyplnění formuláře nebo se nedala načíst; u 21 dalších je jízdné oficiální a jen čas jízdy ze
    sekundárních zdrojů nebo odhadem (uvedeno v poznámce). Přepočet na Kč kurzem ČNB k 6. 10. 2026 (MAD, EGP, AED, ALL, RSD, MDL, GEL, AMD, QAR, MVR,
    JOD, TND, LKR, VND, DOP kurzy ostatních měn k 30. 9. 2026), zaokrouhleno na 10 Kč a aspoň 10 Kč (městský autobus v Tbilisi,
@@ -1066,6 +1066,7 @@ letiště (odlet, `access.js`) počítá s cenou „od“ – jízdenka na odlet
 | AQJ Akaba | taxi do centra Akaby | 6 JOD | 180 | 15 min | [airconnect.live](https://airconnect.live/en/airports/aqaba-airport-transport-guide) ² |
 | DJE Houmt Souk | taxi do Houmt Souku | 12,50 TND | 90 | 15 min | [airmundo.com](https://airmundo.com/en/djerba-airport/taxi/) ² |
 | PUJ Punta Cana | oficiální taxi z letiště do Bávara (El Cortecito, Los Corales) | 17,50 USD | 380 ⚠ | 30 min | [puntacanainternationalairport.com](https://www.puntacanainternationalairport.com/images/imagenes/servicios/pdf/taxis-rate-2024.pdf) |
+| TIV Tivat | taxi do centra Tivatu (Porto Montenegro) | 5 € | 120 | 7 min | [airmundo.com](https://airmundo.com/en/tivat-airport/taxi/) ² |
 
 ⚠ = zvýrazněno (přes 350 Kč nebo přes 60 min). ² = sekundární zdroj. Čas je typická jízda bez čekání na spoj (u vlaku
 a metra podle jízdního řádu, u autobusu podle dopravce).
@@ -2027,7 +2028,7 @@ přes víc míst jedou úseky v ty dny autem a ostatní vlakem / busem. Srovnáv
   (cena pak počítá, jako by ses vrátil k autu).
 - Časy *🏠 Kdy vyrazit* (z domu, domů, z ubytování na letiště) jsou odhad z modelu cesty na letiště, ne z jízdních
   řádů – Letsi neví, kdy jede první vlak nebo poslední bus; 2 h před odletem a 45 min po přistání jsou paušál.
-- Cesta z letiště do města: jízdné z ověřené tabulky (165 letišť, u 28 jen sekundární zdroj; 10–11/2026) se mění – dopravci zdražují, „od“ platí
+- Cesta z letiště do města: jízdné z ověřené tabulky (166 letišť, u 29 jen sekundární zdroj; 10–11/2026) se mění – dopravci zdražují, „od“ platí
   jen online předem a u řidiče nebo ve špičce bývá dráž; čas je typická jízda bez čekání (po půlnoci letištní bus často
   nejede a zbývá taxi). Počítá se jízdenka pro dospělého na osobu do jednoho místa v centru (nádraží, terminál), ne
   k ubytování – rodinné, skupinové a časové jízdenky, slevy pro děti ani taxi pro víc lidí se nepočítají. Ostatní
@@ -2126,7 +2127,7 @@ přes víc míst jedou úseky v ty dny autem a ostatní vlakem / busem. Srovnáv
   (NOAA NCEI) a průměry 1991–2020 spočítané z denních měření [NOAA GHCN-Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily)
   (každý měsíc průměr aspoň ze 100 změřených dní z 5 různých let), sestavuje `node scripts/build-climate-stations.mjs`
   (normály WMO s nejvýš 2 nesousedními chybějícími měsíci se doplní průměrem sousedních – Janov; ručně určená
-  stanice tam, kde pravidla žádnou nenajdou – Terst, Istanbul; ručně převzaté normály letišť, která v souborech NOAA
+  stanice tam, kde pravidla žádnou nenajdou – Terst, Istanbul, Tivat (Herceg Novi); ručně převzaté normály letišť, která v souborech NOAA
   nejsou a buňka NASA je o stupně vedle – Florencie NOAA 1991–2020, Santorini observatoř v Athénách 2013–2025, src `manual`;
   normály WMO z Arménie se nepoužijí – vypadají jako průměry měsíčních extrémů, Jerevan proto buňka NASA);
   jinde [NASA POWER](https://power.larc.nasa.gov/) Climatology API (MERRA-2, 2001–2020, buňky 0,5°), sestavuje
