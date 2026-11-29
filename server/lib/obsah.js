@@ -33,11 +33,11 @@ export const PRETRIP = json('public/data/pretrip.json');
 export const FOTO = json('data/obsah-foto.json').zeme;
 const CSS_FILE = path.join(ROOT, 'public', 'obsah', 'obsah.css');
 
-/** Stránky jsou zatím jen pro kontrolu: noindex a mimo sitemap. Spuštění indexace (P6) je jen přepnutí na true. */
-export const LIVE = false;
-/** Trasy mají vlastní vypínač: kdyby indexace zemí (LIVE) vyšla dřív, nové trasy by jinak šly do Googlu hned po
-    sloučení. Do spuštění (plan-faze3 T5) noindex a mimo sitemap. */
-export const TRASY_LIVE = false;
+/** Indexace zemí, rozcestníku a měsíců: true = bez noindex a v sitemap (livePaths). false je vrátí do skrytého
+    režimu pro kontrolu (noindex, mimo sitemap) – třeba u nové várky stránek, které ještě nejsou hotové. */
+export const LIVE = true;
+/** Trasy mají vlastní vypínač (stejný význam jako LIVE): jdou do Googlu nezávisle na zemích. */
+export const TRASY_LIVE = true;
 
 /** CSP: žádný skript (stránka žádný nemá), styly ze sdíleného CSS a style="--v:…" u sloupců grafu, vše z vlastního
     serveru. JSON-LD by byl datový blok, toho se script-src netýká. */
@@ -126,9 +126,10 @@ export const routePath = (key) => `/letenky/praha-${slug(routeOf(key).nazev)}`;
 // adresa → vykreslení (base = veřejná adresa webu); pořadí = rozcestník, země v pořadí obsah.json, měsíce od ledna, trasy
 const PAGES = new Map([['/zeme', (base) => indexHtml(base)], ...Object.keys(OBSAH.zeme).map((cc) => [countryPath(cc), (base) => countryHtml(cc, base)]),
   ...MON.map((_, i) => [monthPath(i + 1), (base) => monthHtml(i + 1, base)]), ...Object.keys(OBSAH.trasy).map((k) => [routePath(k), (base) => routeHtml(k, base)])]);
-/** Adresy všech obsahových stránek (pro směrování a test). Do sitemap později jen podle vypínačů: země a měsíce s LIVE,
-    trasy (/letenky/) až s TRASY_LIVE – test hlídá, že sitemap trasy do té doby nemá. */
+/** Adresy všech obsahových stránek (pro směrování a test). */
 export const contentPaths = () => [...PAGES.keys()];
+/** Adresy do sitemap: jen spuštěné stránky – trasy (/letenky/) podle TRASY_LIVE, ostatní podle LIVE. */
+export const livePaths = () => contentPaths().filter((p) => (p.startsWith('/letenky/') ? TRASY_LIVE : LIVE));
 // adresa trasy → klíč trasy (jen stránky tras můžou dostat cenu, serveContent priceOf)
 const ROUTE_KEYS = new Map(Object.keys(OBSAH.trasy).map((k) => [routePath(k), k]));
 /** Klíče tras do země cc v pořadí obsah.json (stránka země je odkazuje, trasy si je nabízejí navzájem). */

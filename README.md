@@ -1363,7 +1363,9 @@ názvem a popisem. Vše skládá server (`server/lib/seo.js`) z jednoho místa �
   Story nechává volné pruhy, které Instagram překryje (nahoře ~14 %, dole ~20 %). Sdílí se nabídkou telefonu (soubor),
   odkaz nebo text s odkazem jde do schránky (Instagram klikací odkaz dovolí jen nálepkou ve Story); počítač obrázek
   stáhne. Odkaz `/#jed=…` otevře kamarádovi termín, počasí v tom měsíci a hledání letů na stejné dny z jeho letiště.
-- **`/robots.txt`** (vše povoleno, odkaz na mapu webu) a **`/sitemap.xml`** (jediná stránka – sekce aplikace jsou za `#`).
+- **`/robots.txt`** (vše povoleno, odkaz na mapu webu) a **`/sitemap.xml`** (stránka aplikace – sekce jsou za `#` –,
+  `/soukromi`, `/podminky` a obsahové stránky zemí, měsíců a tras z Prahy podle vypínačů `LIVE` a `TRASY_LIVE`
+  v `server/lib/obsah.js`).
 - **Stránka 404** pro neznámé adresy mimo API: česky, světlá i tmavá podle systému, s tlačítkem *Otevřít Letsi*, které
   vezme s sebou i část adresy za `#`. Dřív server na každou neznámou adresu poslal stránku aplikace se stavem 200 –
   vyhledávačům se pak jevila jako nekonečno kopií úvodní stránky. Sekce i sdílené odkazy (`/#trip=`, `/#plan=`,

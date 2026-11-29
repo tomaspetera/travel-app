@@ -1,14 +1,14 @@
-// Obsahové stránky webu (server/lib/obsah.js, /zeme, /zeme/<slug>, /kam-v-<měsíc> a /letenky/praha-<cíl>): hlavičky a CSP bez skriptů, noindex do spuštění,
+// Obsahové stránky webu (server/lib/obsah.js, /zeme, /zeme/<slug>, /kam-v-<měsíc> a /letenky/praha-<cíl>): hlavičky a CSP bez skriptů, noindex a sitemap podle vypínačů,
 // 404 pro neznámé adresy, žádné ceny letenek v titulku ani náhledu, odkazy jen tam, kde stránka existuje, odkaz do
 // aplikace (#hledat=) s rel="nofollow", deterministický výstup (stejný ETag po probuzení serveru), země v data/obsah.json
 // s úplnými daty, čísla na stránce shodná s daty, štítek dokladu shodný s aplikací, drobečky = BreadcrumbList,
 // rozcestník se všemi zeměmi, Podobné země podle pravidla, stránky měsíců podle pravidla teplých zemí (čísla jako na
 // stránce země), trasy z Prahy (data, čísla shodná se stránkou země a s daty, cesta z centra do centra, žádné ceny
-// letenek ani tvrzení o přímém letu), krajní případy rozvržení a stáří zdrojových dat.
+// letenek ani tvrzení o přímém letu), krajní případy rozvržení, stáří zdrojových dat a odkazy z aplikace na stránky.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 process.env.ATLAS_MOCK = '1';
 const { createServer } = await import('../server/index.js');
@@ -71,10 +71,59 @@ test('HTTP: 200, HTML, CSP bez skriptů a cizích zdrojů, X-Atlas-Build obsah, 
   }
 });
 
-test('sitemap: trasy až s vlastním vypínačem TRASY_LIVE, i kdyby země (LIVE) šly do sitemap dřív', async () => {
+test('sitemap: jen spuštěné stránky – rozcestník, země a měsíce s LIVE, trasy s vlastním TRASY_LIVE; každá bez noindex, kanonická na sebe', async () => {
   const xml = await (await fetch(`${base}/sitemap.xml`)).text();
-  assert.match(xml, /<urlset/);
-  if (!O.TRASY_LIVE) assert.doesNotMatch(xml, /\/letenky\//);
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].slice(config.publicUrl.length));
+  const live = PATHS.filter((p) => (p.startsWith('/letenky/') ? O.TRASY_LIVE : O.LIVE));
+  assert.deepEqual(O.livePaths(), live);
+  assert.deepEqual(locs, ['/', '/soukromi', '/podminky', ...live], 'aplikace, právní texty a spuštěné stránky, každá jednou');
+  const n = (re) => locs.filter((p) => re.test(p)).length;
+  assert.equal(n(/^\/zeme(?:\/|$)/), O.LIVE ? CCS.length + 1 : 0, 'rozcestník a všechny země');
+  assert.equal(n(/^\/kam-v-/), O.LIVE ? 12 : 0, 'všech 12 měsíců');
+  // trasy mají vlastní vypínač – spuštění zemí je nesmí pustit do Googlu
+  assert.equal(n(/^\/letenky\//), O.TRASY_LIVE ? ROUTE_KEYS.length : 0, 'všechny trasy, jen s TRASY_LIVE');
+  for (const p of live) {
+    assert.doesNotMatch(pages[p], /<meta name="robots"/, `${p}: v sitemap, tedy bez noindex`);
+    assert.equal(/<link rel="canonical" href="([^"]+)">/.exec(pages[p])[1], config.publicUrl + p);
+  }
+});
+
+test('odkazy z aplikace na obsahové stránky: každá adresa /zeme…, /kam-v-…, /letenky/… v index.html a public/js existuje, obyčejný odkaz', () => {
+  const files = ['public/index.html', ...readdirSync(new URL('../public/js', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `public/js/${f}`)];
+  const found = new Set();
+  for (const f of files) {
+    // jen celé adresy v uvozovkách: skládaná ('/kam-v-' + …, `/zeme/${…}`) skončí neúplná a test ji odmítne
+    for (const [, url] of read(f).matchAll(/["'`](\/(?:zeme|kam-v-|letenky)[^"'`$#?\s]*)/g)) {
+      assert.ok(PATHS.includes(url), `${f}: ${url} není obsahová stránka (contentPaths)`);
+      found.add(url);
+    }
+  }
+  // patička webu: rozcestník a země; měsíce (patička, „Kam v jiném měsíci“) z MON_WEB v app.js – všech 12 po měsících
+  const mw = /^const MON_WEB = (\[[^\]]+\]);/m.exec(read('public/js/app.js'));
+  assert.ok(mw, 'MON_WEB v app.js');
+  assert.deepEqual(JSON.parse(mw[1].replace(/'/g, '"')), MON_PATHS);
+  for (const p of ['/zeme', '/zeme/spanelsko', ...MON_PATHS]) assert.ok(found.has(p), p);
+  // stránky serveru, ne sekce aplikace: bez data-view (buildNav by klik přesměroval na sekci) a ve stejné kartě
+  const html = read('public/index.html');
+  for (const [a] of html.matchAll(/<a\b[^>]*href="\/(?:zeme|kam-v-|letenky)[^>]*>/g)) assert.doesNotMatch(a, /data-view|data-act|target=/, a);
+  const jiny = /<a\b[^>]*id="whWarmJiny"[^>]*>/.exec(html);
+  assert.ok(jiny, 'Kam v jiném měsíci v index.html');
+  assert.doesNotMatch(jiny[0], /data-view|data-act|target=/, jiny[0]);
+});
+
+test('odkazy na stránky měsíců: patička tři příští měsíce, „Kam v jiném měsíci“ příští měsíc – i přes konec roku', () => {
+  const app = read('public/js/app.js');
+  const src = (re) => { const m = re.exec(app); assert.ok(m, String(re)); return m; };
+  const els = {};
+  const ctx = vm.createContext({ $: (s) => (els[s] ||= {}), today: '' });
+  vm.runInContext([src(/^const MNS_LOC = .*$/m)[0], src(/^const MON_WEB = .*$/m)[0], src(/^function webFootMonths\(\) \{[\s\S]*?^\}$/m)[0], 'var todayLocal = () => today;'].join('\n'), ctx);
+  const foot = (d) => { ctx.today = d; vm.runInContext('webFootMonths()', ctx); return [...els['#wfMes'].innerHTML.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => `${m[1]} ${m[2]}`); };
+  assert.deepEqual(foot('2026-11-29'), ['/kam-v-prosinci Kam v prosinci', '/kam-v-lednu Kam v lednu', '/kam-v-unoru Kam v únoru']);
+  assert.deepEqual(foot('2026-12-31'), ['/kam-v-lednu Kam v lednu', '/kam-v-unoru Kam v únoru', '/kam-v-breznu Kam v březnu']);
+  assert.deepEqual(foot('2027-01-01'), ['/kam-v-unoru Kam v únoru', '/kam-v-breznu Kam v březnu', '/kam-v-dubnu Kam v dubnu']);
+  // renderWarm: m = měsíc tabulky 1–12 (MNS_LOC[m - 1]); odkaz na měsíc po něm, z prosince na leden
+  const jiny = vm.runInContext(`(m) => ${src(/\$\('#whWarmJiny'\)\.href = ([^;]+);/)[1]}`, ctx);
+  assert.deepEqual([1, 11, 12].map(jiny), ['/kam-v-unoru', '/kam-v-prosinci', '/kam-v-lednu']);
 });
 
 test('neznámá adresa, velká písmena i lomítko na konci → 404 bez verze aplikace', async () => {
@@ -86,7 +135,7 @@ test('neznámá adresa, velká písmena i lomítko na konci → 404 bez verze ap
   }
 });
 
-test('HTML: bez skriptů, jeden h1, česky, kanonická adresa, noindex do spuštění, velikost, ikony místo emoji', () => {
+test('HTML: bez skriptů, jeden h1, česky, kanonická adresa, noindex jen s vypnutým vypínačem, velikost, ikony místo emoji', () => {
   for (const p of PATHS) {
     const html = pages[p];
     assert.match(html, /^<!DOCTYPE html>\n<html lang="cs">/);
@@ -95,7 +144,7 @@ test('HTML: bez skriptů, jeden h1, česky, kanonická adresa, noindex do spušt
     assert.equal(html.match(/<h1[\s>]/g).length, 1);
     assert.equal(/<link rel="canonical" href="([^"]+)">/.exec(html)[1], config.publicUrl + p);
     // trasy mají vlastní vypínač – spuštění zemí je nesmí pustit do Googlu
-    assert.equal(/<meta name="robots" content="noindex">/.test(html), p.startsWith('/letenky/') ? !O.TRASY_LIVE : !O.LIVE, `${p}: noindex právě dokud stránky nejsou spuštěné`);
+    assert.equal(/<meta name="robots" content="noindex">/.test(html), p.startsWith('/letenky/') ? !O.TRASY_LIVE : !O.LIVE, `${p}: noindex právě když stránky nejsou spuštěné`);
     assert.ok(Buffer.byteLength(html) <= 40000, `${p}: ${Buffer.byteLength(html)} B`);
     // emoji jen vlajka (font Flags) – v nadpisech a tlačítkách nikdy (CLAUDE.md)
     const noFlags = html.replace(/<span class="flag" aria-hidden="true">(?:\p{Regional_Indicator}{2})<\/span>/gu, '');

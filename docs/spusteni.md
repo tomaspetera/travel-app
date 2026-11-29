@@ -106,7 +106,8 @@ for (const p of h.providers) console.log(p.id.padEnd(14), p.enabled ? "zapnuto" 
    - Zdroje cen (počítač, levý panel): „Ceny orientačně · 2 zdroje“ (Aviasales a OpenStreetMap; RegioJet se mezi
      zdroje cen nepočítá);
    - `/soukromi` a `/podminky` bez „doplníme“, s datem účinnosti.
-5. `https://letsi.cz/robots.txt`, `/sitemap.xml` (3 adresy) a náhled odkazu (`og:image`) – dnes v pořádku, jen
+5. `https://letsi.cz/robots.txt`, `/sitemap.xml` (99 adres: aplikace, 2 právní texty, `/zeme`, 42 zemí, 12 měsíců,
+   41 tras) a náhled odkazu (`og:image`) – dnes v pořádku, jen
    kontrola.
 6. Log Renderu (Logs): po startu `Zdroje dat: Ubytování (OpenStreetMap), Letenky (Aviasales)` (s `, RegioJet`, když
    je zapnutý) a **žádné** `⚠️  STATS_KEY není nastavený`; s prvním požadavkem jednou řádek
@@ -127,6 +128,26 @@ for (const p of h.providers) console.log(p.id.padEnd(14), p.enabled ? "zapnuto" 
   Rozhodnutí majitele 28. 11. 2026: příplatek za kufr se k ceně přičte (odhad z tabulky aerolinek, označený jako
   odhad). Do té doby aplikace upozorňuje u volby zavazadel (`public/index.html` `.bags-eu`) a v O aplikaci
   (`public/js/about.js`) – po přepnutí obě upozornění odebrat nebo převést na „cena je včetně kabinového kufru“.
+
+## Obsahové stránky ve vyhledávačích (země, měsíce, trasy)
+
+Spouští je `server/lib/obsah.js` `LIVE` (rozcestník `/zeme`, 42 zemí, 12 měsíců `/kam-v-…`) a `TRASY_LIVE` (41 tras
+`/letenky/praha-…`): `true` = bez `noindex` a v `sitemap.xml`.
+
+- **Po sloučení odeslat sitemap** v Google Search Console (https://search.google.com/search-console):
+  - kdo vlastnost ještě nemá: Přidat službu → **Doména** → `letsi.cz` → ověřit záznamem TXT v DNS (Cloudflare →
+    DNS → Add record, typ TXT, název `@`, hodnota ze Search Console); kód webu se nemění;
+  - vlastnost `letsi.cz` → **Indexování → Soubory Sitemap** → „Přidat nový soubor sitemap“: `sitemap.xml` →
+    Odeslat. Za chvíli stav „Úspěch“ a **99** nalezených adres. Indexování trvá dny až týdny (Indexování →
+    Stránky); opakovaně odesílat netřeba, Google si mapu webu čte sám.
+- **Kontrola na produkci** (nikdy `/api/search`): `curl -s https://letsi.cz/sitemap.xml | grep -c '<loc>'` → 99;
+  `/zeme/portugalsko`, `/kam-v-breznu`, `/letenky/praha-barcelona` a `/letenky/praha-lisabon` vrací 200 a bez
+  `noindex` (`curl -s … | grep -c noindex` → 0); `/api/health`.
+- **Návrat:** `LIVE = false` nebo `TRASY_LIVE = false` → PR, sloučit. Stránky dostanou `noindex` a zmizí ze sitemap;
+  odkazy v patičce webu fungují dál (stránky zůstanou dostupné). Z výsledků Googlu zmizí až po dalším procházení
+  (dny až týdny); hned je skryje Search Console → **Odstranění** → Nová žádost → „Odstranit všechny adresy URL
+  s touto předponou“ (`https://letsi.cz/zeme`, `https://letsi.cz/kam-v-`, `https://letsi.cz/letenky/`) – platí
+  zhruba 6 měsíců.
 
 ## Data testerů
 

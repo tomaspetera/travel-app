@@ -40,7 +40,7 @@ import { fuelInfo, fuelText, refreshFuel } from './lib/fuel.js';
 import { serveIndex, serveServiceWorker, contentVersion } from './lib/pwa.js';
 import { headTags, robotsTxt, sitemapXml, sendGenerated, serveManifest, serveNotFound, movedTo } from './lib/seo.js';
 import { serveLegal } from './lib/pravni.js';
-import { serveContent } from './lib/obsah.js';
+import { serveContent, livePaths } from './lib/obsah.js';
 import { cheapestReturn, routePricesOn } from './lib/trasa-ceny.js';
 import { BRAND } from './brand.js';
 import { mapyOn, mapyReady, mapyStatus, parseTile, mapyTile } from './lib/mapy.js';
@@ -1261,7 +1261,7 @@ async function route(req, res) {
 
   // Vyhledávače a náhledy odkazů (server/lib/seo.js): adresa webu z PUBLIC_URL, název a popis z server/brand.js
   if (p === '/robots.txt') return sendGenerated(req, res, 200, robotsTxt(config.publicUrl), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
-  if (p === '/sitemap.xml') return sendGenerated(req, res, 200, sitemapXml(config.publicUrl), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+  if (p === '/sitemap.xml') return sendGenerated(req, res, 200, sitemapXml(config.publicUrl, livePaths().map((x) => x.slice(1))), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
   // Zásady ochrany osobních údajů a podmínky užívání z docs/pravni/*.md, provozovatel a e-mail z prostředí (pravni.js)
   if ((p === '/soukromi' || p === '/podminky') && serveLegal(req, res, p, path.join(config.root, 'docs', 'pravni'), { operator: config.operator, email: config.feedbackEmail })) return;
   // Obsahové stránky (země, měsíce, trasy z Prahy) vykreslené serverem z dat repozitáře (obsah.js); neznámá adresa → 404 níž.

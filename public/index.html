@@ -394,7 +394,7 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
               <h2 class="wh-q" id="whWarmH">Kam za teplem</h2>
               <p class="wh-odp" id="whWarmOdp"></p>
               <div class="wh-side"><p><b>Oblíbené cíle z Česka</b>, kde je přes den aspoň 20&nbsp;°C. Průměr u letiště, srážky za měsíc a doklad pro občany ČR.</p>
-                <p><a class="wh-go" href="#recommend" data-view="recommend">Kam v jiném měsíci</a></p></div>
+                <p><a class="wh-go" id="whWarmJiny">Kam v jiném měsíci</a></p></div>
             </div>
             <table class="wh-tab">
               <caption class="sr-only" id="whWarmCap"></caption>
@@ -716,13 +716,23 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
       </section>
     </main>
     <!-- web na počítači v prohlížeči: patička jako mapa webu (desktop-web.css, odkazy obsluhuje app.js buildNav). Je
-         v .app, takže pod otevřeným oknem je stejně jako lišta neaktivní (inert). -->
+         v .app, takže pod otevřeným oknem je stejně jako lišta neaktivní (inert). Země a měsíce jsou stránky serveru
+         (server/lib/obsah.js), ne sekce aplikace: obyčejné odkazy bez data-view, měsíce dosadí app.js webFootMonths. -->
     <footer class="web-foot web-only" hidden>
       <nav class="wf-cols" aria-label="Mapa webu">
         <div class="wf-brand">
           <a class="web-logo" href="#dashboard" data-view="dashboard"><span class="sr-only">Letsi – Přehled</span></a>
           <p>Levné letenky ze všech letišť v okolí, i&nbsp;s&nbsp;cestou na letiště.</p>
         </div>
+        <div><h2>Letenky do zemí</h2><ul>
+          <li><a href="/zeme/spanelsko">Španělsko</a></li>
+          <li><a href="/zeme/italie">Itálie</a></li>
+          <li><a href="/zeme/portugalsko">Portugalsko</a></li>
+          <li><a href="/zeme/recko">Řecko</a></li>
+          <li><a href="/zeme/velka-britanie">Velká Británie</a></li>
+          <li><a href="/zeme">Všechny země</a></li>
+        </ul></div>
+        <div><h2>Kam v měsíci</h2><ul id="wfMes"></ul></div>
         <div><h2>Letenky</h2><ul>
           <li><a href="#flights" data-view="flights">Lety</a></li>
           <li><a href="#flights" data-act="anywhere">Kamkoliv</a></li>
