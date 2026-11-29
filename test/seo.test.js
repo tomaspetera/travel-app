@@ -13,6 +13,7 @@ const { createServer } = await import('../server/index.js');
 const { config, cleanSiteUrl } = await import('../server/config.js');
 const { BRAND } = await import('../server/brand.js');
 const { headTags, manifestFor, notFoundHtml, movedTo } = await import('../server/lib/seo.js');
+const { livePaths } = await import('../server/lib/obsah.js');
 const http = await import('node:http');
 const { inlineScriptHashes, SECURITY_HEADERS } = await import('../server/lib/security.js');
 const { serviceWorker } = await import('../server/lib/pwa.js');
@@ -143,7 +144,8 @@ test('robots.txt a sitemap.xml: 200, správný typ, vše povolené, mapa webu s 
   assert.equal(s.headers.get('content-type'), 'application/xml; charset=utf-8');
   const xml = await s.text();
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
-  assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [`${config.publicUrl}/`, `${config.publicUrl}/soukromi`, `${config.publicUrl}/podminky`], 'stránka aplikace (sekce jsou za #) a právní texty');
+  assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [`${config.publicUrl}/`, `${config.publicUrl}/soukromi`, `${config.publicUrl}/podminky`, ...livePaths().map((p) => config.publicUrl + p)],
+    'stránka aplikace (sekce jsou za #), právní texty a spuštěné obsahové stránky (obsah.js livePaths, podrobně test/obsah.test.js)');
 });
 
 test('neznámá adresa mimo API: česká stránka 404 s odkazem do aplikace; stránka aplikace, API a soubory beze změny', async () => {

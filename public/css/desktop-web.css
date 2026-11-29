@@ -70,7 +70,7 @@
   .web-foot{display:block;margin-top:auto;padding:56px max(var(--gutter),calc((100% - var(--content-max)) / 2)) 28px;background:var(--letsi-noc,#14161F);color:var(--letsi-vapno,#F3F4F0)}
   /* tmavý režim: Noc patičky by splynula se stránkou – plocha karet a linka jako dřív panel (desktop.css) */
   [data-theme="dark"] .web-foot{background:var(--bg2);border-top:1px solid #343A48}
-  .wf-cols{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr));gap:32px}
+  .wf-cols{display:grid;grid-template-columns:1.3fr repeat(6,minmax(0,1fr));gap:32px}
   .web-foot .web-logo{color:var(--letsi-vapno,#F3F4F0);height:26px;width:121px}
   .wf-brand p{max-width:300px;margin:16px 0 0;font-size:14px;line-height:1.55;color:#C9CDC2}
   /* !important: nadpisy mají v letsi.css písmo titulků přes :is() s vysokou specificitou; tady je to popisek sloupce */
@@ -394,7 +394,9 @@
   .web-nav{gap:22px}
   .web-nav a{font-size:16px}
   :root .topbar :is(#homeChip,#webWatch,#menuBtn){padding:0 13px;font-size:14.5px}
-  .wf-cols{grid-template-columns:1.1fr repeat(4,minmax(0,1fr));gap:24px}
+  /* patička: logo s větou na vlastní řádek, pod ním šest sloupců (vedle sebe by se mačkaly) */
+  .wf-cols{grid-template-columns:repeat(6,minmax(0,1fr));gap:24px}
+  .wf-brand{grid-column:1/-1}
   /* hlavička: užší odstavec, Kdy a Kdo pevně (vejde se „příští 2 měsíce · 5–9 nocí“), menší písmo hodnot; vedle
      zaškrtávátek jen jeden příklad věty, jinak by do sebe narazily */
   #heroBox .hero-inner{grid-template-columns:minmax(0,1fr) 380px;column-gap:48px}

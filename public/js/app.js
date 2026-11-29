@@ -36,6 +36,8 @@ function monthRanges(ms) {
 }
 const MNS_FULL = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
 const MNS_LOC = ['v lednu', 'v únoru', 'v březnu', 'v dubnu', 'v květnu', 'v červnu', 'v červenci', 'v srpnu', 'v září', 'v říjnu', 'v listopadu', 'v prosinci']; // „odlet v listopadu“
+// stránky serveru „Kam v měsíci“ (server/lib/obsah.js monthPath) celými adresami – test hlídá, že každá existuje
+const MON_WEB = ['/kam-v-lednu', '/kam-v-unoru', '/kam-v-breznu', '/kam-v-dubnu', '/kam-v-kvetnu', '/kam-v-cervnu', '/kam-v-cervenci', '/kam-v-srpnu', '/kam-v-zari', '/kam-v-rijnu', '/kam-v-listopadu', '/kam-v-prosinci'];
 const CONTS = ['Evropa', 'Asie', 'Afrika', 'Severní Amerika', 'Jižní Amerika', 'Oceánie'];
 const pad = n => String(n).padStart(2, '0');
 const fmtYMD = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -170,6 +172,11 @@ function buildNav() {
   $$('.world-tabs [data-w]').forEach(b => b.onclick = () => go(b.dataset.w, { keepScroll: true }));
   $('#moreNav').onclick = openMore;
   $('#menuBtn').onclick = openMore;
+}
+/** Patička webu: stránky serveru „Kam v měsíci“ na tři příští měsíce (index v MON_WEB od 0 = příští měsíc po dnešním). */
+function webFootMonths() {
+  const mes = +todayLocal().slice(5, 7);
+  $('#wfMes').innerHTML = [0, 1, 2].map(k => (mes + k) % 12).map(i => `<li><a href="${MON_WEB[i]}">Kam ${MNS_LOC[i]}</a></li>`).join('');
 }
 /** Odkaz nebo tlačítko v liště či patičce webu: sekce (data-view), nebo akce stávajících funkcí (data-act). */
 function webAct(el) {
@@ -1537,6 +1544,7 @@ function renderWarm() {
   // dvě věty na dva řádky (desktop-web.css) – zalomení uprostřed by nechalo „S“ na konci řádku
   $('#whWarmOdp').innerHTML = `<span>Nejtepleji: ${esc(list)}, ${deg(rows[0])}${solo ? ' – stačí občanka' : ''}.</span>` + (second && ` <span>${second}</span>`);
   $('#whWarmCap').textContent = `Teplé cíle ${MNS_LOC[m - 1]}: teplota přes den, srážky, doklad a délka letu z Prahy`;
+  $('#whWarmJiny').href = MON_WEB[m % 12]; // stránka příštího měsíce, na ní volba všech dvanácti
   // čtečka slyší u tlačítka i oblast, kam se hledá (Španělsko → Kanárské ostrovy); proužek srážek až od 2 mm – při 0 mm
   // by před číslem zbyla čárka
   $('#whWarmRows').innerHTML = rows.map((r, i) => `<tr><td><button type="button" class="wh-row" data-wr="${i}"><span class="wh-fl" aria-hidden="true">${flag(r.cc)}</span>${esc(cs(r))}<span class="sr-only">, ${sea(r) ? esc(r.city) + ', ' : ''}lety ${MNS_LOC[m - 1]}</span></button>${r.city !== cs(r) ? `<span class="wh-s">${esc(r.city)}</span>` : ''}</td>`
@@ -3317,7 +3325,7 @@ async function start() {
   try { const wn = wnAtStart(localStorage.getItem('atlas_wn'), location.hash); if (wn) localStorage.setItem('atlas_wn', wn); } catch (e) { /* soukromé okno */ }
   sinceStart(); // 🕘 Od minula: dřív, než aplikace uklidí propadlé odložené nabídky
   if (window.Flights) Flights.warm(); // stav serveru souběžně s daty zemí – rychlejší start
-  applyTheme(); applyMapStyle(); buildNav(); fillSelects(); wireEvents(); renderTips();
+  applyTheme(); applyMapStyle(); buildNav(); webFootMonths(); fillSelects(); wireEvents(); renderTips();
   // ✨ Co je nového v postranním panelu (počítač a tablet nemají menu ☰) – pod přepínačem motivu jako O aplikaci
   const tt = $('#themeToggle');
   if (tt && !$('#sideWn')) { tt.insertAdjacentHTML('afterend', '<button type="button" class="theme-toggle side-about" id="sideWn">' + ikona('novinky') + ' Co je nového</button>'); $('#sideWn').onclick = whatsNewOpen; }
