@@ -47,7 +47,7 @@ test('Letsi Plus: provize jen při zapnutých partnerských odkazech, bez znalos
     assert.doesNotMatch(t, /provizí/, JSON.stringify(hl));
     assert.equal(t, 'Letsi je zatím zdarma a pořadí výsledků si nikdo nekoupí.');
   }
-  assert.equal(P.livesTxt({ affiliate: true }), 'Z čeho Letsi žije: z provizí partnerů (takové odkazy jsou označené reklama), později i z předplatného Plus. Pořadí výsledků si nikdo nekoupí.');
+  assert.equal(P.livesTxt({ affiliate: true }), 'Z čeho Letsi žije: z provizí partnerů (takové odkazy jsou označené jako „partnerský odkaz“), později i z předplatného Plus. Pořadí výsledků si nikdo nekoupí.');
   assert.doesNotMatch(P.pageHtml(), /provizí/, 'okno se otevře dřív, než server odpoví');
   assert.match(P.pageHtml({ affiliate: true }), /<p class="faint plus-small" id="plusLives">Z čeho Letsi žije: z provizí partnerů/);
   // po odpovědi /api/health se překreslí jen věta (odpověď na „Chci Plus“ pod ní zůstane)

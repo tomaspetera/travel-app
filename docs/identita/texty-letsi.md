@@ -125,7 +125,7 @@ Po změně `brand.js` znovu spustit `scripts/build-og-image.mjs` (test/seo.test.
 | 44 | public/js/app.js:89 | Moje cesty a průvodce: let, ubytování, auto, program | Let, ubytování, auto a program krok za krokem | Podtitul sekce Cesty – kratší, bez dvojtečky. |
 | 45 | public/js/trip.js:919 | Kam chceš jet? | Ponechat | Krátké a vlídné. |
 | 46 | public/js/trip.js:3741 | ATLAS je zdarma. Jestli ti pomohl naplánovat cestu, můžeš přispět částkou podle sebe: 💛 Podpořit ATLAS ↗ | Letsi je zdarma. Jestli ti to s cestou pomohlo, můžeš přispět, kolik chceš: 💛 Podpořit Letsi ↗ | Bez rodu („pomohl“); jasné, že zdarma je aplikace, ne příspěvek (viz komentář trip.js:3740). |
-| 47 | public/js/trip.js:2329 | Odkazy označené „reklama“ jsou partnerské (affiliate): při rezervaci přes ně může ATLAS dostat provizi. Cenu pro tebe to nezvyšuje a pořadí nabídek to neovlivňuje. | Odkazy označené „reklama“ jsou partnerské: při rezervaci přes ně může Letsi dostat provizi. Tvoje cena je stejná a pořadí nabídek to nemění. | Stejná formulace jako č. 21 – důvěra stojí na tom, že to zní všude stejně. |
+| 47 | public/js/trip.js:2329 | Odkazy označené „reklama“ jsou partnerské (affiliate): při rezervaci přes ně může ATLAS dostat provizi. Cenu pro tebe to nezvyšuje a pořadí nabídek to neovlivňuje. | Přes odkazy označené jako „partnerský odkaz“ může Letsi při rezervaci dostat provizi. Tvoje cena je stejná a pořadí nabídek to nemění. | Stejná formulace jako č. 21 – důvěra stojí na tom, že to zní všude stejně. Štítek „reklama“ nahradil „partnerský odkaz“ (11/2026). |
 | 48 | public/js/places.js:1171 | Objev, co stojí za vidění / Památky, muzea, vyhlídky a výlety kdekoliv na světě – a z nich program na pár dní | Objev, co stojí za vidění / Památky, vyhlídky i výlety kdekoliv na světě – a z nich program na pár dní | Nadpis už sedí („let's see“); podtitul o slovo kratší. |
 
 ### Sdílení
@@ -177,7 +177,7 @@ navíc technické identifikátory – viz 3.4.
 | public/js/app.js:2387 | sdílení plánu | č. 50 |
 | public/js/data.js:5 | tipy TIPS (4×: „ATLAS prohledá…“, „ATLAS skládá…“, „ATLAS přidá sám…“, „ATLAS ho kontroluje…“) | první osoba: „prohledám…“, „skládám…“, „přidám…“, „kontroluji ho…“ |
 | public/js/flights.js:1824, 2158, 2336, 2347, 2734, 3412, 3427, 3934, 3939, 3946, 3949, 3950, 3954, 3967, 3972, 4198, 4274, 4280, 4283, 4505, 4534, 5258, 5326, 5333, 5693, 5704, 5714, 5715, 5716, 5719, 5737, 5750, 5783, 5793 | 34 textů s ATLAS | první osoba bez rodu („smím“, „trasu jsem prohledal před…“ → „trasa prohledaná před…“, „podle mých dat“, „ATLAS sem zatím žádnou cenu neviděl“ → „zatím tu žádná cena není“), jinak „Letsi“ (upozornění 4280, nastavení zdrojů 5693–5719); viz č. 16–23, 36–39 |
-| public/js/trip.js:1386, 2329, 3741, 4143 | jízdenky, reklama, příspěvek, sdílení | „Jízdenky neprodávám“, č. 47, 46, 49 |
+| public/js/trip.js:1386, 2329, 3741, 4143 | jízdenky, partnerské odkazy, příspěvek, sdílení | „Jízdenky neprodávám“, č. 47, 46, 49 |
 | public/js/about.js:29, 44, 54, 58, 61, 62, 63 | předmět e-mailu, O aplikaci | „Letsi – zpětná vazba (…)“, č. 59–60 |
 | public/js/pwa.js:6, 12, 186, 214, 234, 238, 320 | chyby, instalace | č. 30, 31, 55–58 |
 | public/js/alerts.js:234, 570, 580 | kalendář, tip, cíl | č. 41, „u nejnižší ceny, jakou jsem viděl“ → „u nejnižší ceny, jaká tu zatím byla“, č. 42 |

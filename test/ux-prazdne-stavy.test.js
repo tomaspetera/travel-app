@@ -66,7 +66,7 @@ test('cleanEmpty: živý režim, chyba zdroje, skrývající filtr nebo „za te
   assert.equal(cleanEmpty(route({ warm: { minTemp: 25, dropped: 4 } })), null);
 });
 
-test('flights.js: prázdný výsledek v čistém režimu – nadpis a text z cleanEmpty, odkaz s rel/štítkem reklamy, Kamkoliv jen jednou', () => {
+test('flights.js: prázdný výsledek v čistém režimu – nadpis a text z cleanEmpty, odkaz s rel a štítkem „partnerský odkaz“, Kamkoliv jen jednou', () => {
   const es = cut('  function emptyState(res)', '  function legHtml(');
   assert.match(es, /const cl = cleanEmpty\(res\), help = smartHelp\(res, true\);/, 'nápověda dřív – podle ní se Kamkoliv nezdvojí');
   assert.match(es, /!actReg\.some\(a => a\.key === 'anywhere'\)/);

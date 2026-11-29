@@ -1,10 +1,10 @@
-// Předstartovní kontrola (sit-soukromi-2, -3, -4): tlačítka koupě letenky přes partnerský tp.media označená jako reklama
-// (rel=sponsored + štítek, jako ubytování v Cestě), domov z 📍 Moje poloha jen na ~1 km (i dřív uložený) a Objevuj → Tady
+// Předstartovní kontrola (sit-soukromi-2, -3, -4): tlačítka koupě letenky přes partnerský tp.media označená jako partnerský
+// odkaz (rel=sponsored + věta pod tlačítky nebo štítek „partnerský odkaz“, jako ubytování v Cestě), domov z 📍 Moje poloha jen na ~1 km (i dřív uložený) a Objevuj → Tady
 // na ~100 m v prohlížeči i na serveru. Funkce front-endu jsou skutečné řádky vybrané podle jména.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 process.env.ATLAS_MOCK = '1';
 const { createServer } = await import('../server/index.js');
@@ -20,47 +20,79 @@ const safeUrl = (u) => (/^https?:\/\//i.test(String(u ?? '').trim()) ? String(u)
 const TP = 'https://tp.media/r?marker=1&p=4114&u=https%3A%2F%2Fwww.aviasales.com%2Fsearch%2FPRG0112LIS1';
 const RYR = 'https://www.ryanair.com/cz/cs/trip/flights/select?originIata=PRG&destinationIata=STN';
 
-/** bookButtons z flights.js i s pomůckami affBuy/buyRel/adTag. */
+/** bookButtons z flights.js i s pomůckami affBuy/buyRel/adTag/srAff. */
 function bookButtonsFn() {
-  const helpers = FL.match(/^ *const affBuy = [^\n]+\n *const buyRel = [^\n]+\n *const adTag = [^\n]+\n/m);
+  const helpers = FL.match(/^ *const affBuy = [^\n]+\n *const buyRel = [^\n]+\n *const adTag = [^\n]+\n *\/\/[^\n]+\n *const srAff = [^\n]+\n/m);
   const fn = FL.match(/^ *function bookButtons\(t\) \{\n[\s\S]*?\n {2}\}\n/m);
-  assert.ok(helpers && fn, 'flights.js: affBuy/buyRel/adTag a bookButtons');
+  assert.ok(helpers && fn, 'flights.js: affBuy/buyRel/adTag/srAff a bookButtons');
   return new Function('esc', 'safeUrl', 'provColor', 'shopName', 'SearchHelp', 'sameRound', `${helpers[0]}${fn[0]} return bookButtons;`)(
     esc, safeUrl, () => '#123', (id) => (id === 'travelpayouts' ? 'Aviasales' : 'Ryanair'), { isCached: () => true }, () => null);
 }
 
-test('koupě letenky přes tp.media: rel="sponsored nofollow noopener" a štítek reklama; přímý odkaz aerolinky beze změny', () => {
+test('koupě letenky přes tp.media: rel="sponsored nofollow noopener", štítek ne (označí ho věta pod tlačítky); přímý odkaz aerolinky beze změny', () => {
   const bb = bookButtonsFn();
   const aff = bb({ bookUrl: TP, provider: 'travelpayouts' });
-  assert.match(aff, /rel="sponsored nofollow noopener">Otevřít na Aviasales ↗ <span class="ad-tag">reklama<\/span><\/a>/);
+  // hlavní tlačítko bez viditelného štítku – „Partnerský odkaz – …“ je hned pod ním (affNote v buyBlock,
+  // test/ux-lety-nakup.test.js); čtečka ho slyší v názvu odkazu (Tabem větu pod tlačítky přeskočí)
+  assert.match(aff, /rel="sponsored nofollow noopener">Otevřít na Aviasales ↗<span class="sr-only"> \(partnerský odkaz\)<\/span><\/a>$/);
   const own = bb({ bookUrl: RYR, provider: 'ryanair' });
   assert.match(own, /rel="noopener">Otevřít u Ryanair ↗<\/a>/);
-  assert.doesNotMatch(own, /ad-tag|sponsored/);
-  // tam a zpět zvlášť: štítek jen u partnerského letu; podobná adresa jinde (http, jiná doména) partnerská není
+  assert.doesNotMatch(own, /ad-tag|sponsored|sr-only/);
+  // tam a zpět zvlášť: sponsored jen u partnerského letu; podobná adresa jinde (http, jiná doména) partnerská není
   const two = bb({ out: { bookUrl: TP, provider: 'travelpayouts' }, back: { bookUrl: RYR, provider: 'ryanair' } });
-  assert.equal((two.match(/ad-tag/g) || []).length, 1);
+  assert.equal((two.match(/sponsored/g) || []).length, 1);
+  assert.equal((two.match(/sr-only/g) || []).length, 1);
+  assert.doesNotMatch(two, /ad-tag/);
   for (const u of ['http://tp.media/r?x', 'https://evil.cz/https://tp.media/', 'https://tp.media.evil.cz/r']) assert.doesNotMatch(bb({ bookUrl: u, provider: 'travelpayouts' }), /sponsored/, u);
   // demo bez odkazu: šedé tlačítko jako dřív
   assert.match(bb({ out: { provider: 'ryanair' } }), /^<span class="btn sm ghost"/);
 });
 
-test('všechna tlačítka koupě ve flights.js (výsledky, víc měst, detail radaru, poznámka karty, odložené, sdílená nabídka) jdou přes buyRel a adTag', () => {
-  for (const name of ['bookButtons', 'mBuy', 'dpBuy', 'openOffer']) {
+test('všechna tlačítka koupě ve flights.js (výsledky, víc měst, detail radaru, poznámka karty, odložené, sdílená nabídka) jdou přes buyRel a jsou označená', () => {
+  // štítek „partnerský odkaz“ v tlačítku tam, kde pod ním věta není (víc měst, detail radaru)
+  for (const name of ['mBuy', 'dpBuy']) {
     const body = FL.match(new RegExp(`function ${name}\\([^)]*\\) \\{\\n[\\s\\S]*?\\n {2}\\}\\n`));
     assert.ok(body, name);
     assert.match(body[0], /rel="\$\{buyRel\((url|u)\)\}">[^\n]*\$\{adTag\((url|u)\)\}/, name);
   }
-  // poznámka „Na kartě radaru bylo…“ a karta odloženého z radaru
+  assert.match(FL, /const adTag = u => \(affBuy\(u\) \? ' <span class="ad-tag">partnerský odkaz<\/span>' : ''\);/);
+  // blok tlačítek jako na kartě nabídky (výsledky, sdílená nabídka, odložené z radaru): věta affNote pod nimi, ne štítek
+  assert.match(FL, /<div class="tr-buy">\$\{bookButtons\(t\)\}<\/div>\$\{affNote\(\[t\.bookUrl, t\.out\.bookUrl, t\.back && t\.back\.bookUrl\]\)\}/);
+  const offer = FL.match(/function openOffer\(o\) \{\n[\s\S]*?\n {2}\}\n/);
+  assert.ok(offer, 'openOffer');
+  assert.match(offer[0], /rel="\$\{buyRel\(u\)\}"[^\n]+↗\$\{srAff\(u\)\}<\/a>/);
+  assert.match(offer[0], /<div class="tr-buy">\$\{buy\}<\/div>\$\{affNote\(o\.buy\.map\(b => b\[0\]\)\)\}/);
+  assert.match(FL, /const buy = \(r\.buy \|\| \[\]\)[^\n]+rel="\$\{buyRel\(u\)\}"[^\n]+↗\$\{srAff\(u\)\}<\/a>`\)\.join\(''\);/);
+  assert.match(FL, /<div class="tr-buy">\$\{buy\}<\/div>\$\{affNote\(r\.buy\.map\(b => b\[0\]\)\)\}/);
+  // poznámka „Na kartě radaru bylo…“: odkazy v textu, štítek za odkazem
   assert.match(FL, /Koupit nabídku z karty'\} \$\{esc\(shop\(p\)\)\} ↗<\/a>\$\{adTag\(u\)\}/);
-  assert.match(FL, /const buy = \(r\.buy \|\| \[\]\)[^\n]+rel="\$\{buyRel\(u\)\}"[^\n]+↗\$\{adTag\(u\)\}<\/a>/);
   // žádné tlačítko koupě (class book) s pevným rel="noopener"
   assert.doesNotMatch(FL, /class="btn sm book"[^\n]*?rel="noopener"/);
 });
 
 test('štítek na tlačítku: barva textu tlačítka (šedý by na barevné ploše nebyl čitelný), na úzkém tlačítku pod textem', () => {
-  assert.match(read('public/css/trip.css'), /^\.btn \.ad-tag\{color:inherit;border-color:currentColor;margin-left:0\}/m);
+  const css = read('public/css/trip.css');
+  assert.match(css, /^\.btn \.ad-tag\{color:inherit;border-color:currentColor;margin-left:0\}/m);
+  // „partnerský odkaz“ malými písmeny a vcelku (verzálky by byly dlouhé a křiklavé)
+  const tag = css.match(/^\.ad-tag\{[^}]+\}/m)[0];
+  assert.doesNotMatch(tag, /uppercase/);
+  assert.match(tag, /white-space:nowrap/);
   // Tam/Zpět vedle sebe na 412 px: bez zalomení by se text vedle štítku zúžil na tři řádky („Tam:“ / „Aviasales“ / „↗“)
   assert.match(read('public/css/flights.css'), /^\.btn\.book\{flex-wrap:wrap;row-gap:4px\}$/m);
+});
+
+test('v public/ už žádný štítek „reklama“: partnerské odkazy jsou „partnerský odkaz“ (rozhodnutí majitele)', () => {
+  const files = readdirSync(new URL('../public/', import.meta.url), { recursive: true }).filter((f) => /\.(js|html)$/.test(f) && !f.includes('vendor'));
+  assert.ok(files.length > 20, 'public/*.js a *.html');
+  const found = [];
+  for (const f of files) {
+    const src = read(`public/${f}`);
+    // <span class="ad-tag" …>reklama</span> v jakémkoli psaní; jinde slovo zůstává („bez reklamních bannerů“)
+    if (/class="ad-tag"[^>]*>\s*reklam/i.test(src) || /ad-tag[^\n]{0,80}REKLAMA/.test(src)) found.push(f);
+  }
+  assert.deepEqual(found, []);
+  // a štítek „partnerský odkaz“ se pořád používá (Lety, Cesta, O aplikaci)
+  for (const f of ['js/flights.js', 'js/trip.js', 'js/app.js', 'js/about.js']) assert.match(read(`public/${f}`), /class="ad-tag"[^>]*>partnerský odkaz</, f);
 });
 
 /** load() z app.js s uloženým stavem (jako test/migrate.test.js). */

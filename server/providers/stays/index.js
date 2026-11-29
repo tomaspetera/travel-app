@@ -5,7 +5,7 @@
 // test /api/diag), refresh? (umí fresh – ceny znovu, ne z mezipaměti: „Aktualizovat ceny“) }; onNearby() = ceny budou
 // z okolí (malé místo bez hotelů) – searchStays rozběhne ubytování v místě z OpenStreetMap hned
 // Stay: { id, provider, name, type, stars, rating (0–10), reviews, address, lat, lon, distanceKm,
-//         photo, priceTotalCzk, pricePerNightCzk, bookUrl, bookSponsored (partnerský odkaz → „reklama“), freeCancellation, breakfast }
+//         photo, priceTotalCzk, pricePerNightCzk, bookUrl, bookSponsored (partnerský odkaz → štítek „partnerský odkaz“), freeCancellation, breakfast }
 // Xotelo navíc: rating5 (TripAdvisor 0–5), reviewsUrl (stránka na TripAdvisoru), rates [{ code, name, totalCzk,
 // perNightCzk, tax, site, url, sponsored }] (ceny u jednotlivých webů s odkazem na hotel, nejlevnější první; Booking.com
 // vždy, má-li nabídku), ratesAt (kdy se ceny zjistily, ms); bookUrl = odkaz nejlevnější nabídky.

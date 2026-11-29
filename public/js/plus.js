@@ -199,7 +199,7 @@
     const aff = Boolean(health && health.affiliate === true);
     const pay = Boolean(health && health.support && window.About && About.okPay(health.support.url));
     if (!aff && !pay) return 'Letsi je zatím zdarma a pořadí výsledků si nikdo nekoupí.';
-    const from = [aff && 'z provizí partnerů (takové odkazy jsou označené reklama)', pay && 'z dobrovolných příspěvků (💛 Podpořit Letsi v O aplikaci)'].filter(Boolean).join(' a ');
+    const from = [aff && 'z provizí partnerů (takové odkazy jsou označené jako „partnerský odkaz“)', pay && 'z dobrovolných příspěvků (💛 Podpořit Letsi v O aplikaci)'].filter(Boolean).join(' a ');
     return `Z čeho Letsi žije: ${from}, později i z předplatného Plus. Pořadí výsledků si nikdo nekoupí.`;
   }
   function pageHtml(health) {

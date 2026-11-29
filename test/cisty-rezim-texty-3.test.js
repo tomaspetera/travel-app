@@ -1,4 +1,4 @@
-// Poctivé texty pro čistý režim (předstartovní kontrola): „bez reklam“ vedle odkazů označených reklama, příjem
+// Poctivé texty pro čistý režim (předstartovní kontrola): „bez reklam“ vedle odkazů označených „partnerský odkaz“, příjem
 // z Plus, který ještě neběží, novinka o přejmenování bez slibu přenesených cest, starší novinky bez cen hotelů
 // a ověřování volna (XOTELO=off) a tip, který odkazuje na tlačítko, jež u orientačních cen opravdu je.
 import { test } from 'node:test';
@@ -10,13 +10,14 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const app = read('public/js/app.js');
 const whatsNew = app.match(/const WHATS_NEW = \[[\s\S]*?\n\];/)[0];
 
-test('O aplikaci s provizí: „reklama“ u odkazů, ale žádné „bez reklam.“', () => {
+test('O aplikaci s provizí: „partnerský odkaz“ u odkazů, ale žádné „bez reklam.“', () => {
   const ctx = { console };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(read('public/js/about.js'), ctx, { filename: 'about.js' });
   const html = ctx.About.html({ version: 'v', health: { ok: true, affiliate: true, providers: [], maps: [] } });
-  assert.match(html, /označené <span class="ad-tag">reklama<\/span>/);
+  assert.match(html, /označené jako <span class="ad-tag">partnerský odkaz<\/span>/);
+  assert.doesNotMatch(html, /ad-tag">reklama/);
   assert.doesNotMatch(html, /bez reklam\./);
   assert.match(html, /zdarma a bez reklamních bannerů\./);
 });
@@ -26,7 +27,7 @@ test('uvítání a Letsi Plus: bez „bez reklam.“ a bez příjmu z předplatn
   const plus = read('public/js/plus.js');
   assert.doesNotMatch(plus, /z předplatného Plus a|Reklamu neprodáváme/);
   // provize a příspěvky jen podle /api/health (livesTxt, test/regrese-okna-texty.test.js a test/ux-texty-sliby.test.js)
-  assert.match(plus, /aff && 'z provizí partnerů \(takové odkazy jsou označené reklama\)', pay && 'z dobrovolných příspěvků/);
+  assert.match(plus, /aff && 'z provizí partnerů \(takové odkazy jsou označené jako „partnerský odkaz“\)', pay && 'z dobrovolných příspěvků/);
   assert.match(plus, /return `Z čeho Letsi žije: \$\{from\}, později i z předplatného Plus\. Pořadí výsledků si nikdo nekoupí\.`;/);
   assert.match(plus, /\['Naplánované cesty \(i\\u00a0z\\u00a0„Poskládej“\)', 'jedna', 'neomezeně'\]/);
 });

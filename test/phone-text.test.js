@@ -46,7 +46,7 @@ test('Filtry: poznámka o pořadí krátce (rozpis v title), bez „po najetí n
   assert.ok(m[2].length <= 110, m[2]);
   assert.doesNotMatch(js, /podržení rozpis/);
   // přiznání partnerských odkazů zůstává vidět
-  assert.match(js, /Odkazy na Aviasales jsou partnerské \(affiliate, <span class="ad-tag">reklama<\/span>\)/);
+  assert.match(js, /Odkazy na Aviasales jsou označené jako „partnerský odkaz“: při nákupu přes ně může Letsi dostat provizi, cenu to pro tebe nemění\./);
 });
 
 test('kalendář Kamkoliv: poznámka pod kalendářem na 3–4 řádky, „tam i zpět“ už je v nadpisu', () => {

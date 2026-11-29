@@ -1,6 +1,6 @@
 // UX kontrola před spuštěním (ux2 lety-nakup): na kartě nabídky je nákup hned pod cenou (plné tlačítko Noc), Google Lety
 // a Skyscanner jen textové odkazy, „Naplánovat celou cestu“ obrysové, u dvou samostatných letenek věta nad tlačítky
-// a partnerský odkaz označený jen při zapnutém affiliate; nad Lety a Kam letět levně jeden řádek původu ceny,
+// a partnerský odkaz označený větou pod tlačítky (podle odkazu tp.media); nad Lety a Kam letět levně jeden řádek původu ceny,
 // podrobnosti pod ⓘ. Čisté funkce z public/js/flights.js (priceSrc, twoTix, affNote, buyBlock).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ function cut(from, to) {
 const txt = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 const { priceSrc } = new Function(`${cut('  // Původ ceny jedním krátkým řádkem', '  // karta radaru: příznak oc')}; return { priceSrc };`)();
-const AFF = fl.match(/^ *const affBuy = [^\n]+\n *const buyRel = [^\n]+\n *const adTag = [^\n]+\n/m)[0];
+const AFF = fl.match(/^ *const affBuy = [^\n]+\n *const buyRel = [^\n]+\n *const adTag = [^\n]+\n *\/\/[^\n]+\n *const srAff = [^\n]+\n/m)[0];
 const buyMod = (health = null) => new Function('SearchHelp', 'esc', 'safeUrl', 'provColor', 'shopName', 'health',
   `${AFF}${cut('  const sameRound = ', '  // Ryanair a Wizz Air účtují')}; return { bookButtons, twoTix, affNote };`)(SearchHelp, esc, u => u, () => '#000', id => id, health);
 
@@ -70,13 +70,14 @@ test('dvě samostatné letenky: věta jen u dvou tlačítek Tam / Zpět', () => 
   assert.equal(twoTix({ out: leg('PRG', 'BCN', { bookUrl: 'https://a' }), back: null }), false, 'jen tam');
 });
 
-test('partnerský odkaz: drobná věta u nákupu jen se zapnutým affiliate a odkazem tp.media', () => {
+test('partnerský odkaz: drobná věta u nákupu u každého odkazu tp.media (tlačítko samo štítek nemá)', () => {
   const tp = 'https://tp.media/r?marker=1&u=https%3A%2F%2Fwww.aviasales.com%2F';
-  const NOTE = '<div class="buy-cur faint aff-note">partnerský odkaz – Letsi může dostat provizi, cenu to nemění</div>';
+  const NOTE = '<div class="buy-cur faint aff-note">Partnerský odkaz – Letsi může dostat provizi, cenu to&nbsp;nemění</div>';
   assert.equal(buyMod({ affiliate: true }).affNote([tp]), NOTE);
   assert.equal(buyMod({ affiliate: true }).affNote([undefined, null, tp]), NOTE, 'odkaz letu zpět');
-  assert.equal(buyMod({ affiliate: false }).affNote([tp]), '', 'affiliate vypnutý');
-  assert.equal(buyMod(null).affNote([tp]), '', '/api/health ještě není');
+  // věta je jediné označení tlačítka – podle odkazu, ne podle /api/health (uložená nabídka s tp.media, health ještě není)
+  assert.equal(buyMod({ affiliate: false }).affNote([tp]), NOTE, 'affiliate mezitím vypnutý, odkaz pořád partnerský');
+  assert.equal(buyMod(null).affNote([tp]), NOTE, '/api/health ještě není');
   assert.equal(buyMod({ affiliate: true }).affNote(['https://www.ryanair.com/cz/cs']), '', 'přímý odkaz aerolinky');
   assert.equal(buyMod({ affiliate: true }).affNote([undefined]), '', 'demo bez odkazu');
 });
@@ -88,7 +89,7 @@ test('blok nákupu: věta o dvou letenkách, tlačítka, partnerský odkaz a poz
     twoTix, affNote, () => '<a class="btn sm book">B</a>', () => '<div class="buy-cur">💱</div>', () => '<div class="pax-buy">👶</div>', () => []);
   const t = { out: { from: 'PRG', to: 'BCN', date: '2027-02-01', bookUrl: 'https://tp.media/a' }, back: { from: 'BCN', to: 'PRG', date: '2027-02-05', bookUrl: 'https://tp.media/b' } };
   assert.equal(buyBlock(t, {}), '<div class="tr-buyw"><div class="buy-two">2 samostatné letenky – kup obě</div><div class="tr-buy"><a class="btn sm book">B</a></div>'
-    + '<div class="buy-cur faint aff-note">partnerský odkaz – Letsi může dostat provizi, cenu to nemění</div><div class="buy-cur">💱</div><div class="pax-buy">👶</div></div>');
+    + '<div class="buy-cur faint aff-note">Partnerský odkaz – Letsi může dostat provizi, cenu to&nbsp;nemění</div><div class="buy-cur">💱</div><div class="pax-buy">👶</div></div>');
 });
 
 test('karta nabídky: nákup pod cenou nad „Je to dobrá cena?“, Naplánovat obrysové, ověření textovými odkazy', () => {

@@ -2613,13 +2613,13 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // Partnerský (affiliate) odkaz přes Travelpayouts – i uložený v cestě (vybraný hotel, odkaz ve shrnutí).
   const affUrl = u => /^https:\/\/tp\.media\//.test(String(u || ''));
   // Odkazy na partnery; affiliate odkazy viditelně označené (zákon o ochraně spotřebitele, rel=sponsored).
-  const SPONSOR_NOTE = '<div class="faint" style="font-size:11.5px;margin-top:6px">Odkazy označené „reklama“ jsou partnerské (affiliate): při rezervaci přes ně může Letsi dostat provizi. Cenu pro tebe to nezvyšuje a pořadí nabídek to neovlivňuje.</div>';
+  const SPONSOR_NOTE = '<div class="faint" style="font-size:11.5px;margin-top:6px">Přes odkazy označené jako „partnerský odkaz“ může Letsi při rezervaci dostat provizi. Cenu pro tebe to nezvyšuje a pořadí nabídek to neovlivňuje.</div>';
   // Barvy značek partnerů ubytování (jen podklad bílé zkratky; neznámé id → barva skupiny) – světlé o kus tmavší, ať má
   // zkratka aspoň 4,5 : 1 (Airbnb, Trip.com, Kayak, Hostelworld měly 3,9–4,46 : 1).
   const BRAND = { booking: '#003580', 'booking-best': '#003580', airbnb: '#d53959', trip: '#2470e1', hotelscom: '#c8102e', kayak: '#d0450e', google: '#1a73e8', hostelworld: '#d0461b', agoda: '#5b3a9b' };
   /** Odkazy na partnery; compact = menší karty, na telefonu ve dvou sloupcích (ubytování má partnerů víc). */
   function linkGrid(links, color, compact = false) {
-    const html = links.map(l => `<a class="result-link" href="${esc(safeUrl(l.url))}" target="_blank" rel="${l.sponsored ? 'sponsored nofollow noopener' : 'noopener'}"><div class="lg" style="background:${(compact && BRAND[l.id]) || color}">${esc(l.name.slice(0, 2))}</div><div class="rl-b"><div class="rl-t">${esc(l.name)}${l.sponsored ? ' <span class="ad-tag">reklama</span>' : ''}</div><div class="rl-s">${esc(l.note)}</div></div><div class="go">↗</div></a>`).join('');
+    const html = links.map(l => `<a class="result-link" href="${esc(safeUrl(l.url))}" target="_blank" rel="${l.sponsored ? 'sponsored nofollow noopener' : 'noopener'}"><div class="lg" style="background:${(compact && BRAND[l.id]) || color}">${esc(l.name.slice(0, 2))}</div><div class="rl-b"><div class="rl-t">${esc(l.name)}${l.sponsored ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</div><div class="rl-s">${esc(l.note)}</div></div><div class="go">↗</div></a>`).join('');
     return `<div class="link-grid${compact ? ' compact' : ''}">${html}</div>${links.some(l => l.sponsored) ? SPONSOR_NOTE : ''}`;
   }
 
@@ -2652,7 +2652,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   const otaChips = h => Array.isArray(h.rates) && h.rates.length
     ? `<div class="st-otas">${h.rates.slice(0, 4).map((r, k) => {
       const t = `${r.name}: ${czk(r.totalCzk)} celkem, ${czk(r.perNightCzk)}/noc`, inner = `${esc(r.name)} <b>${czk(r.totalCzk)}</b>`, cls = `ota${k === 0 ? ' best' : ''}`;
-      return r.url ? outLink(r.url, inner + (r.sponsored ? '<span class="ad-tag">reklama</span>' : ''), { cls, title: `${t} – ${otaTitle(r)}`, sponsored: r.sponsored }) : `<span class="${cls}" title="${esc(t)}">${inner}</span>`;
+      return r.url ? outLink(r.url, inner + (r.sponsored ? ' <span class="ad-tag">partnerský odkaz</span>' : ''), { cls, title: `${t} – ${otaTitle(r)}`, sponsored: r.sponsored }) : `<span class="${cls}" title="${esc(t)}">${inner}</span>`;
     }).join('')}</div>` : '';
   // Partnerský odkaz na kartě (hlavní, Booking.com u Xotela) – i v chipu ceny.
   const staySponsored = h => Boolean(h.bookUrl && h.bookSponsored) || (h.provider === 'xotelo' && (h.rates || []).some(r => r.url && r.sponsored));
@@ -2688,7 +2688,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     const bk = top && h.rates.find(r => r.site === 'booking');
     // sec = vedlejší odkaz (na telefonu až po „další weby“); after = text hned za odkazem; čtečka slyší i hotel – víc
     // karet pod sebou má stejné „Booking.com ↗“
-    const bkLink = (url, label, title, sp, sec = false, after = '') => `<span class="st-bk${sec ? ' sec' : ''}">${outLink(url, `${esc(label)} ↗`, { title, sponsored: sp, aria: `${label}: ${h.name}` })}${sp ? '<span class="ad-tag">reklama</span>' : ''}${after}</span>`;
+    const bkLink = (url, label, title, sp, sec = false, after = '') => `<span class="st-bk${sec ? ' sec' : ''}">${outLink(url, `${esc(label)} ↗`, { title, sponsored: sp, aria: `${label}: ${h.name}` })}${sp ? '<span class="ad-tag">partnerský odkaz</span>' : ''}${after}</span>`;
     // nápověda k Trip.com (hledá podle názvu, výsledky až po Hledat): na počítači řádek pod cenami webů, na telefonu
     // hned za odkazem (ten řádek je tam schovaný – title se na telefonu neukáže)
     const tripTip = top && top.site === 'trip' ? '<span class="st-trh">– potvrď Hledat</span>' : '';
@@ -4086,7 +4086,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
         ${budgetHtml(t, c)}
       </div>
       <div class="card step-card">${onTrip || past ? `<details class="sum-booked"><summary><b>${ikona('hotovo')} Co zarezervovat</b> <span class="faint">– před cestou</span></summary>` : `<h3>${ikona('hotovo')} Co zarezervovat (v tomhle pořadí)</h3>`}
-        ${steps.map((s, i) => `<label class="check"><input type="checkbox" data-bk="${esc(s.id)}" ${t.booked[s.id] ? 'checked' : ''}><span>${i + 1}. ${esc(s.label)}</span>${s.url ? `${affUrl(s.url) ? '<span class="ad-tag" style="margin-left:auto">reklama</span>' : ''}<a class="btn sm" href="${esc(safeUrl(s.url))}" target="_blank" rel="${affUrl(s.url) ? 'sponsored nofollow noopener' : 'noopener'}"${affUrl(s.url) ? '' : ' style="margin-left:auto"'}>Otevřít ↗</a>` : ''}</label>`).join('')}
+        ${steps.map((s, i) => `<label class="check"><input type="checkbox" data-bk="${esc(s.id)}" ${t.booked[s.id] ? 'checked' : ''}><span>${i + 1}. ${esc(s.label)}${s.url && affUrl(s.url) ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</span>${s.url ? `<a class="btn sm" href="${esc(safeUrl(s.url))}" target="_blank" rel="${affUrl(s.url) ? 'sponsored nofollow noopener' : 'noopener'}" style="margin-left:auto">Otevřít ↗</a>` : ''}</label>`).join('')}
         ${steps.length ? '' : '<div class="faint" style="font-size:13px">Letenku už máš – ubytování a auto se sem přidají, až je vybereš.</div>'}
         ${steps.some(s => affUrl(s.url)) ? SPONSOR_NOTE : ''}
         ${fly ? '<div class="note warn" style="margin-top:10px">⚠️ <div>Každý let je samostatná letenka – při zpoždění jednoho letu další aerolinka nečeká.</div></div>'

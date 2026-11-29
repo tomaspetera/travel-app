@@ -447,7 +447,7 @@ export function offers(rr, q) {
 }
 
 // Weby se spolehlivým odkazem na konkrétní hotel (název nebo kód u TripAdvisoru → hledání „hotel, místo“ na termín):
-// Booking.com (partnerský – „reklama“), Trip.com (searchWord vyplní formulář, potvrdí se Hledat), Hotels.com a Expedia
+// Booking.com (partnerský – „partnerský odkaz“), Trip.com (searchWord vyplní formulář, potvrdí se Hledat), Hotels.com a Expedia
 // (Hotel-Search Expedia Group). Ostatní (Agoda bez ID hotelu, Vio, web hotelu…) → Google Hotels s živými cenami hotelu.
 const SITES = [
   ['booking', /^booking/i, (w, q) => affiliate(bookingSearchUrl(w[0], w[1], q), 'booking')],
@@ -512,7 +512,7 @@ export function priceOf(rr, q, name) {
     rates,
     ratesAt: Number(rr.at) || null,
     bookUrl: rates[0].url,
-    bookSponsored: rates[0].sponsored, // partnerský odkaz – karta ho označí „reklama“
+    bookSponsored: rates[0].sponsored, // partnerský odkaz – karta ho označí štítkem „partnerský odkaz“
   };
 }
 

@@ -201,7 +201,7 @@ test('hotel → nabídka: hodnocení 0–5 i 0–10, vzdálenost, ceny u webů s
   const bb = mapHotel(LIST_PRAGUE[7], RATES_HERMITAGE, q, PRAGUE);
   assert.deepEqual([bb.type, bb.typeLabel, bb.breakfast], ['penzion', 'B&B', true], 'Bed and Breakfast se snídaní');
   assert.equal(mapHotel(LIST_PRAGUE[0], { currency: 'EUR', rates: [] }, q, PRAGUE), null, 'bez nabídky (obsazeno / neznámé) → nic');
-  // partnerský odkaz (Travelpayouts) má příznak – karta ho označí „reklama“ (jen Booking.com)
+  // partnerský odkaz (Travelpayouts) má příznak – karta ho označí „partnerský odkaz“ (jen Booking.com)
   assert.equal(h.bookSponsored, false);
   assert.ok(h.rates.every((r) => r.sponsored === false));
   const prev = { m: config.travelpayoutsMarker, t: config.travelpayoutsTrs, p: config.travelpayoutsPrograms };
@@ -906,8 +906,8 @@ function xoteloReply(hotels, prov = {}) {
   return { query: STAY_Q, providers: [{ id: 'xotelo', name: 'TripAdvisor (Xotelo)', ok: true, count: items.length, ms: 5, test: false, ...prov }], items, links: stayLinks(STAY_Q) };
 }
 const hmOf = (ms) => { const x = new Date(ms), p = (n) => String(n).padStart(2, '0'), hm = `${p(x.getHours())}:${p(x.getMinutes())}`; return x.toDateString() === new Date().toDateString() ? hm : `${x.getDate()}. ${x.getMonth() + 1}. ${hm}`; };
-// karta hotelu podle názvu (jen seznam – bez poznámky o „reklama“ a odkazů na partnery pod ním)
-const cardOf = (html, name) => sp(html).split('<div class="stay-list">')[1].split(/<div class="faint" style="font-size:11.5px;margin-top:6px">Odkazy označené|<details/)[0]
+// karta hotelu podle názvu (jen seznam – bez poznámky o partnerských odkazech a odkazů na partnery pod ním)
+const cardOf = (html, name) => sp(html).split('<div class="stay-list">')[1].split(/<div class="faint" style="font-size:11.5px;margin-top:6px">Přes odkazy označené|<details/)[0]
   .split('<div class="stay ').find((x) => x.includes(`<div class="st-name">${name} `));
 
 test('karta hotelu z TripAdvisoru: hlavní odkaz na web nejlevnější nabídky, chipy cen jako odkazy, „Booking.com nic nenabízí“, výběr uloží odkaz, „ceny z“, daně a ↻ Aktualizovat ceny', async () => {
@@ -916,7 +916,7 @@ test('karta hotelu z TripAdvisoru: hlavní odkaz na web nejlevnější nabídky,
   const BK = [LIST_PRAGUE[0], [{ code: 'BookingCom', name: 'Booking.com', rate: 70 }, { code: 'Agoda', name: 'Agoda.com', rate: 75 }], now - 5 * 60e3];
   const TR = [LIST_PRAGUE[2], [{ code: 'CtripTA', name: 'Trip.com', rate: 60 }, { code: 'BookingCom', name: 'Booking.com', rate: 65 }, { code: 'Expedia', name: 'Expedia', rate: 66 }], now];
   const prev = { m: config.travelpayoutsMarker, t: config.travelpayoutsTrs, p: config.travelpayoutsPrograms };
-  Object.assign(config, { travelpayoutsMarker: '123456', travelpayoutsTrs: '7890', travelpayoutsPrograms: ['aviasales', 'booking', 'discovercars'] }); // Booking.com partnerský → „reklama“
+  Object.assign(config, { travelpayoutsMarker: '123456', travelpayoutsTrs: '7890', travelpayoutsPrograms: ['aviasales', 'booking', 'discovercars'] }); // Booking.com partnerský → „partnerský odkaz“
   let first, fresh, wait;
   try {
     first = xoteloReply([AG, BK, TR]);
@@ -946,16 +946,16 @@ test('karta hotelu z TripAdvisoru: hlavní odkaz na web nejlevnější nabídky,
   const a = cardOf(html, 'Hermitage Hotel Prague');
   assert.ok(a.includes(`<a class="linkbtn" href="${g.replace(/&/g, '&amp;')}" target="_blank" rel="noopener" title="Google Hotels: živé ceny hotelu u všech webů na tvoje data (Agoda nemá přímý odkaz)" aria-label="porovnat ceny: Hermitage Hotel Prague">porovnat ceny ↗</a>`), a);
   assert.match(a, /<div class="faint st-nobk">Booking.com na tvoje dny nic nenabízí<\/div>/);
-  assert.ok(!a.includes('reklama') && !a.includes('Booking.com ↗'));
+  assert.ok(!a.includes('ad-tag') && !a.includes('Booking.com ↗'));
   // chipy cen = odkazy na hotel u webu (Trip.com přímo, Agoda a Vio přes Google Hotels)
   const chips = [...a.matchAll(/<a class="ota( best)?" href="([^"]+)" target="_blank" rel="noopener" title="([^"]+)">([^<]+) <b>/g)].map((m) => [m[4], new URL(m[2].replace(/&amp;/g, '&')).hostname, Boolean(m[1])]);
   assert.deepEqual(chips, [['Agoda', 'www.google.com', true], ['Vio.com', 'www.google.com', false], ['Trip.com', 'www.trip.com', false]]);
   assert.match(a, /title="Trip\.com: 4 750 Kč celkem, 2 375 Kč\/noc – Hledání hotelu na Trip\.com na tvoje data – potvrď Hledat"/);
-  // Booking.com nejlevnější → „Booking.com ↗“ s „reklama“, bez poznámky
+  // Booking.com nejlevnější → „Booking.com ↗“ se štítkem „partnerský odkaz“, bez poznámky
   const b = cardOf(html, 'Mosaic House Design Hotel');
-  assert.match(b, /rel="sponsored nofollow noopener" title="Hledání hotelu na Booking\.com na tvoje data" aria-label="Booking\.com: Mosaic House Design Hotel">Booking\.com ↗<\/a><span class="ad-tag">reklama<\/span><\/span>/);
+  assert.match(b, /rel="sponsored nofollow noopener" title="Hledání hotelu na Booking\.com na tvoje data" aria-label="Booking\.com: Mosaic House Design Hotel">Booking\.com ↗<\/a><span class="ad-tag">partnerský odkaz<\/span><\/span>/);
   assert.ok(!b.includes('nic nenabízí') && !b.includes('porovnat ceny'));
-  assert.match(b, /<a class="ota best" href="https:\/\/tp\.media\/r\?[^"]+" target="_blank" rel="sponsored nofollow noopener" title="[^"]+">Booking\.com <b>3 500 Kč<\/b><span class="ad-tag">reklama<\/span><\/a>/);
+  assert.match(b, /<a class="ota best" href="https:\/\/tp\.media\/r\?[^"]+" target="_blank" rel="sponsored nofollow noopener" title="[^"]+">Booking\.com <b>3 500 Kč<\/b> <span class="ad-tag">partnerský odkaz<\/span><\/a>/);
   // Trip.com nejlevnější, Booking.com o kousek dráž → oba odkazy
   const tr = cardOf(html, 'The Manes Boutique Hotel Prague');
   assert.deepEqual([...tr.matchAll(/class="linkbtn"[^>]*>([^<]+)<\/a>/g)].map((m) => m[1]), ['Trip.com ↗', 'Booking.com ↗']);
@@ -964,11 +964,11 @@ test('karta hotelu z TripAdvisoru: hlavní odkaz na web nejlevnější nabídky,
   // hlavní tlačítko (u chipu cen stačí title – jinak by řádek byl skoro u každého hotelu)
   const TRIP_HINT = '<div class="faint st-nobk">Trip.com: hledání potvrď tlačítkem Hledat</div>';
   assert.deepEqual([tr, a, b].map((x) => x.includes(TRIP_HINT)), [true, false, false]);
-  // zdroj: z kdy jsou ceny (nejstarší hotel), bez daní u všech nabídek poznámka, tlačítko Aktualizovat; „reklama“ vysvětlená
+  // zdroj: z kdy jsou ceny (nejstarší hotel), bez daní u všech nabídek poznámka, tlačítko Aktualizovat; „partnerský odkaz“ vysvětlený
   assert.ok(html.includes(`Ceny z ${hmOf(now - 20 * 60e3)}.`), html.slice(0, 900));
   assert.ok(html.includes('Cena bez místních poplatků (např. městská taxa), pokud je web neuvádí.'));
   assert.match(html, /<button type="button" class="linkbtn" id="stayFresh" title="[^"]+">↻ Aktualizovat ceny<\/button>/);
-  assert.ok(html.includes('Odkazy označené „reklama“ jsou partnerské'));
+  assert.ok(html.includes('Přes odkazy označené jako „partnerský odkaz“ může Letsi při rezervaci dostat provizi.'));
   // výběr hotelu uloží hlavní odkaz – „co zarezervovat“ ve shrnutí vede tam, kde pokoj je
   await pick.onclick();
   assert.deepEqual([t.stay.mode, t.stay.name, t.stay.url, t.stay.provider, t.step], ['pick', 'Hermitage Hotel Prague', g, 'xotelo', 'car']);

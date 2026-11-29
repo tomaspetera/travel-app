@@ -415,7 +415,7 @@ button.b:hover{filter:brightness(1.18);text-decoration:underline}
 .tr-buyw .btn{min-height:44px}
 .buy-two{font-size:12.5px;font-weight:700;color:var(--text)}
 .btn.book{background:var(--pc,var(--accent));border-color:transparent;color:#fff;justify-content:center;white-space:normal;text-align:center;line-height:1.25}
-/* úzké tlačítko (Tam/Zpět vedle sebe): štítek „reklama“ pod text, ne text na tři řádky vedle štítku */
+/* úzké tlačítko koupě se štítkem „partnerský odkaz“ (víc měst): štítek pod text, ne text na tři řádky vedle něj */
 .btn.book{flex-wrap:wrap;row-gap:4px}
 .btn.book:hover{filter:brightness(1.12)}
 .tr-more{font-size:11.5px;color:var(--muted);text-align:center}
@@ -441,6 +441,8 @@ button.b:hover{filter:brightness(1.18);text-decoration:underline}
 .warm-retry{justify-content:center;gap:6px;margin-top:12px}
 /* čistý režim: Hledat na Aviasales / Kamkoliv pod textem prázdného výsledku (flights.js cleanEmpty) */
 .clean-next{justify-content:center;gap:6px;margin-top:12px}
+/* „Hledat … na Aviasales ↗ partnerský odkaz“ je na 360 px širší než karta (.btn nezalamuje) – štítek pod text jako .btn.book */
+.clean-next .btn{flex-wrap:wrap;row-gap:4px}
 
 /* výpadek Kiwi.com, aktivní filtry */
 .kiwi-note{align-items:center;margin-bottom:14px}

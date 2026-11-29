@@ -270,11 +270,14 @@
   // Na tlačítko jen jméno prodejce („Kiwi.com“), bez vysvětlivky v závorce; u „Letenky (Aviasales)“ je prodejcem
   // to v závorce („Tam: Aviasales“, ne „Tam: Letenky“).
   const shopName = id => (id === 'travelpayouts' ? 'Aviasales' : provName(id).replace(/\s*\(.*\)\s*$/, ''));
-  // Koupě přes partnerský tp.media (affiliate) = reklama: rel=sponsored a viditelný štítek jako ubytování v Cestě
-  // (trip.js affUrl, zákon o ochraně spotřebitele); přímé odkazy aerolinek zůstanou jen noopener
+  // Koupě přes partnerský tp.media (affiliate): rel=sponsored a viditelné označení (trip.js affUrl, zákon o ochraně
+  // spotřebitele) – pod blokem tlačítek věta affNote, kde není, štítek „partnerský odkaz“ (slovo „reklama“ lidi odrazovalo
+  // a nesedí: pořadí si nikdo nekupuje); přímé odkazy aerolinek zůstanou jen noopener
   const affBuy = u => /^https:\/\/tp\.media\//.test(String(u || ''));
   const buyRel = u => (affBuy(u) ? 'sponsored nofollow noopener' : 'noopener');
-  const adTag = u => (affBuy(u) ? ' <span class="ad-tag">reklama</span>' : '');
+  const adTag = u => (affBuy(u) ? ' <span class="ad-tag">partnerský odkaz</span>' : '');
+  // tlačítko označené jen větou affNote pod blokem: čtečka, která prochází odkazy Tabem, větu přeskočí – označení i v názvu
+  const srAff = u => (affBuy(u) ? '<span class="sr-only"> (partnerský odkaz)</span>' : '');
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
   // Chyba bez hlášky serveru (výpadek, 502 z proxy, HTML místo JSON) česky, ne „HTTP 502“; hlášky serveru (limit hledání,
@@ -2425,7 +2428,7 @@
       </div>
       ${view.timeOpen ? timePanel(res, SearchHelp.timeStats(base), th) : ''}
       ${originCard(res)}
-      <div class="faint rank-note"${view.sort === 'best' ? ' title="Doporučené počítá s cenou i s cestou na letiště a do města, časem na cestě, nočními odjezdy, tím, kolik zbude času na místě, a cenou pod obvyklou; další cíl ze stejné země dá o kus níž."' : ''}>Pořadí určuje jen zvolené řazení – žádná aerolinka ani partner si za lepší pozici neplatí.${view.sort === 'best' ? ' Doporučené počítá i s cestou na letiště a do města a s časy letů; proč je cíl výš, řekne ✓ u nabídky.' : ''}${health?.affiliate ? ' Odkazy na Aviasales jsou partnerské (affiliate, <span class="ad-tag">reklama</span>): při nákupu přes ně může Letsi dostat provizi, cenu to pro tebe nemění.' : ''}</div>
+      <div class="faint rank-note"${view.sort === 'best' ? ' title="Doporučené počítá s cenou i s cestou na letiště a do města, časem na cestě, nočními odjezdy, tím, kolik zbude času na místě, a cenou pod obvyklou; další cíl ze stejné země dá o kus níž."' : ''}>Pořadí určuje jen zvolené řazení – žádná aerolinka ani partner si za lepší pozici neplatí.${view.sort === 'best' ? ' Doporučené počítá i s cestou na letiště a do města a s časy letů; proč je cíl výš, řekne ✓ u nabídky.' : ''}${health?.affiliate ? ' Odkazy na Aviasales jsou označené jako „partnerský odkaz“: při nákupu přes ně může Letsi dostat provizi, cenu to pro tebe nemění.' : ''}</div>
       </div>
       ${onlyFilled ? `<div class="note info tf-filled" style="margin-bottom:14px">🔀 <div><b>Filtrům času a přestupů nevyhoví žádná z nalezených kombinací celá</b> – lety tam a zpět, které jim vyhoví, jsem spároval sám (${plural(filledNow.length, 'dvojice', 'dvojice', 'dvojic')} dvou samostatných letenek, každou kupuješ zvlášť).</div></div>` : ''}
       ${nearbyHtml(res, thin)}
@@ -2671,7 +2674,7 @@
   // trasou v téže měně: jako server (search.js roundTripUrl) jeden odkaz na zpáteční let – cena stejná, platí se jednou
   const sameRound = t => (!t.bookUrl && t.back && (t.out.siteCur || '') === (t.back.siteCur || '') ? SearchHelp.roundBookUrl(t) : null);
   function bookButtons(t) {
-    const btn = (url, label, prov) => url ? `<a class="btn sm book" style="--pc:${provColor(prov)}" href="${esc(safeUrl(url))}" target="_blank" rel="${buyRel(url)}">${label}${adTag(url)}</a>` : `<span class="btn sm ghost" title="Demo data nemají rezervační odkaz" style="opacity:.55">${label}</span>`;
+    const btn = (url, label, prov) => url ? `<a class="btn sm book" style="--pc:${provColor(prov)}" href="${esc(safeUrl(url))}" target="_blank" rel="${buyRel(url)}">${label}${srAff(url)}</a>` : `<span class="btn sm ghost" title="Demo data nemají rezervační odkaz" style="opacity:.55">${label}</span>`;
     // orientační cena (z mezipaměti) není nabídka ke koupi – skutečnou cenu ukáže až prodejce, proto „Otevřít“
     const verb = SearchHelp.isCached(t) ? 'Otevřít' : 'Koupit';
     if (t.bookUrl) return btn(t.bookUrl, `${verb} ${t.provider === 'travelpayouts' ? 'na Aviasales' : 'u ' + esc(shopName(t.provider))} ↗`, t.provider);
@@ -2682,9 +2685,9 @@
   }
   // Tam a Zpět jako dvě tlačítka = dvě samostatné letenky – bez věty nad nimi to nikde nestálo a lidé koupí jen let tam
   const twoTix = t => Boolean(t.back && !t.bookUrl && !sameRound(t));
-  // Partnerský odkaz (tp.media) drobně u nákupu, jen když ho server opravdu dává (/api/health affiliate) – zákon
-  // o ochraně spotřebitele; s vypnutým affiliate se nic nepíše
-  const affNote = (urls, h = health) => (h && h.affiliate === true && urls.some(affBuy) ? '<div class="buy-cur faint aff-note">partnerský odkaz – Letsi může dostat provizi, cenu to nemění</div>' : '');
+  // Partnerský odkaz (tp.media) drobně pod tlačítky koupě – jediné označení těch tlačítek (zákon o ochraně spotřebitele),
+  // proto podle odkazu, ne podle /api/health: i uložená nabídka s tp.media nebo dřív, než health dorazí
+  const affNote = urls => (urls.some(affBuy) ? '<div class="buy-cur faint aff-note">Partnerský odkaz – Letsi může dostat provizi, cenu to&nbsp;nemění</div>' : '');
 
   // Ryanair a Wizz Air účtují v měně země odletu: let zpět z Itálie ukážou v eurech, i když je web česky – říct předem
   // a kolik to v té měně bude (cena letenky na osobu, jak ji dopravce poslal)
@@ -6108,13 +6111,13 @@
     const tail = (a ? `<div class="pin-age${a.day ? ' old' : ''}">${a.day ? `⚠ cena ${a.z} ${esc(a.txt)} – může být jiná` : `ceny ${a.z} ${esc(a.txt)}`}</div>` : '') + `<div class="pin-ln faint">${esc(pinBasis(p.q))}</div>`;
     if (p.kind === 'r') {
       const r = p.r, pax = SearchHelp.paxOf(p.q).seats;
-      const buy = (r.buy || []).filter(b => /^https?:\/\//i.test(String(b[0] || ''))).map(([u, pv, leg]) => `<a class="btn sm book" style="--pc:${provColor(pv)}" href="${esc(safeUrl(u))}" target="_blank" rel="${buyRel(u)}">${leg === 'out' ? `Tam: ${esc(shopName(pv))}` : leg === 'back' ? `Zpět: ${esc(shopName(pv))}` : `Koupit ${pv === 'travelpayouts' ? 'na Aviasales' : 'u ' + esc(shopName(pv))}`} ↗${adTag(u)}</a>`).join('');
+      const buy = (r.buy || []).filter(b => /^https?:\/\//i.test(String(b[0] || ''))).map(([u, pv, leg]) => `<a class="btn sm book" style="--pc:${provColor(pv)}" href="${esc(safeUrl(u))}" target="_blank" rel="${buyRel(u)}">${leg === 'out' ? `Tam: ${esc(shopName(pv))}` : leg === 'back' ? `Zpět: ${esc(shopName(pv))}` : `Koupit ${pv === 'travelpayouts' ? 'na Aviasales' : 'u ' + esc(shopName(pv))}`} ↗${srAff(u)}</a>`).join('');
       return `<div class="card pin-card" data-pk="${esc(p.k)}">${pinHead(p)}
         <div class="pin-pr"><div class="pbox">${priceRows({ per: r.czk, total: r.czk * pax, ret: r.d2, q: { adults: pax } })}</div>${rel}</div>
         ${pinDoor(p, x.d)}
         <div class="pin-ln">✈︎ ${esc(SearchHelp.radarRoute(r))} · ${day(r.d1)}${r.d2 ? ` – ${day(r.d2)} · ${nightsTxt(SearchHelp.diffDays(r.d1, r.d2))}` : ' · jen tam'}${radarLeave(r)}</div>
         <div class="pin-ln faint">z Kam letět levně – rozpis ceny a lety ukáže hledání</div>${tail}
-        <div class="pin-act"><button type="button" class="btn sm primary" data-psrch="${esc(p.k)}">Najít tento termín →</button>${buy ? `<div class="tr-buy">${buy}</div>` : ''}</div></div>`;
+        <div class="pin-act"><button type="button" class="btn sm primary" data-psrch="${esc(p.k)}">Najít tento termín →</button>${buy ? `<div class="tr-buy">${buy}</div>${affNote(r.buy.map(b => b[0]))}` : ''}</div></div>`;
     }
     const t = p.t, lv = SearchHelp.leaveDays(t.out, t.back), lt = lv && SearchHelp.leaveTxt(lv), dw = p.was ? t.perPersonCzk - p.was.czk : 0;
     return `<div class="card pin-card" data-pk="${esc(p.k)}">${pinHead(p)}
@@ -6239,7 +6242,7 @@
   /** Karta nabídky ze sdíleného odkazu (#offer=, app.js): cena z doby sdílení s upozorněním, Koupit a Hledat znovu. */
   function openOffer(o) {
     const a = o.at ? Pins.age(o.at, Date.now()) : null, past = o.out.date < today(), pq = OfferShare.paxQ(o), note = SearchHelp.paxNote(pq);
-    const buy = o.buy.map(([u, pv, leg]) => `<a class="btn sm book" style="--pc:${provColor(pv)}" href="${esc(safeUrl(u))}" target="_blank" rel="${buyRel(u)}">${leg === 'out' ? `Tam: ${esc(shopName(pv))}` : leg === 'back' ? `Zpět: ${esc(shopName(pv))}` : `Koupit${pv === 'travelpayouts' ? ' na Aviasales' : pv ? ' u ' + esc(shopName(pv)) : ''}`} ↗${adTag(u)}</a>`).join('');
+    const buy = o.buy.map(([u, pv, leg]) => `<a class="btn sm book" style="--pc:${provColor(pv)}" href="${esc(safeUrl(u))}" target="_blank" rel="${buyRel(u)}">${leg === 'out' ? `Tam: ${esc(shopName(pv))}` : leg === 'back' ? `Zpět: ${esc(shopName(pv))}` : `Koupit${pv === 'travelpayouts' ? ' na Aviasales' : pv ? ' u ' + esc(shopName(pv)) : ''}`} ↗${srAff(u)}</a>`).join('');
     modalOpen(`<div class="modal-body offer-modal">
       <div class="pin-top"><h3>${ikona('sdilet')} Sdílená nabídka</h3><button type="button" class="icon-btn pin-close" id="ofX" aria-label="Zavřít">${ico('M18 6L6 18M6 6l12 12')}</button></div>
       <div class="note warn pin-note">⚠️ <div>${past ? '<b>Termín už proběhl.</b> Hledej nový – formulář předvyplním.' : `<b>Cena se mohla změnit.</b> ${a ? `Je ${a.z} ${esc(a.txt)}` : 'Je z doby sdílení'} – aktuální ukáže Koupit nebo nové hledání.`}</div></div>
@@ -6248,7 +6251,7 @@
         <div class="pbox"><div class="pp">${czk(o.czk)}</div><div class="pl">${o.back ? 'letenky tam i zpět' : 'letenka'} na osobu${o.bags !== 'none' ? ` · ${esc(PIN_BAGS[o.bags])}` : ''}</div>${SearchHelp.paxTotalOn(pq) && o.total ? `<div class="pd">${SearchHelp.paxTotalLbl(pq)}: <b>${czk(o.total)}</b></div>` : ''}${note ? `<div class="pd pax-note">👶 ${esc(note)}</div>` : ''}</div>
         <div class="pin-ln">${ikona('kalendar')} ${o.back ? `${o.nights != null ? nightsTxt(o.nights) : nightsTxt(SearchHelp.diffDays(o.out.date, o.back.date))}` : 'jen tam'}</div>
         ${offerLeg(o.out)}${o.back ? offerLeg(o.back, true) : ''}
-        <div class="pin-act"><button type="button" class="btn sm primary" id="ofAgain">${ikona('znovu')} Hledat znovu</button>${buy && !past ? `<div class="tr-buy">${buy}</div>` : ''}</div>
+        <div class="pin-act"><button type="button" class="btn sm primary" id="ofAgain">${ikona('znovu')} Hledat znovu</button>${buy && !past ? `<div class="tr-buy">${buy}</div>${affNote(o.buy.map(b => b[0]))}` : ''}</div>
       </div></div>`);
     $('#ofX').onclick = () => modalClose();
     $('#ofAgain').onclick = () => offerSearch(o);
