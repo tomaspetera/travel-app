@@ -1117,8 +1117,9 @@ function showNow() {
    (podle něj se pozná, co uživatel už viděl). Po aktualizaci je ukáže lišta dole a okno Co je nového (Další /
    postranní panel) – jen ty od posledního otevření. Archiv se nevede: novinky starší než ~6 týdnů z pole mažeme.
    WN_ID = verze sady (O aplikaci ji ukazuje, uvítání nováčka se k ní váže). První prvek = ikona Letsi (ikona()), ne emoji. */
-const WN_ID = '2026-11-27a';
+const WN_ID = '2026-11-29a';
 const WHATS_NEW = [
+  ['kalendar', 'Prodloužené víkendy a kam za teplem', 'na počítači v prohlížeči najdeš na konci <b>Přehledu</b> nejbližší prodloužené víkendy – klikni na <b>Kam?</b> a najdu lety na ty dny –, kam letět tenhle měsíc za teplem a časté otázky. Místo levého panelu je tam nahoře lišta s hlavními sekcemi.', '2026-11-29a'],
   ['napoveda', 'Řekni mi, co ti vadí', 'Letsi je zatím testovací verze. Pod <b>Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) najdeš <b>Napiš, co ti vadí</b> a na <b>Přehledu</b> se občas zeptám na jednu krátkou otázku – nejvýš jednou denně a jde ji zavřít <b>Teď ne</b>.', '2026-11-27a'],
   ['novinky', 'ATLAS je teď Letsi', 'nový vzhled, kukátko, které hledá s tebou, nové ikony a adresa letsi.cz. Cesty a nastavení z dřívější adresy se sem samy nepřenesou – zálohu ze souboru obnovíš přes <b>Další</b> → <b>Záloha do souboru</b> (na počítači v prohlížeči je Další vpravo nahoře, v nainstalované aplikaci vlevo dole v <b>O aplikaci a soukromí</b>).', '2026-11-26c'],
   ['cestujici', 'Pomáhat se zlepšováním', 'když chceš, zapni pod <b>Další</b> → <b>Pomáhat se zlepšováním</b> (na počítači v prohlížeči je Další vpravo nahoře, v nainstalované aplikaci vlevo dole v <b>O aplikaci a soukromí</b>). Aplikace pak posílá, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy co píšeš, kam jedeš, ceny ani nic o tobě. Záznam se smaže do 31 dnů a vypneš to tamtéž. Ve výchozím stavu je to vypnuté.', '2026-11-26b'],
@@ -1457,6 +1458,7 @@ function dashTick() {
   dashTick.day = d;
   renderSince();
   renderDashStats();
+  renderWebHome(); // web: víkend, který o půlnoci skončil, pryč – jeho „Kam?“ by jinak potichu hledalo výchozí termín
 }
 function renderDash() {
   dashTick.day = todayLocal();
@@ -1472,6 +1474,83 @@ function renderDash() {
   const ho = $('#heroOwn'); if (ho) ho.onclick = () => { go('trip'); if (window.Lazy) Lazy.run('trip', () => Trip.haveTicket()); else if (window.Trip) Trip.haveTicket(); };
   $$('.link[data-go]').forEach(l => { l.onclick = () => go(l.dataset.go); kbClick(l); });
   if (window.Flights) { Flights.renderResume(); Flights.renderQuick(); Flights.renderWatch(); Flights.renderRadar(); Flights.renderFav(); Flights.renderPins(); }
+  renderWebHome();
+}
+/* ---------- 🖥️ web na počítači v prohlížeči: konec Přehledu (obal .web-home ukáže jen desktop-web.css) ----------
+   Prodloužené víkendy a letiště okolí se kreslí vždy do skrytého obalu – je to levné a bez dotazu. Tabulka „za
+   teplem“ jen na webu (WEB_MQ): telefon a nainstalovaná aplikace by podnebí počítaly (v jiném měsíci i stahovaly)
+   zbytečně. shortcut: po roztažení okna přes 1024 px se tabulka ukáže až při dalším otevření Přehledu – kdyby to
+   vadilo, poslouchat změnu matchMedia(WEB_MQ). */
+function renderWebHome() {
+  if (!window.SearchHelp || !$('#whLw')) return;
+  // pět víkendů jako maketa (pět sloupců se vejde i do 1024 px); do 400 dní, ať je vidět i léto a podzim
+  const lws = SearchHelp.longWeekends(todayLocal(), 5, 400), ys = [...new Set(lws.map(x => x.start.slice(0, 4)))];
+  // bez pevného roku v textu: jen roky zobrazených víkendů (v prosinci „2026–2027“)
+  $('#whLwH').textContent = 'Prodloužené víkendy' + (ys.length ? ` ${ys[0]}${ys.length > 1 ? '–' + ys.at(-1) : ''}` : '');
+  // datum s dnem v týdnu jako maketa („čt 24. 12. – ne 27. 12.“): na první pohled je vidět, kdy se odjíždí a vrací
+  const day = x => `${SearchHelp.dowList([new Date(x + 'T12:00:00Z').getUTCDay()])} ${SearchHelp.dm(x)}`;
+  $('#whLw').innerHTML = lws.map((lw, i) => {
+    const n = lw.nights + 1, when = `${day(lw.start)} – ${day(lw.end)}`;
+    // název svátku z kódu (czHolidays) napřed kvůli čtečce, datum nad ním jen vzhledem (desktop-web.css)
+    return `<li><h3>${esc(lw.name)}</h3><span class="wh-kdy">${when}</span><span class="wh-dn"><b>${n}</b> ${n < 5 ? 'dny' : 'dní'} volna</span>`
+      + `<strong>${lw.bridge ? '1 den dovolené' : 'bez dovolené'}</strong><button type="button" class="wh-go" data-lw="${i}">Kam?<span class="sr-only"> ${esc(lw.name)}, ${when}</span></button></li>`;
+  }).join('');
+  // Kamkoliv na termín víkendu jako karta radaru Svátky; formulář s předvolbou 🎉 Svátky (Flights.searchTo propustí len)
+  $$('#whLw [data-lw]').forEach(b => b.onclick = () => window.Flights && Flights.searchTo([], { ...SearchHelp.holidayDates(lws[+b.dataset.lw], todayLocal()), len: 'holiday' }));
+  webAirports();
+  if (matchMedia(WEB_MQ).matches) renderWarm();
+}
+/** Letiště, která radar z domova prošel (S.radar….ap, města apc) – bez radaru (nový uživatel, bez domova) seznam není.
+    Volá ho i flights.js po uložení výsledku radaru (první načtení, nový domov). */
+function webAirports() {
+  const el = $('#whAp'), r = S.radar && (S.radar[S.radarMode] || S.radar.all || S.radar.weekend), ap = (r && r.ap) || [];
+  if (!el) return;
+  el.hidden = !ap.length;
+  // pod kódem město jako maketa – samotné „PED KLV“ většině lidí nic neřekne; starší uložený výsledek města nemá
+  el.innerHTML = ap.slice(0, 8).map(c => `<li>${esc(c)}${r.apc && r.apc[c] ? `<small>${esc(r.apc[c])}</small>` : ''}</li>`).join('');
+}
+let whEntryWait = false; // čeká se na vstupní podmínky (entry.js) – jedno překreslení, ne jedno za každé otevření Přehledu
+/** „Kam v {měsíci} za teplem“: měsíc tipů na Přehledu (Recs.defaultMonth – podnebí už stahují tipy), Recs.warmRows. */
+function renderWarm() {
+  const m = Recs.defaultMonth(), season = seasonOf(m, 'web', () => { if (activeView === 'dashboard') renderWarm(); });
+  // jen oblíbené cíle z Česka (Recs.POPULAR): jinak by v zimě celou tabulku zabrala nejteplejší západní Afrika, kam
+  // se z Česka skoro nelétá (v prosinci Gambie, Togo, Benin… před Egyptem a Kanárami)
+  const rows = Recs.warmRows(COUNTRIES, season, m, 60).filter(r => Recs.POPULAR.has(r.cc)).slice(0, 6);
+  $('#whWarm').hidden = !rows.length;
+  if (!rows.length) return;
+  if (window.Entry && !Entry.ready() && !whEntryWait) { whEntryWait = true; Entry.whenReady(() => { whEntryWait = false; if (activeView === 'dashboard') renderWarm(); }); }
+  // řádek z oblasti u moře (Kanáry, Rudé moře): hledá se do oblasti jako ✈️ Najít lety v Doporučení, jinak do země
+  const sea = r => { const s = season[r.cc]; return s && s.sea && s.sea.iata === r.iata ? s.sea : null; };
+  const cs = r => (byIso[r.cc] && byIso[r.cc].cs) || r.cc;
+  // doklad pro občana ČR slovy jako v maketě; bez dat vstupních podmínek pomlčka (doplní se po načtení)
+  const doc = r => { const k = window.Entry && Entry.ready() && Entry.kind(Entry.get(r.cc)); return !k ? '' : k.key === 'op' ? 'občanka' : k.key === 'free' ? 'pas' : 'pas + ' + k.label; };
+  const deg = r => `${r.hi}\u00a0°C`, name = r => (sea(r) ? r.city : cs(r));
+  // délka přímého letu z Prahy (odhad z warmRows) na 5 minut – přesnější by vypadala jako jízdní řád
+  const hm = min => { const x = Math.round(min / 5) * 5, h = Math.floor(x / 60), mm = x % 60; return '~' + [h && `${h}\u00a0h`, mm && `${mm}\u00a0min`].filter(Boolean).join(' '); };
+  // nejteplejší můžou být dva (v prosinci Rudé moře i Kanáry 24 °C) – Pistácie i věta patří všem, ne jen prvnímu řádku
+  const top = rows.filter(r => r.hi === rows[0].hi), op = rows.find(r => doc(r) === 'občanka');
+  // občanka stačí i do nejteplejšího: jediný → „– stačí občanka“, shoda → „Stejně teplo s občankou“ (bez opakování)
+  const solo = op && top.length === 1 && op === rows[0], tie = op && top.length > 1 && top.includes(op);
+  const rest = (tie ? top.filter(r => r !== op) : top).map(name), list = rest.length > 1 ? rest.slice(0, -1).join(', ') + ' a ' + rest.at(-1) : rest[0];
+  const second = !op || solo ? '' : tie ? `Stejně teplo s\u00a0občankou: ${esc(name(op))}.` : `S\u00a0občankou: ${esc(name(op))}, ${deg(op)}.`;
+  $('#whWarmH').textContent = `Kam ${MNS_LOC[m - 1]} za teplem`;
+  // dvě věty na dva řádky (desktop-web.css) – zalomení uprostřed by nechalo „S“ na konci řádku
+  $('#whWarmOdp').innerHTML = `<span>Nejtepleji: ${esc(list)}, ${deg(rows[0])}${solo ? ' – stačí občanka' : ''}.</span>` + (second && ` <span>${second}</span>`);
+  $('#whWarmCap').textContent = `Teplé cíle ${MNS_LOC[m - 1]}: teplota přes den, srážky, doklad a délka letu z Prahy`;
+  // čtečka slyší u tlačítka i oblast, kam se hledá (Španělsko → Kanárské ostrovy); proužek srážek až od 2 mm – při 0 mm
+  // by před číslem zbyla čárka
+  $('#whWarmRows').innerHTML = rows.map((r, i) => `<tr><td><button type="button" class="wh-row" data-wr="${i}"><span class="wh-fl" aria-hidden="true">${flag(r.cc)}</span>${esc(cs(r))}<span class="sr-only">, ${sea(r) ? esc(r.city) + ', ' : ''}lety ${MNS_LOC[m - 1]}</span></button>${r.city !== cs(r) ? `<span class="wh-s">${esc(r.city)}</span>` : ''}</td>`
+    + `<td><b class="wh-big${r.hi === rows[0].hi ? ' wh-ans' : ''}">${deg(r)}</b></td>`
+    + `<td>${r.p == null ? '–' : `<span class="wh-rain" style="--v:${r.p}">${r.p >= 2 ? '<i></i>' : ''}${r.p}\u00a0mm</span>`}</td>`
+    + `<td>${doc(r) || '–'}</td><td>${hm(r.flightMin)}</td><td><span class="wh-ga" aria-hidden="true"></span></td></tr>`).join('');
+  // klik kamkoliv do řádku = tlačítko se zemí (klávesnice a čtečka jdou na tlačítko). Ne ::after přes řádek: Safari
+  // nebere <tr> jako obal absolutně umístěných prvků a překryvy by ležely přes horní část stránky
+  $('#whWarmRows').onclick = e => {
+    const b = e.target.closest('tr')?.querySelector('.wh-row'), r = b && rows[+b.dataset.wr], s = r && sea(r);
+    if (r) recFly({ fly: s && s.rg ? { id: 'rg:' + s.rg, label: s.name } : { id: 'cc:' + r.cc, label: cs(r) }, c: { iso2: r.cc } }, m);
+  };
+  $('#whWarmSrc').textContent = 'Teplota: dlouhodobý průměr denních maxim u letiště (meteostanice 1991–2020, jinde NASA POWER), ne předpověď.'
+    + (window.Entry && Entry.ready() ? ` Doklad: MZV ČR, ověřeno ${Entry.checkedTxt()}.` : '') + ' Let z Prahy je odhad podle vzdálenosti.';
 }
 /** Dlaždice a „Kam vyrazit“ na přehledu (po změně navštívených zemí nebo cest – bez radaru a hlídaných cen). */
 function renderDashStats() {

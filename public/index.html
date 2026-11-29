@@ -385,6 +385,51 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
 
         <div class="section-head"><h2 id="dashRecsH">Tipy na tenhle měsíc</h2><span class="link" data-go="recommend">Více doporučení →</span></div>
         <div class="dest-grid" id="dashRecs"></div>
+
+        <!-- web na počítači v prohlížeči: konec Přehledu jako úvodní stránka webu – kam za teplem, prodloužené víkendy,
+             otázky a jak Letsi funguje (app.js renderWebHome, desktop-web.css). Telefon a nainstalovaná aplikace ho nevidí. -->
+        <section class="web-home web-only" hidden>
+          <section class="wh-sec" id="whWarm" aria-labelledby="whWarmH" hidden>
+            <div class="wh-op">
+              <h2 class="wh-q" id="whWarmH">Kam za teplem</h2>
+              <p class="wh-odp" id="whWarmOdp"></p>
+              <div class="wh-side"><p><b>Oblíbené cíle z Česka</b>, kde je přes den aspoň 20&nbsp;°C. Průměr u letiště, srážky za měsíc a doklad pro občany ČR.</p>
+                <p><a class="wh-go" href="#recommend" data-view="recommend">Kam v jiném měsíci</a></p></div>
+            </div>
+            <table class="wh-tab">
+              <caption class="sr-only" id="whWarmCap"></caption>
+              <thead><tr><th>Kam</th><th aria-sort="descending">Přes den <span aria-hidden="true">↓</span></th><th>Srážky za měsíc</th><th>Doklad</th><th>Let z Prahy</th><th><span class="sr-only">Hledat lety</span></th></tr></thead>
+              <tbody id="whWarmRows"></tbody>
+            </table>
+            <p class="wh-src" id="whWarmSrc"></p>
+          </section>
+          <section class="wh-sec" aria-labelledby="whLwH">
+            <h2 class="wh-h" id="whLwH">Prodloužené víkendy</h2>
+            <p class="wh-pod">Klikni na „Kam?“ a najdu ti levné lety kamkoliv na ty dny.</p>
+            <ul class="wh-lw" id="whLw"></ul>
+          </section>
+          <div class="wh-two">
+            <section aria-labelledby="whFaqH">
+              <h2 class="wh-h" id="whFaqH">Časté otázky</h2>
+              <div class="wh-faq">
+                <details open><summary>Je cena konečná?</summary><p>Ano. Cena letenky je včetně poplatků a daní, které platí každý. Kabinový kufr a kufr k&nbsp;odbavení si aerolinky obvykle účtují zvlášť – když zavazadlo v&nbsp;hledání zvolíš, ukážu k&nbsp;ceně i odhad příplatku.</p></details>
+                <details><summary>Proč se cena u prodejce liší?</summary><p>Orientační ceny beru z&nbsp;mezipaměti Aviasales: našli je jiní cestující v&nbsp;posledních 48 hodinách, takže se mezitím mohly změnit. Před nákupem cenu vždy ověř u prodejce.</p></details>
+                <details><summary>Proč mi ukazuješ let z Vídně nebo Katovic?</summary><p>Protože i s&nbsp;vlakem nebo autobusem na letiště to může vyjít levněji než z&nbsp;nejbližšího letiště. Cestu na letiště a zpět připočítám, ať vidíš, kolik tě vyjde celá cesta.</p></details>
+                <details><summary>Musím se registrovat?</summary><p>Ne. Letsi je zdarma, bez účtu a bez registrace. Historie hledání, hlídané ceny i uložené cesty zůstávají v&nbsp;tvém prohlížeči.</p></details>
+              </div>
+            </section>
+            <section aria-labelledby="whJakH">
+              <h2 class="wh-h" id="whJakH">Jak Letsi funguje</h2>
+              <div class="wh-jak">
+                <!-- letiště z posledního radaru (S.radar…ap) – kreslí renderWebHome, bez radaru zůstane skryté -->
+                <ul class="wh-ap" id="whAp" aria-label="Letiště v okolí, která projdu" hidden></ul>
+                <p>Podle toho, kde jsi doma, projdu všechna letiště v&nbsp;okolí najednou. Ke každé letence připočítám vlak, autobus nebo MHD na letiště a zpět, takže vidíš cenu celé cesty, ne jen letenky.</p>
+                <p>Ceny hlídám bez účtu. U výsledků hledání klikni na Hlídat cenu – když máš Letsi otevřené, cenu kontroluju (nejvýš jednou za 6&nbsp;hodin) a&nbsp;co zlevnilo, uvidíš nahoře na Přehledu. Žádný e-mail; upozornění v&nbsp;prohlížeči, jen když si je zapneš. <button type="button" class="wh-go" data-act="watch">Hlídané ceny</button></p>
+                <p>Letenky neprodávám, nákup dokončíš u prodejce. <button type="button" class="wh-go" data-act="about" data-sec="Jak to funguje a z čeho žiju">Jak Letsi vydělává a podle čeho řadí</button></p>
+              </div>
+            </section>
+          </div>
+        </section>
       </section>
 
       <!-- FLIGHTS -->

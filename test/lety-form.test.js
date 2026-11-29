@@ -196,7 +196,7 @@ test('hlídání při plném úložišti nehlásí „uloženo“ – změna se 
   assert.match(body('setTarget'), /if \(!done\) \{ save\(\); renderNews\(\); return; \}[\s\S]*watchSave\(/);
 });
 
-test('Flights.searchTo: termín prodlouženého víkendu (noci, dny, předvečer) jde do formuláře; bez nich beze změny', () => {
+test('Flights.searchTo: termín prodlouženého víkendu (noci, dny, předvečer, předvolba Svátky) jde do formuláře; bez nich beze změny', () => {
   const i = src.indexOf('  function searchTo(');
   // searchTo a za ním formTo (formulář do cíle, sdílí ho Flights.prefill)
   const j = src.indexOf('  function formTo(', i);
@@ -217,10 +217,13 @@ test('Flights.searchTo: termín prodlouženého víkendu (noci, dny, předvečer
   // prodloužený víkend (SearchHelp.holidayDates): Velikonoce 2027
   const h = { dFrom: '2027-03-25', dTo: '2027-03-26', nMin: 3, nMax: 4, outDays: [4, 5], backDays: [1], depAfter: { date: '2027-03-25', time: '16:00' } };
   assert.deepEqual(run(h), { ...base, ...h, dateMode: 'flex' });
+  // „Kam?“ u prodlouženého víkendu na webu (app.js renderWebHome): s předvolbou 🎉 Svátky místo výchozí délky (týden)
+  assert.deepEqual(run({ ...h, len: 'holiday' }), { ...base, ...h, len: 'holiday', dateMode: 'flex' });
   // jen část voleb: zbytek z výchozího formuláře
   assert.deepEqual(run({ dFrom: '2027-03-25', dTo: '2027-03-26', nMin: 3 }), { ...base, nMin: 3, nMax: 9, outDays: [], backDays: [], depAfter: null, dateMode: 'flex', dFrom: '2027-03-25', dTo: '2027-03-26' });
   // bez platného rozsahu (víkend už proběhl) noci a dny víkendu nezužují výchozí termín
   assert.deepEqual(run({ ...h, dFrom: '2026-03-25', dTo: '2026-03-26' }), { ...base, nMin: 5, nMax: 9, outDays: [], backDays: [], depAfter: null, dateMode: 'any' });
+  assert.equal(run({ ...h, len: 'holiday', dFrom: '2026-03-25', dTo: '2026-03-26' }).len, 'week', 'ani předvolba Svátky');
   // přesná data a nic jako dřív
   assert.equal(run({ xOut: '2027-02-01', xBack: '2027-02-05', nMin: 1 }).nMin, 5);
   assert.deepEqual(run(undefined), { ...base, nMin: 5, nMax: 9, outDays: [], backDays: [], depAfter: null, dateMode: 'any' });
