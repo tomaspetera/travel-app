@@ -108,6 +108,15 @@ test('data/climate.json: každé letiště vede na data, stanice mají 12 měsí
   assert.ok(d.near.length > 1500 && d.near.every(([la, lo, key]) => Math.abs(la) <= 90 && Math.abs(lo) <= 180 && d.cells[key]));
 });
 
+test('Jerevan: normály WMO z Arménie (průměry měsíčních extrémů) se nepoužijí', () => {
+  // Jerevan 1991–2020: VII max ~34,5 °C, I min ~−7,8 °C; stanice Artashat dávala 39 a −14 °C
+  const evn = airportClimate('EVN');
+  assert.ok(evn.hi[6] < 36 && evn.lo[0] > -10, `Jerevan VII ${evn.hi[6]} °C, I ${evn.lo[0]} °C`);
+  const d = JSON.parse(readFileSync(new URL('../data/climate.json', import.meta.url), 'utf8'));
+  const am = JSON.parse(readFileSync(new URL('../data/airports.json', import.meta.url), 'utf8')).filter((a) => a[3] === 'AM');
+  assert.ok(am.length >= 2 && am.every(([iata]) => !d.airports[iata].startsWith('wmo:')), am.map(([iata]) => `${iata} → ${d.airports[iata]}`).join(', '));
+});
+
 test('teplá letiště země a podnebí hlavního letiště země', () => {
   assert.equal(warmAirports('ES', [1], 25), null, 'Španělsko v lednu ≥ 25 °C ne');
   const es = warmAirports('ES', [11], 20);

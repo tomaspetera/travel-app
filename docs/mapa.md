@@ -391,7 +391,7 @@ Skripty (vše `node scripts/…`; README ## Data a licence má příkazy pro akt
 - `scripts/build-airport-pax.mjs` – `data/airport-pax.json`; `node scripts/build-airport-pax.mjs [pax.csv]`; Wikidata SPARQL; `paxTable()`.
 - `scripts/build-capitals.mjs` – capLL do `data/countries.json`; `node scripts/build-capitals.mjs [--cache dir]`; GeoNames cities15000; spustí se už importem (top-level await).
 - `scripts/build-climate.mjs` – buňky NASA v `data/climate.json`; `node scripts/build-climate.mjs [--resume]`; ~3 800 dotazů (~15 min); pak vždy stanice.
-- `scripts/build-climate-stations.mjs` – stanice WMO/GHCN do `data/climate.json`; `node scripts/build-climate-stations.mjs [--cache DIR]`; NOAA ~560 MB; `fillGaps()`, `MANUAL`, `OVERRIDE`.
+- `scripts/build-climate-stations.mjs` – stanice WMO/GHCN do `data/climate.json`; `node scripts/build-climate-stations.mjs [--cache DIR]`; NOAA ~560 MB; `fillGaps()`, `MANUAL`, `OVERRIDE`; normály WMO z Arménie vynechá (průměry extrémů).
 - `scripts/build-ground.mjs` – `data/ground.json`; `npm run build:ground` [--max 400] [--fresh]; RegioJet; UUID FlixBusu jen pevně z dřívějších dat (z FlixBusu nic nestahuje); `main()` běží už importem.
 - `scripts/build-places.mjs` – `data/places.json`; `node scripts/build-places.mjs [--cache <adresář>]`; GeoNames ~630 MB; `selectPlace()`, `pickName()`, `MUST`, `mustFind()`.
 - `scripts/build-regions.mjs` – `data/regions.json`; `NODE_USE_ENV_PROXY=1 node scripts/build-regions.mjs [klíč…]`; Nominatim; nová oblast i do `server/lib/names.js` REGIONS.

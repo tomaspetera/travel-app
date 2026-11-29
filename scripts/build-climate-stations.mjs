@@ -148,6 +148,10 @@ async function wmoStations() {
   const [tx, tn, pr] = [await load('TMAX'), await load('TMIN'), await load('PRCP')];
   const out = [];
   for (const [id, x] of tx) {
+    // Arménie: TMAX/TMIN všech stanic vypadají jako průměry měsíčních extrémů, ne denních hodnot (Artashat VII 38,5,
+    // I −14 °C; Dilijan v lednu 12,5 °C), denní měření GHCN-Daily Jerevanu dávají VII ~33, I ~−6 °C; dvě jerevanské
+    // stanice mají navíc stejné ID 00037789 → normály WMO z Arménie se nepoužijí (zbude GHCN-Daily, nebo buňka NASA).
+    if (x.country === 'Armenia') continue;
     const n = tn.get(id);
     if (!x.v || !n?.v || !valid(x.v, n.v)) continue;
     // doplněné teploty = neúplná řada i u srážek (Janov má v květnu 0 mm) → srážky z buňky NASA
