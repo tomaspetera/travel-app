@@ -1743,10 +1743,10 @@
    * mute = 🙈 seznam (radarDiff porovnává jen s kartami, které radar ukazoval).
    */
   // own = otisk 🏠 vlastních cen výsledku (ownPrint), ap = jeho letiště (res.origins) – radarOwnOk podle nich pozná,
-  // jestli uložené ceny platí i s dnešními vlastními cenami
-  function radarEntry(prev, items, key, at, { demo = false, partial = false, mute = null, own, ap } = {}) {
+  // jestli uložené ceny platí i s dnešními vlastními cenami; apc = města těch letišť {PRG: 'Praha'} (web, app.js webAirports)
+  function radarEntry(prev, items, key, at, { demo = false, partial = false, mute = null, own, ap, apc } = {}) {
     const base = prev && prev.partial ? prev.base || null : prev || null;
-    const extra = { ...(own != null ? { own: String(own) } : {}), ...(Array.isArray(ap) ? { ap: ap.slice(0, 40) } : {}) };
+    const extra = { ...(own != null ? { own: String(own) } : {}), ...(Array.isArray(ap) ? { ap: ap.slice(0, 40) } : {}), ...(apc ? { apc } : {}) };
     if (partial) return { key, at, demo, items, partial: true, ...extra, base: base && radarSame(base.key, key) ? { key: base.key, at: base.at, items: base.items, ...(base.own != null ? { own: base.own } : {}) } : null };
     return { key, at, demo, items: radarDiff(base, items, key, at, mute, own), ...extra };
   }

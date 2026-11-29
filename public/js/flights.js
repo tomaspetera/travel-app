@@ -5324,13 +5324,16 @@
         // ✓ proč je karta výš než levnější letenka (štítek a rozpis v title)
         ...(why.has(i) ? { why: why.get(i).text, whyT: why.get(i).title, whyL: why.get(i).lead } : {}) }));
       // co se od minulého výsledku změnilo (↓ cena, nový cíl – proti kartám, které radar ukazoval); s výpadkem zdroje bez značek
-      const r = SearchHelp.radarEntry(radarCached(q), items, key, at, { demo: res.demo, partial: Alerts.incomplete(res.providers), mute, own: SearchHelp.ownPrint(res), ap: (res.origins || []).map(o => o.iata) });
+      const r = SearchHelp.radarEntry(radarCached(q), items, key, at, { demo: res.demo, partial: Alerts.incomplete(res.providers), mute, own: SearchHelp.ownPrint(res), ap: (res.origins || []).map(o => o.iata),
+        apc: Object.fromEntries((res.origins || []).filter(o => o.city).map(o => [o.iata, o.city])) }); // města letišť pro web (app.js webAirports)
       // domov se mezitím změnil: starý dotaz už nic nepřepíše
       // (u svátků se porovná víkend tohoto hledání – výsledek víkendu, od kterého uživatel mezitím překlikl, se uloží)
       if (!S.home?.from?.length || radarKey(SearchHelp.radarQuery(q.mode, radarHome(), today(), q.lw ? q.lw.start : S.radarHoliday)) !== key) return r;
       // každý režim zvlášť, svátky po víkendech (minulé víkendy a dřívější tvar se zahodí)
       S.radar = { all: S.radar?.all, weekend: S.radar?.weekend, lw: S.radar?.lw, ...(q.mode === 'holiday' ? { lw: SearchHelp.lwKeep(S.radar?.lw, q.lw.all, q.lw.start, r) } : { [q.mode]: r }) };
       save();
+      // web: letiště okolí v „Jak Letsi funguje“ (app.js) – i po změně domova přímo z radaru, ne až s dalším Přehledem
+      if (typeof webAirports === 'function') webAirports();
       // pozdě doběhlý jiný víkend: jeho cena hned na čip
       // (radarWant = null: otevřené „Odkud obvykle létáš?“ – čipy tam nepatří)
       if (q.mode === 'holiday' && radarWant && radarWant !== key && S.radarMode === 'holiday') paintLw(SearchHelp.radarQuery('holiday', radarHome(), today(), S.radarHoliday));
@@ -6282,6 +6285,7 @@
   }
   // dFrom / dTo: odlet kdykoliv v rozmezí (Doporučení – měsíc, na který tip platí); k rozmezí volitelně noci, dny odletu
   // a návratu a předvečer od 16:00 (nMin, nMax, outDays, backDays, depAfter – prodloužený víkend z SearchHelp.holidayDates)
+  // a předvolba délky (len: 'holiday' – formulář ukáže 🎉 Svátky; víkend mimo nejbližší tři přepne syncHoliday na Vlastní)
   function searchTo(items, opts = {}) {
     const f = formTo(items, opts);
     if (!f.from.length) { askFrom(); return; }
@@ -6301,7 +6305,7 @@
       ? { dateMode: 'exact', xOut, xFlex: 0, ...(ymd(xBack) && xBack >= xOut && SearchHelp.diffDays(xOut, xBack) <= 45 ? { trip: 'return', xBack } : { trip: 'oneway' }) }
       : ymd(dFrom) && ymd(dTo) && dTo >= dFrom && dTo >= today() ? { dateMode: 'flex', dFrom: dFrom < today() ? today() : dFrom, dTo } : {};
     // jen to, co volající poslal, a jen k rozmezí (bez něj by noci a dny víkendu zúžily výchozí termín)
-    const lw = ex.dateMode === 'flex' ? Object.fromEntries(['nMin', 'nMax', 'outDays', 'backDays', 'depAfter'].filter(k => more[k] !== undefined).map(k => [k, more[k]])) : {};
+    const lw = ex.dateMode === 'flex' ? Object.fromEntries(['nMin', 'nMax', 'outDays', 'backDays', 'depAfter', 'len'].filter(k => more[k] !== undefined).map(k => [k, more[k]])) : {};
     const f = { ...defaultForm(), ...prefsOf(S.form), ...o, ...ex, ...lw, to: items }; // odkud jako minulé hledání
     setForm(f);
     return f;

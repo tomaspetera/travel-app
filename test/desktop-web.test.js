@@ -266,3 +266,28 @@ test('12: ceník – cena i s cestou, odpověď a Pistácie u nejlevnější úp
   // třídy ceníku styluje jen desktop-web.css (jinak by se na telefonu ukázal nebo rozbil)
   for (const f of cssFiles.filter((n) => n !== 'desktop-web.css')) assert.doesNotMatch(noComments(read(`public/css/${f}`)), /\.(radar-tab|rtab|rh-app)(?![\w-])/, f);
 });
+
+test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s předvolbou Svátky, poctivé texty', () => {
+  const app = read('public/js/app.js');
+  const body = (n) => app.slice(app.indexOf(`function ${n}(`), app.indexOf('\n}\n', app.indexOf(`function ${n}(`)));
+  // tabulku za teplem (a s ní /api/climate přes seasonOf) kreslí jen web – telefon a aplikace ji nevidí
+  const warm = body('renderWarm');
+  assert.match(warm, /seasonOf\(m, 'web', /);
+  assert.equal(app.replace(warm, '').match(/renderWarm\(\)/g).length, 1, 'renderWarm jen z renderWebHome');
+  assert.match(body('renderWebHome'), /if \(matchMedia\(WEB_MQ\)\.matches\) renderWarm\(\);/);
+  assert.match(warm, /Recs\.warmRows\(COUNTRIES, season, m, \d+\)\.filter\(r => Recs\.POPULAR\.has\(r\.cc\)\)/);
+  // Kamkoliv na termín víkendu i s předvolbou délky (Flights.searchTo ji propustí – test/lety-form.test.js)
+  assert.match(body('renderWebHome'), /Flights\.searchTo\(\[\], \{ \.\.\.SearchHelp\.holidayDates\(lws\[\+b\.dataset\.lw\], todayLocal\(\)\), len: 'holiday' \}\)/);
+  assert.match(body('renderDash'), /\n  renderWebHome\(\);$/);
+  // texty: provize jen podmíněně přes About.earnings (CLAUDE.md), čas nálezu ceny radar nezná, žádný slib upozornění
+  const wh = webOnly().find((w) => /\bweb-home\b/.test(w.attrs));
+  assert.ok(wh && wh.inner.includes('Časté otázky'), 'obal .web-home');
+  const txt = wh.inner + warm + body('renderWebHome');
+  assert.doesNotMatch(txt, /provizi|provize|kdy jsem ji našel/i);
+  // hlídání: kontrola jen při otevřeném Letsi a nejvýš jednou za 6 h (alerts.js CFG); na počítači jde zapnout upozornění
+  assert.match(wh.inner, /když máš Letsi otevřené[^<]*nejvýš jednou za 6&nbsp;hodin[^<]*Žádný e-mail; upozornění v&nbsp;prohlížeči, jen když si je zapneš\./);
+  assert.match(wh.inner, /včetně poplatků a daní[^<]*Kabinový kufr a kufr k&nbsp;odbavení si aerolinky obvykle účtují zvlášť/);
+  // celý řádek tabulky klikem v JS, ne ::after přes <tr>: Safari <tr> za obal absolutně umístěných prvků nebere
+  assert.doesNotMatch(noComments(css), /\.wh-row::after|\.wh-tab tr\{position:relative/);
+  assert.match(warm, /\$\('#whWarmRows'\)\.onclick = e => \{/);
+});

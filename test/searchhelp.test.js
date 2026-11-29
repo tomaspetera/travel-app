@@ -856,8 +856,9 @@ test('🏠 vlastní ceny a radar: klíč bez nich, otisk letišť radaru – cen
   // uložený výsledek s otiskem a letišti: MUC (mimo okruh) radar nezahodí, BRQ ano; bez ap jen když vlastní ceny nejsou
   const key = JSON.stringify(q({}));
   const it = (id, czk) => ({ id, label: id, czk, d1: '2026-11-01' });
-  const e1 = H.radarEntry(null, [it('ROM', 2000), it('LON', 1500)], key, 1, { own: 'BRQ:100', ap: ['BRQ', 'VIE'] });
-  assert.deepEqual([e1.own, plain(e1.ap)], ['BRQ:100', ['BRQ', 'VIE']]);
+  const e1 = H.radarEntry(null, [it('ROM', 2000), it('LON', 1500)], key, 1, { own: 'BRQ:100', ap: ['BRQ', 'VIE'], apc: { BRQ: 'Brno' } });
+  assert.deepEqual([e1.own, plain(e1.ap), plain(e1.apc)], ['BRQ:100', ['BRQ', 'VIE'], { BRQ: 'Brno' }]);
+  assert.equal('apc' in H.radarEntry(null, [], key, 1, { ap: ['BRQ'] }), false, 'bez měst (starší volání) nic navíc');
   assert.equal(H.radarOwnOk(e1, { BRQ: 100, MUC: 999 }), true);
   assert.equal(H.radarOwnOk(e1, { BRQ: 0, MUC: 999 }), false);
   assert.equal(H.radarOwnOk(e1, { MUC: 999 }), false, 'smazaná vlastní cena BRQ');
