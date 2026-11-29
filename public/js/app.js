@@ -523,6 +523,10 @@ function go(v, opts = {}) {
   // Mapa a Země jsou jedna sekce Svět (přepínač nahoře, v liště i v menu „Svět“) – nadpis Svět, ne „Mapa“; podnadpis
   // podle karty (na počítači jsou v panelu zvlášť a pod stejným „Svět“ se nedalo poznat, co je co)
   const nv = NAV.find(x => x[0] === v); $('#pageTitle').textContent = WORLD_VIEWS.includes(v) ? NAV_INFO.world[0] : nv[1]; $('#pageSub').textContent = nv[2];
+  // web: nadpis pro čtečku podle viditelného řádku .web-lead (ten je aria-hidden) – lišta webu i stránka říkají „Kdy letět“
+  // a „Země“, čtečka by slyšela „Doporučení“ a „Svět“. Řádek „Kdy letět – počasí…“ = nadpis – podnadpis
+  const wl = matchMedia(WEB_MQ).matches && $(`#view-${v}>.web-lead`);
+  if (wl) { const [t, ...sub] = wl.textContent.split(' – '); $('#pageTitle').textContent = t; $('#pageSub').textContent = sub.join(' – '); }
   // i left: 0 – posun na (0, 0) prohlížeč provede bez vynuceného rozvržení stránky (jen top by si ho vyžádal)
   if (!opts.keepScroll) window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
   if (flY != null) {
@@ -545,9 +549,10 @@ function go(v, opts = {}) {
  * Fokus zůstal v sekci, kterou go() právě schovalo (Najít lety, „Otevřít vyhledávač →“ na Přehledu): prohlížeč by ho
  * pustil na začátek stránky a Tab i čtečka by začaly odtamtud. Proto na nadpis nové sekce – h1 ve fotce, je-li vidět,
  * jinak název v liště. Hledání, které hned naběhne, ho přesune dál na průběh (flights.js startSearch).
+ * Totéž z patičky webu: stránka sjede nahoru, ale fokus by zůstal dole a další Tab by s ní skočil zpátky do patičky.
  */
 function viewFocus(a) {
-  if (!a || !a.closest || !a.closest('.view:not(.active)')) return;
+  if (!a || !a.closest || !(a.closest('.view:not(.active)') || a.closest('.web-foot'))) return;
   // stejné tlačítko i v nové sekci (přepínač Svět Mapa ↔ Země) – Tab pak pokračuje odtamtud, ne od nadpisu
   // dvojče jen u přepínače Svět (Mapa ↔ Země) – dlaždice z Přehledu má dvojče v Letech, fokus ale patří k průběhu hledání
   const sel = a.matches && a.matches('.world-tabs [data-w]') && kbSel(a), twin = sel && $('.view.active ' + sel);

@@ -98,6 +98,13 @@ test('GET /soukromi a /podminky: 200, česká stránka, CSP bez cizích zdrojů 
       assert.match(csp, new RegExp(`script-src ${inlineScriptHashes(html)[0].replace(/[+/]/g, '\\$&')};`), `${p}: otisk skriptu v CSP`);
       assert.match(html, /prefers-color-scheme:dark/);
       assert.match(html, /e-mail provozovatele doplníme/);
+      // popis, kanonická adresa a náhled sdílení jako obsahové stránky – jinak si Google úryvek vybere sám (i „doplníme“)
+      const desc = /<meta name="description" content="([^"]+)">/.exec(html)?.[1];
+      assert.ok(desc && desc.length <= 155 && !/doplníme/.test(desc), `${p}: popis ${desc}`);
+      assert.match(html, new RegExp(`<link rel="canonical" href="${config.publicUrl}${p}">`));
+      assert.match(html, new RegExp(`<meta property="og:title" content="${h1}">`));
+      assert.match(html, new RegExp(`<meta property="og:description" content="${desc}">`));
+      assert.match(html, new RegExp(`<meta property="og:image" content="${config.publicUrl}/[^"]+\\.png">`));
       const etag = r.headers.get('etag');
       assert.ok(etag);
       assert.equal((await fetch(`${base}${p}`, { headers: { 'If-None-Match': etag } })).status, 304);

@@ -1495,7 +1495,8 @@ test('„Odkud letíš?“ se nový uživatel ptá jedno místo: Odkud nahoře s
   assert.match(fl, /chip\.onclick = \(\) => \{ go\('dashboard'\); setTimeout\(\(\) => homeAsk\(Boolean\(h\)\), 60\); \};/);
   const ask = fl.slice(fl.indexOf('function homeAsk(edit)'), fl.indexOf('function homeAsk(edit)') + 600);
   assert.match(ask, /const wc = !edit && \$\('#heroHomeAsk:not\(\[hidden\]\)'\) && \$\('#heroFrom \.pi-input'\);/);
-  assert.match(ask, /const inp = wc \|\| \(!edit && \$\('#radarFrom \.pi-input'\)\);/);
+  // změna domova (edit) kurzor do pole dá jen na webu – na telefonu by otevřela klávesnici přes nastavení
+  assert.match(ask, /const inp = wc \|\| \(\(!edit \|\| matchMedia\(WEB_MQ\)\.matches\) && \$\('#radarFrom \.pi-input'\)\);/);
   assert.match(ask, /inp\.scrollIntoView\(\{ behavior: 'smooth', block: 'center' \}\);\n\s+inp\.focus\(\{ preventScroll: true \}\);/);
 });
 

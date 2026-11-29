@@ -144,10 +144,14 @@ export function relatedRoutes(key) {
 }
 
 const PRG = getAirport('PRG');
-/** Letiště stránky se vším, co o něm stránka říká. Jméno z arrival.json, výjimka (mesta) z obsah.json je nesklonná. */
+/**
+ * Letiště stránky se vším, co o něm stránka říká. Jméno z arrival.json, výjimka (mesta) z obsah.json je nesklonná
+ * („do Charleroi“), nebo { city, kam } u ostrova („na Džerbu“, „na Bali“). kam = „do/na …“ k pásu a rozcestníku.
+ */
 function airportRow(iata, cc) {
   const a = getAirport(iata), t = arrivalTransfer(iata), km = haversineKm(PRG.lat, PRG.lon, a.lat, a.lon), own = OBSAH.zeme[cc].mesta?.[iata];
-  return { iata, a, t, c: airportClimate(iata), km, fly: flyMin(km), city: own || t.city, gen: own || t.gen || t.city };
+  const o = typeof own === 'string' ? { city: own } : own || {};
+  return { iata, a, t, c: airportClimate(iata), km, fly: flyMin(km), city: o.city || t.city, kam: o.kam || `do ${o.city || t.gen || t.city}` };
 }
 /** Letiště země v pořadí z obsah.json a nejbližší z nich (to je v pásu, v rozcestníku i v popisu). */
 const rowsOf = (cc) => OBSAH.zeme[cc].letiste.map((i) => airportRow(i, cc));
@@ -187,7 +191,9 @@ function photo(cc, size) {
   // zkratka licence se nezalomí („CC“ na konci řádku a „BY-SA 4.0“ na dalším se čte špatně); v datech zůstává
   // „Public domain“ kvůli commonsCredit(), na české stránce „volné dílo“
   const licTxt = esc(f.lic === 'Public domain' ? 'volné dílo' : f.lic).replace(/ /g, NB).replace(/-/g, '-\u2060'), lic = f.lu ? `<a href="${esc(f.lu)}">${licTxt}</a>` : licTxt;
-  // autor a licence na dva řádky jako v maketě: užší bublina nepřekryje konec nadpisu; „·“ nezačne řádek
+  // autor a licence na dva řádky jako v maketě: užší bublina od 761 px nepřekryje konec nadpisu; „·“ nezačne řádek.
+  // Na telefonu (okénko 68 px) ho otevřená bublina chvíli překryje – užší než nezlomitelná licence být nemůže a nad
+  // okénkem i pod ním by kryla drobečky, lištu nebo čísla pásu; otevírá se jen klepnutím a klepnutím zavře
   return `<span class="ofo"><span class="okf ${size}"><img src="/obsah/foto/${f.file}?v=${v}" width="${w}" height="${h}" alt="${band ? esc(f.alt) : ''}"${band ? ' fetchpriority="high"' : ' loading="lazy"'}></span>`
     + `<details class="fi"><summary aria-label="Kdo fotku vyfotil">${ICO.i}</summary><span class="fi-t">Foto: <a href="${esc(f.pg)}">${esc(f.by)}</a><br>${lic}${NB}· oříznuto</span></details></span>`;
 }
@@ -304,8 +310,8 @@ export function countryHtml(cc, base) {
 
   const [shiftV, shiftDt] = shiftFact(rows);
   const facts = [
-    [kmTxt(near.km), `z Prahy do ${near.gen}${rows.length > 1 ? ', nejblíž' : ''}`],
-    [`~${dur(near.fly)}`, `odhad přímého letu do ${near.gen}`],
+    [kmTxt(near.km), `z Prahy ${near.kam}${rows.length > 1 ? ', nejblíž' : ''}`],
+    [`~${dur(near.fly)}`, `odhad přímého letu ${near.kam}`],
     [shiftV, shiftDt],
     doc,
   ];
@@ -338,7 +344,8 @@ export function countryHtml(cc, base) {
     const to = (r) => `~${r.t.min}${NB}min${r.t.city !== r.city ? ` do ${esc(r.t.gen || r.t.city)}` : ''}`;
     faq.push([`${A.city}, nebo ${B.city}?`, `Přes den v${NB}${MON_LOC[mHot]}: ${esc(A.city)}${NB}${int(A.c.hi[mHot])}${NB}°C, ${esc(B.city)}${NB}${int(B.c.hi[mHot])}${NB}°C. Srážky v${NB}${MON_LOC[mWet]}: ${esc(A.city)}${NB}${A.c.p[mWet]}${NB}mm, ${esc(B.city)}${NB}${B.c.p[mWet]}${NB}mm. Z${NB}Prahy: ${esc(A.city)}${NB}${kmTxt(A.km)}, ${esc(B.city)}${NB}${kmTxt(B.km)}. Z${NB}letiště do centra: ${esc(A.city)} ${to(A)}, ${esc(B.city)} ${to(B)}.`]);
   }
-  faq.push([`Jak se dostanu z letiště do ${cap.gen}?`, `${esc(ucfirst(cap.t.how))}, asi ${cap.t.min} minut, jízdné ${cap.t.from ? 'od ' : ''}${cur(cap.t.cur, cap.t.fare)}${perTaxi(cap.t)}.`]);
+  // cíl jízdy z letiště (Houmt Souk, Kuta), ne přejmenované letiště (Džerba, Bali) – „z letiště na Bali“ nedává smysl
+  faq.push([`Jak se dostanu z letiště do ${cap.t.gen || cap.t.city}?`, `${esc(ucfirst(cap.t.how))}, asi ${cap.t.min} minut, jízdné ${cap.t.from ? 'od ' : ''}${cur(cap.t.cur, cap.t.fare)}${perTaxi(cap.t)}.`]);
 
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', '/zeme'], [name, rel, flagOf(cc)]], base);
   const sim = similar(cc), trasy = routesOf(cc);
@@ -665,7 +672,7 @@ export function indexHtml(base) {
     [`~${dur(far.near.fly)}`, `nejdál: ${far.near.city}, odhad přímého letu`],
   ];
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', rel]], base);
-  const tr = all.map((x) => `<tr><td class="fl"><span class="flag" aria-hidden="true">${flagOf(x.cc)}</span></td><td class="cil"><a class="row" href="${countryPath(x.cc)}">${esc(x.name)}</a><span class="s">${cityList(x.rows)}</span></td><td class="mes"><span class="k">Nejhezčí: </span>${monthRanges(x.c.months)}</td><td class="dok"><span class="k">Doklad: </span>${esc(docShort(x.kind))}</td><td class="let num">~${dur(x.near.fly)}<span class="s">do ${esc(x.near.gen)}</span></td><td class="gac r"><span class="ga" aria-hidden="true"></span></td></tr>`).join('\n');
+  const tr = all.map((x) => `<tr><td class="fl"><span class="flag" aria-hidden="true">${flagOf(x.cc)}</span></td><td class="cil"><a class="row" href="${countryPath(x.cc)}">${esc(x.name)}</a><span class="s">${cityList(x.rows)}</span></td><td class="mes"><span class="k">Nejhezčí: </span>${monthRanges(x.c.months)}</td><td class="dok"><span class="k">Doklad: </span>${esc(docShort(x.kind))}</td><td class="let num">~${dur(x.near.fly)}<span class="s">${esc(x.near.kam)}</span></td><td class="gac r"><span class="ga" aria-hidden="true"></span></td></tr>`).join('\n');
 
   const main = `<div class="band"><div class="wrap">
 ${crumbNav}
@@ -747,6 +754,9 @@ export function monthHtml(m, base) {
   const chips = MON.map((n, i) => `<a class="chip${i + 1 === m ? ' on" aria-current="page' : ''}" href="${monthPath(i + 1)}">${n}</a>`).join('');
   // nejteplejší dostane Pistácii, jen když je sám – při shodě by jedna ze stejných zemí vypadala tepleji
   const ans = tie.length === 1;
+  // sloupek srážek: 1 px na mm do 80 mm, nad tím měřítko podle nejdeštivější země stránky (--mm) – se stropem 80 px by
+  // 87 mm a 317 mm vypadaly stejně
+  const mmPx = 80 / Math.max(80, ...rows.map((x) => x.r.c.p[m - 1]));
   const tr = rows.map((x, i) => { const p = x.r.c.p[m - 1]; return `<tr><td class="fl"><span class="flag" aria-hidden="true">${flagOf(x.cc)}</span></td><td class="cil"><a class="row" href="${countryPath(x.cc)}">${esc(nameOf(x.cc))}</a><span class="s">${esc(x.r.city)}</span></td><td class="tep"><b class="big num${i || !ans ? '' : ' ans'}">${x.hi}${NB}°C</b></td><td class="srz"><span class="k">srážky </span><span class="rain" style="--v:${p}"><i></i>${p}${NB}mm</span></td><td class="dok"><span class="k">doklad </span>${esc(docShort(kindOf(x.cc)))}</td><td class="let num"><span class="k">let </span>~${dur(x.r.fly)}</td><td class="cen"><span class="k">ceny na místě </span>${x.c.cost}${NB}z${NB}5</td><td class="gac r"><span class="ga" aria-hidden="true"></span></td></tr>`; }).join('\n');
   const heat = hot.map((x) => `<a href="${countryPath(x.cc)}">${esc(nameOf(x.cc))}</a> (${esc(x.r.city)} ${x.hi}${NB}°C)`);
   // zdroj podnebí jen jmenovitě u odhadu NASA (jeho výhrada o pobřeží se týká konkrétních míst), stanice souhrnně
@@ -767,7 +777,7 @@ ${searchBar(`--${mm}`, `Najít lety kamkoliv v ${v} v aplikaci ${esc(BRAND.name)
 <div><p class="odp">${count}.</p><p class="pod">${vlna(`U každé země letiště, kde je v ${v} přes den nejtepleji, ale ne přes 33${NB}°C.`)}</p></div>
 <div class="side"><p><b>Ceny letenek tu neukazuju</b> – rychle stárnou. Najdu je v${NB}aplikaci.</p></div></div>
 <nav class="filtr mes" aria-label="Kam v jiném měsíci"><div class="chips">${chips}</div></nav>
-<table class="tab tep"><caption class="sr">Teplé země v${NB}${v}: teplota přes den, srážky za měsíc, doklad pro občany Česka, odhad přímého letu z Prahy a ceny na místě</caption>
+<table class="tab tep" style="--mm:${+mmPx.toFixed(3)}px"><caption class="sr">Teplé země v${NB}${v}: teplota přes den, srážky za měsíc, doklad pro občany Česka, odhad přímého letu z Prahy a ceny na místě</caption>
 <thead><tr><th><span class="sr">Vlajka</span></th><th>Kam</th><th class="on">Přes den ↓</th><th>Srážky za měsíc</th><th>Doklad</th><th>Let z Prahy</th><th>Ceny na místě</th><th><span class="sr">Otevřít</span></th></tr></thead>
 <tbody>
 ${tr}

@@ -370,3 +370,42 @@ test('15: nadpisy Země, Kdy letět a Cesty, Inspirace bez osiřelých karet, re
     if (f.startsWith('desktop')) assert.doesNotMatch(src, /\.m-short\{display:(?!none)/, f);
   }
 });
+
+test('16: závěrečná kontrola – hledání bez přetékání, logo s obrysem fokusu, fokus z patičky a Hlídám N, nadpis pro čtečku z řádku .web-lead', () => {
+  const c = noComments(css), app = read('public/js/app.js'), fl = read('public/js/flights.js'), trip = read('public/js/trip.js');
+  // místa v Odkud/Kam se v buňce posouvají (bez ořezu ležela přes vedlejší pole), posuvník schovaný; tlačítko i bez domova
+  // natažené (desktop-flights.css ho přiráží nahoru kvůli čipům v mřížce aplikace)
+  assert.match(c, /#heroBox \.hero-search2 \.pi\{[^}]*flex-wrap:nowrap;[^}]*overflow-x:auto;scrollbar-width:none\}/);
+  assert.match(c, /#heroBox \.hero-search2 \.pi::-webkit-scrollbar\{display:none\}/);
+  assert.match(c, /#heroBox \.hero-search2 \.btn\{align-self:stretch;/);
+  // logo: maska jen na ::before – na odkazu by ořízla i obrys :focus-visible
+  const logo = /\.web-logo\{([^}]*)\}/.exec(c)[1];
+  assert.doesNotMatch(logo, /mask/);
+  assert.match(c, /\.web-logo::before\{content:"";position:absolute;inset:0;background:currentColor;\s*-webkit-mask:url\(\.\.\/vendor\/letsi\/letsi-logo-mala-mono\.svg\)/);
+  // rozbalovací seznamy: ikona Letsi místo ⚙️ z flights.css (summary je ovládací prvek)
+  assert.match(c, /details\.more>summary::before\{content:"";[^}]*mask:url\(\.\.\/vendor\/letsi\/ikony\/plus\.svg\)/);
+  assert.match(c, /#moreOpts>summary::before\{[^}]*mask-image:url\(\.\.\/vendor\/letsi\/ikony\/cestujici\.svg\)\}/);
+  // Cesty: na webu odkaz na ceník a úvodní stránku (Přehled ani „Kam letět levně“ tam vidět nejsou)
+  const steps = /<small><span class="rh-app">(.*?)<\/span><span class="web-only rh-web" hidden>(.*?)<\/span><\/small>/.exec(trip);
+  assert.ok(steps, 'trip.js: věta pro aplikaci a pro web');
+  assert.equal(steps[2], steps[1].replace('Kam letět levně na Přehledu', 'ceníku Kam teď levně na úvodní stránce'));
+  assert.match(c, /\.rh-app\{display:none\}/);
+  assert.match(c, /\.trip-steps \.rh-web\{display:inline\}/);
+  // Hlídám N: po posunu fokus na nadpis hlídání (jinak by Tab vedl na začátek stránky)
+  assert.match(fl, /const h = \$\('#watchHead h2'\); if \(!h\) return; h\.scrollIntoView\(\{ behavior: 'smooth', block: 'start' \}\); h\.tabIndex = -1; h\.focus\(\{ preventScroll: true \}\);/);
+  // nadpis pro čtečku na webu podle řádku .web-lead aktivní sekce: „Kdy letět“, ne „Doporučení“; telefon dál NAV
+  const line = /^ {2}const wl = matchMedia\(WEB_MQ\)\.matches && .*\n {2}if \(wl\) .*$/m.exec(app);
+  assert.ok(line, 'app.js go(): nadpis z .web-lead');
+  const run = (web, lead) => {
+    const t = { textContent: 'Doporučení' }, s = { textContent: 'Kam se vyplatí jet právě teď' }, q = [];
+    const ctx = vm.createContext({ v: 'recommend', WEB_MQ: WEB, matchMedia: () => ({ matches: web }), $: (sel) => { q.push(sel); return sel === '#pageTitle' ? t : sel === '#pageSub' ? s : lead && { textContent: lead }; } });
+    vm.runInContext(line[0], ctx);
+    return [t.textContent, s.textContent, q];
+  };
+  assert.deepEqual(run(true, 'Kdy letět – počasí a sezóna podle měsíce').slice(0, 2), ['Kdy letět', 'počasí a sezóna podle měsíce']);
+  assert.equal(run(true, 'Kdy letět – počasí a sezóna podle měsíce')[2][0], '#view-recommend>.web-lead');
+  assert.deepEqual(run(true, null).slice(0, 2), ['Doporučení', 'Kam se vyplatí jet právě teď'], 'sekce bez řádku (Přehled, Lety)');
+  assert.deepEqual(run(false, 'Kdy letět – x'), ['Doporučení', 'Kam se vyplatí jet právě teď', []], 'telefon a aplikace: DOM se ani neptá');
+  // každý řádek .web-lead má tvar „nadpis – podnadpis“
+  for (const m of html.matchAll(/class="web-only web-lead"[^>]*>([^<]+)</g)) assert.match(m[1], /^[^–]+ – [^–]+$/, m[1]);
+});

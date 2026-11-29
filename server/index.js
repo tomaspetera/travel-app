@@ -1263,7 +1263,7 @@ async function route(req, res) {
   if (p === '/robots.txt') return sendGenerated(req, res, 200, robotsTxt(config.publicUrl), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
   if (p === '/sitemap.xml') return sendGenerated(req, res, 200, sitemapXml(config.publicUrl, livePaths().map((x) => x.slice(1))), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
   // Zásady ochrany osobních údajů a podmínky užívání z docs/pravni/*.md, provozovatel a e-mail z prostředí (pravni.js)
-  if ((p === '/soukromi' || p === '/podminky') && serveLegal(req, res, p, path.join(config.root, 'docs', 'pravni'), { operator: config.operator, email: config.feedbackEmail })) return;
+  if ((p === '/soukromi' || p === '/podminky') && serveLegal(req, res, p, path.join(config.root, 'docs', 'pravni'), { operator: config.operator, email: config.feedbackEmail, base: config.publicUrl })) return;
   // Obsahové stránky (země, měsíce, trasy z Prahy) vykreslené serverem z dat repozitáře (obsah.js); neznámá adresa → 404 níž.
   // Trasy s ROUTE_PRICES=1 i s nejnižší cenou, kterou server už má v mezipaměti (trasa-ceny.js, nic nestahuje)
   if ((p === '/zeme' || p.startsWith('/zeme/') || p.startsWith('/kam-v-') || p.startsWith('/letenky/')) && serveContent(req, res, p, config.publicUrl, cheapestReturn)) return;
