@@ -859,7 +859,7 @@ na osobu – do ceny letenky se nepřičítá.
 
 **Odkud jsou čísla** (`data/arrival.json`, `server/lib/arrival.js`) – na osobu a jeden směr, jízdenka pro dospělého,
 nejlevnější běžná cesta letištním busem, vlakem nebo metrem do centra; kde z letiště veřejná doprava nejezdí (Hurghada,
-Šarm aš-Šajch, Marsa Alam, Akaba, Djerba), 🚕 taxi – cena za auto děleno dvěma; „od“ = cena online předem; kde je známá i
+Šarm aš-Šajch, Marsa Alam, Akaba, Djerba; k terminálu Punta Cany), 🚕 taxi – cena za auto děleno dvěma; „od“ = cena online předem; kde je známá i
 běžná cena v den cesty (pole `typ` – Stansted Express od 9,90 £, běžně 21 £; flibco Charleroi od 14,99 €, v den odjezdu
 ~19 €; Terravision Bergamo od 5 €, běžně 8 €; Memmingen flibco online od 6,99 €, běžně ~15 € (Allgäu Airport Express online 15 €, v autobuse 20 €); Funchal 702 předem 2 €,
 na palubě 2,65 €; Luton od 10 £, běžně ~17 £; Manchester od 2,90 £, běžně ~6 £; Torp-ekspressen od 289 NOK, běžně
@@ -873,7 +873,7 @@ Off-Peak 13,40 £ platí i v den cesty (ve špičce 20,10 £). Bez běžné ceny
 Arlanda, Västerås) a flibco Hahn – cenu v den cesty neuvádí oficiální ani důvěryhodný sekundární zdroj. Cesta *na*
 letiště (odlet, `access.js`) počítá s cenou „od“ – jízdenka na odlet se kupuje předem:
 
-1. **Ověřená tabulka 157 letišť** z oficiálních stránek letiště, dopravce nebo dopravního svazu, **ověřeno 7. a 18. 10.
+1. **Ověřená tabulka 165 letišť** z oficiálních stránek letiště, dopravce nebo dopravního svazu, **ověřeno 7. a 18. 10.
    2026**: 74 z prvního kola, 59 nejčastějších dalších cílů z Prahy a okolí (živé hledání „kamkoli“ ve třech obdobích –
    britská regionální letiště, Itálie, Francie, Kanáry, Madeira, Řecko, Balkán, Kavkaz, Maroko, Perský záliv, Thajsko,
    Male, Cancún, New York, Tokio) a 24 dalších (18. 10.: řecké a španělské ostrovy, Chorvatsko, turecká letoviska,
@@ -881,11 +881,12 @@ letiště (odlet, `access.js`) počítá s cenou „od“ – jízdenka na odlet
    arrival-check-2.md` na větvi `pc-research`). **23. 10. 2026** znovu ověřených ~40 nejčastějších letišť českých
    nízkonákladových cest; opraveno: Stansted běžně 21 £ (TfL, dřív 23 £ ze sekundárního zdroje), Gatwick z TfL (oficiální),
    Alicante C-6 4,70 € (od 24. 7. 2026), Soluň 01X 2 € (od 12/2024), Amsterdam NS 5,50 €, Istanbul Havaist HVL-9 470 TRY,
-   Treviso Barzi končí na Tronchettu (ne Piazzale Roma). U 24 letišť (²) jen sekundární zdroj – oficiální stránka cenu neuvádí,
-   ukazuje ji až po vyplnění formuláře nebo se nedala načíst; u 19 dalších je jízdné oficiální a jen čas jízdy ze
+   Treviso Barzi končí na Tronchettu (ne Piazzale Roma). **28. 11. 2026** 4. kolo: Podgorica, Ho Či Minovo Město, Hanoj,
+   Bali (Kuta), Kolombo, Toronto, Curych a Punta Cana (taxi). U 28 letišť (²) jen sekundární zdroj – oficiální stránka cenu neuvádí,
+   ukazuje ji až po vyplnění formuláře nebo se nedala načíst; u 21 dalších je jízdné oficiální a jen čas jízdy ze
    sekundárních zdrojů nebo odhadem (uvedeno v poznámce). Přepočet na Kč kurzem ČNB k 6. 10. 2026 (MAD, EGP, AED, ALL, RSD, MDL, GEL, AMD, QAR, MVR,
-   JOD, TND kurzy ostatních měn k 30. 9. 2026), zaokrouhleno na 10 Kč a aspoň 10 Kč (městský autobus v Tbilisi, Batumi nebo
-   Kišiněvě stojí méně).
+   JOD, TND, LKR, VND kurzy ostatních měn k 30. 9. 2026), zaokrouhleno na 10 Kč a aspoň 10 Kč (městský autobus v Tbilisi,
+   Batumi, Kišiněvě, Ho Či Minově Městě nebo na Bali stojí méně).
 2. **Letiště z tabulky [cesty na letiště](#doprava-na-letiště)** (~35 letišť do ~450 km od Česka, `access.js`) – stejný
    spoj obráceně (Vídeň, Mnichov, Berlín, Drážďany…), s popiskem odhad. Letiště v obou tabulkách mají stejné jízdné „od“
    a čas: podle ověření 10/2026 se v `access.js` opravily Memmingen (450 → 370 Kč, online od 15 €; 19. 10. flibco od 6,99 € → 170 Kč), Frankfurt (155 → 170
@@ -1052,11 +1053,19 @@ letiště (odlet, `access.js`) počítá s cenou „od“ – jízdenka na odlet
 | TLL Tallinn | tramvaj 2 / 4 do centra | 2 € | 50 | 20 min | [airport.ee](https://airport.ee/en/public-transport/) |
 | RIX Riga | městský autobus 22 do centra (Staré Město, autobusové nádraží) | od 1,50 € | 40 | 40 min | [liveriga.com](https://www.liveriga.com/en/13353-how-to-get-from-riga-airport-to-the-city-center) |
 | AMM Ammán | autobus Sariyah Airport Express na 7. okruh a severní autobusové nádraží | 3,50 JOD | 110 | 1 h | [qaiairport.com](https://www.qaiairport.com/en/facilities-services?facility=fa4be5ac-5615-4c16-96cb-584f721ba909) ² |
+| TGD Podgorica | letištní autobus (MS Tours, BTC Zeta) na autobusové nádraží Podgorica | 2,70 € | 70 | 15 min | [cestee.com](https://cestee.com/airport/podgorica-tgd/transport) ² |
+| SGN Ho Či Minovo Město | městský autobus 152 od mezinárodního terminálu T2 k tržnici Bến Thành | 5 000 VND | 10 | 55 min | [thaiest.com](https://thaiest.com/vietnam/travel/ho-chi-minh-airport-bus-152) ² |
+| HAN Hanoj | letištní autobus 86 přes Long Biên a Operu na nádraží Ga Hà Nội | 50 000 VND | 40 | 55 min | [noibaiairport.vn](https://noibaiairport.vn/en/transportation) |
+| DPS Kuta | autobus Trans Metro Dewata K2 do Kuty (Sentral Parkir Kuta) | 4 400 IDR | 10 | 30 min | [bali.antaranews.com](https://bali.antaranews.com/berita/411567/tarif-spesial-cuma-rp1000-naik-trans-metro-selama-agustus-2026) ² |
+| CMB Kolombo | klimatizovaný autobus 187 po dálnici do Colombo Fort | 350 LKR | 20 | 50 min | [geckoroutes.com](https://www.geckoroutes.com/sri-lanka/colombo-airport/) ² |
+| YYZ Toronto | vlak UP Express do Union Station v centru | 9,25 CAD | 140 | 28 min | [upexpress.com](https://www.upexpress.com/en/ways-to-pay/presto-fares) |
+| ZRH Curych | vlak SBB (S2, S16, IC, IR) na hlavní nádraží Zürich HB | 7,20 CHF | 190 | 12 min | [zvv.ch](https://www.zvv.ch/en/abos-und-tickets/tickets/einzelbillette.html) |
 | HRG Hurghada | taxi do centra (Dahar, Sakkala) | 175 EGP | 70 | 20 min | [airconnect.live](https://airconnect.live/en/airports/hurghada-airport-transport-guide) ² |
 | SSH Šarm aš-Šajch | taxi do Naama Bay | 150 EGP | 60 | 20 min | [airconnect.live](https://airconnect.live/en/airports/sharm-el-sheikh-airport-transport-guide) ² |
 | RMF Marsa Alam | taxi / předem objednaný transfer do Marsa Alamu | 17,50 € | 430 ⚠ | 55 min | [airportstaxitransfers.com](https://airportstaxitransfers.com/transportation/taxibookings/Transfer-from-Marsa-Alam-Airport-to-El-Quseir) ² |
 | AQJ Akaba | taxi do centra Akaby | 6 JOD | 180 | 15 min | [airconnect.live](https://airconnect.live/en/airports/aqaba-airport-transport-guide) ² |
 | DJE Houmt Souk | taxi do Houmt Souku | 12,50 TND | 90 | 15 min | [airmundo.com](https://airmundo.com/en/djerba-airport/taxi/) ² |
+| PUJ Punta Cana | oficiální taxi z letiště do Bávara (El Cortecito, Los Corales) | 17,50 USD | 380 ⚠ | 30 min | [puntacanainternationalairport.com](https://www.puntacanainternationalairport.com/images/imagenes/servicios/pdf/taxis-rate-2024.pdf) |
 
 ⚠ = zvýrazněno (přes 350 Kč nebo přes 60 min). ² = sekundární zdroj. Čas je typická jízda bez čekání na spoj (u vlaku
 a metra podle jízdního řádu, u autobusu podle dopravce).
@@ -2017,7 +2026,7 @@ přes víc míst jedou úseky v ty dny autem a ostatní vlakem / busem. Srovnáv
   (cena pak počítá, jako by ses vrátil k autu).
 - Časy *🏠 Kdy vyrazit* (z domu, domů, z ubytování na letiště) jsou odhad z modelu cesty na letiště, ne z jízdních
   řádů – Letsi neví, kdy jede první vlak nebo poslední bus; 2 h před odletem a 45 min po přistání jsou paušál.
-- Cesta z letiště do města: jízdné z ověřené tabulky (157 letišť, u 24 jen sekundární zdroj; 7. a 18. 10. 2026) se mění – dopravci zdražují, „od“ platí
+- Cesta z letiště do města: jízdné z ověřené tabulky (165 letišť, u 28 jen sekundární zdroj; 10–11/2026) se mění – dopravci zdražují, „od“ platí
   jen online předem a u řidiče nebo ve špičce bývá dráž; čas je typická jízda bez čekání (po půlnoci letištní bus často
   nejede a zbývá taxi). Počítá se jízdenka pro dospělého na osobu do jednoho místa v centru (nádraží, terminál), ne
   k ubytování – rodinné, skupinové a časové jízdenky, slevy pro děti ani taxi pro víc lidí se nepočítají. Ostatní

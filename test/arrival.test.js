@@ -31,19 +31,21 @@ const WANTED = ['BVA', 'CDG', 'ORY', 'CRL', 'BRU', 'STN', 'LTN', 'LGW', 'LHR', '
   'SBZ', 'VAR',
   // 3. kolo (18. 10. 2026): řecké a španělské ostrovy, Chorvatsko, Turecko, Pobaltí, Jordánsko; taxi tam, kde nic nejezdí
   'HER', 'RHO', 'KGS', 'JTR', 'ACE', 'IBZ', 'MAH', 'OLB', 'PUY', 'ZAD', 'BOJ', 'DLM', 'GZP', 'VRN', 'BIO', 'BGO', 'TLL', 'RIX', 'AMM',
-  'RMF', 'AQJ', 'DJE'];
-const TAXI = ['HRG', 'SSH', 'RMF', 'AQJ', 'DJE'];
+  'RMF', 'AQJ', 'DJE',
+  // 4. kolo (28. 11. 2026): Podgorica, Vietnam, Bali, Srí Lanka, Toronto, Curych; Punta Cana k terminálu jen taxi
+  'TGD', 'SGN', 'HAN', 'DPS', 'CMB', 'YYZ', 'ZRH', 'PUJ'];
+const TAXI = ['HRG', 'SSH', 'RMF', 'AQJ', 'DJE', 'PUJ'];
 
 test('tabulka: každé letiště má zdroj, datum ověření, město ve 2. pádě, rozumné jízdné a čas', () => {
   const rows = Object.entries(A.ARRIVAL);
   assert.ok(rows.length >= 70, `${rows.length} letišť`);
-  assert.match(A.ARRIVAL_CHECKED, /^2026-10-\d\d$/);
+  assert.match(A.ARRIVAL_CHECKED, /^2026-1[01]-\d\d$/);
   assert.match(A.ARRIVAL_FX.source, /ČNB/);
   for (const [iata, x] of rows) {
     const a = getAirport(iata);
     assert.ok(a, `${iata} je v databázi letišť`);
     assert.match(x.src, /^https:\/\/[^\s<>"']+$/, `${iata} zdroj`);
-    assert.ok(/^2026-10-\d\d$/.test(x.date) && x.date <= A.ARRIVAL_CHECKED, `${iata} datum ověření ${x.date}`);
+    assert.ok(/^2026-1[01]-\d\d$/.test(x.date) && x.date <= A.ARRIVAL_CHECKED, `${iata} datum ověření ${x.date}`);
     assert.ok(typeof x.city === 'string' && x.city.length >= 3 && typeof x.gen === 'string' && x.gen.length >= 3, `${iata} město`);
     assert.ok(A.ARRIVAL_MODES.includes(x.mode), `${iata} druh dopravy ${x.mode}`);
     assert.ok(typeof x.how === 'string' && x.how.length >= 8 && x.how.length <= 90, `${iata} čím: ${x.how}`);

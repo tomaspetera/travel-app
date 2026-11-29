@@ -117,8 +117,9 @@ test('countries.json: poloha hlavního města (capLL) u každé země – počas
 
 test('arrival.json: jízdné v měně země letiště (stejně jako countries.json)', () => {
   const cc = Object.fromEntries(AIRPORTS.map((a) => [a[0], a[3]]));
-  // Marsa Alam: veřejná doprava nejezdí, soukromé transfery se v Egyptě nabízejí v eurech
-  const OTHER = { RMF: 'EUR' };
+  // Marsa Alam: veřejná doprava nejezdí, soukromé transfery se v Egyptě nabízejí v eurech; Punta Cana: úřední ceník
+  // taxi z letiště je v dolarech
+  const OTHER = { RMF: 'EUR', PUJ: 'USD' };
   const bad = [];
   for (const [iata, x] of Object.entries(ARRIVAL.airports)) {
     const c = BY[cc[iata]];
