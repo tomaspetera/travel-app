@@ -1194,6 +1194,7 @@ Zkopíruj `.env.example` na `.env`:
 | `SEARCH_QUEUE` | `20` | kolik dalších hledání čeká ve frontě; nad ní server nové hledání odmítne „Letsi teď hledá pro hodně lidí najednou – zkus to prosím za minutu“ (503) místo pádu celého serveru. Hledání ve frontě, jehož klient odešel, se nespustí |
 | `CACHE_SOFT_MB` | `320` | měkký strop paměti procesu (MB): nad ním server zahodí starší polovinu mezipaměti (Render zdarma má 512 MB) |
 | `REGIOJET_LIVE` | `0` | `1` = zapnout živé spoje RegioJetu (až po smlouvě s RegioJetem); jinak vlak/bus místo letadla jako odhad a odkazy |
+| `ROUTE_PRICES` | `0` | `1` = na stránkách tras `/letenky/praha-<cíl>` pruh s nejnižší zpáteční cenou, kterou server už má v mezipaměti Aviasales (sám nic nestahuje; stránka s cenou bez sdílené mezipaměti). Nezapínat, dokud to neschválí právník; od 23. 10. 2027 (nařízení EU 2026/2202, kabinový kufr v ceně) se cena neukáže ani s `1`. Stav v `/api/health` → `routePrices` |
 | `REGIOJET_MAX_PER_HOUR` | `60` | nejvýš tolik dotazů na RegioJet za hodinu (pak jen odhad) |
 | `REGIOJET_GAP_MS` | `1000` | nejmenší odstup dotazů na RegioJet (ms) |
 | `FUEL_LIVE` | `1` | `0` = ceny paliva bez sítě (vestavěné orientační ceny s datem místo ČSÚ a Oil Bulletinu) |

@@ -136,7 +136,15 @@ async function fetchPfd(qs) {
     err.status = 400;
     throw err;
   }
+  // kdy ceny přišly – stránky tras (trasa-ceny.js) píšou, z jak staré mezipaměti cena je
+  if (j) j.fetchedAt = Date.now();
   return j;
+}
+
+/** Klíč mezipaměti dotazu prices_for_dates (market '' = bez trhu); podle něj čtou ceny i stránky tras (trasa-ceny.js). */
+export function pfdKey(params, market) {
+  const base = { currency: 'czk', sorting: 'price', limit: '1000', page: '1', unique: 'false', ...params };
+  return `tp:${new URLSearchParams(market ? { ...base, market } : base)}`;
 }
 
 // share = podíl jednoho hledání ve společné frontě (search.js, limiter na hledání): těžké hledání (rok, okruh, víkendy =
@@ -145,14 +153,15 @@ async function fetchPfd(qs) {
 async function pfd(params, share = (f) => f()) {
   const base = { currency: 'czk', sorting: 'price', limit: '1000', page: '1', unique: 'false', ...params };
   const market = marketOk ? config.travelpayoutsMarket : '';
-  const qs = new URLSearchParams(market ? { ...base, market } : base);
+  const key = pfdKey(params, market);
+  const qs = key.slice(3);
   // Odmítnutý dotaz (400/422) pro jednu trasu = Travelpayouts tu kombinaci nezná (malé letiště,
   // neznámý kód) → „žádné ceny“, ne chyba hledání. Uloží se jen na 15 min.
   const rejected = (e, what) => {
     console.warn(`Travelpayouts odmítl dotaz (${what}): HTTP ${e.status} ${String(e.body || e.message).slice(0, 160)}`);
     return { success: true, data: [], rejected: true };
   };
-  return cache.wrap(`tp:${qs}`, (v) => (v?.rejected ? 15 * 60e3 : TTL), () => share(async () => {
+  return cache.wrap(key,(v) => (v?.rejected ? 15 * 60e3 : TTL), () => share(async () => {
     try {
       return await fetchPfd(qs);
     } catch (e) {
