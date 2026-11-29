@@ -21,8 +21,10 @@
   .content{padding-top:24px}
   #refreshBtn{display:none} /* radar má vlastní „Obnovit →“ */
   .web-top{display:flex;align-items:center;gap:44px;align-self:stretch}
-  /* logo jako maska barvou textu (jako logo panelu v letsi.css): v tmavém režimu Vápno, slunce patří nejlevnější ceně */
-  .web-logo{display:block;flex:none;width:117px;height:25px;background:currentColor;color:var(--text);
+  /* logo jako maska barvou textu (jako logo panelu v letsi.css): v tmavém režimu Vápno, slunce patří nejlevnější ceně.
+     Maska je na ::before, ne na odkazu – na odkazu by ořízla i obrys fokusu (:focus-visible níž a v patičce) */
+  .web-logo{display:block;position:relative;flex:none;width:117px;height:25px;color:var(--text)}
+  .web-logo::before{content:"";position:absolute;inset:0;background:currentColor;
     -webkit-mask:url(../vendor/letsi/letsi-logo-mala-mono.svg) left center/contain no-repeat;mask:url(../vendor/letsi/letsi-logo-mala-mono.svg) left center/contain no-repeat}
   .web-nav{display:flex;gap:30px;align-self:stretch}
   /* podtržení aktivní sekce sedí na lince lišty (margin -1 px) */
@@ -214,7 +216,10 @@
   #heroBox .hs-sub{display:block;overflow:hidden;font-size:13px;line-height:1.5;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
   /* hodnota pole jedním písmem: místo, „Kamkoliv“, měsíc i cestující */
   /* static: našeptávač (.pi-dd) visí z celé buňky, ne z řádku hodnoty – otevře se pod pruhem a nepřekryje podřádky */
-  #heroBox .hero-search2 .pi{position:static;flex-wrap:nowrap;min-height:0;margin-top:2px;padding:0}
+  /* víc míst (domov z více měst, víc cílů) se v buňce posouvá – bez ořezu by čipy ležely přes vedlejší pole a „+ další“
+     by šlo pod ním netrefit; při psaní prohlížeč sám odroluje k poli. Našeptávač ořez nezasáhne, visí z .hs-field */
+  #heroBox .hero-search2 .pi{position:static;flex-wrap:nowrap;min-height:0;margin-top:2px;padding:0;overflow-x:auto;scrollbar-width:none}
+  #heroBox .hero-search2 .pi::-webkit-scrollbar{display:none}
   #heroBox .hero-search2 :is(.pi-input,.pi-chip),#heroWhen,#heroPaxTxt{font:600 17.5px/1.5 var(--letsi-pismo-text,Inter,sans-serif);color:var(--text)}
   #heroBox .hero-search2 .pi-input{min-width:48px;padding:0}
   /* našeptávač i u Odkud široký jako u Kam (desktop-flights.css): pole je ve čtyřech sloupcích užší než dřív ve dvou */
@@ -226,7 +231,8 @@
   #heroPax{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
   #heroPax::after{content:"";position:absolute;inset:0} /* celá buňka Kdo otevře Cestující */
   #heroPaxTxt{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  #heroBox .hero-search2 .btn{margin:9px;min-height:60px;padding:0 30px;border-radius:15px;font-size:17px;font-weight:600;gap:10px}
+  /* stretch: bez domova by desktop-flights.css tlačítko přirazilo nahoru (čipy měst jsou tu pod pruhem, v mřížce nejsou) */
+  #heroBox .hero-search2 .btn{align-self:stretch;margin:9px;min-height:60px;padding:0 30px;border-radius:15px;font-size:17px;font-weight:600;gap:10px}
   /* zaměření z klávesnice: výchozí tenký tmavý obrys na černém tlačítku v bílém pruhu nebyl vidět */
   #heroBox .hero-search2 .btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
   #heroBox .hero-search2 .btn::before{content:"";width:20px;height:20px;background:currentColor;
@@ -264,8 +270,11 @@
      Nadpis oddílu malým písmem pod linkou Noc, pod ním odpověď velkým písmem. „Kam letět levně“ zůstává aplikaci. */
   #radarHead{padding-top:14px;border-top:1.5px solid var(--text)}
   #radarHead h2{font:600 15px/1.3 var(--letsi-pismo-text,Inter,sans-serif);letter-spacing:0}
-  #radarHead .rh-app{display:none}
+  /* .rh-app i v Cestách (trip.js „Jak to funguje“): web místo „Kam letět levně na Přehledu“ jmenuje ceník a úvodní stránku
+     (celá věta dvakrát – obal jen kolem pár slov by v aplikaci posunul písmena o zlomek pixelu) */
+  .rh-app{display:none}
   #radarWebH{display:inline}
+  .trip-steps .rh-web{display:inline}
   /* dlaždice jen pod hotovým ceníkem – při prvním hledání zůstávají prázdné karty jako ukazatel načítání; původ ceny
      a „Načteno … klepni na kartu“ nahrazuje poznámka pod tabulkou a sloupec Nalezeno */
   #radar:has(>.radar-tab)>:is(.radar-grid,.radar-more,.cache-note),#radar>.radar-tab~.faint{display:none}
@@ -332,6 +341,11 @@
   :root[data-brand="letsi"] :is(#view-flights .search-card,.search-card.on-hero){margin-inline:0}
   /* Odlet mezi: rozsahy v přirozené šířce – s flex:1 (desktop.css) se osamělý „příští měsíc“ natáhl přes celý řádek */
   .sf-when .quick-range button{flex:0 1 auto}
+  /* rozbalovací „Cestující, zavazadla a další“ a další seznamy: ikona Letsi místo emoji ⚙️ z flights.css (summary je
+     ovládací prvek – CLAUDE.md); Místa v okolí v Objevuj ikonu nemají (trip.css, content:none má přednost) */
+  details.more>summary::before{content:"";display:inline-block;width:15px;height:15px;margin-right:6px;vertical-align:-2px;background:currentColor;
+    -webkit-mask:url(../vendor/letsi/ikony/plus.svg) center/contain no-repeat;mask:url(../vendor/letsi/ikony/plus.svg) center/contain no-repeat}
+  #moreOpts>summary::before{-webkit-mask-image:url(../vendor/letsi/ikony/cestujici.svg);mask-image:url(../vendor/letsi/ikony/cestujici.svg)}
   /* Kamkoliv, kalendář: karta je bez panelu širší (~930 px), auto-fill tam dal tři sloupce a dva měsíce stály ve dvou
      třetinách; auto-fit prázdný sloupec zruší (skládání měsíců přes grid-row z desktop-flights.css platí dál) */
   .dest-cal .cal-ms{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}

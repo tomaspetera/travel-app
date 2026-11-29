@@ -1137,7 +1137,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
         <div class="trip-intro-act">${window.newTrip ? '<button type="button" class="btn ghost" id="tripOwn">' + ikona('plus') + ' Vlastní cesta bez letu</button>' : ''}</div>
         <div class="trip-steps-h">Jak to funguje</div>
         <ol class="trip-steps">
-          <li><span>✈️</span><div><b>Let</b><small>Do pole <b>Kam chceš jet?</b> napiš, kam chceš (nebo hledej v Letech či v Kam letět levně na Přehledu), a u nabídky klikni na <b>Naplánovat celou cestu</b>.</small></div></li>
+          <li><span>✈️</span><div><b>Let</b><small><span class="rh-app">Do pole <b>Kam chceš jet?</b> napiš, kam chceš (nebo hledej v Letech či v Kam letět levně na Přehledu), a u nabídky klikni na <b>Naplánovat celou cestu</b>.</span><span class="web-only rh-web" hidden>Do pole <b>Kam chceš jet?</b> napiš, kam chceš (nebo hledej v Letech či v ceníku Kam teď levně na úvodní stránce), a u nabídky klikni na <b>Naplánovat celou cestu</b>.</span></small></div></li>
           <li><span>🏨</span><div><b>Ubytování</b><small>Hotely s cenou na tvoje dny a odkazy na Booking, Airbnb a další.</small></div></li>
           <li><span>🚗</span><div><b>Auto</b><small>Půjčení auta na místě – nebo jen veřejná doprava.</small></div></li>
           <li><span>🗺️</span><div><b>Program</b><small>Co vidět den po dni, výlety, kolo i pěšky.</small></div></li>

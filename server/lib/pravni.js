@@ -108,18 +108,26 @@ export function mdToHtml(md, ctx = {}) {
   return out.join('\n');
 }
 
-/** Celá stránka: titulek z nadpisu #, odkaz zpět do aplikace a na druhý dokument. ctx = { operator, email }. */
-export function legalPage(md, ctx = {}, other = null, brand = BRAND) {
+/**
+ * Celá stránka: titulek z nadpisu #, odkaz zpět do aplikace a na druhý dokument. ctx = { operator, email }.
+ * head = { url, desc, img }: popis, kanonická adresa a náhled pro sdílení jako obsahové stránky (obsah.js) – bez nich si
+ * Google vybral úryvek sám (i s „doplníme“) a sdílený odkaz neměl popis ani obrázek.
+ */
+export function legalPage(md, ctx = {}, other = null, brand = BRAND, head = null) {
   const pub = publicMarkdown(md);
   const title = (/^#\s+(.*)$/m.exec(pub) || [, brand.name])[1].trim();
   const name = esc(brand.name);
+  const meta = (k, v) => `<meta property="${k}" content="${esc(v)}">`;
+  const seo = head ? [`<meta name="description" content="${esc(head.desc)}">`, `<link rel="canonical" href="${esc(head.url)}">`,
+    meta('og:type', 'website'), meta('og:site_name', brand.name), meta('og:locale', 'cs_CZ'), meta('og:url', head.url),
+    meta('og:title', title), meta('og:description', head.desc), meta('og:image', head.img)].join('\n') + '\n' : '';
   return `<!DOCTYPE html>
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
+${seo}<meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14161F" media="(prefers-color-scheme: dark)">
 ${THEME_SCRIPT}
 <style>
@@ -177,15 +185,21 @@ ${other ? `<a href="${esc(other.href)}">${esc(other.label)}</a>` : ''}
 export const LEGAL_CSP = `default-src 'none'; script-src ${inlineScriptHashes(THEME_SCRIPT).join(' ')}; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
 const OTHER = { '/soukromi': { href: '/podminky', label: 'Podmínky užívání' }, '/podminky': { href: '/soukromi', label: 'Zásady ochrany osobních údajů' } };
+/** Popis pro vyhledávače a náhled sdílení – jedna věta podle oddílů dokumentu. */
+export const LEGAL_DESC = {
+  '/soukromi': `Jaké údaje ${BRAND.name} přijímá a jak dlouho je drží, co zůstává jen ve tvém zařízení, komu se údaje dostanou a jaká máš práva.`,
+  '/podminky': `Co ${BRAND.name} je, proč jsou ceny orientační, jak se počítá konečná cena letenky, co jsou partnerské odkazy a za co ${BRAND.name} odpovídá.`,
+};
 const memo = new Map();
-/** GET/HEAD /soukromi a /podminky: vykreslí md (paměť podle souboru a údajů provozovatele), ETag → levné 304. */
-export function serveLegal(req, res, p, docsDir, { operator = '', email = '' } = {}) {
+/** GET/HEAD /soukromi a /podminky: vykreslí md (paměť podle souboru a údajů provozovatele), ETag → levné 304. base = adresa webu. */
+export function serveLegal(req, res, p, docsDir, { operator = '', email = '', base = '' } = {}) {
   const file = path.join(docsDir, LEGAL[p]);
   let st;
   try { st = statSync(file); } catch { return false; }
-  const key = `${st.size}|${st.mtimeMs}|${operator}|${email}`;
+  const key = `${st.size}|${st.mtimeMs}|${operator}|${email}|${base}`;
   let m = memo.get(p);
-  if (!m || m.key !== key) memo.set(p, m = { key, body: legalPage(readFileSync(file, 'utf8'), { operator, email }, OTHER[p]) });
+  const head = { url: `${base}${p}`, desc: LEGAL_DESC[p], img: `${base}/${BRAND.image.path}` };
+  if (!m || m.key !== key) memo.set(p, m = { key, body: legalPage(readFileSync(file, 'utf8'), { operator, email }, OTHER[p], BRAND, head) });
   // no-cache: text se mění s nasazením, ověření přes ETag je levné. X-Atlas-Build: verze, kterou žádný service worker
   // nemá – už nainstalovaný (bez výjimky pro /soukromi v sw.js) by stránku jinak uložil místo stránky aplikace
   // (sw.js remember ukládá stránku bez verze) a offline či při spícím serveru by se místo aplikace otevřely zásady

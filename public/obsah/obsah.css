@@ -146,7 +146,9 @@ h1,h2,h3{font-family:var(--h);font-weight:600;letter-spacing:-.03em;line-height:
 .kl .p{border-top:1px solid var(--line);padding-top:12px;font-size:14px;color:var(--muted)}
 .kl .p b{color:var(--noc);font-weight:600}
 /* 1–4 letiště (země, --n): malé grafy nad sebou ve stejném měřítku, měsíce jednou nahoře */
-.kl.k3{grid-template-rows:auto repeat(var(--n,3),132px 90px) auto}  /* víc vzduchu mezi srážkami a teplotami dalšího města */
+/* víc vzduchu mezi srážkami a teplotami dalšího města; první sloupec 136 px – jméno města 18 px (Casablanca, Manchester)
+   by ve 104 px přeteklo pod lednový sloupek */
+.kl.k3{grid-template-columns:136px repeat(12,minmax(0,1fr));grid-template-rows:auto repeat(var(--n,3),132px 90px) auto}
 .kl.k3 .t i{height:calc(var(--v) * var(--k,3.6px))}
 .kl.k3 .t b{font-size:16px;margin-bottom:7px}
 .kl.k3 .r{padding-top:0;font-size:12.5px}
@@ -236,7 +238,7 @@ h1,h2,h3{font-family:var(--h);font-weight:600;letter-spacing:-.03em;line-height:
 .tab tbody tr:hover .ga{background:var(--noc);border-color:var(--noc)}
 .tab tbody tr:hover .ga::after{border-color:var(--vapno)}
 .tab .rain{display:inline-flex;gap:10px;align-items:center;white-space:nowrap}
-.tab .rain i{display:inline-block;height:6px;width:calc(var(--v) * 1px);min-width:2px;max-width:80px;background:var(--noc);border-radius:3px}
+.tab .rain i{display:inline-block;height:6px;width:calc(var(--v) * var(--mm,1px));min-width:2px;max-width:80px;background:var(--noc);border-radius:3px}  /* --mm: měřítko stránky měsíce (obsah.js monthHtml) */
 .tab .iata{font:600 22px/1.1 var(--h);letter-spacing:-.03em}
 .lnote{display:flex;justify-content:space-between;align-items:baseline;gap:24px;margin-top:16px}
 /* filtry a řazení nad tabulkou (úvod): stejné čipy jako v úvodu, aktivní plný Noc */
@@ -292,6 +294,7 @@ footer h2{font:600 15px var(--t);letter-spacing:0;color:var(--vapno);margin-bott
 footer ul{list-style:none;display:grid;gap:9px;font-size:14.5px;color:var(--line2)}
 footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 footer .logo img{height:26px;width:auto;display:block}  /* letsi-logo-negativ.svg: Vápno a červená tečka */
+footer .logo{display:block;width:fit-content}  /* řádkový odkaz kolem blokového obrázku by obrys fokusu nenakreslil */
 footer .about{font-size:14px;color:var(--line2);margin-top:16px;max-width:300px}
 footer .bottom{border-top:1px solid var(--noc2);margin-top:44px;padding-top:20px;display:flex;gap:24px;font-size:13.5px;color:var(--nocmut)}
 footer .bottom span:last-child{margin-left:auto}
@@ -558,12 +561,22 @@ a.search{text-decoration:none;color:inherit}
   .tab.tep td.dok,.tab.tep td.cen{white-space:normal;margin-top:3px}
   .tab.tep td.dok{padding-left:0}
   .tab.tep td.cen{grid-area:n;text-align:right;font-size:13.5px;color:var(--muted)}
-  /* sloupek srážek v polovičním měřítku (strop 40 px = 80 mm jako na počítači), ať se vejde i na 320 px */
-  .tab.tep .rain i{width:calc(var(--v) * .5px);max-width:40px}
+  /* sloupek srážek v polovičním měřítku (40 px = nejdeštivější, nejvýš 80 mm, jako na počítači), ať se vejde i na 320 px */
+  .tab.tep .rain i{width:calc(var(--v) * var(--mm,1px) * .5);max-width:40px}
 }
 @media (min-width:761px) and (max-width:1023px){
   /* tablet na výšku (768–834 px): tabulka měsíce by chtěla 936 px, rozcestník zemí 797 px – doklad, let, ceny,
      měsíce i hlavička se smí zalomit a sloupek srážek je v polovičním měřítku jako na telefonu, jinak stránka jezdí do strany */
   .tab.tep td.dok,.tab.tep td.let,.tab.tep td.cen,.tab.tep th,.tab.zem td.mes,.tab.zem td.dok{white-space:normal}
-  .tab.tep .rain i{width:calc(var(--v) * .5px);max-width:40px}
+  .tab.tep .rain i{width:calc(var(--v) * var(--mm,1px) * .5);max-width:40px}
+  /* ani tak se tabulka měsíce do 790 px nevešla (šipky na kraji okna, při 761 px posun do strany): kulatá šipka je jen
+     ozdoba, odkazem je celý řádek – jako na telefonu ji schovat */
+  .tab.tep td.gac,.tab.tep th:last-child{display:none}
+  .tab.tep td.cen{padding-right:0}
+  /* celá cesta z centra: čas letu (~2 h 40 min, nezlomitelný) by do 790 px vytekl ze sloupce a slil se s časem z letiště */
+  .leg .kol{font-size:24px}
+}
+/* pás hledání: cíl a seznam měst se do užšího pásu zalomí místo třech teček („Dominikánsk…“; Španělsko i při 1024 px) */
+@media (min-width:761px) and (max-width:1279px){
+  .search .v,.search .s{white-space:normal}
 }

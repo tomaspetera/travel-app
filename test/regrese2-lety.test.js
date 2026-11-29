@@ -27,8 +27,10 @@ test('lety-1: orientační cena nejvýhodnějších nabídek „pod běžnou cen
   assert.match(fl, /const GOOD_TOP = 3;/);
 });
 
-test('lety-3: nadpis Hlídané ceny po Hlídáš / Od minula pod lepicí lištou telefonu', () => {
-  assert.match(atlas, /@media\(max-width:1023px\)\{#watchHead\{scroll-margin-top:90px\}#searchSum\{scroll-margin-top:80px\}\}/);
+test('lety-3: nadpis Hlídané ceny po Hlídáš / Od minula pod lepicí lištou telefonu (i formulář po #hledat=, Upravit, #offer=)', () => {
+  assert.match(atlas, /@media\(max-width:1023px\)\{#watchHead\{scroll-margin-top:90px\}#searchSum\{scroll-margin-top:80px\}#searchForm\{scroll-margin-top:calc\(66px \+ max\(14px,env\(safe-area-inset-top\)\)\)\}\}/);
+  // formulář je cíl posunu ve všech třech cestách – bez odsazení leží Odkud pod lepicí lištou
+  assert.equal((fl.match(/\$\('#searchForm'\)\.scrollIntoView\(\{[^}]*block: 'start'/g) || []).length, 3);
 });
 
 test('lety-6: po Najít lety posun na celé sbalené hledání (Hlídat, Upravit), bez něj na průběh', () => {

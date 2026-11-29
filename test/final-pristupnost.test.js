@@ -56,6 +56,9 @@ test('přepnutí sekce s fokusem ve schované sekci (Najít lety na Přehledu): 
   assert.deepEqual(focused[1], ['pageTitle', -1, true], 'h1 schovaný (výsledky z dřívějška) → název v liště');
   h1 = null; ctx.viewFocus(inView(true));
   assert.equal(focused[2][0], 'pageTitle', 'sekce bez h1');
+  // patička webu leží mimo sekce: stránka po přechodu sjede nahoru, fokus nesmí zůstat dole (další Tab by skočil zpátky)
+  ctx.viewFocus({ closest: (s) => (s === '.web-foot' ? {} : null) });
+  assert.equal(focused[3][0], 'pageTitle', 'odkaz v patičce webu');
   // go() si fokus přečte před přepnutím sekce a předá ho až po novém názvu v liště
   const go = pick('go');
   assert.ok(go.indexOf('const a0 = document.activeElement;') < go.indexOf("$$('.view').forEach"));
@@ -84,7 +87,7 @@ test('souhrn cesty: zpáteční let z jiného letiště napíše trasu zpět, �
 });
 
 test('úvod průvodce: krok Let odkazuje na pole jménem (na počítači je vedle, ne výš)', () => {
-  assert.match(tripJs, /<b>Let<\/b><small>Do pole <b>Kam chceš jet\?<\/b> napiš, kam chceš/);
+  assert.match(tripJs, /<b>Let<\/b><small><span class="rh-app">Do pole <b>Kam chceš jet\?<\/b> napiš, kam chceš/);
   assert.match(tripJs, /const askHtml = \(lead = 'Kam chceš jet\?'\)/);
   assert.doesNotMatch(tripJs, /Napiš výš/);
 });

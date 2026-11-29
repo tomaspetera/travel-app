@@ -409,6 +409,14 @@ test('názvy a adresy: výjimky z obsah.json (Velká Británie, USA), jinak náz
     assert.match(O.countryPath(cc), /^\/zeme\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
     for (const i of Object.keys(O.OBSAH.zeme[cc].mesta || {})) assert.ok(O.OBSAH.zeme[cc].letiste.includes(i), `${cc}: výjimka jména ${i} bez letiště`);
   }
+  // ostrov místo letoviska (DJE Houmt Souk, DPS Kuta): pás „na Džerbu“, popis i hledání podle ostrova; otázka na cestu
+  // z letiště míří do letoviska, kam jízda opravdu vede
+  for (const [cc, city, kam, to] of [['TN', 'Džerba', 'na Džerbu', 'Houmt Souku'], ['ID', 'Bali', 'na Bali', 'Kuty']]) {
+    const html = sp(pages[O.countryPath(cc)]);
+    for (const t of [`<meta name="description" content="${city} je `, `z Prahy ${kam}</dt>`, `odhad přímého letu ${kam}</dt>`, `Hledat Praha → ${city}<`, `Jak se dostanu z letiště do ${to}?`]) assert.ok(html.includes(t), `${cc}: ${t}`);
+    assert.doesNotMatch(html, new RegExp(`do (${city}|${kam.slice(3)})\\b`), cc);
+    assert.ok(sp(pages['/zeme']).includes(`<span class="s">${kam}</span>`), `/zeme: ${kam}`);
+  }
 });
 
 test('rozvržení: graf 1–4 letiště bez přetečení (horko, deště, mráz), čísla v pásu se vejdou, A, nebo B jen u dvou různých', () => {
@@ -446,6 +454,10 @@ test('stránky měsíců: 12 adres, aspoň 5 řádků, 20–33 °C od nejteplej�
     });
     counts.push(`${m}: ${rows.length}`);
     assert.ok(rows.length >= 5, `${p}: jen ${rows.length} řádků`);
+    // sloupek srážek (--v mm × --mm px): nejdeštivější řádek nejvýš 80 px a pod stropem max-width – 87 a 317 mm nesmí
+    // vypadat stejně; do 80 mm 1 px na mm
+    const mm = Number(/<table class="tab tep" style="--mm:([\d.]+)px">/.exec(html)[1]), pMax = Math.max(...rows.map((r) => r.p));
+    assert.ok(Math.abs(pMax * mm - Math.min(pMax, 80)) < 0.5, `${p}: měřítko srážek ${mm} při ${pMax} mm`);
     // pravidlo spočítané znovu z dat (ne přes O.monthRows): země s bezpečností ≥ 3, nejteplejší letiště s 20–33 °C;
     // Horko = přes 33 °C všechna letiště země (tak to tvrdí text), ukázané nejchladnějším; nejbližší teplo ze všech letišť v pásmu
     const want = [], heat = [];
@@ -516,7 +528,7 @@ test('Na místě a zdroje: den kurzu ČNB podle měny, jízdné nejvýš od–do
     // letiště přejmenované v obsah.json (Charleroi) jede jinam než do „svého“ města – odpověď to musí říct
     const ab = /<summary>[^<]+, nebo [^<]+\?<i[^>]*><\/i><\/summary><p>(.*?)<\/p>/.exec(html);
     for (const i of O.OBSAH.zeme[cc].letiste.slice(0, ab ? 2 : 0)) {
-      const t = arrivalTransfer(i), own = O.OBSAH.zeme[cc].mesta?.[i];
+      const t = arrivalTransfer(i), m = O.OBSAH.zeme[cc].mesta?.[i], own = m?.city || m;
       if (own && own !== t.city) assert.ok(ab[1].includes(`${own} ~${t.min} min do ${t.gen || t.city}`), `${cc} ${i}: ${ab[1]}`);
     }
   }

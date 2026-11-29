@@ -1,5 +1,5 @@
 {
-  "note": "Obsahové stránky webu (server/lib/obsah.js): které země mají stránku /zeme/<slug> a jediný zdroj pro směrování, rozcestník /zeme i sitemap. kam = celá vazba se zemí („Kdy letět do Portugalska“, ostrovy s „na“: „na Kypr“, „na Maltu“), letiste = 1–4 letiště stránky v tomto pořadí (graf podnebí, tabulka letišť; každé musí mít podnebí a cestu do centra v tabulce data/arrival.json, ne jen odhad nebo přístup), nazev = jen když se na stránce nemá psát název z data/countries.json (adresa se bere z něj), slug = jen když se adresa nemá brát z názvu, mesta = jen když se letiště nemá jmenovat podle města z arrival.json (stejné město u dvou letišť, letovisko místo ostrova); jméno je nesklonné, slouží i pro „do …“ u města. checked = kdy byl seznam naposledy prověřen, safetyChecked = k jakému dni odpovídá bezpečnost v data/countries.json (MZV ČR, README → Omezení). trasy = stránky tras z Prahy /letenky/praha-<cíl>: klíč = kód metropole z METROS (server/lib/names.js), jinak IATA hlavního letiště; nazev = jen když se trasa nemá jmenovat podle metropole nebo města z arrival.json (ostrov místo hlavního města), kam = jen když nesedí „do“ + 2. pád z arrival.json („na Maltu“). prgChecked = kdy bylo ověřené jízdné MHD Praha → letiště v server/lib/access.js (ACCESS.PRG).",
+  "note": "Obsahové stránky webu (server/lib/obsah.js): které země mají stránku /zeme/<slug> a jediný zdroj pro směrování, rozcestník /zeme i sitemap. kam = celá vazba se zemí („Kdy letět do Portugalska“, ostrovy s „na“: „na Kypr“, „na Maltu“), letiste = 1–4 letiště stránky v tomto pořadí (graf podnebí, tabulka letišť; každé musí mít podnebí a cestu do centra v tabulce data/arrival.json, ne jen odhad nebo přístup), nazev = jen když se na stránce nemá psát název z data/countries.json (adresa se bere z něj), slug = jen když se adresa nemá brát z názvu, mesta = jen když se letiště nemá jmenovat podle města z arrival.json (stejné město u dvou letišť, letovisko místo ostrova); jméno je nesklonné, slouží i pro „do …“ u města, u ostrova s „na“ objekt { city, kam } („Džerba“, „na Džerbu“). checked = kdy byl seznam naposledy prověřen, safetyChecked = k jakému dni odpovídá bezpečnost v data/countries.json (MZV ČR, README → Omezení). trasy = stránky tras z Prahy /letenky/praha-<cíl>: klíč = kód metropole z METROS (server/lib/names.js), jinak IATA hlavního letiště; nazev = jen když se trasa nemá jmenovat podle metropole nebo města z arrival.json (ostrov místo hlavního města), kam = jen když nesedí „do“ + 2. pád z arrival.json („na Maltu“). prgChecked = kdy bylo ověřené jízdné MHD Praha → letiště v server/lib/access.js (ACCESS.PRG).",
   "checked": "2026-11-29",
   "safetyChecked": "2026-10-05",
   "prgChecked": "2026-10",
@@ -25,7 +25,7 @@
     "AL": { "kam": "do Albánie", "letiste": ["TIA"] },
     "TR": { "kam": "do Turecka", "letiste": ["IST", "AYT", "DLM"] },
     "EG": { "kam": "do Egypta", "letiste": ["HRG", "SSH", "CAI"] },
-    "TN": { "kam": "do Tuniska", "letiste": ["DJE"] },
+    "TN": { "kam": "do Tuniska", "letiste": ["DJE"], "mesta": { "DJE": { "city": "Džerba", "kam": "na Džerbu" } } },
     "MA": { "kam": "do Maroka", "letiste": ["RAK", "AGA", "CMN"] },
     "NO": { "kam": "do Norska", "letiste": ["OSL", "BGO", "TOS"] },
     "SE": { "kam": "do Švédska", "letiste": ["ARN", "GOT"] },
@@ -49,7 +49,7 @@
     "MD": { "kam": "do Moldavska", "letiste": ["RMO"] },
     "ME": { "kam": "do Černé Hory", "letiste": ["TIV", "TGD"] },
     "VN": { "kam": "do Vietnamu", "letiste": ["SGN", "HAN"] },
-    "ID": { "kam": "do Indonésie", "letiste": ["DPS"] },
+    "ID": { "kam": "do Indonésie", "letiste": ["DPS"], "mesta": { "DPS": { "city": "Bali", "kam": "na Bali" } } },
     "LK": { "kam": "na Srí Lanku", "letiste": ["CMB"] },
     "CA": { "kam": "do Kanady", "letiste": ["YYZ"] },
     "DO": { "kam": "do Dominikánské republiky", "letiste": ["PUJ"] }

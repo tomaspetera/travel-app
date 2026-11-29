@@ -1548,12 +1548,13 @@
   /**
    * Čip domova nahoře → místo, kde se Přehled ptá, odkud uživatel létá: bez domova Odkud v hledání na Přehledu
    * (s čipy měst pod ním – paintHomeAsk), jinak nastavení domova radaru. Posune k poli a dá do něj kurzor – dřív jen sjel k radaru
-   * a pole muselo dostat ještě jedno klepnutí. Změna domova (edit) jen ukáže předvyplněné nastavení, klávesnici neotvírá.
+   * a pole muselo dostat ještě jedno klepnutí. Změna domova (edit) jen ukáže předvyplněné nastavení, klávesnici na
+   * telefonu neotvírá; na webu kurzor do pole dá – jinak by fokus zůstal na čipu v liště daleko od nastavení.
    */
   function homeAsk(edit) {
     const wc = !edit && $('#heroHomeAsk:not([hidden])') && $('#heroFrom .pi-input');
     if (!wc) radarSetup(edit);
-    const inp = wc || (!edit && $('#radarFrom .pi-input'));
+    const inp = wc || ((!edit || matchMedia(WEB_MQ).matches) && $('#radarFrom .pi-input'));
     if (!inp) return $('#radar').scrollIntoView({ behavior: 'smooth', block: 'center' });
     inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
     inp.focus({ preventScroll: true });
@@ -5047,8 +5048,12 @@
     if (ww) {
       const k = (S.watch || []).filter(w => w && !Alerts.isPast(w.form, today())).length;
       ww.dataset.n = k; ww.innerHTML = `${ikona('hlidam')} Hlídám ${k}`;
-      // stejně jako „Hlídáš – na Přehledu“ v detailu letu
-      ww.onclick = () => { go('dashboard'); setTimeout(() => $('#watchHead')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); };
+      // stejně jako „Hlídáš – na Přehledu“ v detailu letu; fokus na nadpis hlídání – jinak by zůstal v liště a Tab by
+      // vedl na začátek stránky, k seznamu přes desítky zastávek
+      ww.onclick = () => {
+        go('dashboard');
+        setTimeout(() => { const h = $('#watchHead h2'); if (!h) return; h.scrollIntoView({ behavior: 'smooth', block: 'start' }); h.tabIndex = -1; h.focus({ preventScroll: true }); }, 300);
+      };
     }
   }
   let seenIO = null, seenT = 0;
