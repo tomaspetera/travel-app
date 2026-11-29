@@ -211,3 +211,63 @@ test('9: listy instalace – jen na webu v telefonu, vzhled jen v mobile-web.css
   assert.match(s, /if \(!\(window\.Pwa && Pwa\.sheet && matchMedia\(WEBM_MQ\)\.matches\)\) return false;/);
   for (const n of ['install-android', 'install-ios-data', 'install-ios-ok', 'install-ios-rucne', 'install-ios-soubor', 'install-ios-chrome', 'install-inapp', 'install-hotovo']) assert.match(s, new RegExp(`\\['${n}', 'dashboard', false,`), n);
 });
+
+test('10: Přehled jako úvod webu – nadpis, hledání a za teplem přes webNow(), Od minula nad pásem jen na webu v telefonu', () => {
+  const fl = read('public/js/flights.js');
+  // jediné místo s dotazem: web na počítači nebo telefon s náhledem (aplikace a telefon bez příznaku ho nesplní)
+  assert.match(app, /^const webNow = \(\) => matchMedia\(WEB_MQ\)\.matches \|\| matchMedia\(WEBM_MQ\)\.matches;$/m);
+  assert.match(app, /^if \(webNow\(\)\) \{ const h = \$\('#heroGreet'\);/m);
+  assert.match(app, /^ {2}if \(webNow\(\)\) renderWarm\(\);$/m);
+  assert.match(fl, /function heroInit\(\) \{\n(?:\s*\/\/.*\n)*\s*if \(webNow\(\)\) \{\n\s*heroTo\.ph = 'Kamkoliv';/);
+  // řádek Od minula pod kartu zlevnění (maketa 01b) – jen pod WEBM_MQ, jinak zůstává pod hledáním
+  assert.match(app, /^if \(matchMedia\(WEBM_MQ\)\.matches\) \$\('#heroBox'\)\.before\(\$\('#newsLine'\)\);$/m);
+  const c = noComments(css);
+  // pás od kraje ke kraji a na lince lišty, i když je #newsLine (skrytý) přesunutý před něj
+  assert.match(c, /#nowTrip\[hidden\]\+#sinceCard\[hidden\]\+#dropCard\[hidden\]\+#newsLine\[hidden\]\+#heroBox\.hero\{margin-top:-16px\}/);
+  assert.match(c, /#heroBox \.hero-search2\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);/);
+  assert.match(c, /#heroBox \.hero-search2>\.web-only\{display:contents\}/);
+  // ceník jako seznam a celý řádek klikací tlačítkem „›“ (cíl pro klávesnici a čtečku zůstává)
+  assert.match(c, /\.rtab tr\{position:relative;display:grid;/);
+  assert.match(c, /\.rtab-go\{position:absolute;inset:0;/);
+  assert.doesNotMatch(c, /\.rtab-go\{[^}]*display:none/);
+  // konec Přehledu: vnitřní části skryté JS zůstanou skryté, pás aplikace řídí jen data-m
+  assert.match(c, /\.web-home\{display:block;/);
+  assert.match(c, /\.web-home \[hidden\]:not\(#whApp\)\{display:none!important\}/);
+  assert.match(c, /#whApp\{display:block;[^}]*\}\s*#whApp\[data-m=""\]\{display:none\}/);
+  // zlevnění jako bílý pruh nad pásem (maketa 01b): celá karta je Zobrazit lety
+  assert.match(c, /#dropCard \[data-dco\]\{position:absolute;inset:0;/);
+});
+
+test('11: pás „Letsi jako aplikace“ – v .web-home skrytý (počítač), stav a klepnutí jako kapsle Nainstalovat', () => {
+  const wh = html.slice(html.indexOf('<section class="web-home web-only" hidden>'), html.indexOf('</section>\n      </section>'));
+  const bar = /<section class="wh-app" id="whApp" data-m="" aria-labelledby="whAppH" hidden>([\s\S]*?)<\/section>/.exec(wh);
+  assert.ok(bar, 'index.html: #whApp uvnitř .web-home');
+  assert.match(bar[1], /<h2 id="whAppH">Letsi jako aplikace<\/h2>/);
+  assert.match(bar[1], /<button type="button" id="whAppBtn"><span class="ico i-stahnout" aria-hidden="true"><\/span> Nainstalovat aplikaci<\/button>/);
+  // ikona aplikace jako pozadí z mobile-web.css: na počítači (pás skrytý) se nestahuje
+  assert.match(bar[1], /<span class="wh-app-i" aria-hidden="true"><\/span>/);
+  assert.match(noComments(css), /\.wh-app-i\{[^}]*background:url\(\.\.\/icons\/icon-192\.png\)/);
+  assert.doesNotMatch(bar[1], /\p{Extended_Pictographic}/u);
+  // pwa.js: stejné install() a data-m jako #webInstall, hidden nikdy
+  assert.match(pwa, /const webBar = \$\('#whApp'\), webBarBtn = \$\('#whAppBtn'\);\n\s*if \(webBarBtn\) webBarBtn\.onclick = \(\) => install\(\);/);
+  assert.match(pwa, /if \(webBtn\) webBtn\.dataset\.m = m \|\| '';\n\s*if \(webBar\) webBar\.dataset\.m = m \|\| '';/);
+  assert.doesNotMatch(pwa, /webBar\.hidden|webBar[^;]*(?:remove|toggle|set)Attribute\('hidden'/);
+  // počítač: desktop-web.css drží skryté potomky .web-home – pás tam nebude
+  assert.match(noComments(read('public/css/desktop-web.css')), /\.web-home \[hidden\]\{display:none!important\}/);
+  assert.doesNotMatch(read('public/css/desktop-web.css'), /whApp|wh-app/);
+});
+
+test('12: patička úzce a tablet – země a měsíce ve dvou sloupcích, O Letsi pod nimi, sekce aplikace v ☰; Přehled do 720 px', () => {
+  const c = noComments(css);
+  assert.match(c, /\.web-foot\{display:block;/);
+  assert.match(c, /\.wf-cols\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);/);
+  // Letenky, Svět a Moje (4.–6. sloupec) schované, logo s větou a O Letsi přes celou šířku
+  assert.match(c, /\.wf-cols>div:nth-child\(n\+4\):not\(:last-child\)\{display:none\}/);
+  assert.match(c, /\.wf-brand,\.wf-cols>div:last-child\{grid-column:1\/-1\}/);
+  const cols = [...html.slice(html.indexOf('<nav class="wf-cols"'), html.indexOf('</nav>', html.indexOf('<nav class="wf-cols"'))).matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
+  assert.deepEqual(cols, ['Letenky do zemí', 'Kam v měsíci', 'Letenky', 'Svět', 'Moje', 'O Letsi']);
+  // tablet a iPhone na šířku (maketa 09): jeden sloupec do 720 px
+  const i = c.indexOf(`@media ${MQ} and (min-width:700px){`);
+  assert.ok(i >= 0, 'blok od 700 px');
+  assert.match(c.slice(i, c.indexOf('}\n}', i)), /#view-dashboard\{max-width:720px;margin-inline:auto\}/);
+});

@@ -435,6 +435,14 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
               </div>
             </section>
           </div>
+          <!-- web na telefonu: pás „Letsi jako aplikace“ (maketa 02) – ukáže ho jen mobile-web.css, a jen když jde instalovat
+               (data-m z pwa.js jako kapsle #webInstall; prázdné = z plochy, nebo to prohlížeč neumí). Na počítači zůstane skrytý. -->
+          <section class="wh-app" id="whApp" data-m="" aria-labelledby="whAppH" hidden>
+            <div class="wh-app-h"><span class="wh-app-i" aria-hidden="true"></span><h2 id="whAppH">Letsi jako aplikace</h2></div>
+            <p>Ikona na ploše, otevřeš klepnutím přes celou obrazovku. Uložené cesty máš i&nbsp;bez internetu, třeba v&nbsp;letadle. Zdarma, bez obchodu s&nbsp;aplikacemi.</p>
+            <button type="button" id="whAppBtn"><span class="ico i-stahnout" aria-hidden="true"></span> Nainstalovat aplikaci</button>
+            <small>Hledat můžeš i&nbsp;tady na webu, bez instalace.</small>
+          </section>
         </section>
       </section>
 

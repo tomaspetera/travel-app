@@ -110,11 +110,13 @@ test('8: první dítě lišty zůstává <div> s nadpisem sekce (flights.css .to
   assert.match(html, /<header class="topbar">\s*<div>\s*<div class="page-title" id="pageTitle">/);
 });
 
-test('9: nadpis „Kam [kukátko] to bude?“ jen na webu (matchMedia(WEB_MQ)), telefon a aplikace mají statický z index.html', () => {
+test('9: nadpis „Kam [kukátko] to bude?“ jen na webu (webNow – WEB_MQ nebo WEBM_MQ), aplikace a telefon bez náhledu mají statický z index.html', () => {
   const app = read('public/js/app.js');
   const hits = app.split('\n').filter((l) => l.includes('heroGreet'));
   assert.equal(hits.length, 1, hits.join('\n'));
-  assert.match(hits[0], /^if \(matchMedia\(WEB_MQ\)\.matches\) \{ /);
+  assert.match(hits[0], /^if \(webNow\(\)\) \{ /);
+  // web = počítač nebo telefon s náhledem; jiné dotazy (aplikace, telefon bez příznaku) nadpis nedostanou
+  assert.match(app, /^const webNow = \(\) => matchMedia\(WEB_MQ\)\.matches \|\| matchMedia\(WEBM_MQ\)\.matches;$/m);
   // kukátko mezi slovy, „to bude?“ hned za ním ve vlastním <span> (desktop-web.css #heroGreet>.kuk-host+span – na druhý řádek)
   assert.match(hits[0], /'Kam <span class="kuk-host[^"]*" aria-hidden="true"><\/span> <span>to bude\?<\/span>'/);
   assert.match(css, /#heroGreet>\.kuk-host\+span\{flex-basis:100%/);
@@ -267,8 +269,8 @@ test('12: ceník – cena i s cestou, odpověď a Pistácie u nejlevnější úp
   assert.equal(c.radarWebH(pl('Žilina'), 100), 'Kam teď levně ze Žiliny a okolí');
   assert.equal(c.radarWebH(pl('Brno', 'Vídeň'), 200), 'Kam teď levně: Brno, Vídeň a okolí');
   assert.equal(c.radarWebH(pl('Praha'), 0), 'Kam teď levně z Prahy');
-  // třídy ceníku styluje jen desktop-web.css (jinak by se na telefonu ukázal nebo rozbil)
-  for (const f of cssFiles.filter((n) => n !== 'desktop-web.css')) assert.doesNotMatch(noComments(read(`public/css/${f}`)), /\.(radar-tab|rtab|rh-app)(?![\w-])/, f);
+  // třídy ceníku stylují jen styly webu (desktop-web.css, mobile-web.css) – jinak by se v aplikaci ukázal nebo rozbil
+  for (const f of cssFiles.filter((n) => !WEB_CSS.includes(n))) assert.doesNotMatch(noComments(read(`public/css/${f}`)), /\.(radar-tab|rtab|rh-app)(?![\w-])/, f);
 });
 
 test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s předvolbou Svátky, poctivé texty', () => {
@@ -278,7 +280,7 @@ test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s př
   const warm = body('renderWarm');
   assert.match(warm, /seasonOf\(m, 'web', /);
   assert.equal(app.replace(warm, '').match(/renderWarm\(\)/g).length, 1, 'renderWarm jen z renderWebHome');
-  assert.match(body('renderWebHome'), /if \(matchMedia\(WEB_MQ\)\.matches\) renderWarm\(\);/);
+  assert.match(body('renderWebHome'), /if \(webNow\(\)\) renderWarm\(\);/);
   assert.match(warm, /Recs\.warmRows\(COUNTRIES, season, m, \d+\)\.filter\(r => Recs\.POPULAR\.has\(r\.cc\)\)/);
   // Kamkoliv na termín víkendu i s předvolbou délky (Flights.searchTo ji propustí – test/lety-form.test.js)
   assert.match(body('renderWebHome'), /Flights\.searchTo\(\[\], \{ \.\.\.SearchHelp\.holidayDates\(lws\[\+b\.dataset\.lw\], todayLocal\(\)\), len: 'holiday' \}\)/);
