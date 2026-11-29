@@ -2127,7 +2127,8 @@ přes víc míst jedou úseky v ty dny autem a ostatní vlakem / busem. Srovnáv
   (každý měsíc průměr aspoň ze 100 změřených dní z 5 různých let), sestavuje `node scripts/build-climate-stations.mjs`
   (normály WMO s nejvýš 2 nesousedními chybějícími měsíci se doplní průměrem sousedních – Janov; ručně určená
   stanice tam, kde pravidla žádnou nenajdou – Terst, Istanbul; ručně převzaté normály letišť, která v souborech NOAA
-  nejsou a buňka NASA je o stupně vedle – Florencie NOAA 1991–2020, Santorini observatoř v Athénách 2013–2025, src `manual`);
+  nejsou a buňka NASA je o stupně vedle – Florencie NOAA 1991–2020, Santorini observatoř v Athénách 2013–2025, src `manual`;
+  normály WMO z Arménie se nepoužijí – vypadají jako průměry měsíčních extrémů, Jerevan proto buňka NASA);
   jinde [NASA POWER](https://power.larc.nasa.gov/) Climatology API (MERRA-2, 2001–2020, buňky 0,5°), sestavuje
   `node scripts/build-climate.mjs` (po něm je třeba znovu spustit i skript se stanicemi). Obojí do `data/climate.json`.
 - Země: cenová hladina podle Světové banky (PPP / směnný kurz, upravená na turistické ceny), bezpečnost podle MZV ČR,
