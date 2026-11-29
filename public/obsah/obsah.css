@@ -138,10 +138,10 @@ h1,h2,h3{font-family:var(--h);font-weight:600;letter-spacing:-.03em;line-height:
 .kl .m.dop span{background:var(--noc);color:var(--vapno);font-weight:600}
 .kl .t{flex-direction:column;align-items:center;justify-content:flex-end;border-bottom:1.5px solid var(--noc)}
 .kl .t b{font:600 19px/1 var(--h);letter-spacing:-.03em;margin-bottom:9px}
-.kl .t i{display:block;width:54%;max-width:54px;height:calc(var(--v) * 4.6px);background:#fff;border:1.5px solid var(--noc);border-bottom:0;border-radius:16px 16px 0 0}
+.kl .t i{display:block;width:54%;max-width:54px;height:calc(var(--v) * var(--k,4.6px));background:#fff;border:1.5px solid var(--noc);border-bottom:0;border-radius:16px 16px 0 0}
 .kl .t.dop i{background:var(--pist)}
 .kl .r{flex-direction:column;align-items:center;justify-content:flex-start;font-size:13px;color:var(--muted)}  /* srážky visí od linky, ne uprostřed řádku */
-.kl .r i{display:block;width:8px;height:calc(var(--v) * .6px);min-height:3px;background:var(--noc);border-radius:0 0 4px 4px;margin-bottom:6px}
+.kl .r i{display:block;width:8px;height:calc(var(--v) * var(--kr,.6px));min-height:3px;background:var(--noc);border-radius:0 0 4px 4px;margin-bottom:6px}
 .kl .p{border-top:1px solid var(--line);padding-top:12px;font-size:14px;color:var(--muted)}
 .kl .p b{color:var(--noc);font-weight:600}
 /* 1–4 letiště (země, --n): malé grafy nad sebou ve stejném měřítku, měsíce jednou nahoře */
