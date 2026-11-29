@@ -130,6 +130,16 @@ const PAGES = new Map([['/zeme', (base) => indexHtml(base)], ...Object.keys(OBSA
 export const contentPaths = () => [...PAGES.keys()];
 // adresa trasy → klíč trasy (jen stránky tras můžou dostat cenu, serveContent priceOf)
 const ROUTE_KEYS = new Map(Object.keys(OBSAH.trasy).map((k) => [routePath(k), k]));
+/** Klíče tras do země cc v pořadí obsah.json (stránka země je odkazuje, trasy si je nabízejí navzájem). */
+const routesOf = (cc) => Object.keys(OBSAH.trasy).filter((k) => routeOf(k).cc === cc);
+/**
+ * Další trasy z Prahy pro stránku trasy: nejdřív trasy do stejné země, pak první trasa každé podobné země (similar),
+ * nejvýš 6 – stejné propojení jako Podobné země, jen mezi trasami, které opravdu existují.
+ */
+export function relatedRoutes(key) {
+  const cc = routeOf(key).cc;
+  return [...routesOf(cc).filter((k) => k !== key), ...similar(cc).map((x) => routesOf(x)[0]).filter(Boolean)].slice(0, 6);
+}
 
 const PRG = getAirport('PRG');
 /** Letiště stránky se vším, co o něm stránka říká. Jméno z arrival.json, výjimka (mesta) z obsah.json je nesklonná. */
@@ -328,7 +338,11 @@ export function countryHtml(cc, base) {
   faq.push([`Jak se dostanu z letiště do ${cap.gen}?`, `${esc(ucfirst(cap.t.how))}, asi ${cap.t.min} minut, jízdné ${cap.t.from ? 'od ' : ''}${cur(cap.t.cur, cap.t.fare)}.`]);
 
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', '/zeme'], [name, rel, flagOf(cc)]], base);
-  const sim = similar(cc);
+  const sim = similar(cc), trasy = routesOf(cc);
+  // trasy země ve stejném sloupci pod Podobnými zeměmi (vnořený nav s h3 – druhý sloupec .two má jen jeden nadpis h2)
+  const trasyNav = trasy.length ? `
+<nav class="rel" aria-labelledby="h-trasy"><h3 class="rk" id="h-trasy">Letenky z Prahy</h3>
+<ul class="txt">${trasy.map((k) => `<li><a href="${routePath(k)}">Praha → ${esc(routeOf(k).nazev)} <span>kdy letět a${NB}cesta</span></a></li>`).join('')}</ul></nav>` : '';
   const main = `<div class="band"><div class="wrap">
 ${crumbNav}
 <div class="rh">
@@ -367,9 +381,9 @@ ${faqHtml(faq)}</div>${sim.length ? `
 <nav class="rel" aria-labelledby="h-podobne"><div class="op b"><h2 id="h-podobne">Podobné země</h2></div>
 <div><ul>
 ${sim.map((x) => { const d = COUNTRY_BY_ISO.get(x); return `<li class="ph">${photo(x, 's')}<span><a class="rn" href="${countryPath(x)}"><span class="flag" aria-hidden="true">${flagOf(x)}</span>${esc(nameOf(x))}</a><span class="rz">${vlna(`${monthRanges(d.months)} · ceny na místě ${d.cost}${NB}z${NB}5`)}</span></span></li>`; }).join('\n')}
-</ul></div></nav>` : `
+</ul>${trasyNav}</div></nav>` : `
 <nav class="rel" aria-labelledby="h-dalsi"><div class="op b"><h2 id="h-dalsi">Další země</h2></div>
-<div><ul class="txt"><li><a href="/zeme">Všechny země od A do Z <span>${Object.keys(OBSAH.zeme).length}${NB}zemí</span></a></li></ul></div></nav>`}
+<div><ul class="txt"><li><a href="/zeme">Všechny země od A do Z <span>${Object.keys(OBSAH.zeme).length}${NB}zemí</span></a></li></ul>${trasyNav}</div></nav>`}
 </div></section>`;
 
   return pageShell({ rel, title, desc, base, main, ld, on: ['Země', 'true'] });
@@ -481,6 +495,9 @@ export function routeHtml(key, base, price = null) {
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', '/zeme'], [country, countryPath(cc)], [`Praha → ${name}`, rel]], base);
   // „Kam v měsíci“ jen tam, kde stránka měsíce zemi opravdu nabízí (Island v srpnu je doporučený, ale pod 20 °C)
   const kamM = c.months.filter((m) => monthRows(m).rows.some((x) => x.cc === cc));
+  // Kam dál: další trasy (relatedRoutes) a stejný cíl z Brna a Vídně – hledání vždy na hlavní letiště, ne kód metropole
+  // (aplikace by ap:LON tiše zahodila); „Do Lisabonu odjinud“, u ostrovů výjimka kam („Na Maltu odjinud“)
+  const dalsi = relatedRoutes(key);
   const flies = rows.map((x) => x.fly), [f0, f1] = [Math.min(...flies), Math.max(...flies)], flyRange = f0 === f1 ? dur(f0) : `${dur(f0)} až ${dur(f1)}`;
 
   const main = `<div class="band"><div class="wrap">
@@ -538,7 +555,11 @@ ${faqHtml(faq)}</div>
 <nav class="rel" aria-labelledby="h-dalsi"><div class="op b"><h2 id="h-dalsi">Kam dál</h2></div>
 <div><ul class="txt"><li><a href="${countryPath(cc)}">${esc(country)} <span>podnebí, letiště a${NB}vstup</span></a></li></ul>
 ${kamM.length ? `<h3 class="rk">Kam v doporučených měsících</h3>
-<ul class="txt">${kamM.map((m) => `<li><a href="${monthPath(m)}">Kam v${NB}${MON_LOC[m - 1]} <span>${esc(A.city)} ${int(A.c.hi[m - 1])}${NB}°C</span></a></li>`).join('')}</ul>` : ''}</div></nav>
+<ul class="txt">${kamM.map((m) => `<li><a href="${monthPath(m)}">Kam v${NB}${MON_LOC[m - 1]} <span>${esc(A.city)} ${int(A.c.hi[m - 1])}${NB}°C</span></a></li>`).join('')}</ul>` : ''}${dalsi.length ? `
+<nav class="rel" aria-labelledby="h-trasy"><h3 class="rk" id="h-trasy">Další trasy z${NB}Prahy</h3>
+<ul class="txt">${dalsi.map((k) => `<li><a href="${routePath(k)}">Praha → ${esc(routeOf(k).nazev)} <span>${esc(nameOf(routeOf(k).cc))}</span></a></li>`).join('')}</ul></nav>` : ''}
+<nav class="rel" aria-labelledby="h-odjinud"><h3 class="rk" id="h-odjinud">${esc(ucfirst(r.kam))} odjinud</h3>
+<ul class="txt">${[['BRQ', 'Z Brna'], ['VIE', 'Z Vídně']].map(([o, z]) => `<li><a href="/#hledat=${o}-${r.airports[0]}" rel="nofollow">${z} <span>${o} → ${r.airports[0]}</span></a></li>`).join('')}</ul></nav></div></nav>
 </div></section>`;
 
   return pageShell({ rel, title, desc, base, main, ld, on: ['Lety', 'true'], live: TRASY_LIVE });
