@@ -1013,7 +1013,7 @@ test('„z Vídně do Londýna a zpět do Prahy“: návrat do jiného města (b
   // víc cílů: 2 lety by nestačily – beze změny
   assert.equal(P('z Vídně do Říma a Milána a zpět do Prahy').backTo, undefined);
   const src = readFileSync(new URL('../public/js/flights.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(\(hit\.back \|\| hit\.backTo\) && hit\.to\.length === 1\) return smartBackRun\(hit, from\);/);
+  assert.match(src, /if \(\(hit\.back \|\| hit\.backTo\) && hit\.to\.length === 1\) return smartBackRun\(hit, from, ex\);/);
   assert.match(src, /\{ from: \[hit\.back \|\| hit\.to\[0\]\], to: hit\.backTo \? \[hit\.backTo, \.\.\.\(hit\.backAlt \|\| \[\]\)\] : home, date: ds\[1\], flex: 0 \}/);
 });
 

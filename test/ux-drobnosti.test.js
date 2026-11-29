@@ -14,7 +14,7 @@ test('spodní lišta: pevně Přehled · Lety · Cesty · Objevuj · Další, i 
   const ctx = {
     S: { navUse: { world: 99, recommend: 99, flights: 0, trip: 0, explore: 0 } }, // přeskládaná lišta z dřívějška
     $: (s) => (els[s] = els[s] || {}), $$: () => [], WORLD_VIEWS: ['map', 'countries'], lastWorld: 'map',
-    go() {}, openMore() {}, save() {},
+    go() {}, openMore() {}, save() {}, matchMedia: () => ({ matches: false }), // telefon (WEB_MQ v app.js)
   };
   vm.createContext(ctx);
   vm.runInContext(`${src}\nbuildNav();`, ctx);

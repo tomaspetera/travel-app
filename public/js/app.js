@@ -132,6 +132,10 @@ let activeView = 'dashboard';
 // Web na počítači v prohlížeči (lišta nahoře, patička): stejný dotaz jako media odkazu css/desktop-web.css – nainstalovaná
 // aplikace a telefon ho nesplní. JS se podle něj rozhoduje jen tam, kde by jinak dělal práci navíc i na telefonu.
 const WEB_MQ = '(min-width:1024px) and (display-mode: browser)';
+// Web: nadpis Přehledu „Kam [kukátko] to bude?“ – kukátko mezi slovy (kukatko.js hostPrehled použije připravený .kuk-host;
+// připojí se až po DOMContentLoaded, proto hned tady). Telefon a aplikace mají dál statický nadpis z index.html.
+// shortcut: nadpis se rozhodne jen při startu – po roztažení okna přes 1024 px zůstane původní, platí až po obnovení stránky
+if (matchMedia(WEB_MQ).matches) { const h = $('#heroGreet'); h.classList.add('kuk-s'); h.innerHTML = 'Kam <span class="kuk-host k-znacka" aria-hidden="true"></span> <span>to bude?</span>'; }
 function ico(d) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; }
 /** Ikona rozhraní Letsi místo emoji (public/vendor/letsi/ikony/<n>.svg, maska a velikost v atlas.css .ico / .i-<n>).
  *  Vždy aria-hidden: přístupný název nese text tlačítka (manuál: ikona stojí s textem). */

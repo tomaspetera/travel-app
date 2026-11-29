@@ -1526,6 +1526,7 @@
     // domov radaru se mění v radaru na Přehledu (hledání odjinud ho nemění)
     chip.onclick = () => { go('dashboard'); setTimeout(() => homeAsk(Boolean(h)), 60); };
     paintHomeAsk();
+    heroSubs();
   }
   /**
    * Bez domova čipy měst (a 📍 Moje poloha) přímo pod Odkud v hledání na Přehledu – jediné místo, kde se Přehled ptá,
@@ -5380,6 +5381,7 @@
   };
   function paintRadar(r, q, st = null) {
     radarLast = { r, q, st };
+    heroSubs(r.ap || null);
     renderNews();
     if (q.lw) paintLw(q);
     const host = $('#radar');
@@ -5545,42 +5547,45 @@
     const total = p.nMin ? Math.round((p.nMin + (p.nMax || p.nMin)) / 2) : 7;
     return gap(start, Math.max(2, Math.round(total / Math.max(1, n - 1))));
   }
-  // „jen přímé“ z věty jen pro tu větu: další věta bez něj ho vypne (zaškrtnuté ručně ve formuláři zůstane)
-  function smartDirect(p) {
+  // „jen přímé“ z věty jen pro tu větu: další věta bez něj ho vypne (zaškrtnuté ručně ve formuláři zůstane); zaškrtnuté
+  // „Jen přímé lety“ v hlavičce Přehledu (ex = heroExtra()) platí, i když věta „přímé“ neříká
+  function smartDirect(p, ex = {}) {
     const d = SearchHelp.smartDirect(p, S.directSmart);
     S.directSmart = d.smart;
-    return 'directOnly' in d ? { directOnly: d.directOnly } : {};
+    return ex.directOnly ? { directOnly: true } : 'directOnly' in d ? { directOnly: d.directOnly } : {};
   }
   // věta s víc šipkami → Víc měst: lety mezi místy v pořadí, osoby, zavazadla, přímé lety a cena z věty
-  function smartChainRun(hit) {
+  function smartChainRun(hit, ex = {}) {
     const p = hit.sm.patch, c = hit.chain, ds = chainDates(p, c.length - 1);
     const legs = c.slice(0, -1).map((a, i) => ({ from: [a], to: [c[i + 1]], date: ds[i], flex: 0 }));
     const keep = Object.fromEntries(['adults', 'children', 'infants', 'bags', 'directOnly', 'maxPrice'].filter(k => p[k] != null).map(k => [k, p[k]]));
     go('flights');
-    setForm({ ...defaultForm(), ...prefsOf(S.form), ...keep, ...smartDirect(p), from: [c[0]], to: [], trip: 'multi', legs });
+    setForm({ ...defaultForm(), ...prefsOf(S.form), ...ex, ...keep, ...smartDirect(p, ex), from: [c[0]], to: [], trip: 'multi', legs });
     startSearch();
   }
   // „do Říma a zpět z Neapole“ → Víc měst: tam do cíle, zpět z místa návratu domů (mezi nimi po zemi)
-  function smartBackRun(hit, from) {
+  function smartBackRun(hit, from, ex = {}) {
     const p = hit.sm.patch, home = (hit.from.length ? hit.from : from && from.length ? from : S.home?.from || []).slice(0, 1);
     go('flights');
-    if (!home.length) { askFrom(() => smartBackRun(hit, fromInput.items)); return; }
+    if (!home.length) { askFrom(() => smartBackRun(hit, fromInput.items, ex)); return; }
     const ds = chainDates(p, 2);
     // návrat z jiného místa (hit.back) nebo do jiného místa (hit.backTo)
     const legs = [{ from: home, to: [hit.to[0]], date: ds[0], flex: 0 }, { from: [hit.back || hit.to[0]], to: hit.backTo ? [hit.backTo, ...(hit.backAlt || [])] : home, date: ds[1], flex: 0 }];
     const keep = Object.fromEntries(['adults', 'children', 'infants', 'bags', 'directOnly', 'maxPrice'].filter(k => p[k] != null).map(k => [k, p[k]]));
-    setForm({ ...defaultForm(), ...prefsOf(S.form), ...keep, ...smartDirect(p), from: home, to: [], trip: 'multi', legs });
+    setForm({ ...defaultForm(), ...prefsOf(S.form), ...ex, ...keep, ...smartDirect(p, ex), from: home, to: [], trip: 'multi', legs });
     startSearch();
   }
-  function smartRun(hit, from) {
+  // ex = Kdy, Kdo a zaškrtávátka z hlavičky Přehledu na webu (heroExtra), jinde {}: pod větu – co věta říká sama (termín,
+  // lidé), má přednost
+  function smartRun(hit, from, ex = {}) {
     // jak dopadlo hledání větou (podrobný počet jen se zapnutou pomocí): bez místa odletu se ptá askFrom(), věta
     // s víc šipkami odkud má vždy
     const nofrom = !(hit.chain && hit.chain.length >= 3) && !(hit.from.length || (from && from.length) || (S.home?.from || []).length);
     if (window.Count && Count.deep) Count.deep(nofrom ? 'sentence_nofrom' : hit.miss && hit.miss.length ? 'sentence_miss' : 'sentence_ok');
-    if (hit.chain && hit.chain.length >= 3) return smartChainRun(hit);
-    if ((hit.back || hit.backTo) && hit.to.length === 1) return smartBackRun(hit, from);
+    if (hit.chain && hit.chain.length >= 3) return smartChainRun(hit, ex);
+    if ((hit.back || hit.backTo) && hit.to.length === 1) return smartBackRun(hit, from, ex);
     const p = hit.sm.patch, to = (hit.to.length ? hit.to : hit.sm.items || []).slice(0, 5);
-    const f = { ...defaultForm(), ...prefsOf(S.form), from: hit.from.length ? hit.from : (from && from.length ? from : S.home?.from || []), to, ...p, ...smartDirect(p) };
+    const f = { ...defaultForm(), ...prefsOf(S.form), ...ex, from: hit.from.length ? hit.from : (from && from.length ? from : S.home?.from || []), to, ...p, ...smartDirect(p, ex) };
     if (f.dateMode === 'exact' && !f.xBack) f.trip = 'oneway';
     go('flights');
     setForm(f);
@@ -5588,12 +5593,14 @@
     startSearch({ kids: hit.sm.askPax });
   }
   // tip s větou: rozebrat a hledat (bez míst – „k moři“, termín, délka)
-  const phraseTip = (icon, text, sub, from) => ({ icon, text, sub, run: () => smartRun({ sm: Smart.parse(text, smartOpts()), to: [], from: [], miss: [] }, from()) });
+  const phraseTip = (icon, text, sub, from, ex) => ({ icon, text, sub, run: () => smartRun({ sm: Smart.parse(text, smartOpts()), to: [], from: [], miss: [] }, from(), ex()) });
   /**
    * Tipy v prázdném poli Kam podle toho, co uživatel dělá: nedávná hledání, ⭐ moje cíle, k moři / za teplem v příštím
    * měsíci v délce, jakou nejčastěji hledá (víkendy, týden…), nejbližší prodloužený víkend a kamkoliv co nejdřív.
    */
-  function smartTips(from) {
+  // ex = Kdy, Kdo a zaškrtávátka z hlavičky (heroExtra) pro tipy s větou a prodloužený víkend; „znovu“ a moje cíle
+  // opakují svá hledání beze změny
+  function smartTips(from, ex = () => ({})) {
     const t = today(), nm = (+t.slice(5, 7)) % 12, tips = [];
     const recent = (S.recent || []).map(e => SearchHelp.recentForm(e.form, t)).filter(f => f && f.trip !== 'multi');
     const seen = new Set();
@@ -5618,15 +5625,16 @@
     const habit = lens.slice().sort((a, b) => lens.filter(x => x === b).length - lens.filter(x => x === a).length)[0];
     const suf = { weekend: ' na víkend', long: ' na prodloužený víkend', week: ' na týden', '2weeks': ' na 2 týdny' }[habit] || '';
     const sea = nm >= 4 && nm <= 8; // květen–září k moři v Evropě, jinak za teplem
-    tips.push(phraseTip(sea ? '🏖️' : '☀️', `${sea ? 'k moři' : 'za teplem'} v ${MNS_IN[nm]}${suf}`, habit ? 'v délce, jakou obvykle hledáš' : 'levné cíle, kde je příští měsíc teplo', from));
+    tips.push(phraseTip(sea ? '🏖️' : '☀️', `${sea ? 'k moři' : 'za teplem'} v ${MNS_IN[nm]}${suf}`, habit ? 'v délce, jakou obvykle hledáš' : 'levné cíle, kde je příští měsíc teplo', from, ex));
     const lw = SearchHelp.holidayList(t)[0];
     if (lw) {
       tips.push({ icon: '🎉', text: `Kamkoliv · ${lw.name}`, sub: `prodloužený víkend ${SearchHelp.dmRange(lw.start, lw.end)}`, run: () => {
-        go('flights'); setForm({ ...defaultForm(), ...prefsOf(S.form), from: from().length ? from() : S.home?.from || [], to: [], dateMode: 'flex', trip: 'return', len: 'holiday', ...SearchHelp.holidayDates(lw, t) });
+        const e = ex(); // ještě na Přehledu – po go('flights') pole hlavičky vidět nejsou
+        go('flights'); setForm({ ...defaultForm(), ...prefsOf(S.form), ...e, from: from().length ? from() : S.home?.from || [], to: [], dateMode: 'flex', trip: 'return', len: 'holiday', ...SearchHelp.holidayDates(lw, t) });
         if (fromInput.items.length) startSearch(); else askFrom();
       } });
     }
-    tips.push(phraseTip('🌍', `kamkoliv${suf || ' na víkend'} co nejdřív`, 'levné lety v příštích 2 týdnech', from));
+    tips.push(phraseTip('🌍', `kamkoliv${suf || ' na víkend'} co nejdřív`, 'levné lety v příštích 2 týdnech', from, ex));
     return tips.slice(0, 6);
   }
   /**
@@ -5695,13 +5703,77 @@
     const sm = Smart.parse(text, smartOpts()), hit = { sm, to: [], from: [], miss: [] };
     if (b) b.disabled = true;
     try { await smartResolve(hit, heroFrom.items[0]?.id || '', undefined); } catch (e) { /* bez míst */ } finally { if (b) b.disabled = false; }
-    smartRun(hit, heroFrom.items);
+    smartRun(hit, heroFrom.items, heroExtra());
   }
   function paintSmartTry() {
     const host = $('#smartTry'); if (!host || !window.Smart) return;
     const TRY = tryList();
-    host.innerHTML = `<span class="st-lab">Zkus napsat:</span>${TRY.map((x, i) => `<button type="button" class="st-chip" data-try="${i}">${esc(x)}</button>`).join('')}`;
+    // web na počítači: napřed „Nevíš kam? Kamkoliv z Prahy“; obal web-only ukáže jen desktop-web.css, jméno místa doplní
+    // heroSubs. Hledá jako Najít lety s prázdným Kam – z místa v Odkud a s Kdy, Kdo a zaškrtávátky vedle (ne searchTo:
+    // ten bere Odkud z minulého hledání, „z Prahy“ by pak mohlo hledat z Vídně)
+    host.innerHTML = `<span class="web-only" hidden><span class="st-lab">Nevíš kam?</span><button type="button" class="st-chip" id="heroAnyBtn">${ikona('kompas')}<span id="heroAny">Kamkoliv</span></button></span>`
+      + `<span class="st-lab">Zkus napsat:</span>${TRY.map((x, i) => `<button type="button" class="st-chip" data-try="${i}">${esc(x)}</button>`).join('')}`;
+    $('#heroAnyBtn').onclick = () => { heroTo.input.value = ''; heroTo.set([]); $('#heroSearch').requestSubmit(); };
     $$('[data-try]', host).forEach(b => b.onclick = () => trySentence(TRY[+b.dataset.try], b));
+  }
+  /* ---------- web na počítači: hledání v hlavičce Přehledu v jednom řádku Odkud | Kam | Kdy | Kdo ----------
+     Pole Kdy a Kdo, podřádky a zaškrtávátka jsou v obalech web-only (index.html) – na telefonu a v nainstalované aplikaci
+     skryté. Kreslí se vždy (pár řádků textu bez dotazu), do hledání jdou jen, když jsou vidět (heroExtra). */
+  let heroAp = null; // letiště posledního radaru z domova (paintRadar) – podřádek Odkud
+  function heroInit() {
+    // web: příklad věty má Kam v podřádku pod polem (index.html), v poli jen „Kamkoliv“ jako hodnota ostatních polí
+    // shortcut: jako nadpis (app.js) se rozhodne jen při startu – po roztažení okna přes 1024 px platí až po obnovení
+    if (matchMedia(WEB_MQ).matches) {
+      heroTo.ph = 'Kamkoliv'; heroTo.render();
+      // celá buňka jako pole (ve vysokém pruhu by jinak reagoval jen řádek s hodnotou): klik na popisek, podřádek nebo
+      // okraj zaměří pole, u Kdy rovnou otevře výběr měsíce; Kdo má tlačítko přes celou buňku (desktop-web.css)
+      $$('#heroSearch .hs-field').forEach(c => c.addEventListener('click', e => {
+        if (e.target.closest('input,select,button,.pi-dd')) return;
+        const f = c.querySelector('.pi-input,#heroWhen'); if (!f) return;
+        f.focus();
+        if (f.tagName === 'SELECT') try { f.showPicker?.(); } catch (er) { /* bez showPicker zůstane výběr jen zaměřený */ }
+      }));
+    }
+    // jiné Odkud než domov: kódy letišť v podřádku (radar z domova) přestanou platit
+    const onFrom = heroFrom.onChange;
+    heroFrom.onChange = items => { onFrom(items); heroSubs(); };
+    // Kdy: výchozí termín (příští 2 měsíce, defaultForm) nebo až 12 dalších měsíců; měsíc, ze kterého zbývají < 3 dny,
+    // se nenabízí (SearchHelp.heroWhen)
+    const t = today(), m0 = +t.slice(5, 7) - 1, y0 = +t.slice(0, 4);
+    const ms = Array.from({ length: 13 }, (_, i) => `${y0 + Math.floor((m0 + i) / 12)}-${pad((m0 + i) % 12 + 1)}`).filter(v => SearchHelp.heroWhen(v, t).dFrom).slice(0, 12);
+    $('#heroWhen').insertAdjacentHTML('beforeend', ms.map(v => `<option value="${v}">${MNS_FULL[+v.slice(5) - 1].replace(/^./, c => c.toUpperCase())} ${v.slice(0, 4)}</option>`).join(''));
+    // Kdo: stejné okno Cestující jako v Letech (zapisuje do #adults…, po každé změně change)
+    $('#heroPax').onclick = paxSheet;
+    $('#adults').addEventListener('change', () => heroSubs());
+    // zaškrtávátka jako minulé hledání; dál je mění jen uživatel
+    const f = { ...defaultForm(), ...prefsOf(S.form) };
+    $('#heroGround').checked = f.ground !== false; $('#heroDirect').checked = Boolean(f.directOnly);
+    heroSubs();
+  }
+  /** Podřádky polí (letiště a okruh, noci, cestující a zavazadlo) a čip „Kamkoliv z …“ podle Odkud. ap = letiště radaru. */
+  function heroSubs(ap) {
+    if (ap !== undefined) heroAp = ap;
+    const sub = $('#heroFromSub'); if (!sub || !heroFrom) return;
+    // hledání z hlavičky bere noci, okruh a zavazadlo jako hledání odjinud (defaultForm, prefsOf) – podřádky říkají totéž
+    const h = S.home?.from?.length ? S.home : null, f = { ...defaultForm(), ...prefsOf(S.form) };
+    // okruh platí vždy (defaultForm ho bere z domova), proto napřed – v úzkém poli se zkrátí jen výčet letišť; kódy jen
+    // u Odkud = domov (odtud je hledal radar)
+    const same = h && heroAp?.length && heroFrom.items.map(x => x.id).join() === h.from.map(x => x.id).join();
+    // prázdné Odkud (první návštěva): bez podřádku – „+ letiště do 200 km“ by nemělo k čemu
+    sub.textContent = !heroFrom.items.length ? '' : `${same ? '' : '+ letiště '}do ${f.radius} km${same ? ' · ' + heroAp.slice(0, 5).join(' · ') : ''}`;
+    $('#heroWhenSub').textContent = `${f.nMin}–${f.nMax} nocí`;
+    $('#heroPaxTxt').textContent = SearchHelp.paxTxt(paxNow());
+    $('#heroPaxSub').textContent = BAG_SUM[f.bags] || BAG_SUM.none;
+    // čip „Kamkoliv z …“ hledá z Odkud (paintSmartTry) – jméno jen u jediného místa, u víc míst by slibovalo jen jedno
+    const any = $('#heroAny'), one = heroFrom.items.length === 1 && homeWord(heroFrom.items[0]), g = one && doGen(one);
+    if (any) any.textContent = g ? `Kamkoliv ${/^[szšž]/i.test(g) ? 'ze' : 'z'} ${g}` : 'Kamkoliv';
+  }
+  /** Kdy, Kdo a zaškrtávátka z hlavičky do hledání – jen když jsou vidět (web na počítači); na telefonu a v aplikaci {}
+   *  a hledání z Přehledu je stejné jako dřív. Cestující až za prefsOf, ten by je přepsal minulým hledáním. */
+  function heroExtra() {
+    const w = $('#heroWhen');
+    if (!w || !w.offsetParent) return {};
+    return { ...SearchHelp.heroWhen(w.value, today()), ...paxNow(), ground: $('#heroGround').checked, directOnly: $('#heroDirect').checked };
   }
 
   /* ---------- ⭐ Moje cíle a 🙈 Nezajímá mě (S.fav, S.mute; SearchHelp.destPref…) ---------- */
@@ -6351,17 +6423,19 @@
     renderQuick(); // Nápady, kam letět – i na Letech
     heroFrom = new PlaceInput($('#heroFrom'), { origin: true, placeholder: 'Brno, Vídeň, Česko…', hint: ODKUD_HINT, dark: true, max: 3, onChange: heroHome });
     heroTo = new PlaceInput($('#heroTo'), { placeholder: 'kamkoliv 🌍, „k moři v květnu“', hint: KAM_HINT, dark: true, max: 4,
-      smart: { run: hit => smartRun(hit, heroFrom.items), tips: () => smartTips(() => heroFrom.items) } });
+      smart: { run: hit => smartRun(hit, heroFrom.items, heroExtra()), tips: () => smartTips(() => heroFrom.items, heroExtra) } });
     paintSmartTry();
     heroFrom.set(S.home?.from || [], true);
+    heroInit();
     $('#heroSearch').onsubmit = async e => {
       e.preventDefault();
       if ((await heroFrom.settle()) === false) return;
       if (!heroFrom.items.length) { toast('Zadej, odkud letíš', 'err'); heroFrom.input.focus(); return; }
       const to = await heroTo.settle();
       if (to === false || to === 'run') return;
+      const ex = heroExtra(); // ještě na Přehledu – po go('flights') už pole vidět nejsou
       go('flights');
-      setForm({ ...defaultForm(), ...prefsOf(S.form), from: heroFrom.items, to: heroTo.items });
+      setForm({ ...defaultForm(), ...prefsOf(S.form), from: heroFrom.items, to: heroTo.items, ...ex });
       startSearch();
     };
     updateWatchBadges();
