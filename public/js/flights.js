@@ -5152,6 +5152,7 @@
     $('#radarSub').innerHTML = `${esc(q.sub.replace(/^\s*·\s*/, ''))} <button type="button" class="linkbtn" id="radarHome">změnit</button>`
       + (wk ? `<button type="button" class="radar-nudge" id="radarWk">Hledáš hlavně víkendy → ukázat Víkendy</button>` : '');
     const wb = $('#radarWk'); if (wb) wb.onclick = () => { S.radarNudged = true; S.radarMode = 'weekend'; save(); renderRadar(); };
+    $('#radarWebH').textContent = radarWebH(S.home.from, S.home.radius);
     // Svátky: výběr z nejbližších prodloužených víkendů (s cenou, kterou radar už zná)
     paintLw(q);
     $('#radarHome').onclick = () => radarSetup(true);
@@ -5370,8 +5371,14 @@
   // stáří výsledku radaru za časem v patičce, jen když už není čerstvý: „Načteno 14:02 (před 12 min)“ – starší hotový
   // výsledek od serveru bývá starý až 30 min, uložený radar taky; za otevřené aplikace se dopočítává (radarAgoTick)
   const radarAgo = at => (at > 0 && Date.now() - at >= 2 * 60e3 ? ` (${Alerts.agoTxt(Date.now() - at)})` : '');
+  // Nalezeno v ceníku webu: „před 2 h“, ze včerejška „včera“ (ne „před 26 h“), starší „před 3 dny“; cena z 23:50 je
+  // po půlnoci dál „před 15 min“
+  const radarFound = at => { const a = Pins.age(at); return a ? (a.min >= 60 && a.when.startsWith('včera') ? 'včera' : a.ago) : ''; };
   // jen text na obrazovce (žádné hledání): po minutě a po návratu do aplikace
-  const radarAgoTick = () => $$('#radar [data-rago]').forEach(el => { el.textContent = radarAgo(+el.dataset.rago); });
+  const radarAgoTick = () => {
+    $$('#radar [data-rago]').forEach(el => { el.textContent = radarAgo(+el.dataset.rago); });
+    $$('#radar [data-rfa]').forEach(el => { el.textContent = radarFound(+el.dataset.rfa); });
+  };
   setInterval(radarAgoTick, 60e3);
   /** st: { busy } = starší výsledek, nový se hledá · { error } = starší výsledek, nový se nepodařilo načíst. */
   // název na kartě radaru s „i“: poslední slovo a „i“ nezalomitelné – „i“ nezůstane samo na dalším řádku (Memmingen (Mnichov))
@@ -5379,6 +5386,72 @@
     const k = label.lastIndexOf(' ');
     return `<span class="rc-lbl">${esc(label.slice(0, k + 1))}<span class="rc-nw">${esc(label.slice(k + 1))}&nbsp;${btn}</span></span>`;
   };
+  // shortcut: řazení ceníku platí jen do zavření stránky (neukládá se do S) – uložit, až ho bude někdo chtít pamatovat
+  let radarSort = 'trip';
+  /** Nadpis ceníku na webu: „Kam teď levně z Prahy a okolí“ – 2. pád jen jistý (doGen), víc míst nebo nejisté jméno
+   *  „Kam teď levně: Brno, Vídeň a okolí“; s okruhem 0 km („jen tohle“) bez „a okolí“. */
+  function radarWebH(from, radius) {
+    const ok = +(radius ?? 200) > 0 ? ' a okolí' : '', g = from.length === 1 && typeof doGen === 'function' ? doGen(from[0].label) : null;
+    return g ? `Kam teď levně ${/^[szšž]/i.test(g) ? 'ze' : 'z'} ${g}${ok}` : `Kam teď levně: ${from.map(x => x.label).join(', ')}${ok}`;
+  }
+  /**
+   * Odpověď nad ceníkem webu (#radarAns hned pod nadpisem, jako maketa): nejlevnější cíl i s cestou, jen s úplným
+   * součtem (neúplný je jen dolní mez). Na řazení tabulky nezávisí – ptá se „kam nejlevněji“, ne „nejlevnější letenka“.
+   */
+  function radarAns(shown, q) {
+    const xs = shown.map(s => s.x), best = Pins.radarRows(xs).find(w => w.d.full), top = best || Pins.radarRows(xs, 'ticket')[0];
+    // „za“ s cenou nerozdělitelně: zalomí se až před „i s cestou“ (jako maketa), ne mezi „za“ a číslo
+    const ans = best ? `Nejlevněji ${esc(best.x.label)} za ${czk(best.d.total)}, i s cestou na letiště.`
+      : `Nejlevnější letenka: ${esc(top.x.label)} za ${czk(top.d.ticket)}. Cestu ${top.d.miss.includes('ground') ? 'na letiště' : 'z letiště do města'} k ní zatím neznám.`;
+    return `<p class="rtab-ans">${ans}</p><p class="rtab-side">Za osobu${q.payload?.adults > 1 ? ` při ${q.payload.adults} cestujících` : ''}, tam i zpět, vč. poplatků a daní.</p>`;
+  }
+  /**
+   * Ceník „Kam teď levně“ pro web na počítači (obal web-only – ukáže ho jen desktop-web.css, telefon a aplikace dál
+   * vidí dlaždice): karty radaru jako tabulka s cenou i s cestou (Pins.radarRows – stejný součet jako 📌 Porovnat),
+   * řazená podle ní, nebo podle letenky. Nalezeno jen když ho známe (radarFoundAt), orientační cenu bez času nevymýšlí.
+   * Řádek nese data-rt, ne data-ri: data-ri čte předpověď na kartách (radarWx) a návrat fokusu z náhledu (dpFinish).
+   */
+  function radarTab(r, q, shown) {
+    const trip = radarSort === 'trip', rows = Pins.radarRows(shown.map(s => s.x), radarSort), kc = n => Math.round(n).toLocaleString('cs-CZ');
+    // Pistácie jen při řazení i s cestou: nejlevnější úplný součet, tedy cíl z odpovědi nad tabulkou
+    const best = trip && rows.find(w => w.d.full);
+    const tr = rows.map(w => {
+      const { x, d } = w, cesta = (d.ground || 0) + (d.arr || 0), fa = SearchHelp.radarFoundAt(x, r.at), a = fa && Pins.age(fa);
+      const way = [x.st == null ? '' : x.st ? `${x.st} ${x.st === 1 ? 'přestup' : x.st < 5 ? 'přestupy' : 'přestupů'}` : 'přímý', x.cr ? esc(x.cr) : ''].filter(Boolean).join(' · ');
+      // velké číslo je řadicí cena, pod ním ta druhá; neúplný součet je jen dolní mez („aspoň“ jako 📌 Porovnat) a co
+      // chybí, má vlastní krátký řádek (jinak jeden dlouhý nezalomitelný řádek rozšíří sloupec a zúží ostatní)
+      const none = d.miss.length > 1, bez = d.full ? '' : none ? 'cestu neznám' : `bez ${d.miss[0] === 'ground' ? 'cesty na letiště' : 'cesty do města'}`;
+      const big = trip ? `${d.full ? '' : '<small>aspoň</small> '}${czk(d.total)}` : czk(d.ticket);
+      const sub = [trip ? `letenka ${kc(d.ticket)}${none ? '' : ` + cesta ${kc(cesta)}`}` : none ? '' : `i s cestou ${d.full ? '' : 'aspoň '}${kc(d.total)}`, bez];
+      const nal = a ? `<span title="Cena ${a.z} ${a.when}" data-rfa="${fa}">${radarFound(fa)}</span>`
+        : radarOrient(x) ? `<span title="${esc(CACHE_NOTE)}">orientačně</span>` : '–';
+      return `<tr data-rt="${shown[w.i].i}"><td class="rtab-fl" aria-hidden="true">${flag(x.cc)}</td>
+        <td class="rtab-cil"><b>${esc(x.label)}</b><span class="s">${esc(byIso[x.cc]?.cs || '')}</span></td>
+        <td class="rtab-kdy">${dowLbl(x.d1)}${x.d2 ? ` – ${dowLbl(x.d2)}<span class="s">${nightsTxt(SearchHelp.diffDays(x.d1, x.d2))}</span>` : ''}</td>
+        <td class="rtab-odl"><b>${esc(SearchHelp.radarRoute(x))}</b>${way ? `<span class="s">${way}</span>` : ''}</td>
+        <td class="rtab-tot r"><b${w === best ? ' class="ans"' : ''}>${big}</b>${sub.filter(Boolean).map(t => `<span class="s">${t}</span>`).join('')}</td>
+        <td class="rtab-nal r">${nal}</td>
+        <td class="r"><button type="button" class="rtab-go" aria-label="${esc(x.label)}: detail, koupit let nebo všechny termíny"></button></td></tr>`;
+    }).join('');
+    // sloupec vlajek bez záhlaví: jeho buňky jsou aria-hidden, čtečka by jinak hlásila prázdný sloupec „Země“
+    return `<div class="radar-tab web-only" hidden><div class="rtab-sort" role="group" aria-label="Řadit podle ceny"><span aria-hidden="true">Řadit podle ceny</span>${[['trip', 'i s cestou'], ['ticket', 'letenky']].map(([k, t]) => `<button type="button" data-rs="${k}" aria-pressed="${k === radarSort}">${t}</button>`).join('')}</div>
+      <table class="rtab"><caption class="sr-only">Nejlevnější cíle seřazené podle ${trip ? 'ceny i s cestou na letiště' : 'ceny letenky'}</caption>
+      <thead><tr><th aria-hidden="true"></th><th>Cíl</th><th>Termín</th><th>Odlet</th><th class="r on" aria-sort="ascending">${trip ? 'Celkem i s cestou' : 'Letenka'}<span aria-hidden="true"> ↓</span></th><th class="r">Nalezeno</th><th><span class="sr-only">Detail</span></th></tr></thead>
+      <tbody>${tr}</tbody></table>
+      <p class="rtab-note">„Celkem“ = letenka + cesta na letiště a zpět + z letiště do města a zpět (odhad, veřejnou dopravou). Cena platí pro malé zavazadlo pod sedadlo – kabinový kufr a kufr k odbavení bývají u aerolinky za příplatek.${shown.some(s => radarOrient(s.x)) ? ` Orientační ceny: ${CACHE_NOTE}` : ''}${r.partial ? ' Zdroj cen neodpověděl celý – ceny můžou být vyšší.' : ''}</p></div>`;
+  }
+  /** Ceník: řádek (i „›“ v něm) otevře náhled cíle, přepínač řazení překreslí jen tabulku a vrátí fokus na sebe. */
+  function radarTabOn(host, r, q, shown) {
+    const tab = $('.radar-tab', host);
+    $$('tr[data-rt]', tab).forEach(t => t.onclick = () => openRadarPreview(r, r.items[+t.dataset.rt], q, $('.rtab-go', t)));
+    $$('[data-rs]', tab).forEach(b => b.onclick = () => {
+      if (b.dataset.rs === radarSort) return;
+      radarSort = b.dataset.rs;
+      tab.outerHTML = radarTab(r, q, shown);
+      radarTabOn(host, r, q, shown);
+      $(`.radar-tab [data-rs="${radarSort}"]`, host).focus();
+    });
+  }
   function paintRadar(r, q, st = null) {
     radarLast = { r, q, st };
     heroSubs(r.ap || null);
@@ -5417,7 +5490,7 @@
         <div class="rc-foot"><div class="rc-price">${czk(x.czk)}<small>/os.</small>${cacheMark(radarOrient(x))}</div><span class="rc-go" aria-hidden="true">›</span></div>
       </div>
     </div>`;
-    }).join('')}</div><div class="faint" style="font-size:11.5px;margin-top:8px">Načteno ${when}<span data-rago="${+r.at || 0}">${radarAgo(r.at)}</span>${r.partial ? ' · ⚠️ zdroj cen neodpověděl celý – ceny můžou být vyšší' : ''} · klepni na kartu: detail, koupit let nebo všechny termíny</div>`;
+    }).join('')}</div>${radarTab(r, q, shown)}<div class="faint" style="font-size:11.5px;margin-top:8px">Načteno ${when}<span data-rago="${+r.at || 0}">${radarAgo(r.at)}</span>${r.partial ? ' · ⚠️ zdroj cen neodpověděl celý – ceny můžou být vyšší' : ''} · klepni na kartu: detail, koupit let nebo všechny termíny</div>`;
     // telefon: nejdřív 6 karet, zbytek tlačítkem (CSS skryje 7.+ jen na úzké obrazovce; rozbalené zůstane do zavření aplikace)
     const rg = $('.radar-grid', host), rcN = rg ? rg.children.length : 0;
     if (rg && rcN > 6) {
@@ -5432,6 +5505,8 @@
     $$('[data-rinfo]', host).forEach(b => b.onclick = e => { e.stopPropagation(); openRadarPreview(r, r.items[+b.dataset.rinfo], q, b); });
     // klepnutí na kartu: detail cíle (fotka, termín, cesta z letiště, Koupit let, Všechny termíny) – k nákupu o krok blíž
     $$('[data-ri]', host).forEach(c => c.onclick = () => openRadarPreview(r, r.items[+c.dataset.ri], q, c));
+    $('#radarAns').innerHTML = radarAns(shown, q); // ukáže ho jen desktop-web.css, a jen pod hotovým ceníkem
+    radarTabOn(host, r, q, shown);
     radarRetryOn(host); // starší ceny po chybě: ↻ Zkusit znovu
     radarWx(r);
     radarPhotos(r);

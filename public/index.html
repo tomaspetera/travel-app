@@ -366,7 +366,9 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
         <div class="card dash-tip" id="plusCard" role="note" hidden></div>
         <div class="stat-grid" id="statGrid"></div>
 
-        <div class="section-head" id="radarHead"><h2>Kam letět levně <span class="faint" id="radarSub"></span></h2><span class="link" id="radarReload">Obnovit →</span></div>
+        <!-- Kam letět levně; na webu v prohlížeči nadpis „Kam teď levně z Prahy a okolí“ (#radarWebH), pod ním odpověď (#radarAns, flights.js radarAns) a ceník místo dlaždic (radarTab) -->
+        <div class="section-head" id="radarHead"><h2><span class="rh-app">Kam letět levně</span><span class="web-only" id="radarWebH" hidden>Kam teď levně</span> <span class="faint" id="radarSub"></span></h2><span class="link" id="radarReload">Obnovit →</span></div>
+        <div class="web-only" id="radarAns" hidden></div>
         <div class="seg radar-modes" id="radarModes" role="group" aria-label="Termíny radaru" hidden><button type="button" data-m="all">Kdykoliv</button><button type="button" data-m="weekend">Víkendy</button><button type="button" data-m="holiday" title="Nejbližší prodloužený víkend kolem českého svátku">Svátky</button></div>
         <div class="radar-lw" id="radarLw" hidden></div>
         <div id="radar"></div>

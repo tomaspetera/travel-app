@@ -260,15 +260,15 @@
   }
   /**
    * Karty radaru items v tabulce (webový vzhled na počítači): cena i s cestou (door jako 📌 Porovnat), pořadí by = 'trip'
-   * (podle total) nebo 'ticket' (podle letenky x.czk). Neúplné (!d.full – total je jen dolní mez) vždy za úplnými, ať se
-   * karta bez známé dopravy netváří levněji; při shodě původní pořadí (sort je stabilní).
+   * (podle total) nebo 'ticket' (podle letenky x.czk). Podle total jsou neúplné (!d.full – total je jen dolní mez) za
+   * úplnými, ať se karta bez známé dopravy netváří levněji; letenku známe u všech, tak tam jen podle ceny. Při shodě
+   * původní pořadí (sort je stabilní).
    * → [{ x (karta), i (index v items), d (door) }]
    */
   function radarRows(items, by = 'trip') {
     const xs = (Array.isArray(items) ? items : []).map((x, i) => ({ x, i })).filter(r => obj(r.x));
     for (const r of xs) r.d = door({ kind: 'r', r: r.x });
-    const key = r => (by === 'ticket' ? r.x.czk : r.d.total);
-    return xs.sort((a, b) => b.d.full - a.d.full || key(a) - key(b));
+    return by === 'ticket' ? xs.sort((a, b) => a.x.czk - b.x.czk) : xs.sort((a, b) => b.d.full - a.d.full || a.d.total - b.d.total);
   }
 
   /** Stáří ceny (SearchHelp.resultAge) + day = starší než 24 h, ago = „před 3 dny“; bez času null. */
