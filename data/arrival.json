@@ -3,14 +3,14 @@
   "checked": "2026-11-28",
   "fx": {
     "date": "2026-10-06",
-    "source": "ČNB – kurzy devizového trhu 6. 10. 2026 (MAD, EGP, AED, ALL, RSD, MDL, GEL, AMD, QAR, MVR, JOD, TND, LKR, VND: kurzy ostatních měn k 30. 9. 2026)",
-    "other": { "date": "2026-09-30", "cur": ["MAD", "EGP", "AED", "ALL", "RSD", "MDL", "GEL", "AMD", "QAR", "MVR", "JOD", "TND", "LKR", "VND"] },
+    "source": "ČNB – kurzy devizového trhu 6. 10. 2026 (MAD, EGP, AED, ALL, RSD, MDL, GEL, AMD, QAR, MVR, JOD, TND, LKR, VND, DOP: kurzy ostatních měn k 30. 9. 2026)",
+    "other": { "date": "2026-09-30", "cur": ["MAD", "EGP", "AED", "ALL", "RSD", "MDL", "GEL", "AMD", "QAR", "MVR", "JOD", "TND", "LKR", "VND", "DOP"] },
     "czk": {
       "CZK": 1, "EUR": 24.405, "GBP": 28.747, "PLN": 5.592, "HUF": 0.06688, "RON": 4.561, "SEK": 2.171, "NOK": 2.265,
       "DKK": 3.265, "CHF": 26.07, "ISK": 0.17788, "TRY": 0.44023, "ILS": 7.101, "THB": 0.64489, "USD": 21.647, "MAD": 2.221,
       "EGP": 0.41468, "AED": 5.86, "ALL": 0.26653, "RSD": 0.20798, "MDL": 1.222, "GEL": 8.384, "AMD": 0.05942, "QAR": 5.905,
       "MVR": 1.396, "MXN": 1.208, "JPY": 0.13686, "JOD": 30.398, "TND": 7.235,
-      "CAD": 15.196, "IDR": 0.00121, "LKR": 0.06514, "VND": 0.0008291
+      "CAD": 15.196, "IDR": 0.00121, "LKR": 0.06514, "VND": 0.0008291, "DOP": 0.36312
     }
   },
   "airports": {

@@ -197,6 +197,7 @@ test('data/obsah.json: každá země projde pravidlem výběru (POPULAR nebo arr
     if (!O.entryKind(e)) why.push('neznámý režim vstupu');
     if (!/^(do|na) \S/.test(z.kam || '')) why.push('chybí vazba „kam“ (do Portugalska, na Kypr)');
     if (!O.CUR_CS[c.cur]) why.push(`chybí český název měny ${c.cur}`);
+    if (!ARRIVAL_FX.czk[c.cur]) why.push(`chybí kurz ČNB pro ${c.cur} (fx v arrival.json)`);
     if (!c.months?.length) why.push('chybí doporučené měsíce');
     if (!O.PRETRIP.plugs[cc]) why.push('chybí zásuvky v pretrip.json');
     if (!z.letiste?.length || new Set(z.letiste).size !== z.letiste.length) why.push('letiště chybí nebo se opakují');
@@ -455,11 +456,13 @@ test('Na místě a zdroje: den kurzu ČNB podle měny, jízdné nejvýš od–do
   const dmy = (d) => d.split('-').reverse().map(Number).join('. ');
   for (const cc of CCS) {
     const html = sp(pages[O.countryPath(cc)]), cur = COUNTRY_BY_ISO.get(cc).cur;
-    const day = ARRIVAL_FX.other.cur.includes(cur) ? ARRIVAL_FX.other.date : ARRIVAL_FX.date;
+    const dayOf = (c) => (ARRIVAL_FX.other.cur.includes(c) ? ARRIVAL_FX.other.date : ARRIVAL_FX.date), day = dayOf(cur);
     if (ARRIVAL_FX.czk[cur]) assert.match(html, new RegExp(`<dt>Měna</dt><dd><b>[^<]+</b><span>1(?:00)? \\S+ = [\\d,]+ Kč \\(ČNB ${dmy(day)}\\)`), cc);
     const src = /<p class="src">Jízdné ověřeno (.*?) u dopravců.*?(?:, kurz ČNB ([^<]*?))?\.<\/p>/.exec(html);
     assert.ok(src[1].split(' – ').length <= 2, `${cc}: ${src[1]}`);
-    if (src[2]) assert.equal(src[2], dmy(day), cc);
+    // kurz pod tabulkou letišť je k měně jízdného (Punta Cana: dolar), ne k měně země (peso)
+    const fareDays = [...new Set(O.OBSAH.zeme[cc].letiste.map((i) => dmy(dayOf(arrivalTransfer(i).cur))))];
+    if (src[2]) assert.deepEqual(src[2].split(/, | a\s/).sort(), fareDays.sort(), cc);
     assert.doesNotMatch(html, /\d{4} [A-Z]{3}\b/, `${cc}: částka bez oddělení tisíců`);
     // letiště přejmenované v obsah.json (Charleroi) jede jinam než do „svého“ města – odpověď to musí říct
     const ab = /<summary>[^<]+, nebo [^<]+\?<i[^>]*><\/i><\/summary><p>(.*?)<\/p>/.exec(html);

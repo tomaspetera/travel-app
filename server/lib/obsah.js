@@ -718,8 +718,9 @@ export function monthHtml(m, base) {
   const all = Object.keys(OBSAH.zeme).length, cz = COUNTRY_BY_ISO.get('CZ'), [y, mo] = ENTRY.checked.split('-');
   const isOp = (x) => kindOf(x.cc).key === 'op', same = (a, h) => a.filter((x) => x.hi === h);
   const top = rows[0], tie = same(rows, top.hi), ops = rows.filter(isOp); // řádky jsou od nejteplejšího
-  // stačí-li občanka ve všech nejteplejších (srpen: Řecko, Španělsko, Kypr), řekne to první fakt a třetí ukáže další
-  // teplo s občankou – „nejtepleji s občankou“ by jen zopakovalo první fakt
+  // stačí-li občanka ve všech nejteplejších (do 11/2026 srpen: Řecko, Španělsko, Kypr; s Vietnamem v sadě teď žádný
+  // měsíc), řekne to první fakt a třetí ukáže další teplo s občankou – „nejtepleji s občankou“ by jen zopakovalo
+  // první fakt
   const allOp = tie.every(isOp), opRest = allOp ? ops.filter((x) => x.hi < top.hi) : ops, opTop = same(opRest, opRest[0]?.hi);
   // při shodě teplot všechny země (jedna by vypadala tepleji než ostatní), jinak země a město; za spojovníkem
   // ve jménu nezalomit (Šarm aš-Šajch)

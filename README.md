@@ -885,7 +885,7 @@ letiště (odlet, `access.js`) počítá s cenou „od“ – jízdenka na odlet
    Bali (Kuta), Kolombo, Toronto, Curych a Punta Cana (taxi). U 28 letišť (²) jen sekundární zdroj – oficiální stránka cenu neuvádí,
    ukazuje ji až po vyplnění formuláře nebo se nedala načíst; u 21 dalších je jízdné oficiální a jen čas jízdy ze
    sekundárních zdrojů nebo odhadem (uvedeno v poznámce). Přepočet na Kč kurzem ČNB k 6. 10. 2026 (MAD, EGP, AED, ALL, RSD, MDL, GEL, AMD, QAR, MVR,
-   JOD, TND, LKR, VND kurzy ostatních měn k 30. 9. 2026), zaokrouhleno na 10 Kč a aspoň 10 Kč (městský autobus v Tbilisi,
+   JOD, TND, LKR, VND, DOP kurzy ostatních měn k 30. 9. 2026), zaokrouhleno na 10 Kč a aspoň 10 Kč (městský autobus v Tbilisi,
    Batumi, Kišiněvě, Ho Či Minově Městě nebo na Bali stojí méně).
 2. **Letiště z tabulky [cesty na letiště](#doprava-na-letiště)** (~35 letišť do ~450 km od Česka, `access.js`) – stejný
    spoj obráceně (Vídeň, Mnichov, Berlín, Drážďany…), s popiskem odhad. Letiště v obou tabulkách mají stejné jízdné „od“
