@@ -83,6 +83,7 @@
   .res-more .tf-x{position:absolute;top:8px;right:8px;margin:0}
   .res-more .tf-grid{grid-template-columns:minmax(0,1fr);gap:12px}
   .res-more .tf-parts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .res-more .tf-one{grid-template-columns:minmax(0,1fr)} /* „Jen dostupné z domova“ je jedno široké tlačítko, ne půlka */
   .res-more .tf-arr{grid-template-columns:repeat(3,minmax(0,1fr))}
   .res-more .tf-range b{min-width:0}
   /* Odkud se vyplatí letět: řádky letišť ve dvou sloupcích (jako na telefonu) */
