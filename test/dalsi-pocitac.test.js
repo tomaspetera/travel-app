@@ -74,7 +74,8 @@ test('prázdný Přenést: na počítači odkaz poslaný sem nebo vložený do p
 test('řádky ⋯ Další: ikony Letsi místo ⭐ a ➕, stejná mezera před šedým popiskem', () => {
   assert.match(read('public/js/plus.js'), /id="morePlus"><span class="ico i-oblibene" aria-hidden="true"><\/span> \$\{h\(NAME\)\} <span class="faint">/);
   const pwa = read('public/js/pwa.js');
-  assert.match(pwa, /b\.innerHTML = `\$\{ICON\}\$\{LABEL\} <span class="faint">i offline<\/span>`;/);
+  // aplikace a počítač dnešní text; „Nainstalovat aplikaci“ jen web na telefonu (test/mobile-web.test.js 6)
+  assert.match(pwa, /b\.innerHTML = webm\(\) \? `[^`]*` : `\$\{ICON\}\$\{LABEL\} <span class="faint">i offline<\/span>`;/);
   assert.match(pwa, /side\.innerHTML = ICON \+ LABEL;/, 'postranní panel taky s ikonou, ne holý text');
   const css = read('public/css/pwa.css');
   assert.doesNotMatch(css, /\.pwa-menu-item \.faint\{[^}]*margin-left/, 'mezeru dělá gap tlačítka jako u ostatních řádků');

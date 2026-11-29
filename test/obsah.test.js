@@ -151,6 +151,10 @@ test('HTML: bez skriptů, jeden h1, česky, kanonická adresa, noindex jen s vyp
     assert.doesNotMatch(noFlags.replace(/©/g, ''), /\p{Extended_Pictographic}|\p{Regional_Indicator}/u);
     assert.match(html, /<a class="skip" href="#obsah">/);
     assert.match(html, /<main id="obsah">/);
+    // hlavička: tlačítko „Hledat lety“ (počítač a telefon), ne „Otevřít Letsi“ – rozhodnutí majitele, plan-mobil §11.2
+    const head = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
+    assert.equal(head.match(/<a class="pill(?: tel)?" href="\/"><svg class="ico" aria-hidden="true"[^>]*>.*?<\/svg> Hledat lety<\/a>/g).length, 2, p);
+    assert.doesNotMatch(head, /Otevřít/, p);
   }
 });
 

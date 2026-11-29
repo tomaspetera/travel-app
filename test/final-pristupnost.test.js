@@ -46,7 +46,7 @@ test('přepnutí sekce s fokusem ve schované sekci (Najít lety na Přehledu): 
   let h1 = el('h1', 1);
   const title = el('pageTitle', 1);
   const ctx = vm.createContext({ $: (s) => (s === '.view.active h1' ? h1 : s === '#pageTitle' ? title : null), kbSel: () => '' });
-  vm.runInContext(pick('viewFocus'), ctx);
+  vm.runInContext(`${pick('headFocus')}\n${pick('viewFocus')}`, ctx);
   const inView = (hidden) => ({ closest: (s) => (s === '.view:not(.active)' && hidden ? {} : null) });
   ctx.viewFocus(inView(false)); ctx.viewFocus(null); ctx.viewFocus({});
   assert.deepEqual(focused, [], 'fokus v nové sekci, v liště nebo v okně zůstane, kde je');
@@ -174,7 +174,7 @@ test('přepínač Svět Mapa ↔ Země: fokus na stejné tlačítko v nové sekc
   let shown = true;
   const ctx = vm.createContext({ document: { body: {} }, CSS: CSSx,
     $: (s) => (s === '.view.active button[data-w="countries"]' || s === '.view.active div[data-qf="0"]' ? (shown ? twin : null) : s === '.view.active h1' ? h1 : null) });
-  vm.runInContext(`${pick('kbSel')}\n${pick('viewFocus')}`, ctx);
+  vm.runInContext(`${pick('kbSel')}\n${pick('headFocus')}\n${pick('viewFocus')}`, ctx);
   const zeme = node('BUTTON', { type: 'button', 'data-w': 'countries' }, { closest: (s) => (s === '.view:not(.active)' ? {} : null), matches: (s) => s === '.world-tabs [data-w]' });
   ctx.viewFocus(zeme);
   assert.deepEqual(focused, ['twin']);

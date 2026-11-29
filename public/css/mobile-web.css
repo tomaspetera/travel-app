@@ -1,0 +1,141 @@
+/* ============ WEB NA TELEFONU A TABLETU V PROHLÍŽEČI (do 1023 px, display-mode: browser) ============
+   V prohlížeči telefonu se Letsi chová jako web: nahoře lišta s logem, Nainstalovat a ☰ (dnešní okno Další se všemi
+   sekcemi), bez spodní lišty aplikace a bez levého panelu (i v pásmu 861–1023 px – iPhone na šířku, tablet).
+   Nainstalovaná aplikace zůstává beze změny: odkaz má stejné media a každé pravidlo je v @media se stejnou podmínkou
+   (hlídá test/mobile-web.test.js, srovnání snímků scripts/snimky.mjs). Do spuštění má odkaz media="not all" – soubor
+   zapne jen náhled ?novyweb=1 (app.js WEBM_MQ). HTML jen pro web má obal .web-only s atributem hidden – ukáže ho až
+   tento soubor (nebo desktop-web.css). Pod 1024 px je to poslední styl (stojí hned za letsi.css). */
+@media (max-width:1023px) and (display-mode: browser){
+  /* ---------- bez spodní lišty a bez levého panelu: navigace přes ☰ (markup obou zůstává, app.js na nich závisí) ---------- */
+  .mobile-nav{display:none}
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+
+  /* ---------- lišta: logo vlevo, vpravo Nainstalovat a ☰; plná barva stránky s linkou, 60 px jako maketa ---------- */
+  .topbar{height:calc(61px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-bottom:0;gap:8px;
+    background:var(--bg);border-bottom:1px solid var(--border);-webkit-backdrop-filter:none;backdrop-filter:none}
+  /* nadpis sekce jen pro čtečku a jako cíl fokusu (app.js pageHeading, viewFocus) – display:none by ho vzal i jí */
+  .topbar>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* domov je v ☰ (Domovské letiště), obnovení má radar („Obnovit →“), Hlídám N řádek Hlídané ceny v ☰ */
+  #homeChip,#refreshBtn{display:none}
+  /* bez viditelného nadpisu by obsah lepil na linku lišty */
+  .content{padding-top:16px}
+  .web-top{display:flex;align-items:center}
+  .web-nav{display:none}
+  /* logo jako maketa a obsahové stránky: hlavní se sluncem, 23 px; v tmavém režimu negativ. Obrázek na ::before –
+     na odkazu by ořízl obrys fokusu; odkaz má výšku 44 px kvůli dotyku */
+  .web-logo{display:block;position:relative;flex:none;width:104px;height:44px}
+  .web-logo::before{content:"";position:absolute;left:0;right:0;top:10.5px;height:23px;background:url(../vendor/letsi/letsi-logo-hlavni.svg) left center/contain no-repeat}
+  [data-theme="dark"] .web-logo::before{background-image:url(../vendor/letsi/letsi-logo-negativ.svg)}
+  .topbar .web-logo:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:4px}
+  /* kapsle Nainstalovat a kulaté ☰: obrys, plocha karty; cíl aspoň 44 px */
+  :root .topbar #webInstall{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 16px 0 12px;border:1px solid var(--border-2);
+    border-radius:999px;background:var(--card);box-shadow:none;color:var(--text);font:600 14.5px/1 var(--letsi-pismo-text,Inter,sans-serif);white-space:nowrap;cursor:pointer}
+  :root .topbar #webInstall .ico{width:19px;height:19px;vertical-align:0}
+  /* prázdné data-m (pwa.js): z plochy, nebo to prohlížeč neumí – tlačítko není */
+  :root .topbar #webInstall[data-m=""]{display:none}
+  :root .topbar #menuBtn{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--border-2);border-radius:50%;
+    background:var(--card);box-shadow:none;color:var(--text)}
+  /* ☰ ikonou Letsi (vendor/letsi/ikony/menu.svg) místo čárového svg z index.html */
+  #menuBtn>svg{display:none}
+  #menuBtn::before{content:"";width:21px;height:21px;background:currentColor;
+    -webkit-mask:url(../vendor/letsi/ikony/menu.svg) center/contain no-repeat;mask:url(../vendor/letsi/ikony/menu.svg) center/contain no-repeat}
+  :root .topbar :is(#webInstall,#menuBtn):hover{border-color:var(--text)}
+  /* ikona Cesty v Sekcích ☰ (app.js WEBM_SECS): ikony.json ji dává jen navigaci – tady ☰ nahrazuje spodní lištu */
+  .i-moje-cesty{--ico:url(../vendor/letsi/ikony/moje-cesty.svg)}
+  /* otevřená sekce v ☰ (aria-current z app.js webmSec) jako aktivní karta spodní lišty: Pistácie pod ikonou, tučně */
+  .more-sheet #mgSec>[aria-current]{font-weight:700}
+  .more-sheet #mgSec>[aria-current]::before{background:#D6DE82}
+  .more-sheet #mgSec>[aria-current]>.ico{color:#14161F}
+  /* ✕ okna ☰ a listů instalace jako maketa (03–07): kulaté 44 px s obrysem; ostatní okna i aplikace mají dál 38 px
+     z atlas.css */
+  #modal:has(>.ins)>.mc-plain,#modal:has(>.more-sheet)>.mc-plain{width:44px;height:44px;border-radius:50%;background:var(--card)}
+  #modal:has(>:is(.ins,.more-sheet))>.mc-plain>svg{width:24px;height:24px}
+
+  /* ---------- listy instalace (pwa.js sheet, maketa 04c–07): nadpis, kroky s ukázkou vpravo, tipy ---------- */
+  .ins{padding-top:22px;line-height:1.45;color:var(--text)}
+  .ins-h{display:flex;gap:16px;align-items:center;padding:0 52px 16px 0}
+  .ins-h img{flex:none;width:60px;height:60px;border:1px solid var(--border);border-radius:16px}
+  .ins-h h2{margin:0;font:600 23px/1.12 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;text-wrap:balance}
+  .ins-h p{margin:4px 0 0;font-size:14.5px;color:var(--muted)}
+  /* upozornění na uložené věci: nejsilnější plocha listu (v tmavém režimu naopak světlá), bez červené a vykřičníků */
+  .ins-pozor{border-radius:20px;padding:16px;background:var(--text);color:var(--bg)}
+  .ins-ph{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px}
+  .ins-ph>.ico{width:24px;height:24px;margin-top:2px}
+  .ins-pozor h3{margin:0;font:600 18px/1.25 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.025em;color:inherit;text-wrap:balance}
+  .ins-pozor p{margin:8px 0 0;font-size:14.5px;color:color-mix(in srgb,var(--bg) 78%,var(--text))}
+  .ins-pozor p b{font-weight:600;color:var(--bg)}
+  .ins-vol{display:grid;gap:8px;margin-top:14px}
+  .ins-pozor :is(.ins-b1,.ins-b2){display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border-radius:14px;cursor:pointer;
+    font:600 15px var(--letsi-pismo-text,Inter,sans-serif)}
+  .ins-pozor .ins-b1{min-height:52px;border:0;background:var(--bg);color:var(--text);font-size:16px}
+  .ins-pozor .ins-b1 .ico{width:20px;height:20px;vertical-align:0}
+  .ins-pozor .ins-b2{border:1px solid color-mix(in srgb,var(--bg) 45%,var(--text));background:none;color:var(--bg)}
+  .ins-pozor .ins-lnk{color:var(--bg)}
+  .ins-pozor :is(button,input):focus-visible{outline:2px solid var(--bg);outline-offset:2px}
+  /* schránka odmítla: odkaz k ručnímu zkopírování */
+  .ins-ruc{display:block;width:100%;height:48px;margin-top:12px;padding:0 14px;border:0;border-radius:12px;background:var(--bg);color:var(--text);
+    font:500 14px var(--letsi-pismo-text,Inter,sans-serif);text-overflow:ellipsis}
+  .ins-kroky{list-style:none;margin:16px 0 0;padding:0;border-top:1.5px solid var(--text)}
+  .ins-kroky li{display:grid;grid-template-columns:22px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);font-size:15px;line-height:1.4}
+  .ins-n{font:600 19px/1 var(--letsi-pismo-titulky,Sora,Inter,sans-serif)}
+  .ins-kroky b{font-weight:600}
+  .ins-kroky small{display:block;margin-top:2px;font-size:13.5px;color:var(--muted)}
+  /* ukázka toho, co v prohlížeči hledat (⋮, Sdílet, Přidat) */
+  .ins-tile{display:grid;place-items:center;height:52px;border:1px solid var(--border-2);border-radius:14px;background:var(--card);color:var(--text);font-size:15px;font-weight:600}
+  .ins-tile>.ico,.ins-tile>svg{width:24px;height:24px;vertical-align:0}
+  .ins-tile.ins-nav{align-content:center;row-gap:3px;border-color:var(--text);background:var(--text);color:var(--bg);font-size:10.5px;font-weight:500;line-height:1}
+  .ins-tile.ins-nav>.ico{width:20px;height:20px}
+  .i-menu{--ico:url(../vendor/letsi/ikony/menu.svg)}
+  .ins-tip{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;margin:14px 0 0;font-size:14.5px;color:var(--muted)}
+  .ins-tip>.ico{width:22px;height:22px;color:var(--text)}
+  .ins-tip b{font-weight:600;color:var(--text)}
+  /* odkaz v textu: cíl 44 px bez posunu řádku */
+  .ins-lnk{display:inline-block;margin:-13px 0;padding:13px 0;border:0;background:none;color:var(--text);cursor:pointer;
+    font:600 14.5px var(--letsi-pismo-text,Inter,sans-serif);text-decoration:underline;text-underline-offset:3px}
+  .ins-later{display:block;width:100%;min-height:46px;margin-top:4px;border:0;background:none;color:var(--text);cursor:pointer;
+    font:600 15px var(--letsi-pismo-text,Inter,sans-serif);text-decoration:underline;text-underline-offset:3px}
+  .ins-wide{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:18px;border:0;border-radius:14px;
+    background:var(--text);color:var(--bg);font:600 17px var(--letsi-pismo-text,Inter,sans-serif);text-decoration:none;cursor:pointer}
+  .ins-wide.ins-bila{border:1px solid var(--border-2);background:var(--card);color:var(--text)}
+  .ins-wide+.ins-wide{margin-top:8px}
+  .ins-mini{margin:10px 0 0;text-align:center;font-size:13.5px;color:var(--muted)}
+  /* tlačítka v přilepené liště: fokus nesmí stránku posouvat (atlas.css scroll-margin-top platí pro prvky v sekcích) */
+  .topbar :is(a,button){scroll-margin-top:-100vh}
+
+  /* Mapa, Země, Kdy letět a Cesty bez viditelného nadpisu lišty: řádek, co sekce je (aria-hidden – pro čtečku nese
+     jméno #pageTitle, app.js go). Velikost jako nadpis Letů na telefonu */
+  .web-lead{display:block;margin:0 0 14px;font:600 24px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
+
+  /* tisk (Před cestou, Ctrl+P – papír má pod 1024 CSS px a display-mode browser): mapa webu, konec Přehledu ani řádek
+     nadpisu sekce na papír nepatří, stejně jako v desktop-web.css */
+  @media print{.web-foot,.web-home,.web-lead{display:none}}
+}
+
+/* ---------- telefon (do 860 px): rezervy a plovoucí prvky, které stály nad spodní lištou, sjedou k okraji ---------- */
+@media (max-width:1023px) and (display-mode: browser) and (max-width:860px){
+  .content{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:0}
+  .toast{bottom:calc(16px + env(safe-area-inset-bottom))}
+  .pwa-update,.wn-pop,.wake-bar{bottom:calc(12px + env(safe-area-inset-bottom))}
+  html:has(.wn-pop){scroll-padding-bottom:calc(42vh + 24px + env(safe-area-inset-bottom))}
+  .ex-back{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+}
+
+/* ---------- úzký telefon pod 360 px (iPhone SE a mini se zvětšeným zobrazením, malé Androidy): lišta potřebuje 347 px –
+   kapsle bez ikony a s menší mezerou, ať se logo, Nainstalovat i ☰ vejdou celé ---------- */
+@media (max-width:1023px) and (display-mode: browser) and (max-width:359px){
+  .topbar{gap:6px}
+  :root .topbar #webInstall{padding:0 12px}
+  :root .topbar #webInstall .ico{display:none}
+}
+
+/* ---------- tablet a iPhone na šířku: list instalace úzký jako maketa (09b), ne přes 720 px okna ---------- */
+@media (max-width:1023px) and (display-mode: browser) and (min-width:561px){
+  #modal:has(>.ins){width:min(560px,100%)}
+}
+
+/* ---------- pásmo 861–1023 px (iPhone na šířku, tablet): bez panelu, přepínač Mapa | Země nahoře jako na telefonu ---------- */
+@media (max-width:1023px) and (display-mode: browser) and (min-width:861px){
+  .world-tabs{display:flex;width:max-content;margin:0 0 18px}
+}

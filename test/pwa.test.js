@@ -995,6 +995,57 @@ test('pwa.js: místo „Failed to fetch“ česká hláška u API (offline / ser
   assert.equal(mode({ ua: `${iphone} Instagram 300.0` }), null, 'vestavěný prohlížeč aplikace na plochu neumí');
 });
 
+test('pwa.js: stavy instalace na webu v telefonu (náhled ?novyweb=1) – Android bez dialogu, vestavěné prohlížeče, po instalaci nic; bez náhledu jako dřív', () => {
+  const { Pwa } = loadPwa();
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+  const android = 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+  const web = (o) => Pwa.installMode({ standalone: false, prompt: false, web: true, ua: '', platform: '', touch: 0, ...o });
+  const old = (o) => Pwa.installMode({ standalone: false, prompt: false, ua: '', platform: '', touch: 0, ...o });
+  assert.equal(web({ ua: android, prompt: true }), 'prompt', 'Chrome na Androidu s událostí: rovnou dialog');
+  assert.equal(web({ ua: android }), 'android', 'Chrome ji ještě nevyslal: návod přes ⋮');
+  assert.equal(web({ ua: android, installed: true }), null, 'po instalaci v tomhle prohlížeči tlačítko zmizí');
+  assert.equal(web({ ua: android, installed: true, prompt: true }), 'prompt', 'prohlížeč instalaci nabízí znovu (odinstalováno)');
+  // Microsoft Edge na Androidu (prohlížeč majitele): beforeinstallprompt spolehlivě neposílá – bez něj návod přes menu
+  assert.equal(web({ ua: `${android} EdgA/131.0.0.0` }), 'android');
+  assert.equal(web({ ua: `${android} EdgA/131.0.0.0`, prompt: true }), 'prompt');
+  assert.equal(web({ ua: 'Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0' }), 'android', 'Firefox na Androidu');
+  assert.equal(web({ ua: android.replace('Chrome/131', 'SamsungBrowser/26.0 Chrome/131') }), 'android', 'Samsung Internet bez dialogu');
+  assert.equal(web({ ua: iphone }), 'ios');
+  assert.equal(web({ ua: iphone.replace('Version/18.0', 'CriOS/131.0.6778.73') }), 'ios', 'Chrome na iPhonu: taky Sdílet → Přidat na plochu');
+  assert.equal(web({ ua: iphone.replace('iPhone; CPU iPhone OS', 'iPad; CPU OS') }), 'ios');
+  for (const [ua, n] of [[`${iphone} Instagram 300.0.0.0`, 'Instagram na iPhonu'], [`${android.replace(')', '; wv)')} Instagram 300.0.0.0 Android`, 'Instagram na Androidu'],
+    [`${iphone.replace(' Safari/', ' [FBAN/FBIOS;FBAV/450.0] Safari/')}`, 'Facebook'], [iphone.replace('Version/18.0 ', '').replace('Safari/604.1', 'GSA/340.0.0 Safari/604.1'), 'Google aplikace na iPhonu'],
+    [`${iphone} Snapchat/13.0`, 'Snapchat'], [`${iphone} LinkedInApp`, 'LinkedIn'], [`${android} [Pinterest/Android]`, 'Pinterest'], [`${iphone} Line/14.0`, 'Line'],
+    [`${android} musical_ly_2023 BytedanceWebview/d8a21c6`, 'TikTok'], [android.replace(')', '; wv)'), 'WebView Androidu']]) {
+    assert.equal(web({ ua }), 'inapp', n);
+  }
+  assert.equal(web({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', platform: 'MacIntel' }), null, 'Safari na Macu');
+  assert.equal(web({ ua: 'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0' }), null, 'Firefox na počítači');
+  for (const ua of [android, iphone, `${iphone} Instagram 300.0`]) assert.equal(web({ ua, standalone: true, prompt: true }), null, 'z plochy nikdy');
+  // bez náhledu se telefon v prohlížeči nemění: Android bez dialogu a vestavěné prohlížeče nic, Google aplikace na iPhonu dál ios
+  assert.equal(old({ ua: android }), null);
+  assert.equal(old({ ua: `${iphone} Instagram 300.0` }), null);
+  assert.equal(old({ ua: iphone.replace('Safari/604.1', 'GSA/340.0.0 Safari/604.1') }), 'ios');
+});
+
+test('pwa.js: co z uloženého přenést do aplikace na iPhonu – cesty, hlídané ceny, odložené nabídky, cíle, země, vlastní ceny; domov a skrytá města ne', () => {
+  const { Pwa } = loadPwa();
+  const bctx = { console };
+  bctx.window = bctx;
+  vm.createContext(bctx);
+  vm.runInContext(read('public/js/backup.js'), bctx, { filename: 'backup.js' });
+  const txt = bctx.Backup.countsTxt;
+  const c = (o) => ({ trips: 0, watch: 0, pins: 0, fav: 0, mute: 0, visited: 0, home: false, own: 0, ...o });
+  assert.equal(Pwa.movable(c({}), txt), '', 'prázdné');
+  assert.equal(Pwa.movable(c({ home: true }), txt), '', 'jen domov – nastaví se znovu');
+  assert.equal(Pwa.movable(c({ home: true, mute: 3 }), txt), '', 'skrytá města taky ne');
+  assert.equal(Pwa.movable(c({ watch: 1 }), txt), '1 hlídaná cena');
+  assert.equal(Pwa.movable(c({ trips: 2, watch: 3, home: true, mute: 1 }), txt), '2 cesty · 3 hlídané ceny', 'domov a skrytá města se do textu nepletou');
+  // text stojí v upozornění: bez emoji
+  assert.equal(Pwa.movable(c({ pins: 1, fav: 2, visited: 4, own: 1 }), txt), '1 odložená nabídka · 2 moje cíle · 4 země na mapě · vlastní cena na 1 letiště');
+  assert.equal(Pwa.movable(null, txt), '');
+});
+
 test('pwa.js: slabý signál – API bez hlavičky odpovědi do limitu skončí českou chybou, zaseklý stream hledání taky; zrušení volajícím zůstane AbortError', async () => {
   const ctx = loadPwaCtx(), { Pwa } = ctx.window;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

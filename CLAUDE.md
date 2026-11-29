@@ -10,7 +10,17 @@ po sloučení do `main`). Hlavní uživatel ji používá na telefonu (~412 px, 
   jen osnovu a potřebný oddíl. Nový soubor nebo endpoint do ní dopiš (hlídá `test/mapa.test.js`).
 - `npm test` musí projít. K opravě logiky přidej test. Demo bez sítě: `npm run demo` (vymyšlená data).
 - Texty v aplikaci, komentáře v kódu, commity a popisy PR **česky**, ve stylu okolního kódu (komentáře vysvětlují proč).
-- Desktop CSS jen v `public/css/desktop*.css` uvnitř `@media (min-width:1024px…)`; telefon se tím nesmí změnit.
+- Letsi má tři podoby. **Aplikace** (nainstalovaná, `display-mode: standalone`) se webovými změnami nesmí změnit
+  ani o pixel – na telefonu ani na počítači. **Web na počítači** = `public/css/desktop-web.css`
+  (`@media (min-width:1024px) and (display-mode: browser)`), **web na telefonu a tabletu** =
+  `public/css/mobile-web.css` (`@media (max-width:1023px) and (display-mode: browser)`). Pravidla webu jen v těchto
+  dvou souborech, HTML jen pro web v obalu `.web-only` s `hidden`, JS se na web ptá jen přes `WEB_MQ` / `WEBM_MQ`
+  v `public/js/app.js` (tlačítko instalace přes `installMode()` v `pwa.js`). Ostatní desktopové CSS jen
+  v `public/css/desktop*.css` uvnitř `@media (min-width:1024px…)`. Že se aplikace nezměnila, dokládá
+  `node scripts/snimky.mjs` (sady `telapp-*` a `app-*` beze změny).
+- Web na telefonu je do spuštění **vypnutý**: odkaz na `mobile-web.css` má `media="not all"` a `WEBM_MQ` je `'not all'`;
+  zapne ho jen náhled `?novyweb=1` (příznak v localStorage, `?novyweb=0` vypne). Bez příznaku se telefon v prohlížeči
+  nesmí změnit (snímky `tel-*` beze změny, hlídá `STRICT`). Spuštění = výchozí zapnutí a odstranění příznaku.
 - Emoji nikdy v nadpisu ani v tlačítku – ikony Letsi (`public/vendor/letsi/ikony`); vlajky zemí smí.
 - Novinku viditelnou pro uživatele přidej do `WHATS_NEW` v `public/js/app.js` a zvyš `WN_ID` – jen u nových funkcí.
 

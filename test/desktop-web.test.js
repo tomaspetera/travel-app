@@ -56,12 +56,15 @@ test('2: desktop-web.css má všechna pravidla v @media (min-width:N) and (displ
   for (const m of media) assert.ok(Number((head.exec(m) || [])[1]) >= 1024, m);
 });
 
-test('3: display-mode: browser je v CSS jen v desktop-web.css', () => {
-  for (const f of cssFiles) if (f !== 'desktop-web.css') assert.doesNotMatch(read(`public/css/${f}`), /display-mode:\s*browser/, f);
+// web na telefonu (mobile-web.css) má stejná pravidla obalu – hlídá test/mobile-web.test.js
+const WEB_CSS = ['desktop-web.css', 'mobile-web.css'];
+
+test('3: display-mode: browser je v CSS jen v desktop-web.css a mobile-web.css', () => {
+  for (const f of cssFiles) if (!WEB_CSS.includes(f)) assert.doesNotMatch(read(`public/css/${f}`), /display-mode:\s*browser/, f);
 });
 
 test('4: obal web-only má vždy hidden a jeho třídy ani id nestylují jiné soubory (jinak by se ukázal na telefonu)', () => {
-  for (const f of cssFiles) if (f !== 'desktop-web.css') assert.doesNotMatch(noComments(read(`public/css/${f}`)), /\.web-only(?![\w-])/, f);
+  for (const f of cssFiles) if (!WEB_CSS.includes(f)) assert.doesNotMatch(noComments(read(`public/css/${f}`)), /\.web-only(?![\w-])/, f);
   const wraps = webOnly();
   assert.ok(wraps.length >= 3, wraps.map((w) => w.attrs).join(' | '));
   const names = new Set();
@@ -70,15 +73,16 @@ test('4: obal web-only má vždy hidden a jeho třídy ani id nestylují jiné s
     for (const c of /class="([^"]*)"/.exec(attrs)[1].split(/\s+/)) if (c !== 'web-only') names.add('.' + c);
     const id = /\sid="([^"]+)"/.exec(attrs); if (id) names.add('#' + id[1]);
   }
-  for (const f of cssFiles.filter((x) => x !== 'desktop-web.css')) {
+  for (const f of cssFiles.filter((x) => !WEB_CSS.includes(x))) {
     const src = noComments(read(`public/css/${f}`));
     for (const n of names) assert.doesNotMatch(src, new RegExp(`\\${n[0]}${n.slice(1)}(?![\\w-])`), `${f}: ${n}`);
   }
 });
 
-test('5: JS se ptá na web jediným dotazem WEB_MQ v app.js, stejným jako media odkazu', () => {
+test('5: JS se ptá na web jen dotazy WEB_MQ a WEBM_MQ v app.js, stejnými jako media odkazů', () => {
   const hits = jsFiles.flatMap((f) => [...read(`public/js/${f}`).matchAll(/display-mode: browser/g)].map(() => f));
-  assert.deepEqual(hits, ['app.js']);
+  // WEB_MQ (počítač) a WEBM_MQ (telefon, test/mobile-web.test.js)
+  assert.deepEqual(hits, ['app.js', 'app.js']);
   assert.match(read('public/js/app.js'), new RegExp(`^const WEB_MQ = '${WEB.replace(/[()]/g, '\\$&')}';$`, 'm'));
 });
 
@@ -363,10 +367,11 @@ test('15: nadpisy Země, Kdy letět a Cesty, Inspirace bez osiřelých karet, re
   assert.match(c, /\.ex-plan #exMode\{flex-wrap:nowrap\}/);
   assert.match(c, /\.ex-plan #exMode \.m-long\{display:none\}/);
   assert.match(c, /\.ex-plan #exMode \.m-short\{display:inline\}/);
-  // nic z toho mimo desktop-web.css: kontejner Inspirace ani krátké názvy na počítači jinde nejsou (telefon má svoje v trip.css)
+  // nic z toho mimo desktop-web.css: kontejner Inspirace ani krátké názvy na počítači jinde nejsou (telefon má svoje v trip.css);
+  // řádek nadpisu ukazuje ještě web na telefonu (mobile-web.css)
   for (const f of cssFiles.filter((n) => n !== 'desktop-web.css')) {
     const src = noComments(read(`public/css/${f}`));
-    assert.doesNotMatch(src, /container:insp|@container insp|\.web-lead/, f);
+    assert.doesNotMatch(src, f === 'mobile-web.css' ? /container:insp|@container insp/ : /container:insp|@container insp|\.web-lead/, f);
     if (f.startsWith('desktop')) assert.doesNotMatch(src, /\.m-short\{display:(?!none)/, f);
   }
 });
@@ -393,12 +398,12 @@ test('16: závěrečná kontrola – hledání bez přetékání, logo s obrysem
   assert.match(c, /\.trip-steps \.rh-web\{display:inline\}/);
   // Hlídám N: po posunu fokus na nadpis hlídání (jinak by Tab vedl na začátek stránky)
   assert.match(fl, /const h = \$\('#watchHead h2'\); if \(!h\) return; h\.scrollIntoView\(\{ behavior: 'smooth', block: 'start' \}\); h\.tabIndex = -1; h\.focus\(\{ preventScroll: true \}\);/);
-  // nadpis pro čtečku na webu podle řádku .web-lead aktivní sekce: „Kdy letět“, ne „Doporučení“; telefon dál NAV
-  const line = /^ {2}const wl = matchMedia\(WEB_MQ\)\.matches && .*\n {2}if \(wl\) .*$/m.exec(app);
+  // nadpis pro čtečku na webu (i na telefonu) podle řádku .web-lead aktivní sekce: „Kdy letět“, ne „Doporučení“; aplikace dál NAV
+  const line = /^ {2}const wl = \(matchMedia\(WEB_MQ\)\.matches \|\| matchMedia\(WEBM_MQ\)\.matches\) && .*\n {2}if \(wl\) .*$/m.exec(app);
   assert.ok(line, 'app.js go(): nadpis z .web-lead');
-  const run = (web, lead) => {
+  const run = (web, lead, webm = false) => {
     const t = { textContent: 'Doporučení' }, s = { textContent: 'Kam se vyplatí jet právě teď' }, q = [];
-    const ctx = vm.createContext({ v: 'recommend', WEB_MQ: WEB, matchMedia: () => ({ matches: web }), $: (sel) => { q.push(sel); return sel === '#pageTitle' ? t : sel === '#pageSub' ? s : lead && { textContent: lead }; } });
+    const ctx = vm.createContext({ v: 'recommend', WEB_MQ: WEB, WEBM_MQ: 'webm', matchMedia: (mq) => ({ matches: mq === 'webm' ? webm : web }), $: (sel) => { q.push(sel); return sel === '#pageTitle' ? t : sel === '#pageSub' ? s : lead && { textContent: lead }; } });
     vm.runInContext(line[0], ctx);
     return [t.textContent, s.textContent, q];
   };
@@ -406,6 +411,7 @@ test('16: závěrečná kontrola – hledání bez přetékání, logo s obrysem
   assert.equal(run(true, 'Kdy letět – počasí a sezóna podle měsíce')[2][0], '#view-recommend>.web-lead');
   assert.deepEqual(run(true, null).slice(0, 2), ['Doporučení', 'Kam se vyplatí jet právě teď'], 'sekce bez řádku (Přehled, Lety)');
   assert.deepEqual(run(false, 'Kdy letět – x'), ['Doporučení', 'Kam se vyplatí jet právě teď', []], 'telefon a aplikace: DOM se ani neptá');
+  assert.deepEqual(run(false, 'Kdy letět – počasí a sezóna podle měsíce', true).slice(0, 2), ['Kdy letět', 'počasí a sezóna podle měsíce'], 'web na telefonu');
   // každý řádek .web-lead má tvar „nadpis – podnadpis“
   for (const m of html.matchAll(/class="web-only web-lead"[^>]*>([^<]+)</g)) assert.match(m[1], /^[^–]+ – [^–]+$/, m[1]);
 });
