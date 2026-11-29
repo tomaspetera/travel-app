@@ -1,7 +1,9 @@
-// Obsahové stránky webu (server/lib/obsah.js, /zeme/<slug>): hlavičky a CSP bez skriptů, noindex do spuštění, 404 pro
-// neznámé adresy, žádné ceny letenek v titulku ani náhledu, odkazy jen tam, kde stránka existuje, odkaz do aplikace
-// (#hledat=) s rel="nofollow", deterministický výstup (stejný ETag po probuzení serveru), země v data/obsah.json
-// s úplnými daty, čísla na stránce shodná s daty, štítek dokladu shodný s aplikací a stáří zdrojových dat.
+// Obsahové stránky webu (server/lib/obsah.js, /zeme, /zeme/<slug> a /kam-v-<měsíc>): hlavičky a CSP bez skriptů, noindex do spuštění,
+// 404 pro neznámé adresy, žádné ceny letenek v titulku ani náhledu, odkazy jen tam, kde stránka existuje, odkaz do
+// aplikace (#hledat=) s rel="nofollow", deterministický výstup (stejný ETag po probuzení serveru), země v data/obsah.json
+// s úplnými daty, čísla na stránce shodná s daty, štítek dokladu shodný s aplikací, drobečky = BreadcrumbList,
+// rozcestník se všemi zeměmi, Podobné země podle pravidla, stránky měsíců podle pravidla teplých zemí (čísla jako na
+// stránce země), krajní případy rozvržení a stáří zdrojových dat.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -12,13 +14,18 @@ const { createServer } = await import('../server/index.js');
 const { config } = await import('../server/config.js');
 const { SECURITY_HEADERS } = await import('../server/lib/security.js');
 const { COUNTRY_BY_ISO, getAirport } = await import('../server/lib/airports.js');
+const { haversineKm } = await import('../server/lib/geo.js');
 const { airportClimate } = await import('../server/lib/climate.js');
 const { ARRIVAL, ARRIVAL_CHECKED, ARRIVAL_FX, arrivalTransfer } = await import('../server/lib/arrival.js');
 const O = await import('../server/lib/obsah.js');
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const PATHS = O.contentPaths();
-const CC_OF = Object.fromEntries(PATHS.map((p, i) => [p, Object.keys(O.OBSAH.zeme)[i]]));
+const CCS = Object.keys(O.OBSAH.zeme);
+const CC_OF = Object.fromEntries(CCS.map((cc) => [O.countryPath(cc), cc]));
+const COUNTRY_PATHS = Object.keys(CC_OF);
+const MON_PATHS = ['lednu', 'unoru', 'breznu', 'dubnu', 'kvetnu', 'cervnu', 'cervenci', 'srpnu', 'zari', 'rijnu', 'listopadu', 'prosinci'].map((m) => `/kam-v-${m}`);
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const sp = (s) => String(s).replace(/ /g, ' ');
 const metaOf = (html, k) => (new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)">`).exec(html) || [])[1];
 // sekce aplikace (#flights…), na které smí stránka odkazovat – stejný seznam jako isView() v app.js
@@ -37,7 +44,7 @@ before(async () => {
 after(() => server.close());
 
 test('HTTP: 200, HTML, CSP bez skriptů a cizích zdrojů, X-Atlas-Build obsah, mezipaměť, HEAD bez těla, ETag → 304', async () => {
-  assert.ok(PATHS.includes('/zeme/portugalsko'));
+  assert.ok(PATHS.includes('/zeme/portugalsko') && PATHS.includes('/zeme'));
   for (const p of PATHS) {
     const r = await fetch(base + p);
     assert.equal(r.status, 200, p);
@@ -59,7 +66,7 @@ test('HTTP: 200, HTML, CSP bez skriptů a cizích zdrojů, X-Atlas-Build obsah, 
 });
 
 test('neznámá adresa, velká písmena i lomítko na konci → 404 bez verze aplikace', async () => {
-  for (const p of ['/zeme/neexistuje', '/zeme/Portugalsko', '/zeme/portugalsko/', '/kam-v-nicem', '/zeme/']) {
+  for (const p of ['/zeme/neexistuje', '/zeme/Portugalsko', '/zeme/portugalsko/', '/kam-v-nicem', '/zeme/', '/kam-v-Breznu', '/kam-v-breznu/', '/kam-v-brezen']) {
     const r = await fetch(base + p);
     assert.equal(r.status, 404, p);
     assert.equal(r.headers.get('x-atlas-build'), null, p);
@@ -139,9 +146,11 @@ test('CSS: sdílený soubor jen s písmy z vlastního serveru (žádné Google F
 });
 
 test('determinismus: stejné bajty při každém vykreslení i v jiný den – v HTML není datum vykreslení', () => {
-  const p = PATHS[0], cc = CC_OF[p];
-  const a = O.countryHtml(cc, config.publicUrl);
+  const p = COUNTRY_PATHS[0], cc = CC_OF[p];
+  const a = O.countryHtml(cc, config.publicUrl), idx = O.indexHtml(config.publicUrl), mon = O.monthHtml(3, config.publicUrl);
   assert.equal(a, pages[p]);
+  assert.equal(idx, pages['/zeme']);
+  assert.equal(mon, pages['/kam-v-breznu']);
   const RealDate = Date, fake = RealDate.UTC(2031, 0, 1);
   globalThis.Date = class extends RealDate {
     constructor(...x) { super(...(x.length ? x : [fake])); }
@@ -149,6 +158,8 @@ test('determinismus: stejné bajty při každém vykreslení i v jiný den – v
   };
   try {
     assert.equal(O.countryHtml(cc, config.publicUrl), a, 'jiný den → stejné HTML (a stejný ETag)');
+    assert.equal(O.indexHtml(config.publicUrl), idx, 'rozcestník taky');
+    assert.equal(O.monthHtml(3, config.publicUrl), mon, 'měsíc taky');
   } finally {
     globalThis.Date = RealDate;
   }
@@ -168,7 +179,7 @@ test('data/obsah.json: každá země projde pravidlem výběru (POPULAR nebo arr
     if (NEIGHBORS.has(cc)) why.push('soused Česka');
     if (!e?.verified) why.push('vstup v entry.json chybí nebo není ověřený');
     if (!O.entryKind(e)) why.push('neznámý režim vstupu');
-    if (typeof z.do !== 'string' || !z.do.trim()) why.push('chybí 2. pád „do“');
+    if (!/^(do|na) \S/.test(z.kam || '')) why.push('chybí vazba „kam“ (do Portugalska, na Kypr)');
     if (!O.CUR_CS[c.cur]) why.push(`chybí český název měny ${c.cur}`);
     if (!c.months?.length) why.push('chybí doporučené měsíce');
     if (!O.PRETRIP.plugs[cc]) why.push('chybí zásuvky v pretrip.json');
@@ -186,25 +197,38 @@ test('data/obsah.json: každá země projde pravidlem výběru (POPULAR nebo arr
 
 test('konzistence: vzdálenosti v popisu a pásu = řádky letišť, měsíce v odpovědi = doporučené řádky, buňky = podnebí', () => {
   const num = (s) => Number(sp(s).replace(/\s/g, ''));
-  for (const p of PATHS) {
+  for (const p of COUNTRY_PATHS) {
     const html = sp(pages[p]), cc = CC_OF[p], z = O.OBSAH.zeme[cc];
     const rows = [...html.matchAll(/<td class="km"><b class="num">([\d ]+) km<\/b>/g)].map((m) => num(m[1]));
     assert.equal(rows.length, z.letiste.length);
-    const [, lo, hi] = /([\d ]+)–([\d ]+) km od Prahy/.exec(metaOf(html, 'description'));
-    assert.deepEqual([num(lo), num(hi)], [Math.min(...rows), Math.max(...rows)]);
+    // jedno číslo, když jsou letiště stejně daleko (Brusel a Charleroi) – nikdy „697–697 km“
+    const [, lo, hi] = /(?:([\d ]+)–)?([\d ]+) km od Prahy/.exec(metaOf(html, 'description'));
+    assert.deepEqual([num(lo ?? hi), num(hi)], [Math.min(...rows), Math.max(...rows)]);
+    assert.notEqual(num(lo ?? ''), num(hi), `${p}: rozsah se stejnými čísly`);
     assert.equal(num(/<dd class="num">([\d ]+) km<\/dd>/.exec(html)[1]), Math.min(...rows), 'nejbližší v pásu');
     const mins = z.letiste.map((i) => arrivalTransfer(i).min);
     const [, mLo, mHi] = /<p class="odp">Z letiště do centra za (\d+)(?:–(\d+))? min\.<\/p>/.exec(html);
     assert.deepEqual([Number(mLo), Number(mHi ?? mLo)], [Math.min(...mins), Math.max(...mins)], 'cesta do centra v nadpisu = řádky');
     // tučný začátek poznámky o vstupu je z dat (2. pád), ne první „věta“ poznámky – ta se láme u zkratek a dat (od 1. 1.)
-    assert.match(html, new RegExp(`<p class="stamp">.*?<span><b>Vstup do ${z.do}:</b> `), 'začátek poznámky o vstupu');
+    assert.match(html, new RegExp(`<p class="stamp">.*?<span><b>Vstup ${z.kam}:</b> `), 'začátek poznámky o vstupu');
 
     const MON = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
     const MON_S = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
-    const said = /<p class="odp">Nejhezčí je ([^<]+)\.<\/p>/.exec(html)[1].split(/, | a /).map((m) => MON.indexOf(m) + 1);
+    // výčet („květen, červen, září a říjen“) nebo úsek přes zimu („říjen až duben“); každý vyjmenovaný měsíc je odkaz
+    // na svou stránku měsíce
+    const odp = /<p class="odp">Nejhezčí je (.+?)\.<\/p>/.exec(html)[1], odpTxt = odp.replace(/<[^>]+>/g, '');
+    assert.deepEqual([...odp.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((x) => [x[2], x[1]]),
+      odpTxt.match(/\p{L}+/gu).filter((w) => MON.includes(w)).map((w) => [w, O.monthPath(MON.indexOf(w) + 1)]), `${p}: odkazy měsíců`);
+    const said = odpTxt.split(/, | a /).flatMap((part) => {
+      const [a, b = a] = part.split(' až ').map((m) => MON.indexOf(m) + 1);
+      assert.ok(a > 0 && b > 0, part);
+      const out = [a];
+      for (let m = a; m !== b; m = (m % 12) + 1) out.push((m % 12) + 1);
+      return out;
+    });
     const dopRows = [...html.matchAll(/<tr class="dop"><td><span>([^<]+)<\/span>/g)].map((m) => MON_S.indexOf(m[1]) + 1);
     assert.deepEqual(said, COUNTRY_BY_ISO.get(cc).months);
-    assert.deepEqual(dopRows, said);
+    assert.deepEqual(dopRows, [...said].sort((a, b) => a - b), 'tabulka je od ledna, doporučené měsíce v pořadí sezóny');
 
     const body = html.split('<tbody>')[1].split('</tbody>')[0];
     [...body.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].forEach(([, tr], m) => {
@@ -215,6 +239,215 @@ test('konzistence: vzdálenosti v popisu a pásu = řádky letišť, měsíce v 
       });
     });
   }
+});
+
+test('rozcestník /zeme: stránek = země v obsah.json + rozcestník + 12 měsíců, každá země jednou, abecedně, čísla jako na stránce země', () => {
+  assert.equal(PATHS.length, CCS.length + 1 + 12);
+  assert.equal(new Set(COUNTRY_PATHS).size, CCS.length);
+  const html = sp(pages['/zeme']);
+  const rows = [...html.matchAll(/<tr><td class="fl">.*?<\/tr>/g)].map(([tr]) => tr);
+  const links = rows.map((tr) => /<a class="row" href="([^"]+)">([^<]+)<\/a>/.exec(tr));
+  assert.deepEqual(links.map((m) => m[1]).sort(), [...COUNTRY_PATHS].sort(), 'každá země právě jednou');
+  const names = links.map((m) => m[2]);
+  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'cs')), 'abecedně česky (ch za h, ř za r)');
+  rows.forEach((tr, i) => {
+    const cc = CC_OF[links[i][1]], k = O.entryKind(O.ENTRY.countries.find((x) => x.iso2 === cc));
+    assert.equal(links[i][2], O.nameOf(cc));
+    assert.ok(tr.includes(`<td class="mes"><span class="k">Nejhezčí: </span>${O.monthRanges(COUNTRY_BY_ISO.get(cc).months)}</td>`), cc);
+    assert.match(tr, k.key === 'op' ? /Doklad: <\/span>občanka</ : /Doklad: <\/span>pas(?: \+ [^<]+)?</, cc);
+    // let k nejbližšímu letišti = stejné číslo jako v pásu stránky země
+    const fly = /<td class="let num">~([^<]+)<span/.exec(tr)[1];
+    assert.ok(sp(pages[links[i][1]]).includes(`<dd class="num">~${fly}</dd>`), `${cc}: let ~${fly} jako v pásu země`);
+  });
+  const op = CCS.filter((cc) => O.entryKind(O.ENTRY.countries.find((x) => x.iso2 === cc)).key === 'op').length;
+  assert.ok(html.includes(`<p class="odp">S občankou do ${op} z ${CCS.length} zemí.</p>`));
+  // pás: počet zemí, s občankou, nejbližší a nejvzdálenější let = nejkratší a nejdelší let v tabulce
+  const flies = rows.map((tr) => /<td class="let num">~([^<]+)<span/.exec(tr)[1]);
+  const mins = (t) => (Number(/(\d+) h/.exec(t)?.[1] || 0) * 60) + Number(/(\d+) min/.exec(t)?.[1] || 0);
+  const band = [...html.matchAll(/<dd class="num">([^<]+)<\/dd>/g)].map((m) => m[1]);
+  const byMin = [...flies].sort((a, b) => mins(a) - mins(b));
+  assert.deepEqual(band, [String(CCS.length), String(op), `~${byMin[0]}`, `~${byMin.at(-1)}`]);
+  assert.equal(O.monthRanges([5, 6, 9, 10]), 'květen–červen, září–říjen');
+  assert.equal(O.monthRanges([10, 11, 12, 1, 2, 3, 4]), 'říjen–duben', 'úsek přes Nový rok');
+  assert.equal(O.monthRanges([6, 7, 8, 12]), 'červen–srpen, prosinec');
+});
+
+test('drobečky = BreadcrumbList (stejné názvy, absolutní adresy, poslední = kanonická); Země vede na /zeme a svítí', () => {
+  for (const p of PATHS) {
+    const html = pages[p];
+    const lds = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    const bc = lds.find((x) => x['@type'] === 'BreadcrumbList');
+    assert.ok(bc && bc['@context'] === 'https://schema.org', p);
+    const nav = /<nav class="crumbs"[^>]*>(.*?)<\/nav>/.exec(html)[1];
+    const seen = [...nav.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[2], config.publicUrl + m[1]]);
+    seen.push([/<span aria-current="page">(?:<span class="flag"[^>]*>[^<]*<\/span>)?([^<]+)<\/span>/.exec(nav)[1], config.publicUrl + p]);
+    assert.deepEqual(bc.itemListElement.map((x) => [x['@type'], x.position, x.name, x.item]), seen.map(([n, u], i) => ['ListItem', i + 1, n, u]), p);
+    assert.equal(bc.itemListElement.at(-1).item, /<link rel="canonical" href="([^"]+)">/.exec(html)[1]);
+    // položka Země: rozcestník je ta stránka (page), stránka země je v té sekci (true), na stránce měsíce nesvítí
+    const on = p === '/zeme' ? ' class="on" aria-current="page"' : p.startsWith('/zeme/') ? ' class="on" aria-current="true"' : '';
+    assert.ok(html.includes(`<a href="/zeme"${on}>Země</a>`), p);
+    assert.doesNotMatch(html, /href="\/#countries"/, 'Země vede na web, ne do aplikace');
+  }
+});
+
+test('Podobné země: stejný světadíl, společný doporučený měsíc, ceny ±1, jen země se stránkou, nejvýš 4; bez nich blok není', () => {
+  // teplo v doporučených měsících u prvního letiště, spočítané znovu tady (ne přes O.warmth)
+  const warm = (cc) => { const ms = COUNTRY_BY_ISO.get(cc).months, hi = airportClimate(O.OBSAH.zeme[cc].letiste[0]).hi; return ms.reduce((s, m) => s + hi[m - 1], 0) / ms.length; };
+  const fits = (cc, x) => {
+    const c = COUNTRY_BY_ISO.get(cc), d = COUNTRY_BY_ISO.get(x);
+    return x !== cc && d.cont === c.cont && Math.abs(d.cost - c.cost) <= 1 && d.months.some((m) => c.months.includes(m)) && Math.abs(warm(x) - warm(cc)) <= 8;
+  };
+  for (const cc of CCS) {
+    const sim = O.similar(cc), html = pages[O.countryPath(cc)];
+    assert.ok(sim.length <= 4, cc);
+    for (const x of sim) assert.ok(CCS.includes(x) && fits(cc, x), `${cc} → ${x}`);
+    // když je místo, žádná vhodná země nechybí
+    if (sim.length < 4) assert.deepEqual(CCS.filter((x) => fits(cc, x)).sort(), [...sim].sort(), cc);
+    const block = /<nav class="rel" aria-labelledby="h-podobne">([\s\S]*?)<\/nav>/.exec(html);
+    assert.equal(Boolean(block), sim.length > 0, cc);
+    if (block) assert.deepEqual([...block[1].matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]), sim.map(O.countryPath), cc);
+    // bez podobných zemí místo prázdného sloupce odkaz na rozcestník
+    else assert.match(html, /<nav class="rel" aria-labelledby="h-dalsi">[\s\S]*?<a href="\/zeme">Všechny země/, cc);
+  }
+  assert.deepEqual(O.similar('PT'), ['ES', 'FR', 'IT', 'MT'], 'stejné měsíce → nejbližší první: Španělsko, Francie, Itálie, Malta');
+  assert.deepEqual(O.similar('EE'), ['FI', 'LV', 'SE', 'LT'], 'sousedé, ne Chorvatsko podle abecedy');
+  assert.deepEqual(O.similar('JP'), [], 'Maledivy (31 °C) nejsou jako Japonsko (18 °C)');
+});
+
+test('názvy a adresy: výjimky z obsah.json (Velká Británie, USA), jinak název z countries.json; jména letišť jedinečná', () => {
+  assert.equal(O.countryPath('GB'), '/zeme/velka-britanie');
+  assert.equal(O.countryPath('US'), '/zeme/usa');
+  assert.match(pages['/zeme/velka-britanie'], /<h1>Velká Británie<\/h1>/);
+  assert.match(pages['/zeme/usa'], /Kdy letět do USA/);
+  // ostrovní státy s „na“: Kdy letět na Kypr, Vstup na Maltu – nikdy „do Kypru“
+  for (const [cc, kam] of [['CY', 'na Kypr'], ['MT', 'na Maltu'], ['IS', 'na Island'], ['MV', 'na Maledivy']]) {
+    const html = pages[O.countryPath(cc)];
+    assert.equal(O.OBSAH.zeme[cc].kam, kam);
+    for (const t of [`<h2 id="h-kdy">Kdy letět ${kam}</h2>`, `<b>Vstup ${kam}:</b>`, `Hledat lety ${kam} v aplikaci`]) assert.ok(html.includes(t), `${cc}: ${t}`);
+    assert.doesNotMatch(html, /do (Kypru|Malty|Islandu|Malediv)/, cc);
+  }
+  for (const cc of CCS) {
+    assert.match(O.countryPath(cc), /^\/zeme\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    for (const i of Object.keys(O.OBSAH.zeme[cc].mesta || {})) assert.ok(O.OBSAH.zeme[cc].letiste.includes(i), `${cc}: výjimka jména ${i} bez letiště`);
+  }
+});
+
+test('rozvržení: graf 1–4 letiště bez přetečení (horko, deště, mráz), čísla v pásu se vejdou, A, nebo B jen u dvou různých', () => {
+  for (const p of COUNTRY_PATHS) {
+    const html = pages[p], cc = CC_OF[p], n = O.OBSAH.zeme[cc].letiste.length;
+    const [, nn, k, kr] = /<div class="kl k3" style="--n:(\d+);--k:([\d.]+)px;--kr:([\d.]+)px"/.exec(html).map(Number);
+    assert.equal(nn, n);
+    assert.ok(n >= 1 && n <= 4, `${p}: ${n} letišť – graf i tabulka na telefonu jsou dělané pro 1–4`);
+    const t = [...html.matchAll(/<div class="t(?: dop)?" style="--v:(-?\d+)">/g)].map((m) => Number(m[1]));
+    const r = [...html.matchAll(/<div class="r" style="--v:(-?\d+)">/g)].map((m) => Number(m[1]));
+    assert.deepEqual([t.length, r.length], [12 * n, 12 * n]);
+    assert.ok(Math.min(...t, ...r) >= 0, `${p}: mráz → nulový sloupec, ne záporná výška`);
+    assert.ok(Math.max(...t) * k <= 109.5, `${p}: nejvyšší sloupec ${Math.max(...t) * k} px z 109`);
+    assert.ok(Math.max(...r) * kr <= 55.5, `${p}: nejdelší srážky ${Math.max(...r) * kr} px z 55`);
+    const cities = [...html.matchAll(/<div class="ax mesto">([^<]+)<\/div>/g)].map((m) => m[1]);
+    assert.equal(new Set(cities).size, n, `${p}: dvě letiště se stejným jménem (${cities})`);
+    const ab = /<summary>([^<]+), nebo ([^<]+)\?<i/.exec(html);
+    assert.equal(Boolean(ab), n > 1, p);
+    if (ab) assert.notEqual(ab[1], ab[2]);
+  }
+  // pás 2×2 na telefonu (360 px): sloupec ~150 px písmem 22 px – delší hodnota by tlačila stránku do strany
+  for (const p of PATHS) for (const [, v] of sp(pages[p]).matchAll(/<dd class="num">([^<]+)<\/dd>/g)) assert.ok(v.length <= 12, `${p}: „${v}“`);
+});
+
+test('stránky měsíců: 12 adres, aspoň 5 řádků, 20–33 °C od nejteplejší, bezpečnost ≥ 3, řádek vede na zemi, čísla jako na stránce země', (t) => {
+  assert.deepEqual(PATHS.filter((p) => p.startsWith('/kam-v-')), MON_PATHS);
+  assert.deepEqual(MON_PATHS, [...Array(12).keys()].map((i) => O.monthPath(i + 1)));
+  const idx = sp(pages['/zeme']), counts = [];
+  MON_PATHS.forEach((p, i) => {
+    const m = i + 1, html = sp(pages[p]), body = html.split('<tbody>')[1].split('</tbody>')[0];
+    const rows = [...body.matchAll(/<tr>(.*?)<\/tr>/g)].map(([, tr]) => {
+      const [, href, name, city] = /<a class="row" href="([^"]+)">([^<]+)<\/a><span class="s">([^<]+)<\/span>/.exec(tr);
+      return { href, name, city, hi: Number(/<td class="tep"><b[^>]*>(\d+) °C<\/b>/.exec(tr)[1]), p: Number(/(\d+) mm<\/span>/.exec(tr)[1]),
+        fly: /<td class="let num"><span class="k">let <\/span>~([^<]+)<\/td>/.exec(tr)[1], cost: /(\d z 5)<\/td>/.exec(tr)[1], doc: /<td class="dok"><span class="k">doklad <\/span>([^<]+)<\/td>/.exec(tr)[1] };
+    });
+    counts.push(`${m}: ${rows.length}`);
+    assert.ok(rows.length >= 5, `${p}: jen ${rows.length} řádků`);
+    // pravidlo spočítané znovu z dat (ne přes O.monthRows): země s bezpečností ≥ 3, nejteplejší letiště s 20–33 °C;
+    // Horko = přes 33 °C všechna letiště země (tak to tvrdí text), ukázané nejchladnějším; nejbližší teplo ze všech letišť v pásmu
+    const want = [], heat = [];
+    let near = { km: Infinity };
+    for (const cc of CCS) {
+      if (!(COUNTRY_BY_ISO.get(cc).safety >= 3)) continue;
+      const his = O.OBSAH.zeme[cc].letiste.map((a) => airportClimate(a).hi[m - 1]), ok = his.filter((h) => h >= 20 && h <= 33);
+      if (ok.length) want.push(`${O.countryPath(cc)} ${Math.max(...ok)}`);
+      else if (his.every((h) => h > 33)) heat.push(`${O.countryPath(cc)} ${Math.min(...his)}`);
+      O.OBSAH.zeme[cc].letiste.forEach((iata, k) => {
+        const a = getAirport(iata), km = haversineKm(getAirport('PRG').lat, getAirport('PRG').lon, a.lat, a.lon);
+        if (his[k] >= 20 && his[k] <= 33 && km < near.km) near = { km, cc, hi: his[k] };
+      });
+    }
+    assert.deepEqual(rows.map((r) => `${r.href} ${r.hi}`).sort(), want.sort(), `${p}: řádky podle pravidla`);
+    const hor = /<p class="hor">(.*?)<\/p>/.exec(html);
+    assert.equal(Boolean(hor), heat.length > 0, `${p}: řádek Horko právě když je někde přes 33 °C`);
+    if (hor) assert.deepEqual([...hor[1].matchAll(/<a href="([^"]+)">[^<]+<\/a> \([^)]*? (\d+) °C\)/g)].map((x) => `${x[1]} ${x[2]}`).sort(), heat.sort(), `${p}: Horko`);
+    assert.deepEqual(rows.map((r) => r.hi), rows.map((r) => r.hi).sort((a, b) => b - a), `${p}: od nejteplejší`);
+    for (const r of rows) {
+      const cc = CC_OF[r.href];
+      assert.ok(cc, `${p}: ${r.href} není stránka země`);
+      assert.ok(COUNTRY_BY_ISO.get(cc).safety >= 3, `${p}: ${cc} bezpečnost`);
+      assert.ok(r.hi >= 20 && r.hi <= 33, `${p}: ${cc} ${r.hi} °C`);
+      assert.equal(r.name, O.nameOf(cc));
+      // čísla jako na stránce země: buňka podnebí letiště v tom měsíci, odhad letu, ceny na místě; doklad jako v rozcestníku
+      const ch = sp(pages[r.href]), cities = [...ch.split('<thead>')[1].split('</thead>')[0].matchAll(/<th>([^<]+)<\/th>/g)].map((x) => x[1]).slice(1);
+      const j = cities.indexOf(r.city), tr = [...ch.split('<tbody>')[1].split('</tbody>')[0].matchAll(/<tr[^>]*>(.*?)<\/tr>/g)][m - 1][1];
+      const cell = [...tr.matchAll(/<b>(−?\d+) °C<\/b>(\d+) mm/g)][j];
+      assert.ok(j >= 0, `${p}: ${r.city} není letiště stránky ${r.href}`);
+      assert.deepEqual([Number(cell[1]), Number(cell[2])], [r.hi, r.p], `${p}: ${r.city} jako v tabulce podnebí`);
+      // první odhad letu za jménem letiště = buňka Z Prahy toho řádku (řádek tabulky je na víc řádcích HTML)
+      assert.equal(new RegExp(`<span class="mn">${reEsc(r.city)}</span>[\\s\\S]*?odhad přímého letu ~([^<]+)</span>`).exec(ch)?.[1], r.fly, `${p}: ${r.city} let`);
+      assert.ok(ch.includes(`<dt>Ceny na místě</dt><dd><b>${r.cost}</b>`), `${p}: ${cc} ceny ${r.cost}`);
+      assert.ok(idx.includes(`<a class="row" href="${r.href}">`) && new RegExp(`href="${r.href}">.*?Doklad: </span>${reEsc(r.doc)}</td>`).test(idx), `${p}: ${cc} doklad ${r.doc}`);
+    }
+    // pás: nejtepleji = první řádek a při shodě teplot všechny stejně teplé země, nejbližší teplo = nejbližší letiště
+    // v pásmu ze všech (i to, které v tabulce není), počet = řádky
+    const band = [...html.matchAll(/<dd class="num">([^<]+)<\/dd>/g)].map((x) => x[1]), dts = [...html.matchAll(/<dt>([^<]+)<\/dt>/g)].map((x) => x[1]);
+    assert.equal(band[0], `${rows[0].hi} °C`);
+    for (const r of rows.filter((x) => x.hi === rows[0].hi)) assert.ok(dts[0].includes(r.name), `${p}: „${dts[0]}“ bez ${r.name}`);
+    assert.equal(band[1], `~${sp(O.dur(O.flyMin(near.km)))}`, `${p}: nejbližší teplo`);
+    assert.ok(dts[1].startsWith(`nejbližší teplo: ${O.nameOf(near.cc)}`) && dts[1].includes(` ${near.hi} °C`), `${p}: „${dts[1]}“`);
+    assert.equal(band.at(-1), String(rows.length));
+    assert.ok(html.includes(`<p class="odp">${rows.length} zemí z ${CCS.length} má v `), p);
+    // pruh 12 měsíců: všechny měsíce, tento označený
+    assert.deepEqual([...html.matchAll(/<a class="chip[^"]*"(?: aria-current="page")? href="([^"]+)">/g)].map((x) => x[1]), MON_PATHS, p);
+    assert.ok(html.includes(`<a class="chip on" aria-current="page" href="${p}">`), p);
+    assert.ok(html.includes(`href="/#hledat=--${String(m).padStart(2, '0')}" rel="nofollow"`), `${p}: Kamkoliv v tom měsíci`);
+  });
+  t.diagnostic(`řádků po měsících: ${counts.join(', ')}`);
+});
+
+test('Na místě a zdroje: den kurzu ČNB podle měny, jízdné nejvýš od–do, tisíce s mezerou, cíl cesty u přejmenovaného letiště', () => {
+  // seznam ostatních měn ve fx.other = seznam v textu fx.source (ať se při aktualizaci kurzů nerozejdou)
+  assert.deepEqual([...ARRIVAL_FX.source.match(/\(([^)]*):/)[1].matchAll(/[A-Z]{3}/g)].map((m) => m[0]).sort(), [...ARRIVAL_FX.other.cur].sort());
+  const dmy = (d) => d.split('-').reverse().map(Number).join('. ');
+  for (const cc of CCS) {
+    const html = sp(pages[O.countryPath(cc)]), cur = COUNTRY_BY_ISO.get(cc).cur;
+    const day = ARRIVAL_FX.other.cur.includes(cur) ? ARRIVAL_FX.other.date : ARRIVAL_FX.date;
+    if (ARRIVAL_FX.czk[cur]) assert.match(html, new RegExp(`<dt>Měna</dt><dd><b>[^<]+</b><span>1(?:00)? \\S+ = [\\d,]+ Kč \\(ČNB ${dmy(day)}\\)`), cc);
+    const src = /<p class="src">Jízdné ověřeno (.*?) u dopravců.*?(?:, kurz ČNB ([^<]*?))?\.<\/p>/.exec(html);
+    assert.ok(src[1].split(' – ').length <= 2, `${cc}: ${src[1]}`);
+    if (src[2]) assert.equal(src[2], dmy(day), cc);
+    assert.doesNotMatch(html, /\d{4} [A-Z]{3}\b/, `${cc}: částka bez oddělení tisíců`);
+    // letiště přejmenované v obsah.json (Charleroi) jede jinam než do „svého“ města – odpověď to musí říct
+    const ab = /<summary>[^<]+, nebo [^<]+\?<i[^>]*><\/i><\/summary><p>(.*?)<\/p>/.exec(html);
+    for (const i of O.OBSAH.zeme[cc].letiste.slice(0, ab ? 2 : 0)) {
+      const t = arrivalTransfer(i), own = O.OBSAH.zeme[cc].mesta?.[i];
+      if (own && own !== t.city) assert.ok(ab[1].includes(`${own} ~${t.min} min do ${t.gen || t.city}`), `${cc} ${i}: ${ab[1]}`);
+    }
+  }
+  assert.ok(sp(pages['/zeme/island']).includes('3 999 ISK'));
+});
+
+test('texty z dat: posun času podle toho, co se mění, teplota pod nulou „až“', () => {
+  const band = (p) => [...sp(pages[p]).matchAll(/<dt>([^<]+)<\/dt><dd class="num">([^<]+)<\/dd>/g)].map((m) => `${m[2]} | ${m[1]}`);
+  assert.ok(band('/zeme/japonsko').includes('+8 / +7 h | časový posun v zimě / v létě'), 'jedno letiště, jen roční období');
+  assert.ok(band('/zeme/spanelsko').includes('0 / −1 h | časový posun podle letiště'), 'Kanáry: jen letiště');
+  assert.ok(band('/zeme/turecko').includes('+2 / +1 h | časový posun v zimě / v létě'), 'tři letiště v jednom pásmu');
+  assert.ok(sp(pages['/zeme/finsko']).includes('<p class="pod">Přes den −5 až 23 °C.</p>'));
 });
 
 test('doklad: štítek na serveru = Entry.kind() z public/js/entry.js pro každou zemi sady', () => {
@@ -245,7 +478,7 @@ test('izolace: obsah.js nenačítá nic, co drží ceny letenek', () => {
 test('stáří dat na stránkách: po 6 měsících upozornění, po 12 chyba', (t) => {
   const today = Date.now();
   const sources = {
-    'entry.json checked': O.ENTRY.checked, 'arrival.json checked': ARRIVAL_CHECKED, 'arrival.json fx.date': ARRIVAL_FX.date,
+    'entry.json checked': O.ENTRY.checked, 'arrival.json checked': ARRIVAL_CHECKED, 'arrival.json fx.date': ARRIVAL_FX.date, 'arrival.json fx.other.date': ARRIVAL_FX.other.date,
     'pretrip.json checked': O.PRETRIP.checked, 'obsah.json safetyChecked': O.OBSAH.safetyChecked,
     ...Object.fromEntries(Object.values(O.OBSAH.zeme).flatMap((z) => z.letiste).map((i) => [`arrival.json ${i}`, ARRIVAL[i].date])),
   };
