@@ -3,7 +3,13 @@
   "checked": "2026-11-28",
   "safetyChecked": "2026-10-05",
   "prgChecked": "2026-10",
-  "trasy": { "BCN": {} },
+  "trasy": {
+    "BCN": {}, "MAD": {}, "PMI": { "nazev": "Mallorca", "kam": "na Mallorku" }, "ROM": {}, "MIL": {}, "VCE": {}, "ATH": {},
+    "LIS": {}, "OPO": {}, "FAO": {}, "ZAG": {}, "SPU": {}, "DBV": {}, "PAR": {}, "LON": {}, "MAN": {}, "EDI": {}, "AMS": {},
+    "EIN": {}, "MLA": { "nazev": "Malta", "kam": "na Maltu" }, "LCA": {}, "PFO": {}, "SOF": {}, "TIA": {}, "IST": {}, "AYT": {},
+    "HRG": {}, "SSH": {}, "DJE": { "nazev": "Džerba", "kam": "na Džerbu" }, "RAK": {}, "CMN": {}, "OSL": {}, "STO": {}, "GOT": {},
+    "CPH": {}, "HEL": {}, "KEF": {}, "TBS": {}, "BRU": {}, "DUB": {}, "BUH": {}
+  },
   "zeme": {
     "ES": { "kam": "do Španělska", "letiste": ["BCN", "MAD", "PMI", "TFS"], "mesta": { "TFS": "Tenerife" } },
     "IT": { "kam": "do Itálie", "letiste": ["FCO", "MXP", "VCE", "CTA"] },

@@ -639,17 +639,21 @@ test('stránka trasy: fakta = řádek letiště na stránce země, cesta z centr
     assert.deepEqual(cols.map((m) => Number(m[3].replace('−', '-'))), k.hi, `${p}: teploty`);
     assert.deepEqual(cols.flatMap((m, i) => (m[1] ? [i + 1] : [])), [...months].sort((x, y) => x - y), `${p}: doporučené měsíce`);
     assert.deepEqual([...html.matchAll(/<div class="r" style="--v:(\d+)"><i><\/i>(\d+) mm<\/div>/g)].map((m) => Number(m[2])), k.p, `${p}: srážky`);
-    // každý odkaz do aplikace: z Prahy na letiště trasy (hlavní nebo další letiště metropole), nikdy kód metropole
+    // každý odkaz do aplikace: z Prahy na letiště trasy (hlavní nebo další letiště metropole), nikdy kód metropole;
+    // z Brna a Vídně (Do … odjinud) jen na hlavní letiště
     const airports = [...html.matchAll(/<span class="mn">[^<]+<\/span><span class="s">([A-Z]{3})<\/span>/g)].map((m) => m[1]);
     for (const [, to] of html.matchAll(/href="\/#hledat=([^"]*)"/g)) {
       if (to === '-') continue; // Kamkoliv v hlavičce
-      assert.match(to, /^PRG-[A-Z]{3}$/, `${p}: ${to}`);
-      assert.ok(to.slice(4) === main || airports.includes(to.slice(4)), `${p}: ${to} není letiště trasy`);
+      assert.match(to, /^(?:PRG|BRQ|VIE)-[A-Z]{3}$/, `${p}: ${to}`);
+      if (to.startsWith('PRG-')) assert.ok(to.slice(4) === main || airports.includes(to.slice(4)), `${p}: ${to} není letiště trasy`);
+      else assert.equal(to.slice(4), main, `${p}: ${to} z Brna/Vídně na hlavní letiště`);
     }
+    for (const o of ['BRQ', 'VIE']) assert.match(html, new RegExp(`<a href="/#hledat=${o}-${main}" rel="nofollow">`), `${p}: odjinud ${o}`);
     assert.ok(airports.length === 0 || airports[0] === main, 'tabulka letišť začíná hlavním');
     // propojení: stránka země a stránky doporučených měsíců (jiné trasy přijdou s T2)
     assert.ok(html.includes(`<a href="${O.countryPath(cc)}">`), `${p}: odkaz na zemi`);
-    for (const m of months) assert.ok(html.includes(`<a href="${O.monthPath(m)}">`), `${p}: odkaz na měsíc ${m}`);
+    // jen měsíce, jejichž stránka zemi nabízí (Velká Británie v květnu pod 20 °C ne) – jinak by odkaz vedl na stránku bez ní
+    for (const m of months) assert.equal(html.includes(`<a href="${O.monthPath(m)}">`), O.monthRows(m).rows.some((x) => x.cc === cc), `${p}: odkaz na měsíc ${m}`);
     const rel = /<nav class="rel"[\s\S]*?<\/nav>/.exec(html)[0];
     assert.deepEqual([...rel.matchAll(/<a href="(\/kam-v-[^"]+)">/g)].map((m) => m[1]), months.filter((m) => O.monthRows(m).rows.some((x) => x.cc === cc)).map(O.monthPath),
       `${p}: Kam dál jen měsíce, jejichž stránka zemi nabízí`);
@@ -657,6 +661,32 @@ test('stránka trasy: fakta = řádek letiště na stránce země, cesta z centr
     assert.match(html, new RegExp(`<dt>Doklad</dt><dd><b>[^<]+</b><span>[^<]*<a href="${reEsc(entry.source)}">`), `${p}: doklad se zdrojem`);
     assert.equal(key in O.OBSAH.trasy, true);
   }
+});
+
+test('propojení tras: stránka země odkazuje své trasy, Další trasy (≤ 6) vedou jen na existující trasy, #hledat= nikdy s kódem metropole', () => {
+  const METRO_CODES = new Set([...read('server/lib/names.js').match(/export const METROS = \[([\s\S]*?)\n\];/)[1].matchAll(/code: '([A-Z]{3})'.*?airports: \[([^\]]*)\]/g)]
+    .filter((m) => !m[2].includes(`'${m[1]}'`)).map((m) => m[1])); // BCN, OSL… jsou i letiště – ty smí
+  assert.ok(['LON', 'PAR', 'MIL', 'ROM', 'STO', 'BUH'].every((k) => METRO_CODES.has(k)), 'metropole bez letiště stejného kódu');
+  for (const p of PATHS) {
+    for (const [, hash] of pages[p].matchAll(/href="\/#hledat=([^"]*)"/g)) {
+      for (const code of hash.split('-')) assert.ok(!METRO_CODES.has(code), `${p}: #hledat=${hash} s kódem metropole`);
+    }
+  }
+  for (const cc of CCS) {
+    const html = pages[O.countryPath(cc)], mine = ROUTE_PATHS.filter((p) => getAirport(/href="\/#hledat=PRG-([A-Z]{3})"/.exec(pages[p])[1]).cc === cc);
+    const block = /<nav class="rel" aria-labelledby="h-trasy">[\s\S]*?<\/nav>/.exec(html)?.[0];
+    if (!mine.length) { assert.equal(block, undefined, `${cc}: bez trasy blok není`); continue; }
+    assert.deepEqual([...block.matchAll(/<a href="([^"]+)">Praha → /g)].map((m) => m[1]), mine, `${cc}: Letenky z Prahy = trasy země`);
+  }
+  for (const p of ROUTE_PATHS) {
+    const key = ROUTE_OF[p], block = /<nav class="rel" aria-labelledby="h-trasy">[\s\S]*?<\/nav>/.exec(pages[p])?.[0] || '';
+    const hrefs = [...block.matchAll(/<a href="([^"]+)">/g)].map((m) => m[1]);
+    assert.deepEqual(hrefs, O.relatedRoutes(key).map(O.routePath), p);
+    assert.ok(hrefs.length <= 6 && hrefs.every((h) => ROUTE_PATHS.includes(h) && h !== p), `${p}: Další trasy`);
+    assert.doesNotMatch(block, /nofollow/, `${p}: Další trasy jsou obyčejné odkazy`);
+  }
+  // pořadí: Madrid a Mallorca (Španělsko) před první trasou podobné země
+  assert.deepEqual(O.relatedRoutes('BCN').slice(0, 2), ['MAD', 'PMI']);
 });
 
 test('stránka trasy: žádná cena letenky ani tvrzení, že přímý let existuje; každá částka v Kč pochází z dat', () => {
