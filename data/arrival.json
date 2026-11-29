@@ -4,6 +4,7 @@
   "fx": {
     "date": "2026-10-06",
     "source": "ČNB – kurzy devizového trhu 6. 10. 2026 (MAD, EGP, AED, ALL, RSD, MDL, GEL, AMD, QAR, MVR, JOD, TND: kurzy ostatních měn k 30. 9. 2026)",
+    "other": { "date": "2026-09-30", "cur": ["MAD", "EGP", "AED", "ALL", "RSD", "MDL", "GEL", "AMD", "QAR", "MVR", "JOD", "TND"] },
     "czk": {
       "CZK": 1, "EUR": 24.405, "GBP": 28.747, "PLN": 5.592, "HUF": 0.06688, "RON": 4.561, "SEK": 2.171, "NOK": 2.265,
       "DKK": 3.265, "CHF": 26.07, "ISK": 0.17788, "TRY": 0.44023, "ILS": 7.101, "THB": 0.64489, "USD": 21.647, "MAD": 2.221,
