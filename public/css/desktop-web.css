@@ -318,11 +318,42 @@
   .rtab-go:focus-visible{outline:2px solid var(--text);outline-offset:3px}
   .rtab-note{max-width:900px;margin:16px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
 
+  /* ---------- Lety, Objevuj, Mapa a průvodce cestou pod lištou ---------- */
+  /* Lety (prázdný formulář) a Objevuj: Pistácie jako pás od kraje ke kraji místo zaobleného boxu – stejně jako hlavička
+     Přehledu (obraz rámečku, viz #heroBox); nadpis i formulář na řádku obsahu jako maketa. Formulář do pásu zasahuje 70 px.
+     Na linku lišty se pás vytáhne, jen když je ve stránce první – otázku „Proč začínáš znovu?“ vkládá trip.js nad něj
+     a ta musí zůstat celá vidět a klikatelná. ?vzhled=atlas má v pásu fotku, ten zůstává boxem. */
+  :root[data-brand="letsi"] .fl-hero{height:200px;margin-bottom:-70px;border-radius:0;overflow:visible;
+    border-image:linear-gradient(#D6DE82 0 0) fill 0 / / 0 100vmax}
+  :root[data-brand="letsi"] .fl-hero:first-child{margin-top:-24px}
+  :root[data-brand="letsi"] .fl-hero-in{padding-inline:0}
+  :root[data-brand="letsi"] :is(#view-flights .search-card,.search-card.on-hero){margin-inline:0}
+  /* Odlet mezi: rozsahy v přirozené šířce – s flex:1 (desktop.css) se osamělý „příští měsíc“ natáhl přes celý řádek */
+  .sf-when .quick-range button{flex:0 1 auto}
+  /* Kamkoliv, kalendář: karta je bez panelu širší (~930 px), auto-fill tam dal tři sloupce a dva měsíce stály ve dvou
+     třetinách; auto-fit prázdný sloupec zruší (skládání měsíců přes grid-row z desktop-flights.css platí dál) */
+  .dest-cal .cal-ms{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+  /* nadpisy, které zůstaly z ATLASu (800 Sora): ve vzhledu Letsi písmo titulků Letsi a 600 jako ostatní nadpisy webu
+     (?vzhled=atlas si svých 800 nechává) */
+  :root[data-brand="letsi"] #results>.res-more::before,:root[data-brand="letsi"] #tripRoot .ta-h b,
+  :root[data-brand="letsi"] #tripRoot .ta-tot>b{font-family:var(--letsi-pismo-titulky);font-weight:600;letter-spacing:-.03em}
+  :root[data-brand="letsi"] :is(#view-flights .res-head h2,#tripRoot>.trip-head .th-dest h2){font-weight:600}
+  /* Mapa a Země: přepínač na obou stejně vysoko – řádek .web-lead (jen Mapa) ho jinak posunul o 39 px níž; pořadí
+     v HTML zůstává (řádek je pro čtečku skrytý) */
+  #view-map.active{display:flex;flex-direction:column}
+  #view-map>.world-tabs{order:-1}
+  /* průvodce cestou: lišta kroků plná (90 % s rozmazáním z desktop-trip.css prosvítalo) a 8 px mezi ní a linkou lišty
+     zakrývá stín barvy stránky – jinak tam při posunu prosvítal obsah (::before by ořízl overflow-x lišty). Rozšíření
+     o 8 px zakryje i rohy (stín je zaoblený jako lišta); co přesáhne nahoru, schová lišta webu (z-index 20 proti 6). */
+  #tripRoot>.stepbar{background:var(--bg2);-webkit-backdrop-filter:none;backdrop-filter:none;
+    box-shadow:0 -8px 0 8px var(--bg),0 10px 24px -18px rgba(15,23,42,.45)}
+
   /* ---------- přilepené prvky pod nižší lištou ----------
      Lišta má 68 px a je celá plná; dřív měla ~94,5 px, z toho plných ~80,5 px (spodních 14 px přecházelo do
      průhledna). Posuny navázané na lištu se proto posouvají o rozdíl plných částí (změřeno scripts/snimky.mjs).
-     Lišta kroků Cesty začínala hned pod plnou částí; tady o 8 px níž, ať zaoblený horní okraj nelepí na linku lišty. */
-  :root{--web-d:-12px;--sticky-top:calc(104px + var(--web-d));--trip-bar:calc(80px + var(--web-d) + 8px);--trip-stick:calc(160px + var(--web-d) + 8px)}
+     Lišta kroků Cesty začínala hned pod plnou částí; tady o 8 px níž, ať zaoblený horní okraj nelepí na linku lišty.
+     Mapa Objevuj (--sticky-top) stojí 16 px pod linkou, stejně jako panel filtrů výsledků (#results>.res-more níž). */
+  :root{--web-d:-12px;--sticky-top:calc(96px + var(--web-d));--trip-bar:calc(80px + var(--web-d) + 8px);--trip-stick:calc(160px + var(--web-d) + 8px)}
   html{scroll-padding-top:calc(104px + var(--web-d))}
 }
 /* výsledky Letů ve dvou sloupcích (desktop-flights.css): panel filtrů pod lištou */
