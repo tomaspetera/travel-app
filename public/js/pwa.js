@@ -129,13 +129,33 @@
     }
   }
 
+  // vestavěné prohlížeče aplikací (Instagram, Facebook, TikTok, Google, Snapchat, LinkedIn, Pinterest, Line, WebView
+  // Androidu): na plochu instalovat neumí, stránka se dá jen otevřít v prohlížeči. Google aplikace (GSA/) je hlavní
+  // vstup z vyhledávání na /zeme a /letenky.
+  const INAPP = /FBAN|FBAV|FB_IAB|Instagram|musical_ly|BytedanceWebview|GSA\/|Snapchat|LinkedInApp|Pinterest| Line\/|; wv\)/;
   /** Jak nabídnout instalaci: 'prompt' (Chrome, Edge, Android – dialog prohlížeče), 'ios' (návod Sdílet → Přidat
-      na plochu), null = nic (už běží z plochy, nebo to prohlížeč neumí – Firefox na počítači, vestavěný prohlížeč). */
-  function installMode({ standalone, prompt, ua = '', platform = '', touch = 0 }) {
+      na plochu), null = nic (už běží z plochy, nebo to prohlížeč neumí – Firefox na počítači, Safari na Macu).
+      Web na telefonu (web = náhled ?novyweb=1, app.js WEBM_MQ) navíc: 'android' = Android bez dialogu (Firefox,
+      Samsung, Edge, Chrome ho ještě nevyslal) – návod přes menu prohlížeče, null po instalaci v tomto prohlížeči
+      (installed); 'inapp' = vestavěný prohlížeč – návod, jak stránku otevřít v prohlížeči. */
+  function installMode({ standalone, prompt, installed = false, web = false, ua = '', platform = '', touch = 0 }) {
     if (standalone) return null;
     if (prompt) return 'prompt';
     const ios = /iPhone|iPad|iPod/.test(ua) || (platform === 'MacIntel' && touch > 1); // iPadOS se hlásí jako Mac
-    return ios && !/FBAN|FBAV|Instagram/.test(ua) ? 'ios' : null;
+    // bez náhledu webu na telefonu jako dřív (do spuštění se telefon v prohlížeči nemění); se spuštěním řádek zmizí
+    if (!web) return ios && !/FBAN|FBAV|Instagram/.test(ua) ? 'ios' : null;
+    if (INAPP.test(ua)) return 'inapp';
+    if (ios) return 'ios';
+    return /Android/.test(ua) && !installed ? 'android' : null;
+  }
+
+  /**
+   * Co z uloženého v tomhle prohlížeči stojí za přenos do aplikace na iPhonu (c = Backup.countsNow()): cesty, hlídané
+   * ceny, odložené nabídky, moje cíle, země na mapě a vlastní ceny – domov a skrytá města ne (nastaví se znovu za pár
+   * vteřin) → „2 cesty · 3 hlídané ceny“ (txt = Backup.countsTxt, bez emoji – text stojí v upozornění), nic → ''.
+   */
+  function movable(c, txt) {
+    return c && (c.trips || c.watch || c.pins || c.fav || c.visited || c.own) ? txt({ ...c, home: false, mute: 0 }).replace(/\p{Extended_Pictographic}\s*/gu, '') : '';
   }
 
   /** Hlídač „nejvýš jednou za ms“: první volání true, další do uplynutí ms false (počet výpadku serveru, ne každý dotaz). */
@@ -208,7 +228,7 @@
     };
   }
 
-  const api = { wakeDue, wakeWatch, WAKE_MS, WAKE_LONG, onWake() {}, wakeRetry() {}, wakeTrack() {}, every, iosSteps, netError, installMode, isApi, slowError, withDeadline, readOrStall, whenOnline, flushOnline, retryAfterS, statusMsg, httpError, waitTxt, OFFLINE_MSG, DOWN_MSG, SLOW_MSG, API_WAIT, THEME, THEME_LETSI, addToMenu() {} };
+  const api = { wakeDue, wakeWatch, WAKE_MS, WAKE_LONG, onWake() {}, wakeRetry() {}, wakeTrack() {}, every, iosSteps, netError, installMode, movable, isApi, slowError, withDeadline, readOrStall, whenOnline, flushOnline, retryAfterS, statusMsg, httpError, waitTxt, OFFLINE_MSG, DOWN_MSG, SLOW_MSG, API_WAIT, THEME, THEME_LETSI, addToMenu() {} };
   window.Pwa = api;
   if (typeof document === 'undefined' || !document.documentElement) return; // testy v node:vm – jen funkce výše
 
@@ -283,9 +303,15 @@
   const ICON = '<span class="ico i-plus" aria-hidden="true"></span> ';
   let promptEvent = null;
   const standaloneMq = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
+  // web na telefonu (WEBM_MQ z app.js – do spuštění jen s náhledem ?novyweb=1): listy instalace a stavy android, inapp
+  const webm = () => typeof WEBM_MQ === 'string' && Boolean(window.matchMedia) && window.matchMedia(WEBM_MQ).matches;
+  // v tomhle prohlížeči proběhla instalace (appinstalled) – Android bez nové události pak Nainstalovat nenabízí;
+  // zablokované úložiště (soukromé okno) nesmí shodit start: mode() volá paintInstall hned a za ním je i service worker
+  let installed = false;
+  try { installed = localStorage.getItem('atlas_app') === '1'; } catch (e) { /* zablokované úložiště */ }
   const mode = () => installMode({
     standalone: Boolean(standaloneMq && standaloneMq.matches) || navigator.standalone === true,
-    prompt: Boolean(promptEvent), ua: navigator.userAgent, platform: navigator.platform, touch: navigator.maxTouchPoints || 0,
+    prompt: Boolean(promptEvent), installed, web: webm(), ua: navigator.userAgent, platform: navigator.platform, touch: navigator.maxTouchPoints || 0,
   });
   const side = document.createElement('button');
   side.type = 'button';
@@ -308,12 +334,18 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); // bez automatické lišty prohlížeče – nabídka je v aplikaci
     promptEvent = e;
+    // prohlížeč instalaci zase nabízí (aplikace odinstalovaná): příznak z appinstalled už neplatí
+    installed = false;
+    try { localStorage.removeItem('atlas_app'); } catch (err) { /* zablokované úložiště */ }
     paintInstall();
   });
   window.addEventListener('appinstalled', () => {
     promptEvent = null;
+    installed = true;
+    try { localStorage.setItem('atlas_app', '1'); } catch (e) { /* zablokované úložiště */ }
     paintInstall();
-    if (typeof toast === 'function') toast('Hotovo – Letsi najdeš na ploše jako aplikaci');
+    // web na telefonu (maketa 04b): Android má s aplikací společné úložiště – cesty a hlídání v ní už jsou
+    if (typeof toast === 'function') toast(...(webm() ? ['Hotovo – Letsi najdeš na ploše. Cesty a hlídání máš i tam.', '', 6000] : ['Hotovo – Letsi najdeš na ploše jako aplikaci']));
   });
   if (standaloneMq && standaloneMq.addEventListener) standaloneMq.addEventListener('change', paintInstall);
   paintInstall();
@@ -325,8 +357,115 @@
       promptEvent = null; // dialog prohlížeče jde z jedné události ukázat jen jednou
       try { await ev.prompt(); } catch (e) { /* prohlížeč dialog teď ukázat nechce */ }
       paintInstall();
-    } else if (mode() === 'ios') iosHint();
+      return;
+    }
+    const m = mode();
+    if (m && webm()) sheet(m);
+    else if (m === 'ios') iosHint();
   }
+
+  /* Listy instalace na webu v telefonu (maketa 04c–07, vzhled .ins-* v css/mobile-web.css). Android s dialogem
+     prohlížeče list nemá (install). iPhone a iPad: aplikace na ploše má vlastní úložiště a začne prázdná – kdo má
+     v prohlížeči uložené věci, dostane nahoře výrazné upozornění a Přenést: odkaz #sync= rovnou do schránky, když
+     schránka odmítne, ruční kopírování, když je věcí na odkaz moc, soubor zálohy (rozhodnutí majitele 29. 11. 2026).
+     Vestavěný prohlížeč (Instagram…) instalovat neumí: návod, jak stránku otevřít v prohlížeči, i tam s přenosem. */
+  const I = (n) => `<span class="ico i-${n}" aria-hidden="true"></span>`;
+  const tile = (x, cls = '') => `<span class="ins-tile${cls}" aria-hidden="true">${x}</span>`;
+  // tři tečky menu (⋮ svisle, ⋯ vodorovně) – znak písma by byl v dlaždici drobný
+  const DOTS = (v) => `<svg viewBox="0 0 24 24" fill="currentColor">${[5, 12, 19].map((d) => `<circle cx="${v ? 12 : d}" cy="${v ? d : 12}" r="2"/>`).join('')}</svg>`;
+  const OUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 4.5h6v6M19.5 4.5 11 13M10 6H6.5a2 2 0 0 0-2 2v9.5a2 2 0 0 0 2 2H16a2 2 0 0 0 2-2V14"/></svg>';
+  // [věta, drobně pod ní, ukázka vpravo] → číslované kroky
+  const kroky = (label, rows) => `<ol class="ins-kroky" role="list" aria-label="${label}">${rows.map(([t, s, x], i) => `<li><span class="ins-n">${i + 1}</span><span>${t}${s ? `<small>${s}</small>` : ''}</span>${x}</li>`).join('')}</ol>`;
+  const tip = (ico, b, t) => `<p class="ins-tip">${I(ico)}<span><b>${b}</b> ${t}</span></p>`;
+  const head = (h, sub, icon) => `<div class="ins-h">${icon ? '<img src="icons/icon-192.png" alt="" width="60" height="60">' : ''}<div><h2>${h}</h2><p>${sub}</p></div></div>`;
+  const box = (ico, h, p, more = '', role = 'status') => `<div class="ins-pozor" role="${role}"><div class="ins-ph">${I(ico)}<div><h3>${h}</h3><p>${p}</p></div></div>${more}</div>`;
+  // v čem je vestavěný prohlížeč (věta „V Instagramu se Letsi nainstalovat nedá“)
+  const IN_APPS = [[/Instagram/, 'v\u00a0Instagramu'], [/FBAN|FBAV|FB_IAB/, 've Facebooku'], [/musical_ly|BytedanceWebview/, 'v\u00a0TikToku'], [/GSA\//, 'v\u00a0aplikaci Google'], [/Snapchat/, 've Snapchatu'], [/LinkedInApp/, 'v\u00a0LinkedInu'], [/Pinterest/, 'v\u00a0Pinterestu'], [/ Line\//, 'v\u00a0Line']];
+  const copyAddr = () => {
+    const u = location.origin + location.pathname;
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject(new Error('bez schránky'))).then(() => toast('Adresa zkopírovaná'), () => toast(`Zkopíruj si adresu: ${u}`, '', 8000));
+  };
+
+  /** List pro režim m ('android' | 'ios' | 'inapp'); st = stav přenosu: '' | 'skip' (nepřenášet) | 'ok' | 'hand' (url
+      k ručnímu zkopírování) | 'file' (na odkaz moc). Další stav list jen překreslí (modalOpen v otevřeném okně). */
+  function sheet(m, st = '', url = '') {
+    if (typeof modalOpen !== 'function') return;
+    const ua = navigator.userAgent, android = /Android/.test(ua);
+    if (m === 'android') {
+      // Edge na Androidu: instalace jen přes menu dole (Přidat do telefonu), beforeinstallprompt v něm spolehlivý není.
+      // Jinde i Custom Tabs (odkaz z Gmailu, WhatsAppu – UA Chromu bez „; wv)“): v jejich ⋮ instalace není, jen Otevřít v Chromu
+      const edge = /EdgA\//.test(ua);
+      modalOpen(`<div class="modal-body ins">${head('Nainstalovat Letsi', 'Zdarma, bez Google Play.', true)}
+        ${kroky('Jak nainstalovat Letsi', edge
+          ? [['Klepni na menu Edge.', 'Je dole v liště, ≡ nebo ⋯.', tile(I('menu'))], ['Vyber <b>Přidat do telefonu</b>.', 'Někde se to jmenuje Nainstalovat aplikaci nebo Přidat na plochu.', tile(I('plus'))]]
+          : [['Klepni na <b>⋮</b> vpravo nahoře v prohlížeči.', 'Když máš adresní řádek dole, je ⋮ vpravo dole.', tile(DOTS(true))], ['Vyber <b>Nainstalovat aplikaci</b>.', 'Někde se to jmenuje Přidat na plochu.', tile(I('plus'))]])}
+        ${tip('hotovo', 'Co máš uložené, uvidíš i v aplikaci.', 'Na Androidu se nic přenášet nemusí.')}
+        ${edge ? '' : tip('napoveda', 'Nevidíš to?', 'V menu vyber Otevřít v Chromu a zkus to tam.')}
+        ${tip('info', 'Už Letsi na ploše máš?', 'V tom menu najdeš Otevřít v aplikaci.')}</div>`, { x: true });
+      return;
+    }
+    const c = window.Backup && window.Transfer ? Backup.countsNow() : null, stuff = c ? movable(c, Backup.countsTxt) : '';
+    // odkaz nese i cesty z průvodce a odškrtnutí Před cestou (jako Transfer.open) – ty moduly se stahují až po startu
+    if (stuff && window.Lazy && !Lazy.has('trip')) return Lazy.run('trip', () => sheet(m, st, url));
+    const json = stuff ? Backup.snapshot() : '';
+    if (json) ShareLink.prepare(Transfer.KIND, json); // hotový odkaz zapíše klepnutí do schránky hned (Safari)
+    const app = m === 'ios', safari = app && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    const ipad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const where = app ? (safari ? 'v\u00a0Safari' : 'v\u00a0tomhle prohlížeči') : (IN_APPS.find(([re]) => re.test(ua)) || [0, 'v\u00a0téhle aplikaci'])[1];
+    const done = ['ok', 'hand', 'file'].includes(st), calm = !stuff || st === 'skip';
+    const warn = calm ? '' : st === 'ok'
+      ? box('hotovo', 'Odkaz s\u00a0tvými věcmi mám zkopírovaný.', `${app ? `Teď přidej Letsi na plochu a\u00a0v\u00a0aplikaci odkaz vlož (krok\u00a04). Tady ${where} ti nic nezmizí.` : 'Otevři prohlížeč, vlož odkaz do adresního řádku a klepni na <b>Přenést sem</b>.'} <button type="button" class="ins-lnk" id="insXfer">Zkopírovat znovu</button>`)
+      : st === 'hand' ? box('info', 'Odkaz se nepodařilo zkopírovat samo.', `Klepni do pole, vyber <b>Vybrat vše</b> a\u00a0pak <b>Kopírovat</b>.${app ? '' : ' V prohlížeči ho vlož do adresního řádku.'}`, `<input class="ins-ruc" id="insUrl" type="text" readonly value="${esc(url)}" aria-label="Odkaz s tvými věcmi">`)
+        : st === 'file' ? box('info', 'Tvých věcí je na odkaz moc.', `Přenes je souborem zálohy: stáhni ho tady a ${app ? 'v aplikaci ho obnov (krok 4).' : 'v prohlížeči ho obnov v <b>Další → Záloha do souboru → Obnovit ze zálohy</b>.'}`, `<div class="ins-vol"><button type="button" class="ins-b1" id="insFile">${I('stahnout')} Stáhnout soubor zálohy</button></div>`)
+          : box('info', `Co máš uložené tady ${where}, ${app ? 'se do aplikace samo nepřenese' : 'v prohlížeči nebude'}.`, `${app ? 'Aplikace začne prázdná. ' : ''}Uloženo tady: <b>${stuff.replace(/(\d) /g, '$1\u00a0')}</b>${app ? ' – nic z\u00a0toho nezmizí.' : '. Zkopíruju odkaz s tvými věcmi – v prohlížeči ho vlož do adresního řádku.'}`,
+            `<div class="ins-vol"><button type="button" class="ins-b1" id="insXfer">${I('sdilet')} Přenést ${app ? 'do aplikace' : 'do prohlížeče'}</button>${app ? '<button type="button" class="ins-b2" id="insSkip">Nepřenášet, začnu znovu</button>' : ''}</div>`, 'note');
+    // krok 4 v aplikaci: iPad širší než 860 px (na šířku, 13" i na výšku) nemá spodní lištu ani Další – Přenést je vlevo
+    // dole v panelu (#sideXfer z transfer.js), soubor zálohy tudy taky
+    const nav = tile(`${I('menu')}<span>Další</span>`, ' ins-nav');
+    const rows = app ? [
+      [...(safari && ipad ? ['Klepni na <b>Sdílet</b> nahoře vpravo vedle adresy.', 'Když ho nevidíš, je pod ⋯.'] : safari ? ['Klepni na <b>Sdílet</b>.', 'Když ho nevidíš, je pod ⋯.']
+        : /CriOS/.test(ua) ? ['Klepni na <b>Sdílet</b> vpravo v adresním řádku.', ''] : ['Klepni na <b>Sdílet</b>.', 'Když ho nevidíš, hledej ho v menu prohlížeče.']), tile(I('sdilet'))],
+      ['Sjeď níž a vyber <b>Přidat na plochu</b>.', '', tile(I('plus'))],
+      ['Vpravo nahoře potvrď <b>Přidat</b>.', 'Je-li tam přepínač Otevřít jako webovou aplikaci, nech ho zapnutý.', tile('Přidat')],
+      ...(!done ? [] : [ipad ? [`Otevři Letsi z\u00a0plochy a\u00a0klepni na <b>Přenést do jiného zařízení</b> (v\u00a0<b>Další</b> vpravo dole, nebo vlevo dole v\u00a0panelu)${st === 'file'
+        ? ' → <b>Obnovit ze souboru zálohy → Obnovit ze zálohy</b>. Vyber stažený soubor a klepni na <b>Sloučit do tohoto zařízení</b>.' : '. Vlož odkaz, klepni na <b>Načíst</b> a pak <b>Přenést sem</b>.'}`, '', tile(I('sdilet'))]
+        : [st === 'file' ? 'Otevři Letsi z plochy a vpravo dole klepni na <b>Další → Záloha do souboru → Obnovit ze zálohy</b>. Vyber stažený soubor a klepni na <b>Sloučit do tohoto zařízení</b>.'
+          : 'Otevři Letsi z plochy a vpravo dole klepni na <b>Další → Přenést do jiného zařízení</b>. Vlož odkaz, klepni na <b>Načíst</b> a pak <b>Přenést sem</b>.', '', nav]]),
+    ] : [
+      [`Klepni na <b>${android ? '⋮' : '⋯'}</b> vpravo nahoře.`, '', tile(DOTS(android))],
+      android ? ['Vyber <b>Otevřít v prohlížeči</b>.', 'Někde se to jmenuje Otevřít v Chromu.', tile(OUT)] : ['Vyber <b>Otevřít v Safari</b>.', 'Někde se to jmenuje Otevřít v prohlížeči.', tile(OUT)],
+      ['Tam klepni na <b>Nainstalovat</b>.', '', tile(I('stahnout'))],
+    ];
+    const foot = app ? (calm ? tip('napoveda', 'Hledej rovnou v aplikaci.', 'Co si v ní uložíš, zůstane v ní.') : '')
+        + (done ? '' : safari ? tip('info', 'Máš Letsi už na ploše?', 'Otevři ji odtamtud.') : tip('info', 'Nejde to?', `Otevři ${location.host} v Safari. <button type="button" class="ins-lnk" id="insAddr">Zkopírovat odkaz</button>`))
+        + (calm ? '<button type="button" class="ins-later" id="insLater">Teď ne</button>' : '')
+      // Android: stránka rovnou v Chromu (intent – jen tahle adresa; bez Chromu zůstane tady). Uložené věci intent
+      // nenese (#sync= v něm projít nejde – # začíná část Intent): dokud nejsou přenesené, je tlačítko jen bílé pod Přenést
+      : `${android ? `<a class="ins-wide${calm || done ? '' : ' ins-bila'}" href="intent://${location.host}${location.pathname}#Intent;scheme=${location.protocol.slice(0, -1)};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end">Otevřít v Chromu</a>` : ''}
+        <button type="button" class="ins-wide ins-bila" id="insAddr">Zkopírovat adresu stránky</button><p class="ins-mini">Hledat můžeš i tady, jen instalace chce prohlížeč.</p>`;
+    modalOpen(`<div class="modal-body ins">${app ? head(`Letsi na plochu ${ipad ? 'iPadu' : 'iPhonu'}`, 'Zdarma, bez App Store.', calm) : head('Otevři Letsi v prohlížeči', `${where[0].toUpperCase()}${where.slice(1)} se Letsi nainstalovat nedá.`, false)}
+      ${warn}${kroky(app ? 'Jak přidat Letsi na plochu' : 'Jak otevřít Letsi v prohlížeči', rows)}${foot}</div>`, { x: true });
+    const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    on('insXfer', () => xfer(m, json));
+    on('insSkip', () => sheet(m, 'skip'));
+    on('insFile', () => { Backup.download(); toast('Soubor zálohy je stažený'); });
+    on('insAddr', copyAddr);
+    on('insLater', () => modalClose());
+    const u = document.getElementById('insUrl');
+    if (u) u.onfocus = () => u.select();
+    // po Přenést okno jen překreslené a fokus spadl na #modal – nově vzniklý role=status čtečka často neohlásí
+    const h = done && document.querySelector('#modal .ins-pozor h3');
+    if (h) { h.tabIndex = -1; h.focus(); }
+  }
+  /** Přenést: odkaz do schránky (ShareLink.copy), podle výsledku list ve stavu ok / hand / file. */
+  async function xfer(m, json) {
+    const K = Transfer.KIND, e = ShareLink.prepare(K, json), big = (u) => !Transfer.fit(u, { json }).link;
+    if (e.url && big(e.url)) return sheet(m, 'file');
+    const r = await ShareLink.copy(K, json);
+    // okno mezitím zavřené (✕, Zpět): znovu ho neotvírat
+    if (document.querySelector('#modalBg.show .ins')) sheet(m, big(r.url) ? 'file' : r.copied ? 'ok' : 'hand', r.url);
+  }
+  api.sheet = sheet; // snímky (scripts/snimky.mjs, obrazovky install-*)
 
   const SHARE_ICO = '<svg class="pwa-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Sdílet"><path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>';
   function iosHint() {
@@ -347,9 +486,8 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn ghost pwa-menu-item';
-    // web na telefonu (WEBM_MQ z app.js): stejné slovo jako tlačítko Nainstalovat v liště; aplikace a počítač beze změny
-    const webm = typeof WEBM_MQ === 'string' && window.matchMedia && window.matchMedia(WEBM_MQ).matches;
-    b.innerHTML = webm ? `${ICON}Nainstalovat aplikaci <span class="faint">ikona na ploše, i offline</span>` : `${ICON}${LABEL} <span class="faint">i offline</span>`;
+    // web na telefonu: stejné slovo jako tlačítko Nainstalovat v liště; aplikace a počítač beze změny
+    b.innerHTML = webm() ? `${ICON}Nainstalovat aplikaci <span class="faint">ikona na ploše, i offline</span>` : `${ICON}${LABEL} <span class="faint">i offline</span>`;
     b.onclick = () => install();
     b.hidden = !mode();
     list.append(b);

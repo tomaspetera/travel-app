@@ -47,9 +47,59 @@
   .more-sheet #mgSec>[aria-current]{font-weight:700}
   .more-sheet #mgSec>[aria-current]::before{background:#D6DE82}
   .more-sheet #mgSec>[aria-current]>.ico{color:#14161F}
-  /* ✕ okna ☰ jako maketa (03): kulaté 44 px s obrysem; ostatní okna i aplikace mají dál 38 px z atlas.css */
-  #modal:has(>.more-sheet)>.mc-plain{width:44px;height:44px;border-radius:50%;background:var(--card)}
-  #modal:has(>.more-sheet)>.mc-plain>svg{width:24px;height:24px}
+  /* ✕ okna ☰ a listů instalace jako maketa (03–07): kulaté 44 px s obrysem; ostatní okna i aplikace mají dál 38 px
+     z atlas.css */
+  #modal:has(>.ins)>.mc-plain,#modal:has(>.more-sheet)>.mc-plain{width:44px;height:44px;border-radius:50%;background:var(--card)}
+  #modal:has(>:is(.ins,.more-sheet))>.mc-plain>svg{width:24px;height:24px}
+
+  /* ---------- listy instalace (pwa.js sheet, maketa 04c–07): nadpis, kroky s ukázkou vpravo, tipy ---------- */
+  .ins{padding-top:22px;line-height:1.45;color:var(--text)}
+  .ins-h{display:flex;gap:16px;align-items:center;padding:0 52px 16px 0}
+  .ins-h img{flex:none;width:60px;height:60px;border:1px solid var(--border);border-radius:16px}
+  .ins-h h2{margin:0;font:600 23px/1.12 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;text-wrap:balance}
+  .ins-h p{margin:4px 0 0;font-size:14.5px;color:var(--muted)}
+  /* upozornění na uložené věci: nejsilnější plocha listu (v tmavém režimu naopak světlá), bez červené a vykřičníků */
+  .ins-pozor{border-radius:20px;padding:16px;background:var(--text);color:var(--bg)}
+  .ins-ph{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px}
+  .ins-ph>.ico{width:24px;height:24px;margin-top:2px}
+  .ins-pozor h3{margin:0;font:600 18px/1.25 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.025em;color:inherit;text-wrap:balance}
+  .ins-pozor p{margin:8px 0 0;font-size:14.5px;color:color-mix(in srgb,var(--bg) 78%,var(--text))}
+  .ins-pozor p b{font-weight:600;color:var(--bg)}
+  .ins-vol{display:grid;gap:8px;margin-top:14px}
+  .ins-pozor :is(.ins-b1,.ins-b2){display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border-radius:14px;cursor:pointer;
+    font:600 15px var(--letsi-pismo-text,Inter,sans-serif)}
+  .ins-pozor .ins-b1{min-height:52px;border:0;background:var(--bg);color:var(--text);font-size:16px}
+  .ins-pozor .ins-b1 .ico{width:20px;height:20px;vertical-align:0}
+  .ins-pozor .ins-b2{border:1px solid color-mix(in srgb,var(--bg) 45%,var(--text));background:none;color:var(--bg)}
+  .ins-pozor .ins-lnk{color:var(--bg)}
+  .ins-pozor :is(button,input):focus-visible{outline:2px solid var(--bg);outline-offset:2px}
+  /* schránka odmítla: odkaz k ručnímu zkopírování */
+  .ins-ruc{display:block;width:100%;height:48px;margin-top:12px;padding:0 14px;border:0;border-radius:12px;background:var(--bg);color:var(--text);
+    font:500 14px var(--letsi-pismo-text,Inter,sans-serif);text-overflow:ellipsis}
+  .ins-kroky{list-style:none;margin:16px 0 0;padding:0;border-top:1.5px solid var(--text)}
+  .ins-kroky li{display:grid;grid-template-columns:22px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);font-size:15px;line-height:1.4}
+  .ins-n{font:600 19px/1 var(--letsi-pismo-titulky,Sora,Inter,sans-serif)}
+  .ins-kroky b{font-weight:600}
+  .ins-kroky small{display:block;margin-top:2px;font-size:13.5px;color:var(--muted)}
+  /* ukázka toho, co v prohlížeči hledat (⋮, Sdílet, Přidat) */
+  .ins-tile{display:grid;place-items:center;height:52px;border:1px solid var(--border-2);border-radius:14px;background:var(--card);color:var(--text);font-size:15px;font-weight:600}
+  .ins-tile>.ico,.ins-tile>svg{width:24px;height:24px;vertical-align:0}
+  .ins-tile.ins-nav{align-content:center;row-gap:3px;border-color:var(--text);background:var(--text);color:var(--bg);font-size:10.5px;font-weight:500;line-height:1}
+  .ins-tile.ins-nav>.ico{width:20px;height:20px}
+  .i-menu{--ico:url(../vendor/letsi/ikony/menu.svg)}
+  .ins-tip{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;margin:14px 0 0;font-size:14.5px;color:var(--muted)}
+  .ins-tip>.ico{width:22px;height:22px;color:var(--text)}
+  .ins-tip b{font-weight:600;color:var(--text)}
+  /* odkaz v textu: cíl 44 px bez posunu řádku */
+  .ins-lnk{display:inline-block;margin:-13px 0;padding:13px 0;border:0;background:none;color:var(--text);cursor:pointer;
+    font:600 14.5px var(--letsi-pismo-text,Inter,sans-serif);text-decoration:underline;text-underline-offset:3px}
+  .ins-later{display:block;width:100%;min-height:46px;margin-top:4px;border:0;background:none;color:var(--text);cursor:pointer;
+    font:600 15px var(--letsi-pismo-text,Inter,sans-serif);text-decoration:underline;text-underline-offset:3px}
+  .ins-wide{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:18px;border:0;border-radius:14px;
+    background:var(--text);color:var(--bg);font:600 17px var(--letsi-pismo-text,Inter,sans-serif);text-decoration:none;cursor:pointer}
+  .ins-wide.ins-bila{border:1px solid var(--border-2);background:var(--card);color:var(--text)}
+  .ins-wide+.ins-wide{margin-top:8px}
+  .ins-mini{margin:10px 0 0;text-align:center;font-size:13.5px;color:var(--muted)}
   /* tlačítka v přilepené liště: fokus nesmí stránku posouvat (atlas.css scroll-margin-top platí pro prvky v sekcích) */
   .topbar :is(a,button){scroll-margin-top:-100vh}
 
@@ -78,6 +128,11 @@
   .topbar{gap:6px}
   :root .topbar #webInstall{padding:0 12px}
   :root .topbar #webInstall .ico{display:none}
+}
+
+/* ---------- tablet a iPhone na šířku: list instalace úzký jako maketa (09b), ne přes 720 px okna ---------- */
+@media (max-width:1023px) and (display-mode: browser) and (min-width:561px){
+  #modal:has(>.ins){width:min(560px,100%)}
 }
 
 /* ---------- pásmo 861–1023 px (iPhone na šířku, tablet): bez panelu, přepínač Mapa | Země nahoře jako na telefonu ---------- */

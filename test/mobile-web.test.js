@@ -150,8 +150,8 @@ test('5: ☰ na webu v telefonu – všechny sekce jako odkazy s krokem historie
 
 test('6: řádek instalace v ☰ – „Nainstalovat aplikaci“ jen na webu v telefonu, jinde dnešní text', () => {
   const add = pwa.slice(pwa.indexOf('api.addToMenu = (list) => {'), pwa.indexOf('list.append(b);'));
-  assert.match(add, /const webm = typeof WEBM_MQ === 'string' && window\.matchMedia && window\.matchMedia\(WEBM_MQ\)\.matches;/);
-  assert.match(add, /b\.innerHTML = webm \? `\$\{ICON\}Nainstalovat aplikaci <span class="faint">ikona na ploše, i offline<\/span>` : `\$\{ICON\}\$\{LABEL\} <span class="faint">i offline<\/span>`;/);
+  assert.match(pwa, /const webm = \(\) => typeof WEBM_MQ === 'string' && Boolean\(window\.matchMedia\) && window\.matchMedia\(WEBM_MQ\)\.matches;/);
+  assert.match(add, /b\.innerHTML = webm\(\) \? `\$\{ICON\}Nainstalovat aplikaci <span class="faint">ikona na ploše, i offline<\/span>` : `\$\{ICON\}\$\{LABEL\} <span class="faint">i offline<\/span>`;/);
   assert.match(add, /b\.hidden = !mode\(\);/);
 });
 
@@ -189,4 +189,25 @@ test('8: snímky – tel-* do spuštění dál přísně i aplikace s příznake
   // aplikace s příznakem v úložišti (Chrome na Androidu ho s aplikací sdílí) – přísně jako telapp-*
   assert.match(s, /\{ name: 'mwebapp', viewport: \{ width: 412, height: 915 \}, \.\.\.PHONE, app: true, mweb: true,/);
   assert.match(s, /if \(mweb\) localStorage\.setItem\('letsi_novyweb', '1'\);/);
+});
+
+test('9: listy instalace – jen na webu v telefonu, vzhled jen v mobile-web.css, příznak instalace v try/catch, snímky install-*', () => {
+  // stavy android a inapp jen s náhledem (installMode web), jinak dnešní ios / null
+  assert.match(pwa, /prompt: Boolean\(promptEvent\), installed, web: webm\(\),/);
+  // atlas_app: zablokované úložiště nesmí shodit start (mode() → paintInstall → service worker)
+  assert.match(pwa, /try \{ installed = localStorage\.getItem\('atlas_app'\) === '1'; \} catch \(e\) \{/);
+  assert.match(pwa, /try \{ localStorage\.setItem\('atlas_app', '1'\); \} catch \(e\) \{/);
+  assert.match(pwa, /try \{ localStorage\.removeItem\('atlas_app'\); \} catch \(err\) \{/);
+  // třídy listů (.ins-*) styluje jen mobile-web.css – aplikace je nikdy nedostane
+  const c = noComments(css);
+  for (const r of ['.ins-pozor{', '.ins-kroky li{', '.ins-tile{', '.ins-tip{']) assert.ok(c.includes(r), r);
+  for (const f of ['atlas.css', 'letsi.css', 'pwa.css', 'desktop.css', 'desktop-web.css']) assert.doesNotMatch(read(`public/css/${f}`), /\.ins[-{ ]/, f);
+  // ikony Letsi, v nadpisech a tlačítkách listů žádné emoji
+  const sheet = pwa.slice(pwa.indexOf('  const I = (n) =>'), pwa.indexOf('  api.sheet = sheet;'));
+  assert.doesNotMatch(sheet, /\p{Extended_Pictographic}/u);
+  // snímky: listy jen v sadách mweb* (ne v aplikaci), bez listů v pwa.js (starší základ) se vynechají
+  const s = read('scripts/snimky.mjs');
+  assert.match(s, /if \(screen\.startsWith\('install-'\) && \(!set\.mweb \|\| set\.app\)\) continue;/);
+  assert.match(s, /if \(!\(window\.Pwa && Pwa\.sheet && matchMedia\(WEBM_MQ\)\.matches\)\) return false;/);
+  for (const n of ['install-android', 'install-ios-data', 'install-ios-ok', 'install-ios-rucne', 'install-ios-soubor', 'install-ios-chrome', 'install-inapp', 'install-hotovo']) assert.match(s, new RegExp(`\\['${n}', 'dashboard', false,`), n);
 });
