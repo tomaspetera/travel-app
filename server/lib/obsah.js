@@ -1,7 +1,8 @@
 // Obsahové stránky webu: rozcestník /zeme, země /zeme/<slug>, měsíce /kam-v-<měsíc> a trasy /letenky/praha-<cíl>. Server je vykreslí sám
 // z dat repozitáře – seznam zemí a letišť data/obsah.json, podnebí climate.js, cesta z letiště arrival.js, vstup
 // data/entry.json, země countries.json, zdraví a zásuvky public/data/pretrip.json – líně při prvním požadavku a drží
-// v paměti. Žádný build ani soubor na disku: Render krok sestavení spolehlivě nemá.
+// v paměti. Žádný build ani soubor na disku: Render krok sestavení spolehlivě nemá. Fotky zemí jsou hotové soubory
+// public/obsah/foto/ s autorem a licencí v data/obsah-foto.json (z Commons, ořezy scripts/build-obsah-foto.mjs).
 // Výstup je deterministický (v HTML není datum vykreslení), takže po probuzení serveru vyjde stejný ETag a prohlížeč
 // dostane 304. HTML nikdy do public/ – service worker hashuje každý soubor tam do verze aplikace a každá úprava stránky
 // by všem ukázala „Je k dispozici nová verze“; sdílené CSS je public/obsah/obsah.css s otiskem ?v=.
@@ -26,6 +27,7 @@ const json = (rel) => JSON.parse(readFileSync(path.join(ROOT, rel), 'utf8'));
 export const OBSAH = json('data/obsah.json');
 export const ENTRY = json('data/entry.json');
 export const PRETRIP = json('public/data/pretrip.json');
+export const FOTO = json('data/obsah-foto.json').zeme;
 const CSS_FILE = path.join(ROOT, 'public', 'obsah', 'obsah.css');
 
 /** Stránky jsou zatím jen pro kontrolu: noindex a mimo sitemap. Spuštění indexace (P6) je jen přepnutí na true. */
@@ -148,8 +150,31 @@ export function monthRanges(ms) {
 // doklad jedním slovem pro tabulku zemí (jako v aplikaci: občanka, pas, pas + ETA…)
 const docShort = (k) => (k.key === 'op' ? 'občanka' : k.key === 'free' ? 'pas' : `pas + ${k.label}`);
 const kindOf = (cc) => entryKind(ENTRY.countries.find((x) => x.iso2 === cc));
-// názvy měsíců ve větě jako odkazy na stránky měsíců („květen, červen…“, „říjen až duben“ – „až“ ani „a“ měsíc není)
-const monthLinks = (txt) => txt.replace(/\p{L}+/gu, (w) => (MON.includes(w) ? `<a href="${monthPath(MON.indexOf(w) + 1)}">${w}</a>` : w));
+// názvy měsíců ve větě jako odkazy na stránky měsíců („květen, červen…“, „říjen až duben“ – „až“ ani „a“ měsíc není);
+// jen kde je země v tabulce toho měsíce – Island v červenci pod 20 °C by vedl na stránku, kde Island není
+const monthLinks = (txt, cc) => txt.replace(/\p{L}+/gu, (w) => {
+  const m = MON.indexOf(w) + 1;
+  return m && monthRows(m).rows.some((x) => x.cc === cc) ? `<a href="${monthPath(m)}">${w}</a>` : w;
+});
+
+/**
+ * Okénko s fotkou země (data/obsah-foto.json) a autorem pod ikonou „i“ (<details class="fi">, bez JS) – autor a licence
+ * se netisknou, jen po klepnutí (přání majitele). Adresa s otiskem ?v= jako obsah.css (immutable). Pás: alt s popisem
+ * a fetchpriority (největší obrázek nahoře), Podobné země: alt="" (název země je v odkazu vedle) a líné načtení.
+ */
+function photo(cc, size) {
+  const f = FOTO[cc], band = size === 'xl';
+  if (!f) return '';
+  const [w, h] = band ? [116, 181] : [52, 81];
+  const v = contentVersion(readFileSync(path.join(ROOT, 'public', 'obsah', 'foto', f.file)));
+  // zkratka licence se nezalomí („CC“ na konci řádku a „BY-SA 4.0“ na dalším se čte špatně); v datech zůstává
+  // „Public domain“ kvůli commonsCredit(), na české stránce „volné dílo“
+  const licTxt = esc(f.lic === 'Public domain' ? 'volné dílo' : f.lic).replace(/ /g, NB).replace(/-/g, '-\u2060'), lic = f.lu ? `<a href="${esc(f.lu)}">${licTxt}</a>` : licTxt;
+  // autor a licence na dva řádky jako v maketě: užší bublina nepřekryje konec nadpisu; „·“ nezačne řádek
+  return `<span class="ofo"><span class="okf ${size}"><img src="/obsah/foto/${f.file}?v=${v}" width="${w}" height="${h}" alt="${band ? esc(f.alt) : ''}"${band ? ' fetchpriority="high"' : ' loading="lazy"'}></span>`
+    + `<details class="fi"><summary aria-label="Kdo fotku vyfotil">${ICO.i}</summary><span class="fi-t">Foto: <a href="${esc(f.pg)}">${esc(f.by)}</a><br>${lic}${NB}· oříznuto</span></details></span>`;
+}
+
 // doporučené měsíce země ve větě: 5 a víc (Egypt, Thajsko, Mexiko, Maledivy) je úsek přes zimu – „říjen až duben“
 // místo výčtu sedmi měsíců; when = „v květnu, červnu…“ (u úseku stejný text)
 function monthsOf(c) {
@@ -302,7 +327,7 @@ export function countryHtml(cc, base) {
   const main = `<div class="band"><div class="wrap">
 ${crumbNav}
 <div class="rh">
-<div class="rt"><h1${h1Class(name)}>${esc(name)}</h1></div>
+<div class="rt"><h1${h1Attr(name)}>${esc(name)}</h1>${FOTO[cc] ? `<figure>${photo(cc, 'xl')}</figure>` : ''}</div>
 ${fk(facts)}
 </div>
 ${searchBar(`-${cc}`, `Najít lety ${esc(z.kam)} v aplikaci ${esc(BRAND.name)}`, esc(name), cityList(rows))}
@@ -311,7 +336,7 @@ ${searchBar(`-${cc}`, `Najít lety ${esc(z.kam)} v aplikaci ${esc(BRAND.name)}`,
 
 <section class="sec" aria-labelledby="h-kdy"><div class="wrap">
 <div class="op"><h2 id="h-kdy">Kdy letět ${esc(z.kam)}</h2>
-<div><p class="odp">Nejhezčí je ${monthLinks(monthsTxt)}.</p><p class="pod">Přes den ${hiRange}${NB}°C.</p></div>
+<div><p class="odp">Nejhezčí je ${monthLinks(monthsTxt, cc)}.</p><p class="pod">Přes den ${hiRange}${NB}°C.</p></div>
 <div class="side">${side.map((p) => `<p>${vlna(p)}</p>`).join('')}</div></div>
 ${climate(rows, months, name)}
 </div></section>
@@ -336,7 +361,7 @@ ${fakta(cells)}
 ${faqHtml(faq)}</div>${sim.length ? `
 <nav class="rel" aria-labelledby="h-podobne"><div class="op b"><h2 id="h-podobne">Podobné země</h2></div>
 <div><ul>
-${sim.map((x) => { const d = COUNTRY_BY_ISO.get(x); return `<li><a href="${countryPath(x)}"><span><span class="rn"><span class="flag" aria-hidden="true">${flagOf(x)}</span>${esc(nameOf(x))}</span><span class="rz">${vlna(`${monthRanges(d.months)} · ceny na místě ${d.cost}${NB}z${NB}5`)}</span></span></a></li>`; }).join('\n')}
+${sim.map((x) => { const d = COUNTRY_BY_ISO.get(x); return `<li class="ph">${photo(x, 's')}<span><a class="rn" href="${countryPath(x)}"><span class="flag" aria-hidden="true">${flagOf(x)}</span>${esc(nameOf(x))}</a><span class="rz">${vlna(`${monthRanges(d.months)} · ceny na místě ${d.cost}${NB}z${NB}5`)}</span></span></li>`; }).join('\n')}
 </ul></div></nav>` : `
 <nav class="rel" aria-labelledby="h-dalsi"><div class="op b"><h2 id="h-dalsi">Další země</h2></div>
 <div><ul class="txt"><li><a href="/zeme">Všechny země od A do Z <span>${Object.keys(OBSAH.zeme).length}${NB}zemí</span></a></li></ul></div></nav>`}
@@ -465,7 +490,7 @@ ${searchBar(`PRG-${A.iata}`, `Najít lety z Prahy ${esc(r.kam)} v aplikaci ${esc
 
 <section class="sec" aria-labelledby="h-kdy"><div class="wrap">
 <div class="op"><h2 id="h-kdy">Kdy letět ${esc(r.kam)}</h2>
-<div><p class="odp">Nejhezčí je ${monthLinks(mo.txt)}.</p><p class="pod">${vlna(`Přes den ${hiRange}${NB}°C. Doporučené měsíce jsou pro celou zemi – víc na stránce <a href="${countryPath(cc)}">${esc(country)}</a>.`)}</p></div>
+<div><p class="odp">Nejhezčí je ${monthLinks(mo.txt, cc)}.</p><p class="pod">${vlna(`Přes den ${hiRange}${NB}°C. Doporučené měsíce jsou pro celou zemi – víc na stránce <a href="${countryPath(cc)}">${esc(country)}</a>.`)}</p></div>
 <div class="side"><p>${vlna(`<b>Nejtepleji v ${hot.when}, ${int(hot.v)}${NB}°C.</b> Nejchladněji v ${cold.when}, ${int(cold.v)}${NB}°C.`)}</p><p>${vlna(`<b>Nejvíc prší v ${wet.when}, ${wet.v}${NB}mm.</b> ${dry.v ? `Nejméně v ${dry.when}, ${dry.v}${NB}mm.` : `V${NB}${dry.when} skoro neprší.`}`)}</p></div></div>
 ${climate1(A, months, name)}
 </div></section>
@@ -691,7 +716,10 @@ ${heat.length ? `<p class="hor"><b>Horko přes 33${NB}°C</b> na všech letišt�
 }
 
 // Nadpis podle nejdelšího slova (to se nezalomí): 10–12 znaků menší, delší ještě menší – víceslovný název se zalomí sám
-const h1Class = (name) => { const n = Math.max(...name.split(/\s+/).map((w) => w.length)); return n > 12 ? ' class="s"' : n >= 10 ? ' class="m"' : ''; };
+const longest = (name) => Math.max(...name.split(/\s+/).map((w) => w.length));
+const h1Class = (name) => { const n = longest(name); return n > 12 ? ' class="s"' : n >= 10 ? ' class="m"' : ''; };
+// stránka země: --n = délka nejdelšího slova, podle ní se nadpis na úzkém telefonu zmenší, aby se vešel vedle okénka s fotkou
+const h1Attr = (name) => `${h1Class(name)} style="--n:${longest(name)}"`;
 
 // Ikony Letsi (public/vendor/letsi/ikony) vložené, aby měly barvu textu kolem
 const ICO = {
@@ -701,6 +729,8 @@ const ICO = {
   vlak: '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 3L14.8 3C17.49 3 19 4.51 19 7.2L19 12.8C19 15.49 17.49 17 14.8 17L9.2 17C6.51 17 5 15.49 5 12.8L5 7.2C5 4.51 6.51 3 9.2 3Z"/><path d="M5 10L19 10"/><path d="M10.65 13.5A1.35 1.35 0 1 0 13.35 13.5A1.35 1.35 0 1 0 10.65 13.5Z" fill="currentColor" stroke="none"/><path d="M8.5 17L6.5 21"/><path d="M15.5 17L17.5 21"/></svg>',
   let: '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.61 4.33L17.84 4.36C17.6 4.36 17.46 4.42 17.29 4.59L14.67 7.21C14.48 7.41 14.31 7.47 14.03 7.44L6.13 6.7C5.86 6.68 5.69 6.74 5.49 6.93L5.04 7.38C4.66 7.77 4.77 8.26 5.28 8.44L10.11 10.16C10.75 10.39 10.88 11 10.4 11.48L8.3 13.59C8.08 13.8 7.88 13.86 7.58 13.81L5.39 13.39C5.16 13.34 5.01 13.39 4.85 13.55L4.54 13.86C4.23 14.17 4.26 14.55 4.63 14.79L6.52 16.03C6.56 16.06 6.58 16.07 6.61 16.11L7.89 17.39C7.93 17.42 7.94 17.44 7.97 17.48L9.21 19.37C9.45 19.74 9.83 19.77 10.14 19.46L10.45 19.15C10.61 18.99 10.66 18.84 10.61 18.61L10.19 16.42C10.14 16.12 10.2 15.92 10.41 15.7L12.52 13.6C13 13.12 13.61 13.25 13.84 13.89L15.56 18.72C15.74 19.23 16.23 19.34 16.62 18.96L17.07 18.51C17.26 18.31 17.32 18.14 17.3 17.87L16.56 9.97C16.53 9.69 16.59 9.52 16.79 9.33L19.41 6.71C19.58 6.54 19.64 6.4 19.64 6.16L19.67 5.39C19.69 4.71 19.29 4.31 18.61 4.33Z"/></svg>',
   auto: '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.3 17L4.15 17C3.41 17 3 16.59 3 15.85L3 13.36C3 12.76 3.25 12.41 3.81 12.22L5.76 11.55C6.09 11.44 6.26 11.3 6.42 10.99L8.2 7.73C8.49 7.21 8.84 7 9.43 7L14.57 7C15.16 7 15.51 7.21 15.8 7.73L17.58 10.99C17.74 11.3 17.91 11.44 18.24 11.55L20.19 12.22C20.75 12.41 21 12.76 21 13.36L21 15.85C21 16.59 20.59 17 19.85 17L18.7 17"/><path d="M9.7 17L14.3 17"/><path d="M5.3 17A2.2 2.2 0 1 0 9.7 17A2.2 2.2 0 1 0 5.3 17Z"/><path d="M14.3 17A2.2 2.2 0 1 0 18.7 17A2.2 2.2 0 1 0 14.3 17Z"/></svg>',
+  // jen „i“ bez kroužku – kroužek dělá tlačítko autora fotky (.fi summary)
+  i: '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11L12 16.5"/><path d="M10.7 7.75A1.3 1.3 0 1 0 13.3 7.75A1.3 1.3 0 1 0 10.7 7.75Z" fill="currentColor" stroke="none"/></svg>',
 };
 // Oči ze znaku Letsi u věty o cenách (jazyk.md §5.3): statické, zorničky míří na tlačítko Najít lety
 const OKNO = 'M-2.56 -50H2.56C21.39 -50 32 -39.39 32 -20.56V20.56C32 39.39 21.39 50 2.56 50H-2.56C-21.39 50 -32 39.39 -32 20.56V-20.56C-32 -39.39 -21.39 -50 -2.56 -50Z';
