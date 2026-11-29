@@ -11,7 +11,7 @@ Veřejná verze bere jen zdroje, jejichž podmínky komerční provoz dovolují:
 | Oblast | Testovací provoz (dnes) | Čistý režim (od D) |
 |---|---|---|
 | Ceny letů | Ryanair a Wizz Air živě, Kiwi.com, Aviasales | jen orientační ceny z mezipaměti Aviasales (Travelpayouts, ~48 h) |
-| Nákup letenky | u aerolinky, Kiwi.com nebo na Aviasales | odkaz na Aviasales (partnerský, se štítkem „reklama“) |
+| Nákup letenky | u aerolinky, Kiwi.com nebo na Aviasales | odkaz na Aviasales (partnerský, s větou „Partnerský odkaz – …“ pod tlačítkem) |
 | Ověření ceny živě | tlačítko „⚡ Ověřit cenu živě“ (Kiwi.com) | není – tlačítko se samo schová |
 | Ubytování | orientační ceny z TripAdvisoru (Xotelo) | bez cen: odkazy na Booking.com, Airbnb… a ubytování z OpenStreetMap |
 | Vlak a bus | odhad a odkazy (živé spoje RegioJetu jen s `REGIOJET_LIVE=1`) | odhad a odkazy; živě až po smlouvě s RegioJetem |
@@ -44,7 +44,7 @@ Restart smaže mezipaměť v RAM (první hledání a Objevuj pak chvíli čekaj�
 | Proměnná | Stav 27. 11. 2026 (`/api/health`) | K čemu |
 |---|---|---|
 | `TRAVELPAYOUTS_TOKEN` | nastaveno (`travelpayouts` zapnutý) | v čistém režimu **jediný zdroj letů** – bez něj aplikace nemá žádné ceny |
-| `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS` | **`affiliate: false`** – aspoň jedno chybí nebo není číslo | partnerské odkazy na Aviasales (provize) a štítek „reklama“; obě jen číslice (`server/lib/links.js` `affiliateOn()`) |
+| `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS` | **`affiliate: false`** – aspoň jedno chybí nebo není číslo | partnerské odkazy na Aviasales (provize) a označení „partnerský odkaz“; obě jen číslice (`server/lib/links.js` `affiliateOn()`) |
 | `TRAVELPAYOUTS_MARKET` | výchozí `cz` | trh Aviasales, z něhož jsou ceny |
 | `FEEDBACK_EMAIL` | nastaveno | 💬 Napsat nám, kontakt v zásadách a na `/soukromi` |
 | `OPERATOR` | nastaveno | správce údajů v O aplikaci a na `/soukromi`, `/podminky` |

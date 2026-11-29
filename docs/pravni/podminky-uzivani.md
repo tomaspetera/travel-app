@@ -83,16 +83,17 @@ daně, letištní a jiné poplatky; volitelné příplatky se uvádějí zvláš
 > jen v popisku jako odhad navíc“), `public/js/searchhelp.js` `originFoot()`, `public/js/trip.js` (Shrnutí: miminko,
 > zavazadla, „Celkem i se vstupními poplatky“).
 
-## 6. Partnerské odkazy (reklama)
+## 6. Partnerské odkazy
 
-Některé odkazy na prodejce jsou **partnerské** (affiliate) – dnes Aviasales, Booking.com a DiscoverCars přes síť
-Travelpayouts. Jsou v aplikaci označené štítkem **„reklama“**. Když přes ně nakoupíš, může provozovatel dostat
-provizi. **Cenu pro tebe to nemění** a nemá to vliv na pořadí výsledků: pořadí určuje jen zvolené řazení (cena,
-termín, vzdálenost, dny dovolené…), žádná aerolinka ani partner si za lepší místo neplatí.
+Některé odkazy na prodejce jsou **partnerské** – dnes Aviasales, Booking.com a DiscoverCars přes síť Travelpayouts.
+Jsou v aplikaci označené jako **„partnerský odkaz“** (štítkem u odkazu, u tlačítek koupě na kartě nabídky letenky
+větou pod nimi). Když přes ně nakoupíš, může provozovatel dostat provizi. **Cenu pro tebe to nemění** a nemá to vliv
+na pořadí výsledků: pořadí určuje jen zvolené řazení (cena, termín, vzdálenost, dny dovolené…), žádná aerolinka ani
+partner si za lepší místo neplatí.
 
 > Kde v kódu: `server/lib/links.js` (`tp.media`, jen s `TRAVELPAYOUTS_MARKER` a `TRAVELPAYOUTS_TRS`),
-> `public/js/trip.js`, `public/js/app.js` (štítek `ad-tag` „reklama“, `rel="sponsored"`), `public/js/about.js`
-> (Jak se řadí výsledky).
+> `public/js/trip.js`, `public/js/app.js`, `public/js/flights.js` (štítek `ad-tag` „partnerský odkaz“, věta `affNote`,
+> `rel="sponsored"`), `public/js/about.js` (Jak se řadí výsledky).
 
 ## 7. Omezení odpovědnosti
 
@@ -177,9 +178,14 @@ Kontakt pro dotazy a stížnosti: [e-mail].
    - **open.er-api.com (ExchangeRate-API)** – bezplatný tarif vyžaduje atribuci; odkaz „Rates By Exchange Rate API“ je u kurzů v okně země i v ℹ️ O aplikaci,
    Je to s podmínkou čistého režimu (jen zdroje, které komerční použití dovolují) slučitelné? Které zdroje před
    spuštěním vypnout (u Kiwi jde `KIWI_ENABLED=0`)?
-4. **Pořadí výsledků a označení reklamy.** Odpovídá informace o řazení § 5 odst. 2 zákona o ochraně spotřebitele
-   (hlavní parametry pořadí u srovnávačů) a stačí štítek „reklama“ u partnerských odkazů? Partnerské odkazy se
-   aktivují jen s nastavenými proměnnými prostředí – podmínky by měly sedět na obě varianty.
+4. **Pořadí výsledků a označení partnerských odkazů.** Odpovídá informace o řazení § 5 odst. 2 zákona o ochraně
+   spotřebitele (hlavní parametry pořadí u srovnávačů)? Stačí místo slova „reklama“ označení „partnerský odkaz“
+   s vysvětlením (provize, cenu ani pořadí to nemění) – štítek u odkazu, u tlačítka koupě na kartě nabídky letenky
+   věta pod ním? Konkrétně: stačí věta mimo odkaz (12 px) pod tlačítkem a štítek 9 px malými písmeny u cen webů a na
+   kartě hotelu na úzkém telefonu (do 380 px)? Posoudit i přílohu č. 1 zákona o ochraně spotřebitele (skrytá reklama,
+   placené umístění ve výsledcích) a zákon č. 480/2004 Sb. o obchodních sděleních (výslovné „zřetelně a jasně
+   označeno“ má jeho § 7 odst. 4 písm. a) jen pro e-maily – platí něco podobného i pro odkaz na webu?).
+   Partnerské odkazy se aktivují jen s nastavenými proměnnými prostředí – podmínky by měly sedět na obě varianty.
 5. **Omezení odpovědnosti vůči spotřebiteli.** Služba je bezplatná a smlouva vzniká jen užíváním webu – jaký rozsah
    omezení obstojí (§ 2898 občanského zákoníku, nepřiměřená ujednání § 1814)? Je vůbec vhodné mluvit o smlouvě
    a „souhlasu používáním“, když uživatel nic nepotvrzuje?

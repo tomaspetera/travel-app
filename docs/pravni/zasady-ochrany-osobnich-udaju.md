@@ -298,11 +298,12 @@ Letsi letenky, ubytování ani auta neprodává. Tlačítka **Koupit** a odkazy 
 (Aviasales, aerolinka, Booking.com, Airbnb, Trip.com, Agoda, Hostelworld, půjčovny aut…) s předvyplněným hledáním
 (místo, termín, počet osob). Tam už platí zásady prodejce. Některé odkazy (Aviasales, Booking.com, DiscoverCars) jsou
 **partnerské** – vedou přes zprostředkovatele Travelpayouts (`tp.media`) a jsou v aplikaci označené
-štítkem „reklama“. Při nákupu přes ně může provozovatel dostat provizi; partner se dozví, že jsi přišel z Letsi.
+jako „partnerský odkaz“. Při nákupu přes ně může provozovatel dostat provizi; partner se dozví, že jsi přišel z Letsi.
 Provozovatel od partnera nedostává údaje o tobě, jen souhrnné údaje o provizích. [ověřit – viz Otázky, bod 7]
 
 > Kde v kódu: `server/lib/links.js` (`tp.media`, jen s `TRAVELPAYOUTS_MARKER` a `TRAVELPAYOUTS_TRS`),
-> `public/js/trip.js` a `public/js/app.js` (štítek `ad-tag` „reklama“, `rel="sponsored"`), `public/js/about.js`.
+> `public/js/trip.js`, `public/js/app.js` a `public/js/flights.js` (štítek `ad-tag` „partnerský odkaz“, věta `affNote`,
+> `rel="sponsored"`), `public/js/about.js`.
 > Hlavička `Referrer-Policy: strict-origin-when-cross-origin` – partner dostane jen adresu webu Letsi, ne stránku
 > (`server/lib/security.js`).
 
@@ -394,8 +395,10 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
    (`public/js/otazky.js` `render()` → `visit()`). Je to „nezbytné“, nebo je potřeba souhlas? (Kdyby souhlas: zapisovat
    jen se zapnutým Pomáhat se zlepšováním, nebo otázky testovací verze před spuštěním vypnout.)
 7. **Partnerské odkazy.** Zprostředkovatel Travelpayouts a partneři mohou na svém webu nastavit vlastní cookies
-   a sledovat konverzi – Letsi to neovlivní. Je třeba to výslovně uvést? Je označení „reklama“ u odkazu dostatečné
-   (zákon o ochraně spotřebitele, § 2976 občanského zákoníku, DSA)?
+   a sledovat konverzi – Letsi to neovlivní. Je třeba to výslovně uvést? Stačí místo slova „reklama“ označení
+   „partnerský odkaz“ s vysvětlením (provize, cenu ani pořadí to nemění) – zákon o ochraně spotřebitele (příloha č. 1:
+   skrytá reklama, placené umístění), § 2976 občanského zákoníku, DSA, zákon č. 480/2004 Sb. o obchodních sděleních?
+   Stačí věta pod tlačítkem koupě (mimo odkaz, 12 px) a štítek 9 px malými písmeny u cen webů a na úzké kartě hotelu?
 8. **Čistý režim:** písma jsou z vlastního serveru (#420), kurzy jdou přes server (`/api/fx`) a záložní dlaždice
    tile.openstreetmap.org aplikace už nebere – prohlížeč se přímo ptá jen OpenFreeMap a zdrojů fotek.
 9. **Údaje v adrese (`?…`) v logu hostingu.** Některé dotazy jsou GET s parametry (např. našeptávač míst `?q=…`,

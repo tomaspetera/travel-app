@@ -123,7 +123,7 @@ export function mapHotels(hotels, ratesData, q, center, extra = []) {
       breakfast: /breakfast|snídan/i.test(best.rate?.boardName || ''),
       // hledání hotelu na Booking.com anglickým názvem místa jako u ostatních zdrojů („Hotel Duomo, Milan“, ne „…, Milán“)
       bookUrl: config.liteapiWhitelabel ? whiteLabelUrl(h.id, q) : affiliate(bookingSearchUrl(h.name, q.cityEn || q.city, q), 'booking'),
-      bookSponsored: !config.liteapiWhitelabel && affiliateOn('booking'), // partnerský odkaz – karta ho označí „reklama“
+      bookSponsored: !config.liteapiWhitelabel && affiliateOn('booking'), // partnerský odkaz – karta ho označí štítkem „partnerský odkaz“
     });
   }
   return out;

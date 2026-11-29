@@ -437,7 +437,7 @@ Krok **Ubytování** ukazuje hotely s cenou na tvoje data a hodnocením hostů z
   (hledání „hotel, místo“ na tvoje data; Trip.com vyplní formulář, hledání se potvrdí), u webů bez spolehlivého odkazu
   na konkrétní hotel (Agoda, Vio.com, web hotelu…) **porovnat ceny ↗** = Google Hotels se živými cenami hotelu u všech
   webů na tvoje data. Stejně vedou ceny u webů pod hotelem. **Booking.com ↗** (s partnerským ID, je-li nastavené – pak
-  se štítkem „reklama“ jako u ostatních partnerských odkazů) je u hotelu, jen když tam na tvoje dny nabídka je; jinak
+  se štítkem „partnerský odkaz“ jako u ostatních partnerských odkazů) je u hotelu, jen když tam na tvoje dny nabídka je; jinak
   „Booking.com na tvoje dny nic nenabízí“ – Booking by hotel ukázal vyprodaný, i když ho jiný web ještě prodává.
   Vybraný hotel si pamatuje hlavní odkaz, takže ho „co zarezervovat“ ve shrnutí cesty otevře tam, kde pokoj je
   (dřív uložené hotely si nechají svůj odkaz).
@@ -1172,7 +1172,7 @@ Zkopíruj `.env.example` na `.env`:
 |---|---|---|
 | `TRAVELPAYOUTS_TOKEN` | – | zapne další aerolinky (zdarma na travelpayouts.com → Developers → API token) |
 | `TRAVELPAYOUTS_MARKER` | – | tvůj affiliate marker (ID účtu) – připojí se k odkazům na Aviasales |
-| `TRAVELPAYOUTS_TRS` | – | číslo projektu Travelpayouts; s markerem převede odkazy na Aviasales, Booking.com a DiscoverCars na partnerské (`tp.media`) a viditelně je označí jako reklamu |
+| `TRAVELPAYOUTS_TRS` | – | číslo projektu Travelpayouts; s markerem převede odkazy na Aviasales, Booking.com a DiscoverCars na partnerské (`tp.media`) a viditelně je označí jako „partnerský odkaz“ |
 | `TRAVELPAYOUTS_PROGRAMS` | `aviasales` | programy, do kterých je projekt v Travelpayouts přijatý (čárkou: `aviasales,booking,discovercars`); jen ty dostanou partnerský odkaz – neschválený program by na `tp.media` vrátil 403 |
 | `TRAVELPAYOUTS_MARKET` | `cz` | trh Aviasales, z jehož vyhledávání se berou ceny (bez něj API čte ruský trh) |
 | `KIWI_ENABLED` | `1` | Kiwi.com: živá cena a porovnání aerolinek k vybranému letu (zdarma, bez klíče); `0` = vypnout |

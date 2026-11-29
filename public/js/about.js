@@ -73,7 +73,7 @@
   function earnings(health) {
     if (!health || typeof health.affiliate !== 'boolean') return '';
     return health.affiliate
-      ? 'Z některých odkazů na prodejce můžu dostat provizi. Cenu ani pořadí výsledků to nemění. Takové odkazy jsou označené <span class="ad-tag">reklama</span>.'
+      ? 'Z některých odkazů na prodejce můžu dostat provizi. Cenu ani pořadí výsledků to nemění. Takové odkazy jsou označené jako <span class="ad-tag">partnerský odkaz</span>.'
       : 'Odkazy na prodejce jsou obyčejné odkazy, provizi z nich nemám.';
   }
 

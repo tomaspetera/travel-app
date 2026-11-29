@@ -3137,7 +3137,7 @@ function routeStays(t) {
 /**
  * Ubytování vybrané v průvodci (hotel z nabídky nebo zadané ručně) → { name, url, sub, aff } | null. Okno Ubytování
  * v plánovači ho ukáže první, obecné hledání (Booking, Airbnb, Hostelworld) jen pod ním – dřív tam bylo jen hledání
- * a vybraný hotel uživatel nenašel. „Jen odkazy“ a „neřeším“ nic nevybraly → null. aff = partnerský odkaz (reklama).
+ * a vybraný hotel uživatel nenašel. „Jen odkazy“ a „neřeším“ nic nevybraly → null. aff = partnerský odkaz (štítek „partnerský odkaz“).
  */
 function stayChoice(s) {
   const name = s && typeof s === 'object' && ['pick', 'manual'].includes(s.mode) ? String(s.name || '').trim() : '';
@@ -3151,7 +3151,7 @@ function stayChoice(s) {
 }
 /** Vybrané ubytování nahoře v okně Ubytování: odkaz na hotel (na termín cesty), ručně zadané bez odkazu jen jako řádek. */
 function stayChosenHtml(c) {
-  const body = `<div class="lg" style="background:#16a34a">✓</div><div class="rl-b"><div class="rl-t">${esc(c.name)}</div><div class="rl-s">${esc(c.sub)}${c.aff ? ' <span class="ad-tag">reklama</span>' : ''}</div></div>`;
+  const body = `<div class="lg" style="background:#16a34a">✓</div><div class="rl-b"><div class="rl-t">${esc(c.name)}</div><div class="rl-s">${esc(c.sub)}${c.aff ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</div></div>`;
   return `<div class="faint stay-h">🏨 Tvoje ubytování</div>${c.url
     ? `<a class="result-link stay-own" href="${esc(safeUrl(c.url))}" target="_blank" rel="${c.aff ? 'sponsored nofollow noopener' : 'noopener'}">${body}<div class="go">${ico('M5 12h14M13 6l6 6-6 6')}</div></a>`
     : `<div class="result-link stay-own">${body}</div>`}<div class="faint stay-h">Nebo hledej jinde</div>`;
