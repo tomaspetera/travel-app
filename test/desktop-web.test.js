@@ -291,3 +291,19 @@ test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s př
   assert.doesNotMatch(noComments(css), /\.wh-row::after|\.wh-tab tr\{position:relative/);
   assert.match(warm, /\$\('#whWarmRows'\)\.onclick = e => \{/);
 });
+
+test('14: Lety, Objevuj a průvodce pod lištou – pás hlavičky začíná na lince lišty, stín lišty kroků kryje mezeru nad ní', () => {
+  const c = noComments(css);
+  // pás Pistácie se vytáhne o horní odsazení obsahu na linku lišty, jen když je v sekci první: v HTML je, ale trip.js
+  // nad něj za běhu vkládá otázku „Proč začínáš znovu?“ (afterbegin) – stálý záporný okraj by ji překryl
+  const pad = /\.content\{padding-top:(\d+)px\}/.exec(c)[1];
+  assert.match(c, new RegExp(`:root\\[data-brand="letsi"\\] \\.fl-hero:first-child\\{margin-top:-${pad}px\\}`));
+  assert.doesNotMatch(c, /\.fl-hero\{[^}]*margin-top:-/);
+  assert.match(read('public/js/trip.js'), /Count\.ask\(\$\('#view-flights'\), \{ id: 'restart'[^}]*at: 'afterbegin'/);
+  assert.match(html, /<section class="view" id="view-flights">\s*(?:<!--[^]*?-->\s*)?<div class="fl-hero" id="flHero">/);
+  assert.match(html, /<section class="view" id="view-explore">\s*<div id="exploreRoot"><\/div>/);
+  assert.match(read('public/js/places.js'), /root\.innerHTML = `\$\{ex\.place \? '' : `<div class="fl-hero ex-hero"/);
+  // lišta kroků stojí N px pod linkou lišty a stín barvy stránky o N px nahoru (rozšířený o N px kvůli rohům) tu mezeru zakrývá
+  const gap = /--trip-bar:calc\(80px \+ var\(--web-d\) \+ (\d+)px\)/.exec(c)[1];
+  assert.match(c, new RegExp(`#tripRoot>\\.stepbar\\{[^}]*box-shadow:0 -${gap}px 0 ${gap}px var\\(--bg\\)`));
+});
