@@ -134,12 +134,12 @@ for (const p of h.providers) console.log(p.id.padEnd(14), p.enabled ? "zapnuto" 
 Spouští je `server/lib/obsah.js` `LIVE` (rozcestník `/zeme`, 42 zemí, 12 měsíců `/kam-v-…`) a `TRASY_LIVE` (41 tras
 `/letenky/praha-…`): `true` = bez `noindex` a v `sitemap.xml`.
 
-- **Po sloučení odeslat sitemap** v Google Search Console (https://search.google.com/search-console):
-  - kdo vlastnost ještě nemá: Přidat službu → **Doména** → `letsi.cz` → ověřit záznamem TXT v DNS (Cloudflare →
-    DNS → Add record, typ TXT, název `@`, hodnota ze Search Console); kód webu se nemění;
-  - vlastnost `letsi.cz` → **Indexování → Soubory Sitemap** → „Přidat nový soubor sitemap“: `sitemap.xml` →
-    Odeslat. Za chvíli stav „Úspěch“ a **99** nalezených adres. Indexování trvá dny až týdny (Indexování →
-    Stránky); opakovaně odesílat netřeba, Google si mapu webu čte sám.
+- **Sitemap je v Google Search Console odeslaná** (29. 11. 2026, https://search.google.com/search-console): služba
+  typu **Doména** `letsi.cz`, ověřená záznamem TXT `google-site-verification=…` v DNS. DNS domény spravuje
+  **WEDOS** (jmenné servery ns.wedos.*, ne Cloudflare): záznam TXT je v zákaznické administraci WEDOS u domény
+  letsi.cz – **nemazat**, jinak služba přestane být ověřená. Sitemap zadaná celou adresou
+  `https://letsi.cz/sitemap.xml` (u doménové služby se adresa webu nepředvyplní), stav „Úspěšné“, **99** stránek.
+  Indexování trvá dny až týdny (Indexování → Stránky); opakovaně odesílat netřeba, Google si mapu webu čte sám.
 - **Kontrola na produkci** (nikdy `/api/search`): `curl -s https://letsi.cz/sitemap.xml | grep -c '<loc>'` → 99;
   `/zeme/portugalsko`, `/kam-v-breznu`, `/letenky/praha-barcelona` a `/letenky/praha-lisabon` vrací 200 a bez
   `noindex` (`curl -s … | grep -c noindex` → 0); `/api/health`.
