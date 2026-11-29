@@ -478,8 +478,10 @@ test('taxi z letiště (mode taxi): jízdné na osobu ve dvou a k němu cena za 
   // arrival.json: u taxi je fare cena za auto děleno dvěma → auto = fare × 2 (Punta Cana 17,50 $ → 35 $)
   const fmt = (x) => (Number.isInteger(x) ? O.nb(x) : x.toFixed(2).replace('.', ','));
   const taxiOf = (iatas) => iatas.filter((i) => arrivalTransfer(i).mode === 'taxi');
-  const txt = (t) => `${fmt(t.fare)} ${t.cur === 'USD' ? '$' : t.cur}`;
-  const per = (t) => ` na osobu ve dvou (auto ${fmt(t.fare * 2)} ${t.cur === 'USD' ? '$' : t.cur})`;
+  // měna jako na stránce (obsah.js SYM): Punta Cana $, Tivat €, jinde kód
+  const sym = (c) => ({ EUR: '€', GBP: '£', USD: '$' })[c] || c;
+  const txt = (t) => `${fmt(t.fare)} ${sym(t.cur)}`;
+  const per = (t) => ` na osobu ve dvou (auto ${fmt(t.fare * 2)} ${sym(t.cur)})`;
   assert.equal(per(arrivalTransfer('PUJ')), ' na osobu ve dvou (auto 35 $)');
   let seen = 0;
   for (const cc of CCS) {

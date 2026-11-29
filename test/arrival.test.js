@@ -33,8 +33,10 @@ const WANTED = ['BVA', 'CDG', 'ORY', 'CRL', 'BRU', 'STN', 'LTN', 'LGW', 'LHR', '
   'HER', 'RHO', 'KGS', 'JTR', 'ACE', 'IBZ', 'MAH', 'OLB', 'PUY', 'ZAD', 'BOJ', 'DLM', 'GZP', 'VRN', 'BIO', 'BGO', 'TLL', 'RIX', 'AMM',
   'RMF', 'AQJ', 'DJE',
   // 4. kolo (28. 11. 2026): Podgorica, Vietnam, Bali, Srí Lanka, Toronto, Curych; Punta Cana k terminálu jen taxi
-  'TGD', 'SGN', 'HAN', 'DPS', 'CMB', 'YYZ', 'ZRH', 'PUJ'];
-const TAXI = ['HRG', 'SSH', 'RMF', 'AQJ', 'DJE', 'PUJ'];
+  'TGD', 'SGN', 'HAN', 'DPS', 'CMB', 'YYZ', 'ZRH', 'PUJ',
+  // 29. 11. 2026: Tivat (stránka Černé Hory) – k terminálu nic nejezdí, jen taxi
+  'TIV'];
+const TAXI = ['HRG', 'SSH', 'RMF', 'AQJ', 'DJE', 'PUJ', 'TIV'];
 
 test('tabulka: každé letiště má zdroj, datum ověření, město ve 2. pádě, rozumné jízdné a čas', () => {
   const rows = Object.entries(A.ARRIVAL);
