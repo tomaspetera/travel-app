@@ -509,6 +509,10 @@ footer .bottom span:first-child,footer .bottom span:last-child{white-space:nowra
 .ofo .fi .fi-t a{color:inherit;font:inherit;letter-spacing:inherit;text-decoration:underline;text-underline-offset:2px}
 .okf.xl+.fi .fi-t{left:auto;right:-4px;max-width:140px}
 .okf.s+.fi .fi-t{bottom:auto;top:calc(100% + 12px)}
+/* autor, který chce jméno hned u fotky (data/obsah-foto.json show): drobně pod okénkem, šířka podle okénka
+   (width:0 + min-width:100 % – text obal nerozšíří, zalomí se); odsazení pod ikonou „i“ */
+.ofo-c{display:block;flex:none}
+.fo-by{display:block;width:0;min-width:100%;margin-top:11px;font:500 10px/1.25 var(--t);color:var(--muted);letter-spacing:0}
 
 /* === opravy oproti maketě === */
 /* Přeskočit na obsah: vidět jen při fokusu z klávesnice */

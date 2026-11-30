@@ -1,14 +1,14 @@
-# Spuštění Letsi – den D 12. 1. 2027
+# Spuštění Letsi – čistý režim od 30. 11. 2026 (den D)
 
-Kontrolní seznam pro majitele: co se ke dni D přepne, kde na Renderu a jak to ověřit. Tajné hodnoty sem nepatří –
-jen názvy proměnných. Kontrola produkce jen přes `/api/health`, `/healthz`, `/api/places` a stránky webu, **nikdy
+Kontrolní seznam pro majitele: co se ke dni D přepnulo (30. 11. 2026, původně plánováno na 12. 1. 2027), kde na
+Renderu a jak to ověřit. Tajné hodnoty sem nepatří – jen názvy proměnných. Kontrola produkce jen přes `/api/health`, `/healthz`, `/api/places` a stránky webu, **nikdy
 `/api/search` ani `/api/diag`** (ostré dotazy na aerolinky).
 
 ## Co je „čistý režim“
 
 Veřejná verze bere jen zdroje, jejichž podmínky komerční provoz dovolují:
 
-| Oblast | Testovací provoz (dnes) | Čistý režim (od D) |
+| Oblast | Testovací provoz (do 29. 11. 2026) | Čistý režim (od 30. 11. 2026) |
 |---|---|---|
 | Ceny letů | Ryanair a Wizz Air živě, Kiwi.com, Aviasales | jen orientační ceny z mezipaměti Aviasales (Travelpayouts, ~48 h) |
 | Nákup letenky | u aerolinky, Kiwi.com nebo na Aviasales | odkaz na Aviasales (partnerský, s větou „Partnerský odkaz – …“ pod tlačítkem) |
@@ -27,7 +27,10 @@ proměnné čistého režimu ignoruje – pořád ukazuje vymyšlené zdroje Dem
 Na Renderu: **Dashboard → služba (atlas-letenky) → Environment → Edit**, změnit, pak **Save, rebuild, and deploy**.
 Restart smaže mezipaměť v RAM (první hledání a Objevuj pak chvíli čekají) – přepnout ráno, ne ve špičce.
 
-### Přepnout na čistý režim (den D)
+### Čistý režim (přepnuto 30. 11. 2026)
+
+Zapnuto 30. 11. 2026 a ověřeno přes `/api/health`: `ryanair`, `wizzair`, `kiwi` a `xotelo` vypnuté. První čtyři
+proměnné jsou i v `render.yaml`, aby je synchronizace Blueprintu nevrátila.
 
 | Proměnná | Hodnota | Proč |
 |---|---|---|
@@ -47,7 +50,8 @@ Restart smaže mezipaměť v RAM (první hledání a Objevuj pak chvíli čekaj�
 | `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS` | **`affiliate: false`** – aspoň jedno chybí nebo není číslo | partnerské odkazy na Aviasales (provize) a označení „partnerský odkaz“; obě jen číslice (`server/lib/links.js` `affiliateOn()`) |
 | `TRAVELPAYOUTS_MARKET` | výchozí `cz` | trh Aviasales, z něhož jsou ceny |
 | `FEEDBACK_EMAIL` | nastaveno | 💬 Napsat nám, kontakt v zásadách a na `/soukromi` |
-| `OPERATOR` | nastaveno | správce údajů v O aplikaci a na `/soukromi`, `/podminky` |
+| `OPERATOR` | nastaveno, 30. 11. 2026 doplněno o zápis v živnostenském rejstříku | správce údajů v O aplikaci a na `/soukromi`, `/podminky` |
+| `TRAVELPAYOUTS_PROGRAMS` | 30. 11. 2026 rozšířeno o `economybookings,localrent,kiwitaxi,gettransfer,airalo,yesim,tiqets,klook,airhelp,compensair` | schválené partnerské programy Travelpayouts; kód zná zatím jen `aviasales`, `booking`, `discovercars` (`server/lib/links.js` `TP_BRANDS`), nové zapojí v dalším kroku |
 | `STATS_KEY` | z `/api/health` nejde poznat | bez něj jsou souhrnné počty veřejné; ověřit: `statistiky.html` se musí zeptat na klíč |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | nastaveno (`shortLinks: "upstash"`) | krátké odkazy, počty, záznamy návštěv |
 | `PUBLIC_URL` | `https://letsi.cz` (`render.yaml`) | kanonická adresa, náhled odkazu, `sitemap.xml` |
@@ -56,36 +60,40 @@ Restart smaže mezipaměť v RAM (první hledání a Objevuj pak chvíli čekaj�
 
 Limity a fronta hledání (`SEARCH_RATE_LIMIT`, `SEARCH_CONCURRENCY`, `SEARCH_QUEUE`, `CACHE_SOFT_MB`) nechat výchozí:
 v čistém režimu jde hledání jen na Aviasales (4 dotazy naráz, mezipaměť 1 h – `server/providers/travelpayouts.js`), je
-lehčí než dnes. Render zdarma po 15 min bez návštěvy usne (první načtení ~1 min) – placený plán jen podle
+lehčí než v testovacím provozu. Render zdarma po 15 min bez návštěvy usne (první načtení ~1 min) – placený plán jen podle
 `docs/skalovani.md`, ne preventivně.
 
 ## Před dnem D
 
-- [ ] **Právní texty** (`docs/pravni/*.md`): doplnit všechna `[doplnit …]` (region Upstash, doba logů Renderu,
-      doby uchovávání, předání do USA, autorská práva) a `Účinné od: [datum]` – na webu je dnes víckrát „doplníme“.
-      Výčet zdrojů (podmínky odd. 2, 4 a 5, zásady 5.1–5.3) už platí pro čistý režim (Ryanair, Wizz Air, Kiwi.com
-      a Xotelo jen „pokud jsou zapnuté“). Pak advokát (oddíly Otázky pro advokáta v obou dokumentech).
+- [x] **Právní texty** (`docs/pravni/*.md`): doplněno 30. 11. 2026 – region Upstash (AWS eu-central-1, Frankfurt),
+      logy Renderu 7 dní, e-maily 2 roky, Stripe (dnes neběží), Gmail, autorská práva a licence MIT, změny podmínek;
+      účinné od 1. 12. 2026. Výčet zdrojů (podmínky odd. 2, 4 a 5, zásady 5.1–5.3) platí pro čistý režim (Ryanair,
+      Wizz Air, Kiwi.com a Xotelo jen „pokud jsou zapnuté“).
+- [ ] **Advokát**: oddíly Otázky pro advokáta v obou dokumentech.
 - [x] **Testovací verze**: značka „Testovací verze“ v okně Další a v postranním panelu a nadpis „Testovací verze –
       krátká otázka“ (`public/js/otazky.js`) zůstávají i po D, dokud majitel neřekne jinak (rozhodnutí 28. 11. 2026).
       Pak je odebrat v kódu (PR) i se zmínkami v O aplikaci a v zásadách (`atlas_ask`).
 - [ ] Novinka „Řekni mi, co ti vadí“ („Letsi je zatím testovací verze…“) ve `WHATS_NEW` zmizí sama po 14 dnech
       (`WN_DAYS`) – nic nedělat. K D případně nová novinka s vyšším `WN_ID` jen u skutečně nové funkce.
-- [ ] Booking.com a DiscoverCars: až je Travelpayouts schválí (projekt Letsi, sekce programů), nastavit na Renderu
-      `TRAVELPAYOUTS_PROGRAMS=aviasales,booking,discovercars`. Do té doby vedou jejich odkazy přímo (bez provize) –
-      neschválený program by na `tp.media` vrátil 403.
+- [ ] Booking.com a DiscoverCars: Travelpayouts je zatím neschválil (málo návštěvnosti) – zažádat znovu po 3 měsících,
+      nejdřív koncem února 2027 (projekt Letsi, sekce programů). Po schválení přidat na Renderu `booking,discovercars`
+      do `TRAVELPAYOUTS_PROGRAMS`. Do té doby vedou jejich odkazy přímo (bez provize) – neschválený program by na
+      `tp.media` vrátil 403.
+- [ ] Další programy Travelpayouts (auta, transfery, eSIM, výlety, zpoždění letu): na Renderu jsou od 30. 11. 2026
+      v `TRAVELPAYOUTS_PROGRAMS` (tabulka výš), kód je zapojí v dalším kroku – do té doby nic nedělají.
 - [ ] Partnerské odkazy: doplnit `TRAVELPAYOUTS_MARKER` a `TRAVELPAYOUTS_TRS` (app.travelpayouts.com → Profile →
       Sources), ověřit `affiliate: true` (níž).
 - [x] RegioJet: živé spoje vypnuté (výchozí stav v kódu, rozhodnutí 28. 11. 2026).
 - [ ] **RegioJet – přihláška do partnerského programu** (majitel): e-mail na partners@regiojet.cz (Letsi, letsi.cz,
       chceme nabízet spoje a jízdenky RegioJetu za provizi přes jejich API). Napojení podle RegioJetu trvá asi 3–4 týdny.
       Po smlouvě Claude napojí oficiální API a na Renderu se nastaví `REGIOJET_LIVE=1`.
-- [ ] Zkouška nanečisto (volitelně): na dva dny přepnout čistý režim, projít telefonem Přehled, Lety, průvodce
-      cestou a O aplikaci, pak vrátit (Návrat zpět).
+- Zkouška nanečisto odpadla – čistý režim je zapnutý naostro od 30. 11. 2026.
 
-## Den D
+## Den D (30. 11. 2026)
 
-1. Render → Environment: proměnné z tabulky „Přepnout na čistý režim“ → Save, rebuild, and deploy.
-2. Po nasazení (zelené v Events) ověřit:
+1. Render → Environment: proměnné z tabulky „Čistý režim“ → Save, rebuild, and deploy – **hotovo 30. 11. 2026**.
+2. Po nasazení (zelené v Events) ověřit – 30. 11. 2026 ověřeno: `ryanair`, `wizzair`, `kiwi`, `xotelo` vypnuto,
+   `travelpayouts` zapnuto. Stejná kontrola i po každé změně proměnných:
 
 ```bash
 curl -s https://letsi.cz/api/health | node -e '
@@ -117,8 +125,8 @@ for (const p of h.providers) console.log(p.id.padEnd(14), p.enabled ? "zapnuto" 
 
 - První týden denně `/api/health`: `providers[travelpayouts].blocked` (429 od Aviasales), `searches.queued`
   a `cache.trims`, `clientErrors`. V logu 503 „hledá pro hodně lidí“ → `docs/skalovani.md`, Další kroky.
-- Statistiky (`statistiky.html`): počty jsou po dnech a drží se 400 dní – testovací listopad a prosinec jsou
-  v období 30 a 90 dní ještě vidět, srovnávat dny od 12. 1.
+- Statistiky (`statistiky.html`): počty jsou po dnech a drží se 400 dní – testovací listopad je
+  v období 30 a 90 dní ještě vidět, srovnávat dny od 30. 11. 2026.
 - **Příruční zavazadlo od 23. 10. 2027** (nařízení (EU) 2026/2202, čl. 11a nařízení 261/2004 –
   https://eur-lex.europa.eu/eli/reg/2026/2202/oj/ces): výchozí cena letenky před rezervací musí zahrnovat kabinový
   kufr, týká se i metavyhledávačů. Do září 2027 přepnout výchozí zavazadlo z „Jen malé pod sedadlo“ na kabinový kufr
@@ -158,5 +166,7 @@ Spouští je `server/lib/obsah.js` `LIVE` (rozcestník `/zeme`, 42 zemí, 12 mě
 
 ## Návrat zpět
 
-Kdyby čistý režim nefungoval (Aviasales blokuje, žádné ceny): na Renderu smazat `RYANAIR_ENABLED`, `WIZZ_ENABLED`,
-`KIWI_ENABLED`, `XOTELO` (výchozí = zapnuto) → Save, rebuild, and deploy. Jen dočasně – podmínky zdrojů se tím nemění.
+Kdyby čistý režim nefungoval (Aviasales blokuje, žádné ceny): `RYANAIR_ENABLED`, `WIZZ_ENABLED`, `KIWI_ENABLED`
+a `XOTELO` jsou v `render.yaml` – odebrat je odtud (PR, sloučit) a na Renderu smazat (výchozí = zapnuto) → Save,
+rebuild, and deploy. Jen na Renderu nestačí: synchronizace Blueprintu by hodnoty z `render.yaml` vrátila. Jen
+dočasně – podmínky zdrojů se tím nemění.

@@ -358,7 +358,10 @@ test('aplikace: karta souhlasu až od další návštěvy, obě tlačítka stejn
   assert.match(card, /localStorage\.getItem\('atlas_help'\) != null/);
   assert.match(card, /if \(chosen \|\| wnFirst \|\| !window\.Count \|\| !Count\.consent\) return;/, 'ne při první návštěvě (uvítání)');
   assert.match(card, /<button type="button" class="btn" data-help="1">Zapnout<\/button><button type="button" class="btn" data-help="0">Ne, díky<\/button>/);
-  assert.match(card, /nikdy co píšeš, kam jedeš, ceny ani jméno či IP adresu\. Smaže se do 31 dnů a platí, dokud to nevypneš v Další nebo v O aplikaci a soukromí\./);
+  assert.match(card, /nikdy co píšeš, kam jedeš, ceny ani jméno či IP adresu\. Smaže se do 31 dnů a platí, dokud to nevypneš v Další nebo v O aplikaci a soukromí; zapnutím potvrzuješ, že ti je aspoň 15 let\./);
+  // věk i u přepínače v Další (HELP_TXT) a v O aplikaci (§ 7 zák. 110/2019 Sb., zásady 3.7)
+  assert.match(app, /const HELP_TXT = '[^']*Zapnutím potvrzuješ, že ti je aspoň 15 let\.';/);
+  assert.match(read('public/js/about.js'), /vypnutím smažu i záznam právě probíhající návštěvy\. Zapnutím potvrzuješ, že ti je aspoň 15 let\.<\/p>/);
   assert.doesNotMatch(card, /setItem/, 'volbu zapisuje jen Count.consent po klepnutí');
   assert.match(app, /if \(el\.hidden\) return helpCard\(el\);/);
   assert.match(app, /helpSwitch\(\$\('#moreHelp'\)\);/);

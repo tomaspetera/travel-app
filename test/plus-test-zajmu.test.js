@@ -137,8 +137,8 @@ test('tlačítka · Plus: zobrazení až na obrazovce a jednou za věc, klepnut�
     disconnect() { this.off = true; }
   }
   const { P, log, modals, els } = load({ IntersectionObserver });
-  assert.equal(P.soonBtn('similar', 'Řím|2026-05-01'), '<button type="button" class="linkbtn plus-soon" data-plus-soon="similar" data-plus-key="Řím|2026-05-01">Naplánuj podobnou · Plus</button>');
-  assert.match(P.soonBtn('pack', 'k'), />Uložit jako šablonu · Plus<\/button>$/);
+  assert.equal(P.soonBtn('similar', 'Řím|2026-05-01'), '<button type="button" class="linkbtn plus-soon" data-plus-soon="similar" data-plus-key="Řím|2026-05-01">Naplánuj podobnou · Plus brzy</button>');
+  assert.match(P.soonBtn('pack', 'k'), />Uložit jako šablonu · Plus brzy<\/button>$/);
   const btn = (kind, key) => ({ dataset: { plusSoon: kind, plusKey: key } });
   const a = btn('similar', 'r1'), b = btn('similar', 'r1'), c = btn('pack', 'r1');
   const root = (list) => ({ querySelectorAll: (s) => (s === '[data-plus-soon]' ? list : []) });

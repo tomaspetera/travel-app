@@ -648,8 +648,13 @@ test('fotky: každá země má WebP 236×368 do 35 kB z Commons (licence s komer
 test('fotky na stránkách: pás (popis, fetchpriority) a Podobné země (líně), autor a licence jen pod „i“ v details.fi', () => {
   // autor a licence na dva řádky, volné dílo česky (v datech „Public domain“ kvůli commonsCredit())
   const lic = (f) => O.esc(f.lic === 'Public domain' ? 'volné dílo' : f.lic).replace(/ /g, '\u00a0').replace(/-/g, '-\u2060');
-  const credit = (f) => `Foto: <a href="${O.esc(f.pg)}">${O.esc(f.by)}</a><br>${f.lu ? `<a href="${O.esc(f.lu)}">${lic(f)}</a>` : lic(f)}\u00a0· oříznuto`;
-  const OKF = /<span class="ofo"><span class="okf (xl|s)"><img src="\/obsah\/foto\/([a-z-]+\.webp)\?v=([0-9a-f]{10})" width="(\d+)" height="(\d+)" alt="([^"]*)" (fetchpriority="high"|loading="lazy")><\/span><details class="fi"><summary aria-label="Kdo fotku vyfotil"><svg [^>]*>.*?<\/svg><\/summary><span class="fi-t">(.*?)<\/span><\/details><\/span>/g;
+  // web = autor chce i odkaz na svůj web (ID – vascoplanet.com)
+  const web = (f) => (f.web ? ` / <a href="${O.esc(f.web)}">${f.web.replace(/^https?:\/\/(www\.)?|\/$/g, '')}</a>` : '');
+  const credit = (f) => `Foto: <a href="${O.esc(f.pg)}">${O.esc(f.by)}</a>${web(f)}<br>${f.lu ? `<a href="${O.esc(f.lu)}">${lic(f)}</a>` : lic(f)}\u00a0· oříznuto`;
+  assert.equal(O.FOTO.ID.web, 'https://www.vascoplanet.com/', 'jak autor žádá v Attribution na Commons');
+  // show = autor chce jméno viditelně hned u fotky (Anton Zelenov u MT a CY): „Foto: jméno“ pod okénkem
+  assert.deepEqual(Object.keys(O.FOTO).filter((cc) => O.FOTO[cc].show).sort(), ['CY', 'MT']);
+  const OKF = /(?:<span class="ofo-c">)?<span class="ofo"><span class="okf (xl|s)"><img src="\/obsah\/foto\/([a-z-]+\.webp)\?v=([0-9a-f]{10})" width="(\d+)" height="(\d+)" alt="([^"]*)" (fetchpriority="high"|loading="lazy")><\/span><details class="fi"><summary aria-label="Kdo fotku vyfotil"><svg [^>]*>.*?<\/svg><\/summary><span class="fi-t">(.*?)<\/span><\/details><\/span>(?:<span class="fo-by">([^<]*)<\/span><\/span>)?/g;
   const byFile = Object.fromEntries(Object.values(O.FOTO).map((f) => [f.file, f]));
   for (const p of PATHS) {
     const html = pages[p], cc = CC_OF[p];
@@ -658,14 +663,17 @@ test('fotky na stránkách: pás (popis, fetchpriority) a Podobné země (líně
     assert.equal(oko.length, (html.match(/class="okf /g) || []).length, `${p}: každé okénko má „i“ s autorem`);
     // rozcestník a měsíce fotky ve v1 nemají; země: pás + každá podobná země
     assert.deepEqual(oko.map((m) => byFile[m[2]]), cc ? [O.FOTO[cc], ...O.similar(cc).map((x) => O.FOTO[x])] : [], p);
-    oko.forEach(([, size, file, v, w, h, alt, load, txt], i) => {
+    oko.forEach(([all, size, file, v, w, h, alt, load, txt, shown], i) => {
       const f = byFile[file];
+      assert.equal(shown, f.show ? `Foto: ${O.esc(f.by)}` : undefined, `${p} ${file}: viditelný autor jen u show`);
+      assert.equal(all.startsWith('<span class="ofo-c">'), Boolean(f.show), `${p} ${file}: obal jen s viditelným autorem`);
       assert.equal(v, contentVersion(readFileSync(new URL(`../public/obsah/foto/${file}`, import.meta.url))), `${file}: otisk`);
       assert.deepEqual([size, w, h, alt, load], i ? ['s', '52', '81', '', 'loading="lazy"'] : ['xl', '116', '181', O.esc(f.alt), 'fetchpriority="high"'], `${p} ${file}`);
       assert.equal(txt, credit(f), `${p} ${file}: kredit`);
     });
-    // autor a licence se netisknou (přání majitele): mimo details.fi na stránce nejsou
-    const rest = html.replace(/<details class="fi">.*?<\/details>/g, '');
+    // autor a licence se netisknou (přání majitele): mimo details.fi na stránce nejsou – kromě autora, který chce
+    // jméno viditelně u fotky (show)
+    const rest = html.replace(/<details class="fi">.*?<\/details>/g, '').replace(/<span class="fo-by">Foto: [^<]*<\/span>/g, '');
     for (const [, , file] of oko) {
       assert.ok(!rest.includes(O.esc(byFile[file].by)) && !rest.includes(byFile[file].pg), `${p}: autor ${byFile[file].by} mimo „i“`);
     }

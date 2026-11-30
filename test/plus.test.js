@@ -1,6 +1,6 @@
-// ⭐ Plus jako falešné dveře (public/js/plus.js přes node:vm): které cesty se počítají do jedné cesty zdarma, kdy se
-// ukáže list limitu, že nic nemaže kromě potvrzeného Nahradit a cesta se uloží vždy, otázka na cenu jednou za 30 dní,
-// karta sešitu 14 dní před odletem a že každá událost je v seznamu EVENTS serveru.
+// ⭐ Plus jako falešné dveře (public/js/plus.js přes node:vm): které cesty se počítají do plánované jedné cesty zdarma,
+// kdy se ukáže list při další cestě, že netvrdí neexistující limit, nic nemaže a cesta se uloží vždy, otázka na cenu
+// jednou za 30 dní, karta sešitu 14 dní před odletem a že každá událost je v seznamu EVENTS serveru.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -50,63 +50,59 @@ test('kdy se list limitu ukáže: jen když už jedna započítaná cesta je a n
   assert.equal(P.needsGate([future], null, T), true, 'bez nové cesty jen podle uložených');
 });
 
-// obsluha okna pro gateFlow: zapisuje, co se stalo a v jakém pořadí
-const io = (ok = true) => {
+// obsluha okna pro gateFlow: zapisuje, co se stalo a v jakém pořadí (i volání, která list dělat nesmí)
+const io = () => {
   const log = [];
   return {
     log,
     proceed: (asked) => log.push(`proceed:${asked}`),
-    show: () => log.push('show'),
+    show: (html) => { log.push('show'); log.html = html; },
     hit: (e) => log.push(`hit:${e}`),
     thanks: () => log.push('thanks'),
-    download: () => log.push('download'),
     close: () => log.push('close'),
-    confirm: () => { log.push('confirm'); return ok; },
+    download: () => log.push('download'),
+    confirm: () => { log.push('confirm'); return true; },
     remove: (t) => log.push(`remove:${t.name}`),
   };
 };
 const proceeds = (log) => log.filter((x) => x.startsWith('proceed')).length;
-const removes = (log) => log.filter((x) => x.startsWith('remove')).length;
+const removes = (log) => log.filter((x) => /^(remove|download|confirm)/.test(x)).length;
 
-test('list limitu: bez listu hned proceed(false); každá volba i zavření uloží cestu právě jednou', () => {
+test('list při další cestě: bez listu hned proceed(false); Uložit, Chci Plus i zavření uloží cestu právě jednou', () => {
   const none = io();
   assert.equal(P.gateFlow([past], future, T, none), null);
   assert.deepEqual(none.log, ['proceed:false']);
 
-  for (const c of ['plus', 'download', 'replace']) {
+  for (const c of ['plus', 'save', 'replace', 'download']) {
     const o = io(), f = P.gateFlow([future, past], undated, T, o);
     f.choose(c); f.closed(); f.choose(c);
     assert.equal(proceeds(o.log), 1, c);
     assert.ok(o.log.includes('proceed:true'), c);
     assert.deepEqual(o.log.slice(0, 2), ['show', 'hit:limit_shown'], c);
-    assert.ok(o.log.includes(`hit:limit_${c}`), c);
+    assert.equal(removes(o.log), 0, `${c}: nic se nemaže, nestahuje ani nepotvrzuje`);
   }
   const shut = io(), f = P.gateFlow([future], undated, T, shut);
   f.closed();
-  assert.deepEqual(shut.log, ['show', 'hit:limit_shown', 'proceed:true'], 'zavření bez volby = uložit');
-  f.choose('replace');
-  assert.equal(removes(shut.log), 0, 'po zavření už nic');
+  assert.deepEqual([...shut.log], ['show', 'hit:limit_shown', 'proceed:true'], 'zavření bez volby = uložit');
 });
 
-test('list limitu: maže jen potvrzené Nahradit, a to až po uložení nové cesty; Plus a Stáhnout nemažou nic', () => {
+test('list při další cestě: pravdivý text (žádný limit), jen Uložit a Chci Plus; Chci Plus = limit_plus a poděkování', () => {
   const plus = io(); P.gateFlow([future], undated, T, plus).choose('plus');
-  assert.deepEqual(plus.log, ['show', 'hit:limit_shown', 'hit:limit_plus', 'proceed:true', 'thanks']);
-  const down = io(); P.gateFlow([future], undated, T, down).choose('download');
-  assert.equal(removes(down.log), 0);
-  assert.ok(down.log.indexOf('download') < down.log.indexOf('proceed:true'), 'soubor dřív, než vznikne nová');
+  assert.deepEqual([...plus.log], ['show', 'hit:limit_shown', 'hit:limit_plus', 'proceed:true', 'thanks']);
+  const save = io(); P.gateFlow([future], undated, T, save).choose('save');
+  assert.deepEqual([...save.log], ['show', 'hit:limit_shown', 'close', 'proceed:true']);
 
-  const no = io(false), f = P.gateFlow([future], undated, T, no);
-  f.choose('replace');
-  assert.equal(removes(no.log), 0, 'zrušené potvrzení nic nesmaže');
-  assert.equal(proceeds(no.log), 0, 'list zůstane otevřený, ještě se vybírá');
-  f.closed();
-  assert.equal(proceeds(no.log), 1);
-  assert.equal(removes(no.log), 0);
-
-  const yes = io(true), g = P.gateFlow([past, future], undated, T, yes);
-  assert.equal(g.cur.name, 'Léto v Portugalsku', 'nahrazuje se započítaná cesta, ne proběhlá');
-  g.choose('replace');
-  assert.deepEqual(yes.log.slice(-4), ['confirm', 'close', 'proceed:true', 'remove:Léto v Portugalsku']);
+  const html = plus.log.html;
+  assert.match(html, /<h3>Ukládáš další cestu<\/h3>/);
+  assert.match(html, /<p>Cest si teď uložíš, kolik chceš – všechny jsou zdarma\. Plus chystáme na jaro, chtěl bys ho\?<\/p>/);
+  assert.deepEqual([...html.matchAll(/<button type="button" class="btn( primary)?" data-pl="(\w+)">([^<]+)<\/button>/g)].map((m) => [m[2], m[3], Boolean(m[1])]),
+    [['save', 'Uložit', true], ['plus', 'Chci Plus', false]], 'hlavní je Uložit');
+  assert.doesNotMatch(html, /jednu cestu|obsazen|držíš|Nahradit|Stáhnout|Nechat si|Léto v Portugalsku/);
+  const many = io(); P.gateFlow([future, past, undated, { ...future, name: 'Vídeň' }], undated, T, many);
+  assert.equal(many.log.html, html, 'text nezávisí na počtu cest');
+  // v kódu listu nic, co by starou cestu smazalo nebo stáhlo; ✕ jako u ostatních oken Plus
+  assert.doesNotMatch(SRC, /data-pl="(replace|download)"|limit_(replace|download)|delTrip|confirm\(/);
+  assert.match(SRC, /show: html => \{ modalOpen\(html, \{ x: true \}\); sheet = q\('#modal \.plus-sheet'\); \},/);
 });
 
 test('otázka na cenu nejvýš jednou za 30 dní (v úložišti jen datum)', () => {
@@ -134,12 +130,21 @@ test('karta sešitu: nejbližší uložená cesta 1–14 dní před odletem, ne 
   assert.equal(P.tripKey({ tripId: 42, name: 'x' }), '42');
 
   const pick = (days, extra) => ({ trip: at('2026-12-01', extra), days });
-  assert.equal(P.cardText(pick(14), 'Porta'), 'Za 14 dní letíš do Porta. Vezmi si cestu s sebou – sešit k tisku i do telefonu.');
+  assert.equal(P.cardText(pick(14), 'Porta'), 'Za 14 dní letíš do Porta. Sešit cesty k tisku i do telefonu chystáme – ukázat náhled?');
   assert.match(P.cardText(pick(9), 'Porta'), /^Za 9 dní letíš do Porta\./);
   assert.match(P.cardText(pick(3), 'Porta'), /^Za 3 dny letíš/);
   assert.match(P.cardText(pick(1), 'Porta'), /^Zítra letíš do Porta\./);
   assert.match(P.cardText(pick(1, { ground: [{}] }), 'Porta'), /^Zítra jedeš do Porta\./, 'vlakem / busem');
   assert.match(P.cardText(pick(5, { name: 'Lisabon' }), null), /^Za 5 dní tě čeká Lisabon\./, 'nesklonné jméno v 1. pádě');
+});
+
+test('chystané funkce jsou jasně „chystáme“: náhled sešitu, tlačítka · Plus brzy, stránka Zdarma × Plus bez dnešního limitu', () => {
+  const ses = P.sesitHtml({ name: 'Porto', dest: 'Porto', start: '2027-05-03', end: '2027-05-10' }, 'věta');
+  assert.match(ses, /<h3>Sešit cesty<\/h3>\s*<p class="faint">Chystáme na jaro do Letsi Plus – tohle je náhled\.<\/p>/);
+  assert.match(P.soonBtn('similar', 'k'), />Naplánuj podobnou · Plus brzy<\/button>$/);
+  const page = P.pageHtml();
+  assert.match(page, /<p>Dnes je všechno zdarma a bez omezení\. Tabulka ukazuje, co zůstane zdarma i po spuštění Plus a co chystáme navíc\.<\/p>/);
+  assert.match(page, /<th scope="row">Naplánované cesty \(i\u00a0z\u00a0„Poskládej“\)<\/th><td>jedna \(dnes neomezeně\)<\/td><td>neomezeně<\/td>/);
 });
 
 test('texty: termín cesty, věta sešitu s 1. pádem tam, kde cíl nejde vyskloňovat', () => {
@@ -156,12 +161,12 @@ test('texty: termín cesty, věta sešitu s 1. pádem tam, kde cíl nejde vysklo
 test('každá událost z plus.js je v seznamu EVENTS serveru; název placené verze je jen v jedné konstantě', () => {
   const used = [...SRC.matchAll(/hit\('([a-z0-9_]+)'\)/g)].map((m) => m[1]);
   const all = [...new Set([...used, ...P.PRICES.map((p) => `price_${p}`)])];
-  for (const e of ['limit_shown', 'limit_plus', 'limit_download', 'limit_replace', 'plus_page', 'plus_offer_shown', 'plus_offer_click', 'sesit_shown', 'sesit_click']) assert.ok(all.includes(e), e);
+  for (const e of ['limit_shown', 'limit_plus', 'plus_page', 'plus_offer_shown', 'plus_offer_click', 'sesit_shown', 'sesit_click']) assert.ok(all.includes(e), e);
   assert.deepEqual(all.filter((e) => !EVENTS.includes(e)), []);
   assert.match(SRC, /hit\(`price_\$\{b\.dataset\.price\}`\)/);
   assert.equal(SRC.match(/Letsi Plus/g).length, 1, 'jen const NAME');
-  // po „Nechat si obě“ (Plus chystáme) se list přepíše na „Cesta se uložila“ – cesta se už uložila
-  assert.match(SRC, /thanks: n => \{ if \(sheet\) \{ sheet\.querySelector\('h3'\)\.textContent = 'Cesta se uložila';/);
+  // po „Chci Plus“ (Plus chystáme) se list přepíše na „Cesta se uložila“ – cesta se už uložila
+  assert.match(SRC, /thanks: \(\) => \{ if \(sheet\) \{ sheet\.querySelector\('h3'\)\.textContent = 'Cesta se uložila';[^\n]*'Plus chystáme na jaro – dáme vědět tady v aplikaci\.'/);
   assert.equal(P.NAME, 'Letsi Plus');
 });
 

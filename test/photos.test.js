@@ -2,7 +2,7 @@
 // odpovědi API jsou vzorky ve tvaru formatversion=2.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePageImages, photoScore, namesCity, pexelsPick, unsplashPick, unsplashClient, UNSPLASH_UTM, pickPhotos, cityPhotos, plainText, commonsCredit } from '../server/lib/photos.js';
+import { parsePageImages, photoScore, namesCity, pexelsPick, unsplashPick, unsplashClient, unsplashDownload, UNSPLASH_UTM, pickPhotos, cityPhotos, plainText, commonsCredit } from '../server/lib/photos.js';
 
 const FP = 'Category:Featured pictures on Wikimedia Commons';
 const QI = 'Category:Quality images';
@@ -107,7 +107,7 @@ test('pickPhotos: z článku vybere oceněnou fotku města, cíl po letišti dos
   assert.ok(!calls[2][1].includes('Map of Rome') && !calls[2][1].includes('Statue'));
   // Commons neodpovídá (429): autora a licenci nezná – zatím karty bez fotky, partial
   const down = await pickPhotos(['Řím', 'Oradea'], async (host, p) => { if (host === 'commons.wikimedia.org') throw new Error('429'); return api(host, p); });
-  assert.deepEqual(down, { photos: { 'Řím': '', Oradea: '' }, by: {}, bu: {}, lic: {}, lu: {}, partial: true, retry: [] });
+  assert.deepEqual(down, { photos: { 'Řím': '', Oradea: '' }, by: {}, bu: {}, lic: {}, lu: {}, dl: {}, partial: true, retry: [] });
 });
 
 test('plainText: z HTML v Artist zbude jen text (bez značek a skriptu), entity dekódované, dlouhé jméno zkrácené', () => {
@@ -155,7 +155,7 @@ test('cityPhotos: z paměti bez dotazu, „fotka není“ jako prázdná adresa,
   const ok = (photos, by = {}) => async () => ({ photos, by, partial: false });
   const opt = (pick) => ({ pick, prov: 'wiki' });
   assert.deepEqual(await cityPhotos(['Testov A', 'Testov B', 'Testov A', 'X|Y', ''], opt(ok({ 'Testov A': 'https://x/a.jpg' }))),
-    { photos: { 'Testov A': 'https://x/a.jpg', 'Testov B': '' }, by: {}, bu: {}, lic: {}, lu: {}, partial: false, prov: 'wiki' });
+    { photos: { 'Testov A': 'https://x/a.jpg', 'Testov B': '' }, by: {}, bu: {}, lic: {}, lu: {}, dl: {}, partial: false, prov: 'wiki' });
   assert.deepEqual((await cityPhotos(['Testov A', 'Testov B'], opt(async () => { throw new Error('nemá se ptát'); }))).photos, { 'Testov A': 'https://x/a.jpg', 'Testov B': '' });
   // výpadek: nic v odpovědi ani v paměti, ale partial a failed – server ji pošle s krátkou mezipamětí (ne 6 h „bez fotek“)
   const down = await cityPhotos(['Testov C'], opt(async () => { throw new Error('429'); }));
@@ -171,7 +171,7 @@ test('cityPhotos: z paměti bez dotazu, „fotka není“ jako prázdná adresa,
   assert.deepEqual([half.photos, half.partial], [{ 'Testov C': 'https://x/c.jpg' }, true]);
   // s Pexels: autor fotky jde s ní (i z paměti); paměť je zvlášť pro Pexels a Wikimedii
   const px = { pick: ok({ 'Testov D': 'https://images.pexels.com/d.jpeg' }, { 'Testov D': 'Jana Nováková' }), prov: 'pexels' };
-  assert.deepEqual(await cityPhotos(['Testov D'], px), { photos: { 'Testov D': 'https://images.pexels.com/d.jpeg' }, by: { 'Testov D': 'Jana Nováková' }, bu: {}, lic: {}, lu: {}, partial: false, prov: 'pexels' });
+  assert.deepEqual(await cityPhotos(['Testov D'], px), { photos: { 'Testov D': 'https://images.pexels.com/d.jpeg' }, by: { 'Testov D': 'Jana Nováková' }, bu: {}, lic: {}, lu: {}, dl: {}, partial: false, prov: 'pexels' });
   assert.deepEqual((await cityPhotos(['Testov D'], { pick: async () => { throw new Error('z paměti'); }, prov: 'pexels' })).by, { 'Testov D': 'Jana Nováková' });
   assert.deepEqual((await cityPhotos(['Testov D'], opt(ok({ 'Testov D': 'https://x/wiki-d.jpg' })))).photos, { 'Testov D': 'https://x/wiki-d.jpg' });
 });
@@ -180,7 +180,7 @@ test('cityPhotos s Wikimedií: autor, licence a stránka souboru jdou s fotkou (
   const pick = async () => ({ photos: { 'Testov K': 'https://upload.wikimedia.org/k.jpg' }, by: { 'Testov K': 'Jan Fotograf' }, bu: { 'Testov K': pageOf('File:K.jpg') },
     lic: { 'Testov K': 'CC BY-SA 4.0' }, lu: { 'Testov K': CREDIT.lu }, partial: false });
   const want = { photos: { 'Testov K': 'https://upload.wikimedia.org/k.jpg' }, by: { 'Testov K': 'Jan Fotograf' }, bu: { 'Testov K': pageOf('File:K.jpg') },
-    lic: { 'Testov K': 'CC BY-SA 4.0' }, lu: { 'Testov K': CREDIT.lu }, partial: false, prov: 'wiki' };
+    lic: { 'Testov K': 'CC BY-SA 4.0' }, lu: { 'Testov K': CREDIT.lu }, dl: {}, partial: false, prov: 'wiki' };
   assert.deepEqual(await cityPhotos(['Testov K'], { pick, prov: 'wiki' }), want);
   assert.deepEqual(await cityPhotos(['Testov K'], { pick: async () => { throw new Error('z paměti'); }, prov: 'wiki' }), want);
 });
@@ -229,14 +229,19 @@ test('pickPhotos s Pexels: fotka města z Pexels, co Pexels nemá, dohledá Wiki
 });
 
 // ---------- Unsplash (UNSPLASH_ACCESS_KEY) ----------
-const usp = (o = {}) => ({ width: 4000, height: 6000, urls: { raw: 'https://images.unsplash.com/photo-1?ixid=abc' }, user: { name: 'Ana Silva', links: { html: 'https://unsplash.com/@anasilva' } }, links: { html: 'https://unsplash.com/photos/x' }, ...o });
+const usp = (o = {}) => ({ width: 4000, height: 6000, urls: { raw: 'https://images.unsplash.com/photo-1?ixid=abc' }, user: { name: 'Ana Silva', links: { html: 'https://unsplash.com/@anasilva' } }, links: { html: 'https://unsplash.com/photos/x', download_location: 'https://api.unsplash.com/photos/x/download?ixid=abc' }, ...o });
 
 test('unsplashPick: jen fotka se jménem města (popis, adresa, štítky, místo), dost velká; výřez 960 × 1200, autor s utm', () => {
   const lis = ['Lisbon', 'Lisabon'];
   assert.deepEqual(unsplashPick([usp({ alt_description: 'a city street with tall buildings' }), usp({ description: 'Tram 28 in Lisbon', urls: { raw: 'https://images.unsplash.com/photo-2?ixid=q' } })], lis), {
     u: 'https://images.unsplash.com/photo-2?ixid=q&w=960&h=1200&fit=crop&crop=entropy&q=75&auto=format',
-    by: 'Ana Silva', bu: `https://unsplash.com/@anasilva?${UNSPLASH_UTM}`,
+    by: 'Ana Silva', bu: `https://unsplash.com/@anasilva?${UNSPLASH_UTM}`, dl: 'https://api.unsplash.com/photos/x/download?ixid=abc',
   });
+  assert.equal(UNSPLASH_UTM, 'utm_source=letsi&utm_medium=referral', 'název aplikace v Unsplash dashboardu');
+  // download_location jen z API Unsplash – jiná adresa by šla přes server ven (unsplashDownload)
+  for (const bad of ['https://evil.example/photos/x/download', 'http://api.unsplash.com/photos/x/download', 'https://api.unsplash.com/search/photos?query=x', 'https://api.unsplash.com/photos/x/download?a=<b>']) {
+    assert.equal(unsplashPick([usp({ description: 'Lisbon', links: { download_location: bad } })], lis).dl, '', bad);
+  }
   assert.equal(unsplashPick([usp({ slug: 'yellow-tram-lisbon-portugal-AbC' })], lis)?.by, 'Ana Silva'); // jméno jen v adrese
   assert.equal(unsplashPick([usp({ tags: [{ title: 'portugal' }, { title: 'lisboa' }] })], ['Lisboa']) !== null, true); // štítek
   assert.equal(unsplashPick([usp({ location: { city: 'Lisbon' } })], lis) !== null, true); // místo
@@ -319,11 +324,12 @@ test('pickPhotos s Unsplash: co Pexels nemá, zkusí Unsplash, zbytek Wikimedia;
 });
 
 test('cityPhotos s Unsplash: autor a odkaz na profil jdou s fotkou (i z paměti), paměť zvlášť pro Unsplash', async () => {
-  const pick = async () => ({ photos: { 'Testov U': 'https://images.unsplash.com/u.jpg' }, by: { 'Testov U': 'Ana' }, bu: { 'Testov U': 'https://unsplash.com/@ana?x=1' }, partial: false });
+  const DL = 'https://api.unsplash.com/photos/u1/download?ixid=abc';
+  const pick = async () => ({ photos: { 'Testov U': 'https://images.unsplash.com/u.jpg' }, by: { 'Testov U': 'Ana' }, bu: { 'Testov U': 'https://unsplash.com/@ana?x=1' }, dl: { 'Testov U': DL }, partial: false });
   assert.deepEqual(await cityPhotos(['Testov U'], { pick, prov: 'unsplash' }),
-    { photos: { 'Testov U': 'https://images.unsplash.com/u.jpg' }, by: { 'Testov U': 'Ana' }, bu: { 'Testov U': 'https://unsplash.com/@ana?x=1' }, lic: {}, lu: {}, partial: false, prov: 'unsplash' });
+    { photos: { 'Testov U': 'https://images.unsplash.com/u.jpg' }, by: { 'Testov U': 'Ana' }, bu: { 'Testov U': 'https://unsplash.com/@ana?x=1' }, lic: {}, lu: {}, dl: { 'Testov U': DL }, partial: false, prov: 'unsplash' });
   const again = await cityPhotos(['Testov U'], { pick: async () => { throw new Error('z paměti'); }, prov: 'unsplash' });
-  assert.deepEqual([again.by, again.bu], [{ 'Testov U': 'Ana' }, { 'Testov U': 'https://unsplash.com/@ana?x=1' }]);
+  assert.deepEqual([again.by, again.bu, again.dl], [{ 'Testov U': 'Ana' }, { 'Testov U': 'https://unsplash.com/@ana?x=1' }, { 'Testov U': DL }], 'download_location i z paměti (obrázek ke sdílení)');
   assert.deepEqual((await cityPhotos(['Testov U'], { pick: async () => ({ photos: { 'Testov U': 'https://x/w.jpg' }, partial: false }), prov: 'wiki' })).photos, { 'Testov U': 'https://x/w.jpg' });
   // limit dotazů Unsplash: fotka z Wikimedie jen na hodinu (pak z Unsplash), nalezená z Unsplash na týden; odpověď partial
   const r = await cityPhotos(['Testov V', 'Testov W'], { pick: async () => ({ photos: { 'Testov V': 'https://images.unsplash.com/v.jpg', 'Testov W': 'https://x/w-wiki.jpg' }, by: { 'Testov V': 'Ana' }, partial: false, retry: ['Testov W'] }), prov: 'unsplash' });
@@ -336,4 +342,20 @@ test('cityPhotos s Unsplash: autor a odkaz na profil jdou s fotkou (i z paměti)
   const hit = await cityPhotos(['Testov W'], { pick: async () => { throw new Error('z paměti'); }, prov: 'unsplash' });
   assert.deepEqual([hit.photos, hit.partial], [{ 'Testov W': 'https://x/w-wiki.jpg' }, true]);
   assert.equal((await cityPhotos(['Testov V'], { pick: async () => { throw new Error('z paměti'); }, prov: 'unsplash' })).partial, false);
+});
+
+test('unsplashDownload: jen download_location z API Unsplash, s klíčem jednou GET a bez čekání; bez klíče a v DEMO nic ven', async () => {
+  const calls = [];
+  const req = (u, o) => { calls.push([u, o.headers.Authorization]); return Promise.reject(new Error('výpadek nevadí')); };
+  const DL = 'https://api.unsplash.com/photos/AbC-1_x/download?ixid=M3wxMjA3fDB8MXxzZWFyY2h8MXx8bGlzYm9u%3D';
+  assert.equal(unsplashDownload(DL, { key: 'k', req, mock: false }), true);
+  assert.deepEqual(calls, [[DL, 'Client-ID k']]);
+  for (const bad of ['https://images.unsplash.com/photo-1', 'https://api.unsplash.com/photos/x', 'https://api.unsplash.com.evil.cz/photos/x/download', 'https://api.unsplash.com/photos/x/download#', 42, null]) {
+    assert.equal(unsplashDownload(bad, { key: 'k', req, mock: false }), false, String(bad));
+  }
+  assert.equal(calls.length, 1, 'neplatná adresa nic nezavolá');
+  assert.equal(unsplashDownload(DL, { key: '', req, mock: false }), true);
+  assert.equal(unsplashDownload(DL, { key: 'k', req, mock: true }), true);
+  assert.equal(calls.length, 1, 'bez klíče a v DEMO nic ven');
+  await new Promise((r) => setImmediate(r)); // zamítnutý požadavek nesmí shodit proces
 });

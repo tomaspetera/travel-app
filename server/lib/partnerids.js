@@ -10,6 +10,7 @@ import { haversineKm } from './geo.js';
 import { getAirport } from './airports.js';
 import { stayPartnerKeys } from './links.js';
 import { config } from '../config.js';
+import { UA } from './poi.js';
 
 const TIMEOUT_MS = 4000;
 const KNOWN_TTL = 30 * 864e5; // ID nalezeno i „partner místo nemá“
@@ -17,7 +18,8 @@ const UNKNOWN_TTL = 3600e3; // chyba, timeout, ochrana proti robotům, nečekan�
 const ttl = (v) => (v === null ? UNKNOWN_TTL : KNOWN_TTL);
 // Trip.com: stejné jméno dál od místa je jiné místo („Porto Novo“ na Kapverdách místo Beninu).
 const MAX_KM = 50;
-const HTML = { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
+// Server se představuje jako Letsi (UA z poi.js), ne jako prohlížeč – request() by jinak poslal BROWSER_UA
+const HTML = { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
 
 /** Dotazy na partnery – null, když se nemá na nic ptát (DEMO, PARTNER_LOOKUP=0); čte se při každém hledání. */
 export function partnerLookups() {
@@ -33,7 +35,7 @@ function tripCandidates(keyword, { get, timeoutMs }) {
   return cache.wrap(`trip-city:${keyword.toLowerCase()}`, ttl, async () => {
     try {
       const j = await get('https://www.trip.com/restapi/soa2/34951/getHotelKeywords', {
-        method: 'POST', timeoutMs, retries: 0,
+        method: 'POST', timeoutMs, retries: 0, headers: { 'User-Agent': UA },
         body: { queryInfo: { keyword, actionType: 'destination' }, head: { platform: 'PC', bu: 'IBU', group: 'trip', locale: 'en-XX', currency: 'USD' } },
       });
       const list = j?.data?.mainKeywordList?.keywords;

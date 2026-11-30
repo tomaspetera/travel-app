@@ -123,7 +123,14 @@
   function img(u) {
     return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = u; });
   }
-  const photoInfo = {};
+  const photoInfo = {}, dlSent = new Set();
+  // Podmínky Unsplash API: použitou fotku nahlásit na její download_location – jednou za fotku a načtení stránky, přes
+  // server (klíč je jen tam, /api/photo-download); bez čekání, chyba nevadí
+  function unsplashUsed(dl) {
+    if (!/^https:\/\/api\.unsplash\.com\//.test(dl) || dlSent.has(dl)) return;
+    dlSent.add(dl);
+    fetch('api/photo-download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u: dl }), keepalive: true }).catch(() => { });
+  }
   async function photo(label, w, h) {
     try {
       if (!photoInfo[label]) photoInfo[label] = fetch('api/photos?v=4&t=' + encodeURIComponent(label)).then(r => r.json());
@@ -132,8 +139,10 @@
       const host = (/^https:\/\/([^/]+)\//.exec(u) || [])[1];
       const sized = SRC[host] ? u.replace(/w=960&h=1200/, `w=${w}&h=${h}`) : u.replace('/960px-', '/1280px-');
       const by = txt(String((j.by || {})[label] || ''), 40), lic = txt(String((j.lic || {})[label] || ''), 24);
+      const pic = await img(sized);
+      if (SRC[host] === 'Unsplash') unsplashUsed(String((j.dl || {})[label] || '')); // až když fotka na kartu opravdu jde
       // Commons: autor a licence (CC BY, CC BY-SA je chtějí u každého použití fotky, i na obrázku ke sdílení)
-      return { img: await img(sized), credit: SRC[host] ? `foto: ${by ? by + ' / ' : ''}${SRC[host]}` : `foto: ${by && lic ? `${by}, ${lic}` : 'Wikimedia Commons'}` };
+      return { img: pic, credit: SRC[host] ? `foto: ${by ? by + ' / ' : ''}${SRC[host]}` : `foto: ${by && lic ? `${by}, ${lic}` : 'Wikimedia Commons'}` };
     } catch (e) {
       return null;
     }

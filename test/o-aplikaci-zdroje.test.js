@@ -68,13 +68,14 @@ test('Jak to funguje a z čeho žiju: nad zdroji, věta o provizi podle affiliat
   const on = A.html({ version: 'v', health: ALL });
   assert.ok(on.indexOf(head) > 0 && on.indexOf(head) < on.indexOf('Odkud jsou data'), 'oddíl nad Odkud jsou data');
   assert.match(on, /Ceny porovnávám, letenku i ubytování koupíš vždy přímo u aerolinky nebo prodejce\. Hledání a plánování je zdarma a bez reklamních bannerů\./);
-  assert.match(on, /Z některých odkazů na prodejce můžu dostat provizi\. Cenu ani pořadí výsledků to nemění\./);
+  assert.match(on, /S některými prodejci mám partnerskou smlouvu a z jejich odkazů můžu dostat provizi\. Cenu ani pořadí výsledků to nemění\. Takové odkazy jsou označené jako <span class="ad-tag">partnerský odkaz<\/span>\./);
   assert.doesNotMatch(on, /provizi z nich nemám/);
   const off = A.html({ version: 'v', health: TP_ONLY });
   assert.match(off, /Odkazy na prodejce jsou obyčejné odkazy, provizi z nich nemám\./);
-  assert.doesNotMatch(off, /můžu dostat provizi|může Letsi dostat provizi/);
+  assert.doesNotMatch(off, /můžu dostat provizi|může Letsi dostat provizi|partnerskou smlouvu/, 'DEMO bez provize nesmí tvrdit partnerskou smlouvu');
   const none = A.html({ version: 'v' });
-  assert.doesNotMatch(none, /provizi/, 'bez health se o provizi nic netvrdí');
+  assert.doesNotMatch(none, /provizi|partnerskou smlouvu/, 'bez health se o provizi nic netvrdí');
+  for (const html of [on, off, none]) assert.match(html, /Letsi nepatří žádné aerolince ani prodejci\.<\/p>/);
   for (const html of [on, off, none]) {
     assert.equal(html.match(/[Žž]ádná aerolinka ani partner si za lepší pozici neplatí/g).length, 1, 'věta jen jednou');
     assert.ok(html.indexOf('za lepší pozici neplatí') < html.indexOf('Odkud jsou data'), 'věta v novém oddílu');
@@ -88,4 +89,12 @@ test('uvítání nového uživatele: pod úvodní větou řádek o tom, kde se k
   assert.match(read('public/js/flights.js'), /let view = \{ mode: 'list', sort: 'best',/);
   assert.match(read('public/js/app.js'), /<b>Vyber let<\/b><small>nahoře jsou nejvýhodnější podle ceny a časů, cestu na letiště ukážu zvlášť<\/small>/);
   assert.doesNotMatch(read('public/js/app.js'), /nejlevnější letenky nahoře/);
+});
+
+test('Objevuj: úryvky z Wikipedie s verzí licence, odkazem na její znění a poznámkou, že jsou zkrácené (CC BY-SA 4.0)', () => {
+  const places = read('public/js/places.js');
+  const foot = 'Wikipedie (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs" target="_blank" rel="noopener">CC BY-SA 4.0</a>, popisy zkrácené)';
+  // obě patičky: místa (program) i okno místa
+  assert.equal(places.split(foot).length - 1, 2);
+  assert.doesNotMatch(places, /Wikipedie \(CC BY-SA\)/);
 });

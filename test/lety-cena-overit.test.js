@@ -39,6 +39,14 @@ test('zápis ceny: 1 cestující – „Letenky 1 009 Kč/os.“, jedna letenka 
   assert.deepEqual(rows(M.priceRows({ per: 659, total: 659, ret: null, q: {} })), ['Letenka 659 Kč/os.']);
 });
 
+test('zápis ceny se zavazadly: velká částka je i s odhadem příplatku – „Letenky vč. zavazadel ~1 809 Kč/os.“', () => {
+  assert.deepEqual(rows(M.priceRows({ per: 1809, total: 1809, ret: true, q: { adults: 1 }, bag: true })), ['Letenky vč. zavazadel ~1 809 Kč/os.']);
+  assert.deepEqual(rows(M.priceRows({ per: 959, total: 1918, ret: false, q: { adults: 2 }, bag: true })), ['Letenka vč. zavazadel ~959 Kč/os.', 've dvou ~1 918 Kč']);
+  // bez zavazadel beze změny (cena z hledání, ne odhad)
+  assert.deepEqual(rows(M.priceRows({ per: 1009, total: 1009, ret: true, q: { adults: 1 }, bag: false })), ['Letenky 1 009 Kč/os.']);
+  assert.doesNotMatch(M.priceRows({ per: 1009, total: 2018, ret: true, q: { adults: 2 } }), /~|vč\. zavazadel/);
+});
+
 test('zápis ceny: 2 cestující – pod cenou na osobu řádek „ve dvou 2 018 Kč“', () => {
   assert.deepEqual(rows(M.priceRows({ per: 1009, total: 2018, ret: true, q: { adults: 2 } })), ['Letenky 1 009 Kč/os.', 've dvou 2 018 Kč']);
   assert.deepEqual(rows(M.priceRows({ per: 659, total: 1977, ret: false, q: { adults: 3 } })), ['Letenka 659 Kč/os.', 've třech 1 977 Kč']);
@@ -56,7 +64,7 @@ test('zápis ceny: velká částka je cena na osobu; označení „orientační�
   const fam = rows(M.priceRows({ per: 1000, total: 3000, ret: true, q: { adults: 2, children: 1, infants: 1 } }));
   assert.equal(fam[1], 'celkem za 3 osoby (bez poplatku za miminko) 3 000 Kč');
   // karta nabídky ji skládá z priceRows; cena i s cestou je sbalená pod nákupem (doorRow), ne v 📌 Porovnat
-  assert.match(fl, /<div class="pbox">\$\{priceRows\(\{ per: t\.perPersonCzk, total: t\.totalCzk, ret: t\.back, q, mark: cacheMark\(SearchHelp\.isCached\(t\)\) \}\)\}/);
+  assert.match(fl, /<div class="pbox">\$\{priceRows\(\{ per: t\.perPersonCzk, total: t\.totalCzk, ret: t\.back, bag: t\.bagCzk > 0, q, mark: cacheMark\(SearchHelp\.isCached\(t\)\) \}\)\}/);
   assert.match(fl, /<div class="pbox">\$\{priceRows\(\{ per: r\.czk, total: r\.czk \* pax, ret: r\.d2, q: \{ adults: pax \} \}\)\}<\/div>/, '📌 karta z radaru');
   assert.ok(!fl.includes('na osobu</div>${ex ? tripLine'), 'starý zápis je pryč');
   assert.ok(!/celkem \$\{pax\} os\./.test(fl));
