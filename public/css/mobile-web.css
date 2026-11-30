@@ -11,8 +11,10 @@
   .app{grid-template-columns:1fr}
   .sidebar{display:none}
 
-  /* ---------- lišta: logo vlevo, vpravo Nainstalovat a ☰; plná barva stránky s linkou, 60 px jako maketa ---------- */
-  .topbar{height:calc(61px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-bottom:0;gap:8px;
+  /* ---------- lišta: logo vlevo, vpravo Nainstalovat a ☰; plná barva stránky s linkou, 60 px jako maketa ----------
+     Bez env(safe-area-inset-top): v prohlížeči stránka začíná pod jeho lištou, jenže Edge na Androidu přesto hlásí
+     výšku stavového řádku (~50 px) a lišta pak měla nad logem prázdný pruh. Výřez displeje řeší jen aplikace (atlas.css). */
+  .topbar{height:61px;padding-top:0;padding-bottom:0;gap:8px;
     background:var(--bg);border-bottom:1px solid var(--border);-webkit-backdrop-filter:none;backdrop-filter:none}
   /* nadpis sekce jen pro čtečku a jako cíl fokusu (app.js pageHeading, viewFocus) – display:none by ho vzal i jí */
   .topbar>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -111,7 +113,11 @@
   #view-map.active{display:flex;flex-direction:column}
   #view-map>.world-tabs{order:-1}
   /* ☰ Hlídané ceny (app.js webAct → #webWatch): nadpis hlídání pod lepicí lištu, ne pod ni (počítač má html scroll-padding-top) */
-  #watchHead h2{scroll-margin-top:calc(77px + env(safe-area-inset-top))}
+  #watchHead h2{scroll-margin-top:77px}
+  /* atlas.css přičítá k odsazení fokusu výřez displeje (aplikace) – tady stejné hodnoty jako bez výřezu, jinak by
+     v Edgi (hlášený stavový řádek) fokus a #searchForm stály o ~50 px níž pod lištou */
+  .view :is(a[href],button,input,select,textarea,summary,[tabindex]){scroll-margin-top:72px}
+  #searchForm{scroll-margin-top:80px}
   /* průvodce cestou: kopie hlavního tlačítka kroku (trip.js phoneNext) u spodního okraje – v aplikaci stojí nad spodní
      lištou (trip.css), ta tu není. phoneNext ji tu ukazuje v celém pásmu do 1023 px; na tabletu nejvýš 560 px uprostřed */
   .trip-next:not([hidden]){display:block;position:fixed;z-index:49;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));

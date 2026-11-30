@@ -286,3 +286,9 @@ test('13: sekce bez spodní lišty – kopie tlačítka kroku u okraje, lišty a
   assert.match(tab, /#modal:has\(>\.ins\)::before\{content:"";/);
   assert.match(app, /if \(\(innerWidth > 560 && !m\.querySelector\(':scope>\.ins'\)\) \|\| m\.scrollTop > 0/);
 });
+
+test('web na telefonu: lišta ani odsazení nepočítají s výřezem nahoře (Edge ho v prohlížeči hlásí i pod svou lištou)', () => {
+  const css = read('public/css/mobile-web.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!css.includes('safe-area-inset-top'), 'env(safe-area-inset-top) v mobile-web.css by v Edgi udělal nad lištou prázdný pruh');
+  assert.match(css, /\.topbar\{height:61px;padding-top:0;/);
+});
