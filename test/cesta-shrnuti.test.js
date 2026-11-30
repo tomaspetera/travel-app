@@ -68,6 +68,7 @@ function fakeFetch(ctx, { items = [osm('a', 2.4), osm('b', 0.6), osm('c', null)]
   const asked = [];
   ctx.fetch = async (url) => {
     const path = String(url).split('?')[0];
+    if (path === 'api/partners') return { ok: true, json: async () => ({}) }; // partnerské odkazy (test/partneri.test.js) se nepočítají
     asked.push(path);
     if (path === 'api/verify') return { ok: true, json: async () => ({ available: false, items: [] }) };
     if (path === 'api/geocode') return { ok: true, json: async () => ({ items: [{ lat: 41.8933, lon: 12.4829, label: 'Řím', cc: 'IT' }] }) };
