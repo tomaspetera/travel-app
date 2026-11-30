@@ -147,17 +147,23 @@ Letsi používá otevřená data a díla třetích stran pod jejich licencemi:
 ODbL ve veřejném repozitáři spolu se skripty, kterými vznikly (`scripts/build-airports.mjs`,
 `scripts/build-regions.mjs`).
 
-Úplný seznam je v README v oddílu Data a licence. Ostatní obsah aplikace (texty, vzhled, kód) je chráněn autorským
-právem provozovatele; bez jeho souhlasu ho nekopíruj ani automaticky nevytěžuj.
+Úplný seznam je v README v oddílu Data a licence.
+
+**Zdrojový kód** aplikace je veřejný v [repozitáři na GitHubu](https://github.com/tomaspetera/travel-app) pod licencí
+**MIT** – můžeš ho používat, upravovat a šířit podle jejích podmínek. Licence MIT se nevztahuje na **texty a vzhled**
+aplikace, na **fotky** (patří jejich autorům, platí licence uvedené výš) ani na **název a logo Letsi**. Texty a vzhled
+jsou chráněné autorským právem provozovatele: bez jeho souhlasu je nekopíruj ani automaticky nevytěžuj. Název a logo
+Letsi bez souhlasu provozovatele nepoužívej pro vlastní službu ani tak, aby to vypadalo, že jde o Letsi.
 
 > Kde v kódu: `public/js/about.js` (`SOURCES` a věta o CC BY 4.0), `README.md` (Data a licence, Počasí, Hledání míst),
-> `public/js/places.js` (atribuce map).
+> `public/js/places.js` (atribuce map), `package.json` (`"license": "MIT"`), logo `public/vendor/letsi/`.
 
 ## 10. Změny podmínek
 
 Podmínky může provozovatel změnit, zejména když se změní aplikace, zdroje dat nebo předpisy. Nové znění zveřejní
-v aplikaci s datem účinnosti [doplnit, kde a jak – viz Otázky]. Pokud s novým zněním nesouhlasíš, přestaň aplikaci
-používat.
+na https://letsi.cz/podminky a v aplikaci (⋯ Další → ℹ️ O aplikaci a soukromí → Podmínky užívání) s datem účinnosti,
+a to nejméně 14 dní předem. O podstatných změnách dá vědět i v okně Co je nového v aplikaci. Pokud s novým zněním
+nesouhlasíš, přestaň aplikaci používat. [ověřit – viz Otázky, bod 7]
 
 ## 11. Rozhodné právo a spory
 
@@ -169,7 +175,7 @@ Spotřebitel může spor řešit mimosoudně u **České obchodní inspekce**, �
 
 Kontakt pro dotazy a stížnosti: [e-mail].
 
-Účinné od: [datum]
+Účinné od: 1. 12. 2026
 
 ---
 
@@ -208,11 +214,14 @@ Kontakt pro dotazy a stížnosti: [e-mail].
 6. **Podpořit (Stripe).** Je dobrovolný příspěvek s volitelnou částkou dar (bez protiplnění)? Jaké daňové a účetní
    povinnosti z toho plynou a má tlačítko nést text „Objednávka zavazující k platbě“ (požadavek v CLAUDE.md platí pro
    platební tlačítko obecně)? Dnes se tlačítko jmenuje „💛 Podpořit Letsi ↗“ a platí se na stránce Stripe.
-7. **Zveřejnění a změny.** V aplikaci dnes podmínky ani zásady nejsou – jen okno ℹ️ O aplikaci a soukromí. Kde je
-   zobrazit (odkaz v okně, patička na počítači) a jak oznamovat změny, když aplikace nemá účty ani e-maily (jen okno
-   Novinky)?
+7. **Zveřejnění a změny.** Podmínky i zásady jsou na `/podminky` a `/soukromi`, odkazy na ně v okně ℹ️ O aplikaci
+   a soukromí a v patičce webu. Změny podle odd. 10: nové znění s datem účinnosti nejméně 14 dní předem, u podstatných
+   změn i oznámení v okně Co je nového (`WHATS_NEW` v `public/js/app.js`). Aplikace nemá účty ani e-maily – stačí to?
 8. **Atribuce licencí.** CC BY 4.0 (GeoNames, MET Norway) a ODbL vyžadují uvedení zdroje. Atribuce map je přímo na
    mapě, ostatní jen v okně ℹ️ O aplikaci. Stačí to?
-9. **Licence vlastního kódu.** Repozitář je veřejný; v kořeni není soubor `LICENSE`. Má mít aplikace
-   výslovnou licenci, aby šlo v bodě 9 napsat, komu patří kód a texty?
+9. **Licence vlastního kódu.** Repozitář je veřejný, `package.json` uvádí licenci MIT, soubor `LICENSE` v kořeni chybí.
+   Odd. 9 nově říká: kód pod MIT, texty, vzhled, fotky a název a logo Letsi ne. Texty a vzhled jsou ale v souborech
+   téhož repozitáře (`public/js`, `public/css`, `public/vendor/letsi`) – stačí výhrada v podmínkách, nebo ji dát i do
+   repozitáře (soubor `LICENSE` s výjimkou)? Stačí k ochraně názvu a loga Letsi tato věta, nebo zapsat ochrannou
+   známku?
 10. **Platformu ODR** EU zrušilo nařízení (EU) 2024/3228 k 20. 7. 2025, proto v textu není. Potvrdit, že stačí ČOI.

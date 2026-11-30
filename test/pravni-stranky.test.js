@@ -140,7 +140,7 @@ test('O aplikaci: správce, kontakt, ÚOOÚ a odkazy na obě stránky vždy – 
   assert.match(ctx.About.html({ version: 'v', email: 'a@b.cz?bcc=x@y.cz' }), /Kontakt: <span class="faint">e-mail doplníme<\/span>/);
 });
 
-test('podmínky: odd. 7 jako informace (ne vyloučení odpovědnosti), odd. 8 kontaktní místo a hlášení podle DSA s e-mailem z prostředí, odd. 9 dopsané', () => {
+test('podmínky: odd. 7 jako informace (ne vyloučení odpovědnosti), odd. 8 kontaktní místo a hlášení podle DSA s e-mailem z prostředí, odd. 9 a 10 dopsané', () => {
   const md = read('docs/pravni/podminky-uzivani.md');
   const set = mainOf(legalPage(md, { email: 'pravni@example.org' })), mail = '<a href="mailto:pravni@example\\.org">pravni@example\\.org</a>';
   assert.doesNotMatch(set, /neodpovídá|nenese odpovědnost|Omezení odpovědnosti|nejsou dotčena/);
@@ -152,18 +152,47 @@ test('podmínky: odd. 7 jako informace (ne vyloučení odpovědnosti), odd. 8 ko
   assert.match(mainOf(legalPage(md, {})), /je e-mail <span class="todo">e-mail provozovatele doplníme<\/span>\. Komunikujeme/);
   assert.doesNotMatch(md, /@[a-z0-9-]+\.[a-z]{2,}/i);
   assert.match(set, /<a href="https:\/\/github\.com\/tomaspetera\/travel-app\/tree\/main\/data">Odvozená data \(ODbL\)<\/a> – databáze letišť <code>data\/airports\.json<\/code>/);
-  assert.match(set, /Ostatní obsah aplikace \(texty, vzhled, kód\) je chráněn autorským právem provozovatele; bez jeho souhlasu ho nekopíruj ani automaticky nevytěžuj\./);
+  // odd. 9: kód pod MIT jako v package.json; texty, vzhled, fotky a název a logo Letsi ne
+  assert.equal(JSON.parse(read('package.json')).license, 'MIT');
+  assert.match(set, /<b>Zdrojový kód<\/b> aplikace je veřejný v <a href="https:\/\/github\.com\/tomaspetera\/travel-app">repozitáři na GitHubu<\/a> pod licencí <b>MIT<\/b>/);
+  assert.match(set, /Licence MIT se nevztahuje na <b>texty a vzhled<\/b> aplikace, na <b>fotky<\/b> [^<]*ani na <b>název a logo Letsi<\/b>\. Texty a vzhled jsou chráněné autorským právem provozovatele/);
+  assert.doesNotMatch(set, /\(texty, vzhled, kód\)/, 'kód není „chráněný bez souhlasu“ – je pod MIT');
+  // odd. 10: kde a jak se změny oznamují, datum účinnosti
+  assert.match(set, /Nové znění zveřejní na <a href="https:\/\/letsi\.cz\/podminky">https:\/\/letsi\.cz\/podminky<\/a> a v aplikaci \([^)]*O aplikaci a soukromí[^)]*\) s datem účinnosti, a to nejméně 14 dní předem\. O podstatných změnách dá vědět i v okně Co je nového/);
+  assert.match(set, /<p>Účinné od: 1\. 12\. 2026<\/p>/);
 });
 
-test('zásady: věk u souhlasu, atlas_ask až po volbě, příjemci Google, Unsplash a Wikimedia, předání do USA bez vymyšlených údajů', () => {
+test('právní texty: žádné [doplnit …] ani [datum] mimo Otázky pro advokáta, účinnost 1. 12. 2026', () => {
+  for (const [f, md] of DOCS) {
+    assert.doesNotMatch(md.split(/^## Otázky pro advokáta/m)[0], /\[doplnit|\[datum\]/, f);
+    assert.match(md, /^Účinné od: 1\. 12\. 2026$/m, f);
+    assert.doesNotMatch(mainOf(legalPage(md, { operator: 'Jan Novák, IČO 1', email: 'a@b.cz' })), /doplníme/, `${f}: s údaji z prostředí nic „doplníme“`);
+  }
+});
+
+test('zásady: věk u souhlasu, atlas_ask až po volbě, příjemci Google, Unsplash a Wikimedia, předání do USA, údaje od majitele', () => {
   const md = read('docs/pravni/zasady-ochrany-osobnich-udaju.md'), z = mainOf(legalPage(md, {}));
   assert.match(z, /Zapnutím potvrzuješ, že ti je aspoň 15 let \(§ 7 zákona č\. 110\/2019 Sb\.\)\./);
   assert.match(z, /Dokud se nerozhodneš, neukládá se nic/);
   assert.match(z, /<td><code>atlas_ask<\/code><\/td><td>krátké otázky testovací verze – zapíše se až po tvé volbě[^<]*jen u testera i počet dní s návštěvou/);
-  for (const s of ['<b>Google</b> (Gmail; Google LLC, USA)', '<b>Unsplash</b> (fotky měst): Unsplash Inc., USA', '<b>Wikimedia Foundation</b> (fotky z Wikimedia Commons): Wikimedia Foundation, Inc., USA',
+  for (const s of ['<b>Unsplash</b> (fotky měst): Unsplash Inc., USA', '<b>Wikimedia Foundation</b> (fotky z Wikimedia Commons): Wikimedia Foundation, Inc., USA',
     'smlouvy o zpracování (DPA) se standardními smluvními doložkami EU', 'oprávněný zájem na zobrazení map a fotek cílů (čl. 6 odst. 1 písm. f) GDPR)']) assert.ok(z.includes(s), s);
-  // region Upstash, doba logů Renderu, doba uchování e-mailů a datum účinnosti dodá majitel – zůstávají „doplníme“
-  assert.ok((z.match(/<span class="todo">doplníme<\/span>/g) || []).length >= 6);
-  assert.match(md, /region databáze \[doplnit region\]/);
-  assert.match(md, /^Účinné od: \[datum\]$/m);
+  // údaje od majitele (30. 11. 2026): Upstash ve Frankfurtu, logy Renderu 7 dní, e-maily 2 roky
+  assert.match(z, /databáze Upstash Redis \(Upstash, Inc\.\) v regionu AWS eu-central-1 \(Frankfurt, EU\)/);
+  assert.match(z, /<b>Zpracovatelé:<\/b> Upstash \(databáze v regionu AWS eu-central-1, Frankfurt, EU\)/);
+  assert.match(z, /v logu zůstane 7 dní/);
+  assert.match(z, /<b>Jak dlouho:<\/b> logy u Renderu \(záznamy požadavků i výstup serveru\) 7 dní/);
+  assert.match(z, /Zprávy uchovává 2 roky od poslední komunikace/);
+  // Stripe dnes neběží (SUPPORT_URL); lhůty podle § 31 zákona o účetnictví a § 35 zákona o DPH
+  assert.match(z, /<b>Dnes příspěvky nepřijímáme<\/b> – tlačítko Podpořit Letsi se v aplikaci neukazuje\. Tento bod platí až/);
+  assert.match(z, /účetní doklady 5 let od konce účetního období, kterého se týkají \(§ 31 odst\. 2 písm\. b\) zákona č\. 563\/1991 Sb\., o účetnictví\), daňové doklady 10 let od konce zdaňovacího období, ve kterém se plnění uskutečnilo \(§ 35 odst\. 2 zákona č\. 235\/2004 Sb\./);
+  // Upstash: data v EU, Upstash Inc. z USA; Gmail bez DPA – Google Ireland, ne mezi zpracovateli
+  assert.match(z, /Data jsou uložená v EU \(region AWS eu-central-1, Frankfurt\) a do USA se neukládají/);
+  assert.match(z, /bezplatný <b>Gmail<\/b>, který v EU poskytuje <b>Google Ireland Limited<\/b> \(Irsko\)/);
+  assert.match(z, /smlouvu o zpracování \(DPA\) s ním provozovatel nemá, Google není jeho zpracovatelem/);
+  const proc = z.split('Zpracovatelé provozovatele')[1].split('E-mailová schránka provozovatele')[0];
+  assert.match(proc, /<b>Upstash<\/b>/);
+  assert.doesNotMatch(proc, /Google/, 'Google mezi zpracovateli s DPA není');
+  assert.match(z, /<b>Google<\/b> \(bezplatný Gmail pro zprávy podle bodu 5\.5\): poskytovatelem je Google Ireland Limited \(Irsko\); předání Google LLC \(USA\) podle EU-US Data Privacy Framework/);
+  assert.doesNotMatch(z, /<span class="todo">doplníme<\/span>/);
 });

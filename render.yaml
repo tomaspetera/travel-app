@@ -19,6 +19,16 @@ services:
         value: "22"
       - key: PUBLIC_URL             # kanonická adresa, náhledy sdílených odkazů, sitemap.xml
         value: https://letsi.cz
+      # Čistý režim (od 30. 11. 2026, docs/spusteni.md): zdroje, jejichž podmínky komerční provoz nedovolují, vypnuté
+      # i tady, ne jen v Environment na Renderu – synchronizace Blueprintu je tak znovu nezapne.
+      - key: RYANAIR_ENABLED        # neveřejné API Ryanairu
+        value: "0"
+      - key: WIZZ_ENABLED           # neveřejné API Wizz Air
+        value: "0"
+      - key: KIWI_ENABLED           # Kiwi.com (hledání i „Ověřit cenu živě“)
+        value: "0"
+      - key: XOTELO                 # ceny hotelů z TripAdvisoru přes Xotelo
+        value: "off"
 # Klíče se přidávají až potom: služba → Environment →
 #   TRAVELPAYOUTS_TOKEN (další aerolinky), LITEAPI_KEY (hotely s cenou a hodnocením – bez něj ceny hotelů
 #   z TripAdvisoru přes Xotelo, XOTELO=off vypne), UNSPLASH_ACCESS_KEY (hezčí fotky měst – bez něj Wikimedia).

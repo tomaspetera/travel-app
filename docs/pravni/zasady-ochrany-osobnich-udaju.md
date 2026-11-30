@@ -88,7 +88,7 @@ IP adresa ani nic z tvých cest součástí hlášení není (IP adresa se jen z
 pošle nejvýš 1 hlášení za 10 sekund a 20 za návštěvu; chyby z rozšíření prohlížeče se neposílají.
 
 - **Kde a jak dlouho:** server hlášení znovu očistí a zapíše jako jeden řádek do provozního logu hostingu (nejvýš
-  120 řádků za hodinu) – v logu zůstane po dobu uchovávání logů hostingu [doplnit podle Renderu]. V paměti serveru je
+  120 řádků za hodinu) – v logu zůstane 7 dní (tak dlouho drží logy Render u bezplatné instance). V paměti serveru je
   posledních 50 hlášení, při restartu se smažou. Veřejně (`/api/health`) je jen jejich počet, ne obsah.
 - **Právní základ:** oprávněný zájem na funkční a bezpečné aplikaci (čl. 6 odst. 1 písm. f) GDPR).
 
@@ -111,7 +111,7 @@ Neukládá se tvoje IP adresa, jméno ani nic, co by odkaz spojilo s tebou. Z ce
 rezervací, čas založení, 🔖 kódy rezervací a kód jízdenky. Sdílí se ale vlastní název cesty a poznámky, které napíšeš.
 [ověřit – viz Otázky, bod 3]
 
-- **Kde:** databáze Upstash Redis (Upstash, Inc.), region [doplnit region]; kopii nejvýš 300 nedávno otevřených
+- **Kde:** databáze Upstash Redis (Upstash, Inc.) v regionu AWS eu-central-1 (Frankfurt, EU); kopii nejvýš 300 nedávno otevřených
   odkazů drží server Letsi v paměti do restartu. Prohlížeč a síť doručení obsahu mohou otevřenou cestu
   (`/api/share/<id>`) držet v mezipaměti 1 den.
 - **Jak dlouho:** 400 dní od vytvoření, pak ji Upstash sám smaže. Dřív ji smažeme na požádání e-mailem (pošli adresu
@@ -131,13 +131,14 @@ a nic neukládá.
 
 ### 3.5 Logy hostingu
 
-Server běží u **Render** (Render Services, Inc., USA; server v regionu Frankfurt, EU). Před serverem je síť
+Server běží u **Render** (Render Services, Inc., USA; bezplatná instance v regionu Frankfurt, EU). Před serverem je síť
 **Cloudflare**, kterou používá Render. Jako u každého webu vidí a zaznamenávají tyto služby technické údaje
 o požadavcích – IP adresu, čas, adresu stránky (včetně části za `?`, např. hledaný text v našeptávači, ne však části
 za `#`) a identifikaci prohlížeče. Do logu hostingu zapisuje i server Letsi: provozní hlášky a hlášení chyb podle
 bodu 3.3, **IP adresy ani obsah hledání sám nezapisuje**.
 
-- **Jak dlouho:** [doplnit dobu uchovávání logů podle tarifu Renderu].
+- **Jak dlouho:** logy u Renderu (záznamy požadavků i výstup serveru) 7 dní – tolik je Render drží u bezplatné
+  instance, pak je sám smaže. [ověřit – viz Otázky, bod 5]
 - **Právní základ:** oprávněný zájem na provozu a zabezpečení služby (čl. 6 odst. 1 písm. f) GDPR).
 
 > Kde v kódu: `render.yaml` (`region: frankfurt`), `server/lib/security.js` (komentář u `clientIp()`: na Renderu
@@ -163,7 +164,7 @@ nebo vypršel, a přijaté hlášení chyby aplikace (bod 3.3).
   se nepočítá.
 - **IP adresa** poslouží jen ochraně proti přetížení podle bodu 3.1 (nejvýš 120 událostí za 10 minut z jedné adresy,
   z toho nejvýš 30 stejných); k počtům se neukládá.
-- **Kde a jak dlouho:** databáze Upstash Redis (jako krátké odkazy), 400 dní, pak je Upstash sám smaže; počty
+- **Kde a jak dlouho:** databáze Upstash Redis ve Frankfurtu (jako krátké odkazy), 400 dní, pak je Upstash sám smaže; počty
   z posledních nejvýš 30 minut čekají na zápis v paměti serveru. Součty vidí jen provozovatel – stránka statistik
   a `/api/stats` jsou za klíčem. [ověřit – klíč `STATS_KEY` musí být na serveru nastavený před spuštěním, bez něj
   jsou součty veřejné]
@@ -203,7 +204,8 @@ něj se neposílají.
   žádné profilování ani přizpůsobování obsahu; jednotlivé návštěvy se neprohlížejí.
 - **Základ:** souhlas (čl. 6 odst. 1 písm. a) GDPR). Ve výchozím stavu je vypnuto. Zapnutím potvrzuješ, že ti je
   aspoň 15 let (§ 7 zákona č. 110/2019 Sb.).
-- **Zpracovatelé:** Upstash (region [doplnit region]), Render, Cloudflare; předání do USA viz bod 6.
+- **Zpracovatelé:** Upstash (databáze v regionu AWS eu-central-1, Frankfurt, EU), Render (server ve Frankfurtu, EU),
+  Cloudflare; přístup společností z USA viz bod 6.
 - **Uložení:** nejvýš 300 návštěv denně; záznamy jednoho dne se smažou 30 dní po posledním zápisu toho dne, tedy
   nejpozději do 31 dnů. Záznam čeká na zápis nejvýš 30 minut v paměti serveru. Číst je může jen provozovatel
   (stránka statistik za klíčem).
@@ -321,25 +323,33 @@ Provozovatel od partnera nedostává údaje o tobě, jen souhrnné údaje o prov
 
 ### 5.4 Příspěvek přes Stripe (💛 Podpořit Letsi)
 
+**Dnes příspěvky nepřijímáme** – tlačítko Podpořit Letsi se v aplikaci neukazuje. Tento bod platí až od chvíle, kdy
+příspěvky zapneme (tlačítko se pak objeví v okně O aplikaci a soukromí).
+
 Dobrovolný příspěvek se platí na platební stránce **Stripe** (Stripe Payments Europe, Ltd., Irsko), kam tě tlačítko
 pošle. Údaje o kartě zpracovává jen Stripe; aplikace ani server Letsi je nedostanou. Provozovatel ve Stripe vidí
-údaje k přijaté platbě (jméno, e-mail, částku a poslední 4 číslice karty) a uchovává je po dobu, kterou
-ukládají předpisy o účetnictví a daních [doplnit – např. 10 let].
+údaje k přijaté platbě (jméno, e-mail, částku a poslední 4 číslice karty) a doklady k ní uchovává po dobu, kterou
+ukládají předpisy o účetnictví a daních (podle toho, které se na provozovatele vztahují): účetní doklady 5 let od
+konce účetního období, kterého se týkají (§ 31 odst. 2 písm. b) zákona č. 563/1991 Sb., o účetnictví), daňové
+doklady 10 let od konce zdaňovacího období, ve kterém se plnění uskutečnilo (§ 35 odst. 2 zákona č. 235/2004 Sb.,
+o dani z přidané hodnoty).
 
 - **Právní základ:** plnění smlouvy a právní povinnost (čl. 6 odst. 1 písm. b) a c) GDPR).
 
 > Kde v kódu: `server/config.js` (`cleanPayUrl` – jen `https://buy.stripe.com/…`), `public/js/about.js` (`okPay`),
-> proměnná `SUPPORT_URL`; bez ní se tlačítko neukáže.
+> proměnná `SUPPORT_URL`; bez ní se tlačítko neukáže. K 30. 11. 2026 na Renderu nastavená není (`docs/spusteni.md`).
 
 ### 5.5 Zpětná vazba e-mailem (💬 Napsat nám)
 
 Tlačítko (i odkaz „Napiš, co ti vadí“ u značky Testovací verze a „Jiné – napiš“ u krátké otázky) otevře tvůj
 e-mailový program se zprávou na adresu provozovatele (předmět obsahuje verzi aplikace a obrazovku, u krátké otázky
 je v textu zprávy předvyplněná otázka a tvoje odpověď). Odeslání je jen na tobě. Provozovatel uvidí tvou e-mailovou adresu a obsah zprávy a použije je jen k odpovědi. Zprávy uchovává
-[doplnit – např. 2 roky od poslední komunikace].
+2 roky od poslední komunikace, pak je smaže.
 
-- **Příjemce:** e-mailovou schránku provozovatele poskytuje **Google** (Gmail; Google LLC, USA) – zprávy jsou uložené
-  u něj. Předání do USA viz bod 6.
+- **Příjemce:** e-mailová schránka provozovatele je bezplatný **Gmail**, který v EU poskytuje **Google Ireland
+  Limited** (Irsko). Zprávy jsou uložené u Googlu, který s nimi zachází podle svých podmínek a zásad ochrany
+  soukromí – smlouvu o zpracování (DPA) s ním provozovatel nemá, Google není jeho zpracovatelem. Google může údaje
+  předávat Google LLC (USA) podle EU-US Data Privacy Framework (bod 6).
 
 - **Právní základ:** oprávněný zájem odpovědět na tvůj dotaz (čl. 6 odst. 1 písm. f) GDPR).
 
@@ -348,17 +358,22 @@ je v textu zprávy předvyplněná otázka a tvoje odpověď). Odeslání je jen
 
 ## 6. Předávání mimo EU
 
-Některé služby, které Letsi používá, provozují společnosti z USA, takže se k nim údaje mohou dostat i mimo EU.
+Server Letsi (Render) i databáze Upstash běží ve Frankfurtu (EU). Některé služby, které Letsi používá, ale provozují
+společnosti z USA, takže se k údajům mohou dostat i mimo EU (např. přístup jejich podpory nebo síť Cloudflare).
 
-Zpracovatelé provozovatele – předání podle jejich smlouvy o zpracování (DPA) se standardními smluvními doložkami EU,
-případně podle EU-US Data Privacy Framework, je-li společnost certifikovaná: [ověřit – viz Otázky, bod 5]
+Zpracovatelé provozovatele – přístup a předání podle jejich smlouvy o zpracování (DPA) se standardními smluvními
+doložkami EU, případně podle EU-US Data Privacy Framework, je-li společnost certifikovaná: [ověřit – viz Otázky, bod 5]
 
-- **Render** (hosting): Render Services, Inc., USA; server v regionu Frankfurt (EU).
+- **Render** (hosting, bezplatná instance): Render Services, Inc., USA; server v regionu Frankfurt (EU).
 - **Cloudflare** (síť doručení obsahu před Renderem, kterou používá Render): Cloudflare, Inc., USA.
-- **Upstash** (krátké odkazy, souhrnné počty a se souhlasem i pseudonymní záznamy návštěv podle bodu 3.7): Upstash,
-  Inc., USA; region databáze [doplnit region].
-- **Google** (Gmail – e-mailová schránka provozovatele pro zprávy podle bodu 5.5): Google LLC, USA; Google LLC je
-  certifikovaná v EU-US Data Privacy Framework.
+- **Upstash** (krátké odkazy, souhrnné počty a se souhlasem i pseudonymní záznamy návštěv podle bodu 3.7; tarif Free):
+  Upstash, Inc., USA. Data jsou uložená v EU (region AWS eu-central-1, Frankfurt) a do USA se neukládají; případný
+  přístup Upstash z USA (např. jeho podpory) se řídí smlouvou o zpracování se standardními smluvními doložkami.
+
+E-mailová schránka provozovatele (není zpracovatel, bod 5.5):
+
+- **Google** (bezplatný Gmail pro zprávy podle bodu 5.5): poskytovatelem je Google Ireland Limited (Irsko); předání
+  Google LLC (USA) podle EU-US Data Privacy Framework, v němž je Google LLC certifikovaná.
 
 Služby, ze kterých fotky načítá přímo tvůj prohlížeč (bod 5.1) – dostanou tvou IP adresu a údaje o prohlížeči jako
 u každého webu a zpracovávají je jako samostatní správci podle svých zásad:
@@ -387,7 +402,7 @@ Letsi nemůže najít spoje.
 Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální znění je vždy v aplikaci
 (⋯ Další → ℹ️ O aplikaci a soukromí) a na adrese https://letsi.cz/soukromi, s datem účinnosti.
 
-Účinné od: [datum]
+Účinné od: 1. 12. 2026
 
 ---
 
@@ -411,9 +426,12 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
    Upstash. Je to přijatelné, nebo je třeba tlačítko „Zrušit odkaz“? Je 400 dní přiměřená doba? Odpověď
    `/api/share/<id>` je navíc veřejně cacheovatelná 1 den – po smazání může kopie chvíli přežít.
 5. **Role Renderu, Cloudflare a Upstash, předávání do USA.** Je potřeba se zpracovateli uzavřít smlouvu (DPA)
-   a ověřit, zda jsou certifikováni v EU-US Data Privacy Framework. Region Upstash není v kódu ani v `render.yaml`
-   (jen v proměnné `UPSTASH_REDIS_REST_URL` na Renderu) – provozovatel ho musí doplnit. Dobu uchovávání logů Renderu
-   (HTTP request logs i výstup aplikace) je třeba zjistit podle tarifu.
+   a ověřit, zda jsou certifikováni v EU-US Data Privacy Framework. Provozovatel doplnil: Upstash region AWS
+   eu-central-1 (Frankfurt), tarif Free; Render bezplatná instance, logy 7 dní. Platí smlouva o zpracování Upstash
+   a Renderu i u bezplatných tarifů? Jak dlouho drží údaje o požadavcích Cloudflare (přes Render), zjištěno není.
+   Zprávy ze zpětné vazby chodí do bezplatné schránky @gmail.com (ne Google Workspace, bez DPA) – Google je tu
+   v zásadách jako samostatný poskytovatel schránky, ne zpracovatel. Stačí to, nebo použít schránku se smlouvou
+   o zpracování?
 6. **localStorage a § 89 odst. 3 ZEK.** Ukládání považujeme za nezbytné pro funkce, o které uživatel požádal. Platí to
    i pro mezipaměť fotek, „Novinky“ a tipy (`atlas_ph`, `atlas_wn`, `atlas_tip`)? Lišta souhlasu dnes není žádná.
    Zvlášť `atlas_ask`: počet dní s návštěvou a den poslední návštěvy kvůli načasování krátkých otázek testovací verze
@@ -457,6 +475,7 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
     stačí čl. 11 pro minulé návštěvy (ID existuje jen v paměti stránky); je potřeba DPIA nebo záznam podle čl. 30
     („monitorování chování“ na seznamu ÚOOÚ; rozsah je malý – nejvýš 300 návštěv denně); po jaké době souhlas
     obnovit (dnes platí do vypnutí); smlouva o zpracování s Upstash, jeho certifikace v EU-US Data Privacy Framework
-    a region databáze. Podrobné klientské počty (nové počty z Letů, průvodce, Objevuj a Přehledu a opakované klepnutí)
-    se rozhodnutím provozovatele posílají jen s tímto souhlasem – stačí pro ně text karty, nebo je vyjmenovat?
+    a region databáze (doplněno: AWS eu-central-1, Frankfurt – data v EU). Podrobné klientské počty (nové počty
+    z Letů, průvodce, Objevuj a Přehledu a opakované klepnutí) se rozhodnutím provozovatele posílají jen s tímto
+    souhlasem – stačí pro ně text karty, nebo je vyjmenovat?
     Ukázku jednotlivých návštěv na stránce statistik zatím nestavím – je přípustná?

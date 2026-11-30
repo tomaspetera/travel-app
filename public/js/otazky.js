@@ -15,7 +15,8 @@
    V zařízení se ukládá jen localStorage.atlas_ask, a to až po volbě (Ano, Ne, přepínač): volba testera, počet Ne
    a den posledního, den a id ukázané karty a v kolika dnech se ukázala; testerovi i počet dní s návštěvou a které
    otázky jsou zodpovězené – samotné odpovědi ne. Kdo se nerozhodl, tomu se nezapíše nic (návštěvy jen v paměti
-   stránky) – kartu souhlasu pak dostane jen po hledání nebo cestě (zásady 3.6, § 89 odst. 3 ZEK).
+   stránky) – kartu souhlasu pak dostane jen v den, kdy opravdu hledal nebo plánoval cestu (podle časů v S.recent
+   a v cestách), a nejvýš jednou za načtení stránky (zásady 3.6, § 89 odst. 3 ZEK).
    Logika je v čistých funkcích (test/zpetna-vazba.test.js). */
 (function () {
   const KEY = 'atlas_ask';
@@ -126,6 +127,8 @@
     return ['#moreNav', '#menuBtn'].some(s => { const b = document.querySelector(s); return b && b.getClientRects().length; }) ? 'v Další' : 'v O aplikaci a soukromí';
   };
   const today = () => (typeof todayLocal === 'function' ? todayLocal() : new Date().toISOString().slice(0, 10));
+  /** Místní den (jako todayLocal) z času v ms; bez platného času null. */
+  const dayOf = ms => { const d = new Date(ms); return ms > 0 && !isNaN(d) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : null; };
   const version = () => (typeof WN_ID !== 'undefined' ? WN_ID : '');
   /** FEEDBACK_EMAIL z /api/health (stejný dotaz, který app.js stahuje při startu); bez serveru null. */
   const email = () => (window.Flights && Flights.warm ? Promise.resolve(Flights.warm()).then(hl => (hl && hl.feedback && hl.feedback.email) || null, () => null) : Promise.resolve(null));
@@ -148,6 +151,7 @@
 
   let picked = null; // otázka vybraná při posledním vykreslení Přehledu (karta se ukáže až po /api/health)
   let held = false; // karta už zabrala místo pro otázku na téhle stránce (Count.holdAsk)
+  let consentSeen = false; // nerozhodnutý už kartu souhlasu na téhle stránce viděl – podruhé ji do obnovení nedostane
   /** Karta s otázkou na Přehledu (el = #askCard); busy = jiná prosba na Přehledu (uvítání, souhlas s měřením). */
   function render(el, busy) {
     if (!el) return;
@@ -157,8 +161,12 @@
     const searching = Boolean(window.Flights && Flights.busy && Flights.busy());
     // na téhle stránce už padla jiná krátká otázka (Count.ask ve výsledcích nebo ve Shrnutí) – dnes už ne
     const asked = Boolean(!held && window.Count && Count.askedNow && Count.askedNow());
-    const trip = (S.trip && S.trip.step === 'summary' && !S.trip.shared) || (S.trips || []).some(t => t && t.tripId && !t.auto && !t.shared);
-    const id = pick(st, { busy: busy || typing || searching || asked, search: (S.recent || []).length > 0, trip }, day);
+    // nerozhodnutý: karta souhlasu jen v den, kdy opravdu hledal (S.recent[].at) nebo plánoval cestu (created = tripId),
+    // jinak by ji po jakémkoli dřívějším hledání dostal každý den (nic mu neukládáme, MAX_DAYS se nepočítá); „Co tě sem
+    // vrací?“ podle počtu dní ne (v mohl zůstat ve starším atlas_ask) a nejvýš jednou za načtení stránky
+    const fresh = typeof st.t !== 'boolean', on = ms => !fresh || dayOf(ms) === day;
+    const trip = (S.trip && S.trip.step === 'summary' && !S.trip.shared && on(S.trip.created)) || (S.trips || []).some(t => t && t.tripId && !t.auto && !t.shared && on(t.tripId));
+    const id = fresh && consentSeen ? null : pick(fresh ? { ...st, v: 0 } : st, { busy: busy || typing || searching || asked, search: (S.recent || []).some(e => e && on(e.at)), trip }, day);
     if (st.t === true) store.set(st); // počet dní s návštěvou si zařízení pamatuje jen u testera
     el.hidden = true; el.innerHTML = '';
     const tok = render.tok = (render.tok || 0) + 1;
@@ -177,6 +185,7 @@
       el.hidden = false;
       if (!consent) return showQ(el, id, to, day, st);
       el.innerHTML = consentHtml(where());
+      if (fresh) consentSeen = true;
       el.querySelectorAll('[data-tester]').forEach(b => b.onclick = () => {
         const yes = b.dataset.tester === 'mq_tester_yes';
         if (window.Count) Count.hit(b.dataset.tester);
