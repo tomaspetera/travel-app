@@ -1,7 +1,8 @@
 // Souhrnné počty bez sledování lidí: kolikrát se za den otevřela aplikace, proběhlo hledání, vznikla cesta… Jen
 // denní součet na událost z pevného seznamu (EVENTS) – žádné cookies, identifikátor, IP adresa ani údaj o zařízení,
-// z počtů nejde poznat, kdo co dělal (public/js/count.js → POST /api/count; čtení GET /api/stats). Část počtů („kde to
-// drhne“: hledání bez výsledku, limit, chyba…) si server dělá sám ze svých odpovědí – prohlížeč k tomu nic neposílá.
+// z počtů nejde poznat, kdo co dělal (public/js/count.js → POST /api/count; čtení GET /api/stats). Základní počty
+// (otevření aplikace, hledání) a „kde to drhne“ (hledání bez výsledku, limit, chyba…) si server dělá sám z dotazů, které
+// stejně dostává – prohlížeč k tomu nic neposílá; z prohlížeče jen odpovědi na otázky a se souhlasem ostatní počty.
 // Úložiště jako krátké odkazy (shortlinks.js): Upstash Redis přes REST, klíč cnt:<den UTC>:<událost>, 400 dní; bez klíčů
 // paměť procesu (demo, testy – po restartu prázdné). Do Upstash se nepíše při každé události: počty se sčítají
 // v paměti a jednou za 30 minut odejdou najednou (INCRBY). Strop zdarma je 500 000 příkazů měsíčně a dělí se o něj
@@ -11,13 +12,17 @@
 import { timingSafeEqual } from 'node:crypto';
 import { request } from './http.js';
 
-// Počty „kde to drhne“, které si server dělá sám ze svých odpovědí (server/index.js): chyba v prohlížeči, hledání bez
+// Počty, které si server dělá sám z dotazů a svých odpovědí (server/index.js): základní (SERVER_BASIC – otevření
+// aplikace podle /api/health a hledání v Letech, i „kamkoliv“) a „kde to drhne“: chyba v prohlížeči, hledání bez
 // nabídek / nad limitem / při plném serveru / s chybou, ubytování bez nabídek, otevřený a nefunkční sdílený odkaz.
-// Z prohlížeče (/api/count) se nepřijmou – kdokoli by je jinak mohl nafouknout.
-export const SERVER_EVENTS = ['js_error', 'search_empty', 'search_limit', 'search_busy', 'search_error', 'stay_empty', 'shared_open', 'shared_broken'];
+// Z prohlížeče (/api/count) se nepřijmou – kdokoli by je jinak mohl nafouknout a starší aplikace by základní počítala
+// dvakrát. Hledání smí být krokem záznamu návštěvy (traces.js), aplikace ho tam se souhlasem posílá; app_open
+// aplikace neposílá vůbec.
+export const SERVER_BASIC = ['app_open', 'search_done', 'search_anywhere'];
+export const SERVER_EVENTS = [...SERVER_BASIC, 'js_error', 'search_empty', 'search_limit', 'search_busy', 'search_error', 'stay_empty', 'shared_open', 'shared_broken'];
 export const EVENTS = [
-  'app_open', 'view_dashboard', 'view_flights', 'view_trip', 'view_trips', 'view_explore', 'view_world',
-  'search_done', 'search_anywhere', 'verify_click', 'buy_click',
+  'view_dashboard', 'view_flights', 'view_trip', 'view_trips', 'view_explore', 'view_world',
+  'verify_click', 'buy_click',
   'trip_started', 'trip_auto', 'trip_summary', 'trip_saved', 'share', 'calendar_export', 'have_ticket_start',
   'limit_shown', 'limit_plus', 'limit_download', 'limit_replace',
   'plus_page', 'plus_offer_shown', 'plus_offer_click', 'sesit_shown', 'sesit_click', 'sesit_country_shown', 'sesit_country_click',

@@ -8,7 +8,7 @@
 // jednou za 30 minut (HLEN + HSET + EXPIRE = 3 příkazy), ať záznam neubírá ze stropu krátkých odkazů. Bez Upstash paměť
 // procesu (demo, testy – po restartu prázdné).
 import { request } from './http.js';
-import { EVENTS, SERVER_EVENTS, FLUSH_MS } from './counts.js';
+import { EVENTS, SERVER_EVENTS, SERVER_BASIC, FLUSH_MS } from './counts.js';
 
 export const CAP = 300; // návštěv za den – strop přežije restart serveru (HLEN před zápisem)
 export const HOUR_CAP = 25; // nových návštěv za hodinu (dvojnásobek průměru dne – špička projde)
@@ -20,9 +20,11 @@ const DAY_MS = 86400e3;
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 // Do záznamu nesmí ochota platit a odpovědi na otázky (zásady 3.7): spojené s chováním jedné návštěvy by řekly víc,
-// než slibuje karta souhlasu. Serverové počty prohlížeč neposílá, tak nemají co dělat ani tady.
+// než slibuje karta souhlasu. Serverové počty „kde to drhne“ prohlížeč neposílá, tak nemají co dělat ani tady. Hledání
+// (search_done, search_anywhere) je dál krokem návštěvy, i když počet dělá server. app_open nová aplikace neposílá;
+// zůstává kvůli starší v mezipaměti, jejíž záznam ho má – cleanTrace by jinak zahodil celou návštěvu.
 // 📒 Sešit cesty je taky nabídka Plus (plus.js), proto i sesit_*.
-export const traceExcluded = (e) => /^(price_|plus_|limit_|sesit_|mq_)/.test(e) || e === 'look_letsi' || SERVER_EVENTS.includes(e);
+export const traceExcluded = (e) => /^(price_|plus_|limit_|sesit_|mq_)/.test(e) || e === 'look_letsi' || (SERVER_EVENTS.includes(e) && !SERVER_BASIC.includes(e));
 export const TRACE_EVENTS = EVENTS.filter((e) => !traceExcluded(e));
 
 /**

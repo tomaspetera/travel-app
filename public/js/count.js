@@ -1,13 +1,17 @@
-/* ATLAS – souhrnné počítání bez sledování lidí: Count.hit('search_done') pošle serveru jen název události
-   (POST api/count, server/lib/counts.js) a ten si přičte 1 k dennímu součtu. Bez souhlasu se nic neukládá do
-   prohlížeče – žádné cookies, úložiště ani identifikátor – a s požadavkem nejde nic o tobě ani o zařízení; z počtů
-   nejde poznat, kdo co dělal. Offline se nepočítá a nic se neodkládá na později. Chyba počítání se nikdy neprojeví
-   v aplikaci.
-   Kdo sám zapne „Pomáhat se zlepšováním“ (Count.consent(true) – karta na Přehledu nebo přepínač v Další), tomu se
-   navíc počítají podrobnější počty (Count.deep, opakované klepnutí rage_*) a zaznamená se průchod návštěvou: pořadí
-   obrazovek a hlavních akcí se sekundami od začátku a náhodným číslem návštěvy, které je jen v paměti stránky
-   (POST api/trace, server/lib/traces.js). V zařízení se ukládá jen volba localStorage.atlas_help ('1' / '0'), a to
-   až po klepnutí. Bez souhlasu se nic z toho neposílá a ani se neposlouchá žádné klepnutí. */
+/* ATLAS – souhrnné počítání bez sledování lidí. Otevření aplikace a hledání v Letech si server počítá sám z dotazů,
+   které stejně dostává (/api/health při startu, /api/search – server/index.js); z telefonu se k tomu nic neposílá.
+   Bez souhlasu z telefonu neodejde žádný počet – jen odpověď, kterou člověk sám odklepne na položenou otázku:
+   krátká otázka (mq_*), kolik by stálo Plus (price_*) a anketa po Chci Plus (plus_q_*). Count.hit pošle serveru jen
+   název volby (POST api/count, server/lib/counts.js) a ten si přičte 1 k dennímu součtu; odeslání si člověk vyžádal
+   klepnutím (§ 89 odst. 3 ZEK). Nic se neukládá do prohlížeče – žádné cookies, úložiště ani identifikátor – a
+   s požadavkem nejde nic o tobě ani o zařízení. Offline se nepočítá a nic se neodkládá na později. Chyba počítání
+   se nikdy neprojeví v aplikaci.
+   Kdo sám zapne „Pomáhat se zlepšováním“ (Count.consent(true) – karta na Přehledu nebo přepínač v Další), od toho
+   aplikace posílá i ostatní souhrnné počty (sekce view_*, ověření ceny, průvodce, nabídky Plus…), podrobnější počty
+   (Count.deep, opakované klepnutí rage_*) a zaznamená se průchod návštěvou: pořadí obrazovek a hlavních akcí se
+   sekundami od začátku a náhodným číslem návštěvy, které je jen v paměti stránky (POST api/trace,
+   server/lib/traces.js). V zařízení se ukládá jen volba localStorage.atlas_help ('1' / '0'), a to až po klepnutí.
+   Bez souhlasu se nic z toho neposílá a ani se neposlouchá žádné klepnutí. */
 (function () {
   // sekce (go() v app.js) → událost: Mapa a Země jsou jedna sekce Svět, 🧳 Moje cesty zvlášť od průvodce cestou;
   // sekce bez události (Doporučení) se nepočítají
@@ -16,12 +20,21 @@
 
   // vlastní kopie fetch: pwa.js ji později obalí (hlášky sítě) a nepovedené počítání se uživateli hlásit nemá
   const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
+  // Bez souhlasu jen odpověď na položenou otázku. Falešné dveře (limit_*, plus_*, sesit_*) ne: „Chci Plus“, „Chci
+  // sešit“ a „· Plus brzy“ jsou klepnutí na funkci, ne odpověď, a Statistiky je dělí zobrazením (*_shown – posílá se
+  // samo, tedy jen se souhlasem); obojí musí být ze stejného vzorku. Zájem o Plus i bez souhlasu změří otázka na cenu,
+  // která po „Chci Plus“ přijde.
+  const ANSWER = /^(mq_|price_|plus_q_)/;
+  // otevření aplikace a hledání v Letech počítá server sám (SERVER_BASIC v server/lib/counts.js) – z telefonu ani se
+  // souhlasem, server by je odmítl. Hledání je dál krokem záznamu návštěvy (flights.js); app_open aplikace nevolá.
+  const BY_SERVER = new Set(['app_open', 'search_done', 'search_anywhere']);
   function hit(e) {
     try {
       if (!e || navigator.onLine === false) return;
+      e = String(e);
       // sendBeacon doručí i událost těsně před odchodem ze stránky (klepnutí na odkaz k partnerovi)
-      post('api/count', JSON.stringify({ e: String(e) }));
-      step(String(e)); // se souhlasem i krok záznamu návštěvy (jinak step nic nedělá)
+      if ((helpOn || ANSWER.test(e)) && !BY_SERVER.has(e)) post('api/count', JSON.stringify({ e }));
+      step(e); // se souhlasem i krok záznamu návštěvy (jinak step nic nedělá)
     } catch (err) { /* počítání nesmí nic rozbít */ }
   }
 

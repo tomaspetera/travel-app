@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 
 process.env.ATLAS_MOCK = '1';
 const { createServer } = await import('../server/index.js');
-const { EVENTS, SERVER_EVENTS, MAX_EVENTS, FLUSH_MS, TTL_DAYS, MAX_BODY, clampDays, makeCounter, memoryCounts, upstashCounts, statsKeyOk } = await import('../server/lib/counts.js');
+const { EVENTS, SERVER_EVENTS, SERVER_BASIC, MAX_EVENTS, FLUSH_MS, TTL_DAYS, MAX_BODY, clampDays, makeCounter, memoryCounts, upstashCounts, statsKeyOk } = await import('../server/lib/counts.js');
 const { config } = await import('../server/config.js');
 const { searchEvent } = await import('../server/index.js');
 
@@ -184,13 +184,13 @@ test('POST /api/count: 204 bez těla, neznámá událost a neplatné tělo 400, 
   const post = (body, headers = {}) => fetch(`${base}/api/count`, { method: 'POST', headers, body });
   // tělo od sendBeacon je text/plain; hlavičky s adresou a zařízením se do počtů nedostanou
   const who = { 'content-type': 'text/plain;charset=UTF-8', 'x-forwarded-for': '203.0.113.77', 'cf-connecting-ip': '203.0.113.77', 'user-agent': 'TajnyProhlizec/1.0 (Pixel 7)', cookie: 'id=abc123' };
-  const ok = await post(JSON.stringify({ e: 'search_done' }), who);
+  const ok = await post(JSON.stringify({ e: 'trip_saved' }), who);
   assert.equal(ok.status, 204);
   assert.equal(await ok.text(), '');
   assert.equal(ok.headers.get('cache-control'), 'no-store');
   assert.equal(ok.headers.get('set-cookie'), null);
-  assert.equal((await post(JSON.stringify({ e: 'search_done', id: 'u-1', ua: 'x' }))).status, 204, 'cokoli navíc se zahodí');
-  assert.equal((await post(JSON.stringify({ e: 'app_open' }), { 'content-type': 'application/json' })).status, 204);
+  assert.equal((await post(JSON.stringify({ e: 'trip_saved', id: 'u-1', ua: 'x' }))).status, 204, 'cokoli navíc se zahodí');
+  assert.equal((await post(JSON.stringify({ e: 'share' }), { 'content-type': 'application/json' })).status, 204);
   for (const bad of [JSON.stringify({ e: 'neznama' }), JSON.stringify({ e: ['app_open'] }), JSON.stringify({}), 'null', '', '"app_open"', '{e:', 'e=app_open']) {
     assert.equal((await post(bad)).status, 400, bad);
   }
@@ -209,7 +209,7 @@ test('POST /api/count: 204 bez těla, neznámá událost a neplatné tělo 400, 
   assert.equal(j.days.length, 7);
   assert.equal(j.days[6].day, today);
   // těsně po půlnoci UTC může být první událost ještě ve včerejšku – proto total, ne jen dnešek
-  assert.deepEqual(j.total, { app_open: 1, search_done: 2 });
+  assert.deepEqual(j.total, { share: 1, trip_saved: 2 });
   assert.deepEqual(Object.keys(j), ['days', 'total']);
   assert.ok(j.days.every((d) => /^\d{4}-\d\d-\d\d$/.test(d.day) && Object.keys(d).length === 2 && Object.keys(d.counts).every((e) => EVENTS.includes(e))));
   assert.doesNotMatch(text, /203\.0\.113|127\.0\.0\.1|TajnyProhlizec|Pixel|abc123|u-1/, 'žádná adresa, zařízení ani identifikátor');
@@ -303,6 +303,57 @@ test('serverové počty po odpovědích: js_error, search_limit, shared_open, sh
   for (const e of SERVER_EVENTS) assert.ok(src.includes(`counter.hit('${e}')`) || e === 'search_empty', e);
 });
 
+test('server počítá otevření aplikace z /api/health – jen dotaz ze stránky (Sec-Fetch-Site: same-origin, starý Safari Referer), ne kontrolu produkce', async () => {
+  const before = await totalNow();
+  const host = new URL(base).host;
+  const health = async (headers) => { const r = await fetch(`${base}/api/health`, { headers }); assert.equal(r.status, 200); assert.equal((await r.json()).ok, true); };
+  await health({ 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' }); // fetch v aplikaci
+  await health({ 'sec-fetch-site': 'same-origin' });
+  await health({ referer: `http://${host}/` }); // Safari pod 16.4: bez Sec-Fetch-Site, Referer z vlastní stránky
+  await health({}); // curl, agent, zátěžový test – prohlížeč to není
+  await health({ referer: 'https://jiny.example/' });
+  await health({ referer: 'nesmysl' });
+  await health({ 'sec-fetch-site': 'none', referer: `http://${host}/` }); // adresa napsaná do prohlížeče – hlavička rozhoduje
+  assert.equal((await fetch(`${base}/api/health`, { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
+  assert.equal((await fetch(`${base}/healthz`)).status, 200); // healthcheck Renderu
+  const t = await totalNow();
+  assert.equal((t.app_open || 0) - (before.app_open || 0), 3);
+});
+
+test('app_open z /api/health: jedna adresa nejvýš 30× za 10 minut (ručně přidaná hlavička nenafoukne počet)', async () => {
+  const before = await totalNow();
+  const headers = { 'sec-fetch-site': 'same-origin', 'x-forwarded-for': '198.51.100.250' };
+  for (let i = 0; i < 32; i++) assert.equal((await fetch(`${base}/api/health`, { headers })).status, 200, 'stav serveru odpoví vždy');
+  await fetch(`${base}/api/health`, { headers: { ...headers, 'x-forwarded-for': '198.51.100.251' } }); // jiná adresa
+  const t = await totalNow();
+  assert.equal((t.app_open || 0) - (before.app_open || 0), 31);
+});
+
+test('server počítá dokončené hledání v Letech (search_done, Kamkoliv search_anywhere) – radar a kontrola hlídaných cen (noPartial) ne', async () => {
+  const before = await totalNow();
+  const day = (d) => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
+  let ip = 30;
+  const search = async (body) => {
+    const r = await fetch(`${base}/api/search`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `198.51.100.${ip++}` },
+      body: JSON.stringify({ from: ['ap:PRG'], radiusKm: 0, dateFrom: day(12), dateTo: day(40), trip: 'oneway', ...body }) });
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /"type":"result"/);
+  };
+  await search({ to: ['ap:LIS'] });
+  await search({ to: ['ap:LIS'] }); // hotový výsledek z paměti – aplikace ho počítala taky
+  await search({ to: [] }); // Kamkoliv
+  await search({ to: ['anywhere'] });
+  await search({ to: ['anywhere', 'ap:BCN'] }); // s jiným cílem to Kamkoliv není (normalizeQuery)
+  await search({ to: ['ap:BCN'], noPartial: true }); // kontrola hlídané ceny
+  await search({ to: [], noPartial: true, radar: true }); // radar na Přehledu
+  const t = await totalNow();
+  const n = (e) => (t[e] || 0) - (before[e] || 0);
+  assert.deepEqual([n('search_done'), n('search_anywhere')], [5, 2]);
+  // aplikace hledání neposílá – jen krok záznamu návštěvy (count.js BY_SERVER)
+  assert.match(read('public/js/flights.js'), /runSearch\(payload, \{\n\s+onProgress: [^\n]*\n(?:\s+\/\/[^\n]*\n)*\s+onPartial: /);
+  assert.match(read('public/js/flights.js'), /body: JSON\.stringify\(onPartial \? payload : \{ \.\.\.payload, noPartial: true \}\)/);
+});
+
 test('/api/stats: bez STATS_KEY veřejné jako dřív; s klíčem 401 bez něj / se špatným, 200 + no-store se správným, 10 špatných za hodinu', async () => {
   const pub = await fetch(`${base}/api/stats?days=1`);
   assert.equal(pub.status, 200);
@@ -332,11 +383,14 @@ test('/api/stats: bez STATS_KEY veřejné jako dřív; s klíčem 401 bez něj /
 
 /* ---------- public/js/count.js ve falešném prohlížeči (node:vm) ---------- */
 const COUNT_SRC = read('public/js/count.js');
-function loadCount({ beacon = true, online = true, fetchOk = true } = {}) {
+function loadCount({ beacon = true, online = true, fetchOk = true, help = false } = {}) {
   const log = { beacons: [], fetches: [] };
+  const on = { addEventListener() {}, removeEventListener() {} };
   const ctx = {
     URL, JSON, String,
-    document: { baseURI: 'https://letsi.example/app/' },
+    // se souhlasem (atlas_help = '1') i to, co potřebuje záznam návštěvy: posluchače, náhodné ID
+    ...(help ? { localStorage: { getItem: () => '1', setItem() {} }, crypto, ...on } : {}),
+    document: { baseURI: 'https://letsi.example/app/', ...on },
     navigator: { onLine: online },
     fetch: (url, opts) => { log.fetches.push({ url, ...opts }); return fetchOk ? Promise.resolve({ status: 204 }) : Promise.reject(new Error('síť')); },
   };
@@ -356,8 +410,8 @@ test('count.js: bez souhlasu nic neukládá do prohlížeče – žádné cookie
   assert.deepEqual(COUNT_SRC.match(/Math\.random\(\)[^;]*/g), ['Math.random() < o.rate)) return null']);
   // běh v prohlížeči, kde úložiště ani cookies vůbec nejsou: sáhnutí na ně by skončilo chybou
   const { C, log, ctx } = loadCount();
-  C.hit('app_open');
-  assert.deepEqual(log.beacons, [{ url: 'https://letsi.example/app/api/count', body: '{"e":"app_open"}' }], 'jen název události');
+  C.hit('mq_price_same');
+  assert.deepEqual(log.beacons, [{ url: 'https://letsi.example/app/api/count', body: '{"e":"mq_price_same"}' }], 'jen název události');
   assert.equal(log.fetches.length, 0);
   assert.deepEqual(Object.keys(ctx.Count).sort(), ['ask', 'askedNow', 'consent', 'deep', 'helping', 'hit', 'holdAsk', 'rageTap', 'view', 'viewEvent']);
   assert.equal(ctx.Count.helping(), false, 'bez localStorage = bez souhlasu');
@@ -365,14 +419,14 @@ test('count.js: bez souhlasu nic neukládá do prohlížeče – žádné cookie
 
 test('count.js: offline nic, bez sendBeacon fetch s keepalive, chyba se nikdy neprojeví', async () => {
   const off = loadCount({ online: false });
-  off.C.hit('app_open');
+  off.C.hit('mq_price_same');
   assert.equal(off.log.beacons.length + off.log.fetches.length, 0, 'offline se nepočítá');
   for (const beacon of [null, false]) {
     const { C, log } = loadCount({ beacon, fetchOk: false });
-    assert.doesNotThrow(() => C.hit('buy_click'));
+    assert.doesNotThrow(() => C.hit('price_399'));
     assert.equal(log.fetches.length, 1, `sendBeacon ${beacon}`);
     const f = log.fetches[0];
-    assert.deepEqual([f.url, f.method, f.body, f.keepalive, f.credentials], ['https://letsi.example/app/api/count', 'POST', '{"e":"buy_click"}', true, 'omit']);
+    assert.deepEqual([f.url, f.method, f.body, f.keepalive, f.credentials], ['https://letsi.example/app/api/count', 'POST', '{"e":"price_399"}', true, 'omit']);
   }
   const thr = loadCount({ beacon: 'throws' });
   assert.doesNotThrow(() => thr.C.hit('share'));
@@ -380,8 +434,27 @@ test('count.js: offline nic, bez sendBeacon fetch s keepalive, chyba se nikdy ne
   await new Promise((r) => setImmediate(r)); // odmítnutý fetch nesmí skončit jako neošetřená chyba
 });
 
-test('count.js view(): sekce → událost, jen při přepnutí; Mapa a Země jsou Svět, Moje cesty zvlášť', () => {
-  const { C, log } = loadCount();
+test('count.js hit(): bez souhlasu jen odpověď odklepnutá na otázku (mq_*, price_*, plus_q_*); se souhlasem vše kromě počtů serveru', () => {
+  const sent = ({ C, log }) => { for (const e of EVENTS) C.hit(e); return log.beacons.map((b) => JSON.parse(b.body).e); };
+  const answers = EVENTS.filter((e) => /^(mq_|price_|plus_q_)/.test(e));
+  assert.deepEqual(sent(loadCount()), answers, 'bez souhlasu nic jiného');
+  for (const e of ['mq_tester_no', 'price_0', 'plus_q_nav']) assert.ok(answers.includes(e), e);
+  // falešné dveře ani se zobrazením odvozeným z uloženého stavu, ani klepnutí na funkci; sekce, otevření, hledání, nákup
+  for (const e of ['limit_shown', 'limit_plus', 'plus_page', 'plus_offer_shown', 'plus_offer_click', 'sesit_shown', 'sesit_click', 'sesit_country_click',
+    'plus_similar_shown', 'plus_similar_click', 'plus_pack_click', 'view_dashboard', 'app_open', 'look_letsi', 'search_done', 'buy_click', 'trip_saved']) {
+    assert.ok(!answers.includes(e), e);
+  }
+  // se souhlasem jako dřív, jen otevření a hledání ne – počítá je server sám, z telefonu by je odmítl (400)
+  assert.deepEqual(sent(loadCount({ help: true })), EVENTS.filter((e) => !SERVER_BASIC.includes(e)));
+  assert.deepEqual(JSON.parse(COUNT_SRC.match(/const BY_SERVER = new Set\((\[[^\]]*\])\)/)[1].replace(/'/g, '"')), SERVER_BASIC, 'count.js a server se shodnou');
+  assert.deepEqual(SERVER_BASIC, ['app_open', 'search_done', 'search_anywhere']);
+});
+
+test('count.js view(): sekce → událost, jen při přepnutí (a jen se souhlasem); Mapa a Země jsou Svět, Moje cesty zvlášť', () => {
+  const none = loadCount();
+  none.C.view('flights');
+  assert.deepEqual(none.log.beacons, [], 'bez souhlasu se sekce neposílá');
+  const { C, log } = loadCount({ help: true });
   assert.deepEqual(['dashboard', 'flights', 'trip', 'explore', 'map', 'countries', 'recommend', 'planner', 'x'].map((v) => C.viewEvent(v)),
     ['view_dashboard', 'view_flights', 'view_trip', 'view_explore', 'view_world', 'view_world', null, null, null]);
   assert.equal(C.viewEvent('trip', true), 'view_trips');
@@ -392,14 +465,19 @@ test('count.js view(): sekce → událost, jen při přepnutí; Mapa a Země jso
   assert.deepEqual(log.beacons.map((b) => JSON.parse(b.body).e), ['view_dashboard', 'view_flights', 'view_world', 'view_flights', 'view_trip', 'view_trips', 'view_trip']);
 });
 
-test('zapojení: count.js před app.js; app_open jednou při startu, sekce v go()', () => {
+test('zapojení: count.js před app.js; app_open počítá server z /api/health (start aplikace), sekce v go()', () => {
   const html = read('public/index.html');
   const at = (f) => html.indexOf(`<script src="js/${f}"></script>`);
   assert.ok(at('count.js') > 0 && at('count.js') < at('app.js'));
   assert.equal(html.match(/js\/count\.js/g).length, 1);
   const app = read('public/js/app.js');
-  assert.match(app, /async function boot\(\) \{\n  try \{ await start\(\); \} finally \{[^}]*\n    if \(window\.Count\) Count\.hit\('app_open'\);[^\n]*\n  \}\n\}/);
-  assert.equal(app.match(/Count\.hit\('app_open'\)/g).length, 1);
+  assert.doesNotMatch(app, /Count\.hit\('app_open'\)/, 'otevření z telefonu neposílá');
+  // stav serveru stahuje start aplikace jednou za načtení (přednačtení v index.html i Flights.warm)
+  assert.match(app, /if \(window\.Flights\) Flights\.warm\(\); \/\/ stav serveru souběžně s daty zemí/);
+  assert.match(html, /\['data\/countries\.json', 'api\/health'\]\.forEach/);
+  assert.match(read('public/js/flights.js'), /const warm = \(\) => \{ if \(!healthReq\) \{/);
+  const idx = read('server/index.js');
+  assert.match(idx, /if \(p === '\/api\/health'\) \{\n(?: {4}\/\/[^\n]*\n)+ {4}if \(fromOwnPage\(req\) && !countPairs\.hit\(`\$\{clientIp\(req\)\}\|app_open`, 30\)\) counter\.hit\('app_open'\);/);
   assert.match(app, /activeView = v;\n  if \(window\.Count\) Count\.view\(v, opts\.mine \|\| \(v === 'trip' && tripMine\(S\.trip, S\.trips\)\)\);/);
 });
 

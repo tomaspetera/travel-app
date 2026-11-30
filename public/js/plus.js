@@ -1,8 +1,10 @@
 /* ATLAS – ⭐ nabídka placené verze jako „falešné dveře“: stránka Zdarma × Plus, list při druhé cestě, Sešit cesty,
    karta 14 dní před odletem a otázka, kolik by Plus stálo za rok. Platby zatím neběží – nic se nezamyká ani nemaže,
    cest jde uložit kolik chceš a každé tlačítko poctivě řekne, že Plus teprve chystáme. Co lidé zvolí, se počítá jen
-   souhrnně (Count.hit, události ze seznamu EVENTS v server/lib/counts.js). Do prohlížeče se ukládá jen den poslední
-   otázky na cenu a skryté karty sešitu – žádný identifikátor. Čisté funkce (bez DOM) testuje test/plus.test.js. */
+   souhrnně (Count.hit, události ze seznamu EVENTS v server/lib/counts.js) – bez souhlasu Pomáhat se zlepšováním jen
+   odpověď na cenu a anketu (price_*, plus_q_*), zobrazení a klepnutí na nabídky jen se souhlasem (count.js). Do
+   prohlížeče se ukládá jen den poslední otázky na cenu a skryté karty sešitu – žádný identifikátor. Čisté funkce
+   (bez DOM) testuje test/plus.test.js. */
 (function () {
   // název placené verze na jednom místě – při přejmenování na Letsi se mění jen tady
   const NAME = 'Letsi Plus';

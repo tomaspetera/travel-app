@@ -1657,7 +1657,7 @@
       }
       lastResult = res; lastResultAt = Date.now(); lastResultPayload = payload; restored = false;
       if (srcHeal(health, res.providers)) renderSources(); // Zdroje cen (počítač) by po obnově zdroje dál hlásily výpadek
-      // souhrnné počty (count.js): dokončené hledání (i bez výsledků) a z toho „kamkoliv“
+      // dokončené hledání a z toho „kamkoliv“: počet dělá server (server/index.js countSearch), tady jen krok záznamu návštěvy se souhlasem
       if (window.Count) { Count.hit('search_done'); if (res.destination && res.destination.kind === 'anywhere') Count.hit('search_anywhere'); }
       PriceCheck.remember(res); // paměť cen v tomto prohlížeči („Je to dobrá cena?“)
       if (window.Trip && Trip.finalStats) Trip.finalStats(res); // let vybraný z průběžných výsledků: „Je to dobrá cena?“ až z konečného

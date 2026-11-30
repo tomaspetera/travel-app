@@ -1275,7 +1275,7 @@ function helpCard(el) {
     Count.consent(on);
     el.hidden = true; el.innerHTML = '';
     if (on) toast('Zapnuto. Díky! Vypnout to jde kdykoli v Další nebo v O aplikaci a soukromí.');
-    else say('Dobře, záznam návštěvy nezapínám. Počítají se jen souhrnné denní počty bez vazby na tebe. Změnit to jde v Další nebo v O aplikaci a soukromí.'); // karta tiše zmizí – čtečka by nevěděla, že volba platí; „nic nezaznamenávám“ by lhalo – Count.hit (zásady 3.6) jede i bez souhlasu
+    else say('Dobře, záznam návštěvy nezapínám. Počítají se jen souhrnné denní počty bez vazby na tebe. Změnit to jde v Další nebo v O aplikaci a soukromí.'); // karta tiše zmizí – čtečka by nevěděla, že volba platí; „nic nezaznamenávám“ by lhalo – server počítá otevření a hledání i bez souhlasu (zásady 3.6)
   });
   // rovnou k přepínači – v okně je až dole pod zdroji a daty
   $('#helpMore', el).onclick = () => { if (!window.About) return; About.open(); const b = $('#abHelp'); if (b) b.scrollIntoView({ block: 'center' }); };
@@ -3381,8 +3381,8 @@ async function boot() {
     if (window.Lazy) Lazy.soon(); // průvodce, Objevuj a Před cestou, až prohlížeč nemá co dělat (lazy.js)
     earlySearch(); // „Najít lety“ klepnuté během načítání
     setTimeout(whatsNewPop, 1200); // ✨ novinky od minula – až po úvodní animaci
-    if (window.Count && document.documentElement.dataset.brand === 'letsi') Count.hit('look_letsi'); // kolik otevření je ve vzhledu Letsi
-    if (window.Count) Count.hit('app_open'); // souhrnný počet otevření (count.js) – až po startu, nic nezdrží
+    // kolik otevření je ve vzhledu Letsi (jen se souhlasem); otevření samo počítá server z /api/health (Flights.warm)
+    if (window.Count && document.documentElement.dataset.brand === 'letsi') Count.hit('look_letsi');
   }
 }
 async function start() {
