@@ -141,12 +141,14 @@
    * at (místo vůči el pro insertAdjacentElement, jinak hned za ním) }.
    * Nejvýš jedna otázka za načtení stránky – víc by obtěžovalo. Neposílá se nic, dokud člověk sám neklepne na volbu:
    * zobrazení otázky se nepočítá (automaticky posílaný počet čeká na posouzení advokátem). Volný text se neposílá.
-   * Nic se neukládá do zařízení, takže po obnovení stránky se může zeptat znovu.
+   * Nic se neukládá do zařízení, takže po obnovení stránky se může zeptat znovu. Kdo nechce být tester (otazky.js
+   * – řekl Ne nebo vypnul Být tester v Další), krátké otázky nedostane; nerozhodnutý a tester ano.
    */
   let asked = null; // otázka ukázaná na téhle stránce: { id, row, open }
   function ask(el, o) {
     try {
       if (!el || !el.insertAdjacentElement || !o || !Array.isArray(o.opts)) return null;
+      if (window.Otazky && Otazky.optedOut && Otazky.optedOut()) return null;
       if (asked) {
         // překreslení obsahu řádek zahodí – nezodpovězená otázka se stejným id se vrátí na nové místo (znovu se nelosuje)
         if (asked.open && asked.id === o.id && !asked.row.isConnected) { el.insertAdjacentElement(o.at || 'afterend', asked.row); return asked.row; }

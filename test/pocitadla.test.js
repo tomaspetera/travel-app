@@ -26,7 +26,7 @@ const DAY = 86400e3;
 
 test('pevný seznam událostí: jedinečné názvy, nejvýš MAX_EVENTS, jen ty se počítají', () => {
   assert.equal(new Set(EVENTS).size, EVENTS.length);
-  assert.ok(EVENTS.length <= MAX_EVENTS && MAX_EVENTS === 150, `${EVENTS.length} názvů`);
+  assert.ok(EVENTS.length <= MAX_EVENTS && MAX_EVENTS === 152, `${EVENTS.length} názvů`);
   assert.ok(SERVER_EVENTS.every((e) => EVENTS.includes(e)));
   for (const e of ['app_open', 'view_trips', 'search_done', 'buy_click', 'trip_saved', 'limit_shown', 'plus_offer_click', 'sesit_click', 'price_0', 'price_799', 'look_letsi']) assert.ok(EVENTS.includes(e), e);
   assert.ok(EVENTS.every((e) => /^[a-z0-9_]{3,20}$/.test(e)));

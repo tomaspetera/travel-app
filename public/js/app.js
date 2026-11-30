@@ -285,6 +285,8 @@ function openMore() {
     data.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost" id="moreBk">${ikona('stahnout')} Záloha do souboru <span class="faint">stáhnout, obnovit</span></button>`);
     $('#moreBk').onclick = () => { modalClose(); Backup.open(); };
   }
+  // Být tester (otazky.js) před Pomáhat se zlepšováním – poznámka pod skupinou patří k tomu, má mu zůstat hned pod ním
+  if (window.Otazky) Otazky.addSwitch(data);
   if (window.Count && Count.consent) { // souhlas s podrobným měřením – ve výchozím stavu vypnuto (count.js)
     data.insertAdjacentHTML('beforeend', helpBtn('moreHelp'));
     data.insertAdjacentHTML('afterend', `<p class="faint more-foot">${HELP_TXT}</p>`);
