@@ -224,6 +224,7 @@ const NAV_PICK = ['flights', 'trip', 'explore', 'world', 'recommend'];
 const navBar = ['flights', 'trip', 'explore'];
 const NAV_INFO = { world: ['Svět', 'Mapa procestovaných zemí a průvodce zeměmi', 'mapa'], recommend: ['Doporučení', 'Kam se vyplatí jet právě teď', 'super-cena'], explore: ['Objevuj', 'Co vidět a kam vyrazit kdekoliv na světě', 'kompas'] };
 // ☰ na webu v telefonu (WEBM_MQ): bez spodní lišty všechny sekce jako odkazy – [sekce nebo akce webAct, ikona Letsi, název, popis]
+// názvy jako maketa 03 a lišta webu na počítači (Země, Mapa), ne celé nadpisy stránek – do řádku ☰ se vejde krátké slovo
 const WEBM_SECS = [['flights', 'let', 'Lety', 'Hledání ze všech letišť v okolí'], ['anywhere', 'super-cena', 'Kamkoliv', 'Nejlevnější cíle z tvého okolí'],
   ['recommend', 'kalendar', 'Kdy letět', 'Teplo a ceny po měsících'], ['countries', 'jazyk', 'Země', 'Vstup, sezóna a ceny'],
   ['map', 'mapa', 'Mapa', 'Tvoje procestované země'], ['trip', 'moje-cesty', 'Cesty', 'Uložené cesty a plán dovolené'],
@@ -2045,14 +2046,15 @@ document.addEventListener('keydown', e => {
 });
 // ✕ (data-close) ve všech oknech jednou obsluhou: obsluhy v atributech HTML (onclick) CSP stránky nepustí (server/lib/security.js)
 $('#modal').addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-close]')) modalClose(); });
-// telefon: panel zespodu jde zavřít stažením za horní okraj (úchyt) dolů – jen když je obsah odscrollovaný nahoru
+// telefon: panel zespodu jde zavřít stažením za horní okraj (úchyt) dolů – jen když je obsah odscrollovaný nahoru.
+// Širší okno je panelem jen u listu instalace webu na telefonu (mobile-web.css, maketa 09b – tablet)
 (() => {
   const m = $('#modal');
   let y0 = null, dy = 0;
   const reset = () => { m.style.transform = ''; m.style.transition = ''; };
   m.addEventListener('touchstart', e => {
     y0 = null;
-    if (innerWidth > 560 || m.scrollTop > 0 || e.touches.length > 1) return;
+    if ((innerWidth > 560 && !m.querySelector(':scope>.ins')) || m.scrollTop > 0 || e.touches.length > 1) return;
     if (e.touches[0].clientY - m.getBoundingClientRect().top > 64 || e.target.closest('input,textarea,select,.maplibregl-map')) return;
     y0 = e.touches[0].clientY; dy = 0; m.style.transition = 'none';
   }, { passive: true });

@@ -271,3 +271,41 @@ test('12: patička úzce a tablet – země a měsíce ve dvou sloupcích, O Let
   assert.ok(i >= 0, 'blok od 700 px');
   assert.match(c.slice(i, c.indexOf('}\n}', i)), /#view-dashboard\{max-width:720px;margin-inline:auto\}/);
 });
+
+test('13: sekce bez spodní lišty – kopie tlačítka kroku u okraje, lišty a patička nad ní, názvy v ☰ jako maketa, list instalace na tabletu zespodu', () => {
+  const c = noComments(css);
+  const block = (cond) => {
+    const i = c.indexOf(`@media ${MQ}${cond}{`);
+    assert.ok(i >= 0, cond || 'hlavní blok');
+    let d = 0;
+    for (let k = c.indexOf('{', i); k < c.length; k++) { if (c[k] === '{') d++; else if (c[k] === '}' && !--d) return c.slice(c.indexOf('{', i) + 1, k); }
+    return '';
+  };
+  const main = block('');
+  // průvodce: kopie u spodního okraje (trip.js phoneNext pod WEBM_MQ, vm test v trip-next.test.js), lišty a hláška nad ní
+  // stejně silným pravidlem jako trip.css, pwa.css a flights.css (148 px nad lištou) – mobile-web.css je až za nimi
+  assert.match(main, /\.trip-next:not\(\[hidden\]\)\{display:block;position:fixed;z-index:49;[^}]*bottom:calc\(12px \+ env\(safe-area-inset-bottom\)\);/);
+  assert.match(main, /body:has\(\.trip-next:not\(\[hidden\]\)\) :is\(\.toast,\.pwa-update,\.wn-pop,\.wake-bar\)\{bottom:calc\(90px \+ env\(safe-area-inset-bottom\)\)\}/);
+  // konec patičky volný pro kopii pevně, dokud je průvodce otevřený (ne podle viditelnosti – stránka by poskočila)
+  assert.match(main, /body:has\(#view-trip\.active #tripNext\) \.web-foot\{padding-bottom:calc\(96px \+ env\(safe-area-inset-bottom\)\)\}/);
+  for (const f of ['trip.css', 'pwa.css', 'flights.css']) assert.match(read(`public/css/${f}`), /body:has\(\.trip-next:not\(\[hidden\]\)\) \.[a-z-]+\{bottom:calc\(max\(12px,env\(safe-area-inset-bottom\)\) \+ 148px\)\}/, f);
+  // trip.css styluje tlačítko kopie jen do 860 px – v pásmu 861–1023 ho doplní mobile-web.css
+  assert.match(block(' and (min-width:861px)'), /\.trip-next \.btn\{width:100%;min-height:52px;/);
+  const trip = read('public/js/trip.js');
+  assert.match(trip, /const webm = live && !navOn && typeof WEBM_MQ === 'string' && typeof matchMedia === 'function' && matchMedia\(WEBM_MQ\)\.matches;/);
+  // názvy sekcí v ☰ jako maketa 03 (Země, Mapa – jako lišta webu na počítači), Kdy letět a Cesty = začátek řádku nadpisu (.web-lead)
+  const secs = JSON.parse(vm.runInNewContext(`${/^const WEBM_SECS = [\s\S]*?\]\];$/m.exec(app)[0]}\nJSON.stringify(WEBM_SECS)`));
+  const sec = (v) => secs.find((s) => s[0] === v).slice(2);
+  assert.deepEqual(sec('countries'), ['Země', 'Vstup, sezóna a ceny']);
+  assert.deepEqual(sec('map'), ['Mapa', 'Tvoje procestované země']);
+  const lead = (v) => (new RegExp(`<section class="view" id="view-${v}"[\\s\\S]*?<p class="web-only web-lead"[^>]*>([^<]+)</p>`).exec(html) || [])[1];
+  for (const v of ['recommend', 'trip']) assert.ok(lead(v) && lead(v).startsWith(`${sec(v)[0]} – `), `${v}: ☰ „${sec(v)[0]}“ × „${lead(v)}“`);
+  assert.match(app, /\['map', 'Mapa', 'Moje mapa – kde jsem byl\/a'/);
+  assert.match(app, /\['countries', 'Země', /);
+  // tablet (od 561 px): list instalace jako panel zespodu s úchytem (maketa 09b); stažení dolů ho zavře i tam
+  const tab = block(' and (min-width:561px)');
+  assert.match(tab, /#modalBg:has\(>#modal>\.ins\)\{align-items:flex-end;padding:0\}/);
+  assert.match(tab, /#modal:has\(>\.ins\)\{width:min\(560px,100%\);[^}]*border-radius:22px 22px 0 0\}/);
+  assert.match(tab, /#modal:has\(>\.ins\)::before\{content:"";/);
+  assert.match(app, /if \(\(innerWidth > 560 && !m\.querySelector\(':scope>\.ins'\)\) \|\| m\.scrollTop > 0/);
+});

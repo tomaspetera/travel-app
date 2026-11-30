@@ -106,6 +106,23 @@
   /* Mapa, Země, Kdy letět a Cesty bez viditelného nadpisu lišty: řádek, co sekce je (aria-hidden – pro čtečku nese
      jméno #pageTitle, app.js go). Velikost jako nadpis Letů na telefonu */
   .web-lead{display:block;margin:0 0 14px;font:600 24px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
+  /* Mapa a Země: přepínač na obou stejně vysoko jako na počítači (desktop-web.css) – řádek .web-lead je v HTML Mapy nad
+     přepínačem (v Zemích pod ním) a při přepnutí by přepínač poskočil o jeho výšku */
+  #view-map.active{display:flex;flex-direction:column}
+  #view-map>.world-tabs{order:-1}
+  /* ☰ Hlídané ceny (app.js webAct → #webWatch): nadpis hlídání pod lepicí lištu, ne pod ni (počítač má html scroll-padding-top) */
+  #watchHead h2{scroll-margin-top:calc(77px + env(safe-area-inset-top))}
+  /* průvodce cestou: kopie hlavního tlačítka kroku (trip.js phoneNext) u spodního okraje – v aplikaci stojí nad spodní
+     lištou (trip.css), ta tu není. phoneNext ji tu ukazuje v celém pásmu do 1023 px; na tabletu nejvýš 560 px uprostřed */
+  .trip-next:not([hidden]){display:block;position:fixed;z-index:49;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));
+    width:min(560px,calc(100% - 28px));transform:translateX(-50%)}
+  /* obrys barvou stránky: plné tlačítko Noc by nad tmavou patičkou webu splynulo (na světlé stránce obrys nevidět) */
+  #tripNext .btn{box-shadow:0 0 0 2px var(--bg),0 12px 30px -10px rgba(0,0,0,.55)} /* id: přebije letsi.css .btn.primary{box-shadow:none} */
+  /* hláška, nová verze, Co je nového a „Probouzím se…“ nad kopií (52–70 px), ne přes ni – v aplikaci 148 px nad lištou */
+  body:has(.trip-next:not([hidden])) :is(.toast,.pwa-update,.wn-pop,.wake-bar){bottom:calc(90px + env(safe-area-inset-bottom))}
+  /* konec stránky s otevřeným průvodcem: místo pod patičkou pro kopii (64 px), ať nezakryje „Letsi letenky neprodává.“ – pevně,
+     ne podle viditelnosti kopie, jinak by stránka při jejím schování poskočila */
+  body:has(#view-trip.active #tripNext) .web-foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 
   /* ---------- Přehled: pás Pistácie s obřím „Kam [kukátko] to bude?“ a hledáním pod sebou (maketa 01, 02) ----------
      Značky a funkce z webu na počítači (desktop-web.css #heroBox, app.js webNow): nadpis s kukátkem, Kdy a Kdo, podřádky
@@ -194,7 +211,8 @@
   #dropCard [data-dco]{position:absolute;inset:0;z-index:1;width:auto;min-height:0;margin:0;padding:0;border:0;border-radius:18px;background:none;box-shadow:none;
     color:transparent;font-size:0}
   #dropCard [data-dco]:focus-visible{outline:2px solid var(--text);outline-offset:3px}
-  #dropCard .ph-cr{z-index:2}
+  /* ⓘ autora fotky ke spodku oválu (jinak by zůstalo vpravo dole pod šipkou), popisek se rozbalí doprava přes text */
+  #dropCard .ph-cr{left:31px;right:auto;top:50%;bottom:auto;z-index:2;margin-top:19px;flex-direction:row;max-width:calc(100% - 44px)}
   /* Od minula (flights.js renderNews) hned pod kartou, před pásem */
   #dropCard+.news-line{margin:-4px 2px 16px}
 
@@ -313,10 +331,10 @@
   .wh-faq details[open] summary::after{margin-top:-3px;border-color:var(--bg);transform:rotate(-135deg)}
   .wh-faq details p{margin:0;padding:0 0 20px;font-size:15.5px;line-height:1.55}
   .wh-jak{border-top:1.5px solid var(--text)}
-  .wh-ap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;list-style:none;border-bottom:1px solid var(--border-2)}
+  .wh-ap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:8px;margin:0;padding:0;list-style:none;border-bottom:1px solid var(--border-2)}
   .wh-ap li:nth-child(n+6){display:none} /* pět jako maketa – víc se do řádku nevejde */
   .wh-ap li{padding:12px 0;font:600 18px/1.1 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em}
-  .wh-ap small{display:block;margin-top:3px;font:400 12.5px/1.3 var(--letsi-pismo-text,Inter,sans-serif);letter-spacing:0;color:var(--muted)}
+  .wh-ap small{display:block;margin-top:3px;font:400 12.5px/1.3 var(--letsi-pismo-text,Inter,sans-serif);letter-spacing:0;color:var(--muted);overflow-wrap:anywhere} /* dlouhé jméno města nepřeteče do vedlejšího sloupce */
   .wh-jak p{margin:14px 0 0;font-size:16px;line-height:1.5;text-wrap:pretty}
   .wh-jak p+p{margin-top:10px}
   /* pás „Letsi jako aplikace“: bílý pruh s černým tlačítkem jako hledání nahoře (jedna akce); tlačítko otevře stejnou
@@ -347,7 +365,7 @@
   .wf-brand p{max-width:300px;margin:12px 0 0;font-size:14px;line-height:1.55;color:#C9CDC2}
   .web-foot h2{margin:0 0 2px;font:600 15px/1.3 var(--letsi-pismo-text,Inter,sans-serif)!important;letter-spacing:0!important;color:var(--letsi-vapno,#F3F4F0)}
   .web-foot ul{display:grid;margin:0;padding:0;list-style:none;font-size:15px;line-height:1.4}
-  .web-foot li>:is(a,button){display:block;padding:11px 0;border:0;background:none;color:#C9CDC2;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+  .web-foot li>:is(a,button){display:block;padding:12px 0;border:0;background:none;color:#C9CDC2;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
   .web-foot :focus-visible{outline:2px solid var(--letsi-vapno,#F3F4F0);outline-offset:3px;border-radius:2px}
   .wf-bottom{margin:32px 0 0;padding-top:20px;border-top:1px solid #2A2E3A;font-size:13.5px;color:#A6ACB6}
   [data-theme="dark"] .wf-bottom{border-top-color:#343A48}
@@ -375,14 +393,22 @@
   :root .topbar #webInstall .ico{display:none}
 }
 
-/* ---------- tablet a iPhone na šířku: list instalace úzký jako maketa (09b), ne přes 720 px okna ---------- */
+/* ---------- tablet a iPhone na šířku: list instalace jako panel zespodu (maketa 09b) – úzký, u spodního okraje, s úchytem
+   jako okna na telefonu do 560 px (atlas.css); stažení dolů ho zavře i tady (app.js) ---------- */
 @media (max-width:1023px) and (display-mode: browser) and (min-width:561px){
-  #modal:has(>.ins){width:min(560px,100%)}
+  #modalBg:has(>#modal>.ins){align-items:flex-end;padding:0}
+  #modal:has(>.ins){width:min(560px,100%);max-height:90dvh;padding-bottom:env(safe-area-inset-bottom);border-bottom:none;border-radius:22px 22px 0 0}
+  #modal:has(>.ins)::before{content:"";position:absolute;top:7px;left:50%;z-index:5;width:38px;height:5px;margin-left:-19px;border-radius:3px;
+    background:var(--border-2);pointer-events:none}
 }
 
 /* ---------- pásmo 861–1023 px (iPhone na šířku, tablet): bez panelu, přepínač Mapa | Země nahoře jako na telefonu ---------- */
 @media (max-width:1023px) and (display-mode: browser) and (min-width:861px){
   .world-tabs{display:flex;width:max-content;margin:0 0 18px}
+  /* kopie tlačítka kroku průvodce (umístění v hlavním bloku): trip.css ji styluje jen do 860 px */
+  .trip-next .btn{width:100%;min-height:52px;border-radius:18px;font-size:15.5px;white-space:normal;text-align:center;text-wrap:balance}
+  .trip-next .btn:not(.primary){background:var(--surface-solid)}
+  .trip-next .btn[aria-disabled="true"]{opacity:.6}
 }
 
 /* ---------- tablet a iPhone na šířku (od 700 px): Přehled v jednom sloupci do 720 px jako maketa 09, větší nadpis;

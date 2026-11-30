@@ -58,6 +58,24 @@ test('phoneNext: tlačítko celé vidět, počítač bez spodní lišty, jiná s
   assert.match(p['#tripNext'].innerHTML, /class="btn">Auto nepotřebuji →/);
 });
 
+test('phoneNext: web na telefonu bez spodní lišty (WEBM_MQ) → kopie u spodního okraje; počítač a aplikace dál bez ní', () => {
+  const btn = (top) => ({ id: 'rtNext', text: 'Pokračovat k ubytování →', top });
+  ctx.WEBM_MQ = '(max-width:1023px) and (display-mode: browser)';
+  try {
+    ctx.matchMedia = (q) => ({ matches: q === ctx.WEBM_MQ });
+    // okno 844 px, tlačítko 52 px: celé nad okrajem (do 838) → bez kopie; napůl pod okrajem, dole, odrolované → kopie
+    assert.equal(page({ btn: btn(780), navShown: false })['#tripNext'].hidden, true, '780–832 celé vidět');
+    for (const top of [800, 1712, -40]) assert.equal(page({ btn: btn(top), navShown: false })['#tripNext'].hidden, false, `top ${top}`);
+    assert.equal(page({ btn: btn(800), navShown: false })['#tripStep #rtNext'].style.visibility, 'hidden', 'napůl pod kopií u okraje');
+    // počítač a nainstalovaná aplikace (WEBM_MQ nesplněný, v aplikaci 'not all') – bez lišty dál bez kopie
+    ctx.matchMedia = () => ({ matches: false });
+    assert.equal(page({ btn: btn(1055), navShown: false })['#tripNext'].hidden, true);
+  } finally {
+    delete ctx.WEBM_MQ;
+    delete ctx.matchMedia;
+  }
+});
+
 test('phoneNext: tlačítko v kroku napůl pod kopií se skryje (nevykukuje jako druhé „Pokračovat“), jinak je vidět', () => {
   const vis = (top, o = {}) => page({ btn: { id: 'rtNext', text: 'Pokračovat k ubytování →', top }, ...o })['#tripStep #rtNext'].style.visibility;
   assert.equal(vis(733), 'hidden', 'krok Trasa na telefonu: 733–785 px, kopie 710–762, lišta od 770');

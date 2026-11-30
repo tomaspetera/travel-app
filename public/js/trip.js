@@ -1372,15 +1372,18 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
    * Telefon: hlavní tlačítko kroku nad plovoucí spodní lištou, dokud v kroku není celé vidět. Po přepnutí kroku je
    * stránka nahoře a tlačítko leží podle délky kroku kdekoliv – často napůl pod lištou (klepnutí na jeho viditelný kus
    * trefilo lištu a odvedlo z průvodce) nebo daleko dole. Kopie jako v přehledu vpravo na počítači (asideNext); jakmile
-   * je tlačítko v kroku celé vidět, zmizí. Bez spodní lišty (počítač) se neukazuje.
+   * je tlačítko v kroku celé vidět, zmizí. Bez spodní lišty (počítač) se neukazuje – kromě webu na telefonu (app.js
+   * WEBM_MQ): tam lišta není a kopie stojí u spodního okraje (mobile-web.css), tlačítko kroku je vidět až k němu.
    */
   function phoneNext() {
     const bar = $('#tripNext'), nav = $('.mobile-nav'), view = $('#view-trip');
     if (!bar || !nav || !nav.getBoundingClientRect || typeof getComputedStyle !== 'function') return;
     const b = nextBtn(), r = b && b.getBoundingClientRect ? b.getBoundingClientRect() : null;
+    const live = r && r.height && view && view.classList.contains('active'), navOn = live && getComputedStyle(nav).display !== 'none';
+    const webm = live && !navOn && typeof WEBM_MQ === 'string' && typeof matchMedia === 'function' && matchMedia(WEBM_MQ).matches;
     let show = false;
-    if (r && r.height && view && view.classList.contains('active') && getComputedStyle(nav).display !== 'none') {
-      const head = $('.topbar'), top = head ? head.getBoundingClientRect().bottom : 0, end = nav.getBoundingClientRect().top - 6;
+    if (navOn || webm) {
+      const head = $('.topbar'), top = head ? head.getBoundingClientRect().bottom : 0, end = (navOn ? nav.getBoundingClientRect().top : innerHeight) - 6;
       const seen = x => x && x.top >= top && x.bottom <= end;
       // totéž tlačítko i nahoře v kroku („Auto nepotřebuji →“, „Pokračovat k autu →“ u hotelů ve všech místech) – když je
       // vidět to, kopie by ho jen zdvojila
