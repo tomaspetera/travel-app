@@ -106,6 +106,269 @@
   /* Mapa, Země, Kdy letět a Cesty bez viditelného nadpisu lišty: řádek, co sekce je (aria-hidden – pro čtečku nese
      jméno #pageTitle, app.js go). Velikost jako nadpis Letů na telefonu */
   .web-lead{display:block;margin:0 0 14px;font:600 24px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
+  /* Mapa a Země: přepínač na obou stejně vysoko jako na počítači (desktop-web.css) – řádek .web-lead je v HTML Mapy nad
+     přepínačem (v Zemích pod ním) a při přepnutí by přepínač poskočil o jeho výšku */
+  #view-map.active{display:flex;flex-direction:column}
+  #view-map>.world-tabs{order:-1}
+  /* ☰ Hlídané ceny (app.js webAct → #webWatch): nadpis hlídání pod lepicí lištu, ne pod ni (počítač má html scroll-padding-top) */
+  #watchHead h2{scroll-margin-top:calc(77px + env(safe-area-inset-top))}
+  /* průvodce cestou: kopie hlavního tlačítka kroku (trip.js phoneNext) u spodního okraje – v aplikaci stojí nad spodní
+     lištou (trip.css), ta tu není. phoneNext ji tu ukazuje v celém pásmu do 1023 px; na tabletu nejvýš 560 px uprostřed */
+  .trip-next:not([hidden]){display:block;position:fixed;z-index:49;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));
+    width:min(560px,calc(100% - 28px));transform:translateX(-50%)}
+  /* obrys barvou stránky: plné tlačítko Noc by nad tmavou patičkou webu splynulo (na světlé stránce obrys nevidět) */
+  #tripNext .btn{box-shadow:0 0 0 2px var(--bg),0 12px 30px -10px rgba(0,0,0,.55)} /* id: přebije letsi.css .btn.primary{box-shadow:none} */
+  /* hláška, nová verze, Co je nového a „Probouzím se…“ nad kopií (52–70 px), ne přes ni – v aplikaci 148 px nad lištou */
+  body:has(.trip-next:not([hidden])) :is(.toast,.pwa-update,.wn-pop,.wake-bar){bottom:calc(90px + env(safe-area-inset-bottom))}
+  /* konec stránky s otevřeným průvodcem: místo pod patičkou pro kopii (64 px), ať nezakryje „Letsi letenky neprodává.“ – pevně,
+     ne podle viditelnosti kopie, jinak by stránka při jejím schování poskočila */
+  body:has(#view-trip.active #tripNext) .web-foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+  /* ---------- Přehled: pás Pistácie s obřím „Kam [kukátko] to bude?“ a hledáním pod sebou (maketa 01, 02) ----------
+     Značky a funkce z webu na počítači (desktop-web.css #heroBox, app.js webNow): nadpis s kukátkem, Kdy a Kdo, podřádky
+     polí, zaškrtávátka, „Nevíš kam?“. Tady jen úzké rozvržení: pole pod sebou, Kdy a Kdo vedle sebe, tlačítko přes celou šířku. */
+  #heroBox.hero{margin:0 0 44px;padding:20px 0 24px;border:0;border-radius:0;overflow:visible}
+  /* nic nad pásem (zlevnění, Od minula, Dnes na cestě): začíná na lince lišty. #newsLine stojí nad pásem (app.js) */
+  #nowTrip[hidden]+#sinceCard[hidden]+#dropCard[hidden]+#newsLine[hidden]+#heroBox.hero{margin-top:-16px}
+  /* Pistácie od kraje ke kraji (obraz rámečku jako na počítači – bez posuvníku a bez ořezu našeptávače) */
+  :root[data-brand="letsi"] #heroBox.hero{padding-inline:0;border-image:linear-gradient(#D6DE82 0 0) fill 0 / / 0 100vmax}
+  :root[data-brand="letsi"] #heroBox .hero-bg{border-radius:0}
+  #heroBox #heroGreet{display:flex;flex-wrap:wrap;align-items:center;gap:0 .13em;max-width:none;margin:0;
+    font:600 clamp(40px,13.6vw,56px)/.95 var(--letsi-pismo-titulky,Sora,sans-serif);letter-spacing:-.045em;color:inherit}
+  #heroGreet>.kuk-host+span{flex-basis:100%;margin-top:-.01em}
+  #heroGreet .kuk-host{width:1.42em;aspect-ratio:244/178}
+  #heroGreet .kuk-host svg{width:100%;height:auto}
+  #heroBox .hero-inner>:is(#heroGreet+p,.hero-short){max-width:440px;margin:14px 0 0;font-size:16px;line-height:1.45;color:inherit;text-wrap:pretty}
+  /* hledání: bílý pruh s linkou Noc, Odkud a Kam přes celou šířku, Kdy | Kdo vedle sebe, Najít lety dole */
+  #heroBox .hero-search2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;max-width:none;margin:18px 0 0;padding:0;
+    border:1.5px solid #14161F;border-radius:20px;background:var(--card)}
+  #heroBox .hero-search2>.web-only{display:contents}
+  #heroBox .hero-search2 .hs-field{position:relative;justify-content:flex-start;min-height:72px;padding:12px 18px;border-bottom:1px solid var(--border);cursor:text}
+  #heroBox .hero-search2>.hs-field{grid-column:1/-1}
+  #heroBox .hero-search2>.hs-field:first-child{border-radius:19px 19px 0 0}
+  #heroBox .hero-search2 .hs-field:has(#heroWhen){border-right:1px solid var(--border);cursor:pointer}
+  #heroBox .hero-search2 .hs-field:focus-within{box-shadow:inset 0 -3px 0 var(--text)}
+  #heroBox .hero-search2 :is(.pi:focus-within,.pi-dark:has(.pi-input:focus-visible),#heroWhen:focus,#heroPax:focus-visible){outline:0;box-shadow:none}
+  #heroBox .hs-lab{font-size:11.5px;font-weight:600;letter-spacing:.07em;line-height:1.5;color:var(--muted)}
+  #heroBox .hs-sub{display:block;overflow:hidden;font-size:13px;line-height:1.5;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+  #heroBox .hero-search2 .pi{position:static;flex-wrap:nowrap;min-height:0;margin-top:2px;padding:0;overflow-x:auto;scrollbar-width:none}
+  #heroBox .hero-search2 .pi::-webkit-scrollbar{display:none}
+  #heroBox .hero-search2 :is(.pi-input,.pi-chip),#heroWhen,#heroPaxTxt{font:600 17px/1.5 var(--letsi-pismo-text,Inter,sans-serif);color:var(--text)}
+  #heroBox .hero-search2 .pi-input{min-width:48px;padding:0}
+  #heroBox .hero-search2 .pi-chip{gap:4px;padding:0;border:0;background:none}
+  #heroBox #heroTo .pi-input::placeholder{color:var(--text)}
+  #heroBox #heroFrom .pi-input::placeholder{color:var(--muted);font-weight:400}
+  #heroWhen{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:ellipsis}
+  #heroPax{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  #heroPax::after{content:"";position:absolute;inset:0} /* celá buňka Kdo otevře Cestující */
+  #heroPaxTxt{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #heroBox .hero-search2 .btn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;margin:10px;min-height:54px;padding:0 22px;
+    border-radius:14px;font-size:17px;font-weight:600}
+  #heroBox .hero-search2 .btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  #heroBox .hero-search2 .btn::before{content:"";width:20px;height:20px;background:currentColor;
+    -webkit-mask:url(../vendor/letsi/ikony/lupa.svg) center/contain no-repeat;mask:url(../vendor/letsi/ikony/lupa.svg) center/contain no-repeat}
+  /* zaškrtávátka pod pruhem, cíl 44 px */
+  #heroBox .hero-opts{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:8px;font-size:14.5px;font-weight:500}
+  .hero-opts label{display:inline-flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}
+  .hero-opts input{display:grid;place-items:center;flex:none;width:20px;height:20px;margin:0;border:1.5px solid #14161F;border-radius:6px;background:#fff;
+    -webkit-appearance:none;appearance:none;cursor:pointer}
+  .hero-opts input:checked{background:#14161F}
+  .hero-opts input:checked::after{content:"";width:10px;height:5px;border:2px solid #F3F4F0;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+  .hero-opts input:focus-visible{outline:2px solid #14161F;outline-offset:3px}
+  /* „Nevíš kam?“ na vlastním řádku, pod ním Kamkoliv z domova a jeden příklad věty (bez „Zkus napsat:“ a pruhu do strany) */
+  #heroBox .smart-try{flex-wrap:wrap;gap:8px;margin-top:4px;padding:0;overflow:visible}
+  #smartTry>.web-only{display:contents}
+  #heroBox #smartTry>:is(.st-lab,.st-chip:not(:nth-of-type(2))){display:none}
+  :root[data-brand="letsi"] #heroBox .smart-try .st-lab{width:100%;margin-bottom:-2px;font-size:14.5px;font-weight:500;color:var(--letsi-text-2-na-znacce,#474F22)}
+  #heroBox .smart-try .st-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;font-size:14.5px;font-weight:500}
+  #heroAnyBtn .ico{width:17px;height:17px}
+  :root[data-brand="letsi"] #heroBox .smart-try .st-chip:focus-visible{outline:2px solid #14161F;outline-offset:2px}
+  /* celá dovolená a letenku už mám jako odkazy – hlavní je hledání */
+  #heroBox .hero-plans{gap:0;margin-top:8px}
+  #heroBox .hero-plan{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0;border:0;border-radius:0;background:none;
+    font-size:14.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+  /* ---------- zlevnilo (flights.js renderDropCard): bílý pruh nad pásem jako maketa 01b ----------
+     V aplikaci zlevnění hlásí i tečka u Přehledu ve spodní liště; tady lišta není, signál je tahle karta. Celá karta
+     je tlačítko Zobrazit lety (natažené přes ni), fotka v oválu vlevo z --ph (app.js Photos). */
+  #dropCard .drop-card{display:block;min-height:0;padding:13px 66px 13px 80px;border:1.5px solid var(--text);border-radius:20px;
+    background:var(--card);color:var(--text);box-shadow:none;isolation:auto}
+  #dropCard .drop-card::before{content:"";position:absolute;left:13px;top:50%;z-index:0;width:52px;height:78px;margin-top:-39px;border-radius:50%;
+    background:var(--border) var(--ph,none) center/cover no-repeat}
+  #dropCard .drop-card::after{content:"";position:absolute;right:14px;top:50%;width:38px;height:38px;margin-top:-19px;box-sizing:border-box;
+    border:1px solid var(--border-2);border-radius:50%;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314161F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 7l5 5-5 5'/%3E%3C/svg%3E") center/20px no-repeat}
+  [data-theme="dark"] #dropCard .drop-card::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3F4F0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 7l5 5-5 5'/%3E%3C/svg%3E")}
+  #dropCard .drop-chip{position:static;display:block;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--text);font:600 13.5px/1.3 var(--letsi-pismo-text,Inter,sans-serif)}
+  #dropCard .dest-panel{padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  #dropCard .cname{margin-top:2px;font:600 19px/1.2 var(--letsi-pismo-titulky,Sora,sans-serif);letter-spacing:-.03em;color:var(--text)}
+  #dropCard .drop-price{margin-top:3px;font:400 13.5px/1.3 var(--letsi-pismo-text,Inter,sans-serif);color:var(--muted)}
+  #dropCard .drop-price b{margin-right:4px;font:600 22px/1 var(--letsi-pismo-titulky,Sora,sans-serif);letter-spacing:-.035em;color:var(--text)}
+  #dropCard .drop-price small{font-size:13.5px;font-weight:400;opacity:1}
+  #dropCard .drop-price s{margin:0 4px 0 0;font:400 13.5px var(--letsi-pismo-text,Inter,sans-serif);color:var(--muted);white-space:nowrap}
+  #dropCard .drop-tg{background:var(--border);color:var(--text)}
+  #dropCard .cblurb,#dropCard .drop-all{display:none}
+  #dropCard .drop-act{display:block;margin:0}
+  #dropCard [data-dco]{position:absolute;inset:0;z-index:1;width:auto;min-height:0;margin:0;padding:0;border:0;border-radius:18px;background:none;box-shadow:none;
+    color:transparent;font-size:0}
+  #dropCard [data-dco]:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  /* ⓘ autora fotky ke spodku oválu (jinak by zůstalo vpravo dole pod šipkou), popisek se rozbalí doprava přes text */
+  #dropCard .ph-cr{left:31px;right:auto;top:50%;bottom:auto;z-index:2;margin-top:19px;flex-direction:row;max-width:calc(100% - 44px)}
+  /* Od minula (flights.js renderNews) hned pod kartou, před pásem */
+  #dropCard+.news-line{margin:-4px 2px 16px}
+
+  /* ---------- Kam teď levně: ceník (flights.js radarTab) jako seznam – cíl vlevo, velké číslo vpravo, termín a odlet pod tím ---------- */
+  #radarHead{padding-top:14px;border-top:1.5px solid var(--text)}
+  #radarHead h2{font:600 14px/1.3 var(--letsi-pismo-text,Inter,sans-serif);letter-spacing:0}
+  .rh-app{display:none}
+  #radarWebH{display:inline}
+  .trip-steps .rh-web{display:inline}
+  #radar:has(>.radar-tab)>:is(.radar-grid,.radar-more,.cache-note),#radar>.radar-tab~.faint{display:none}
+  .radar-tab{display:block;clear:both;padding-top:4px}
+  /* načítání: prázdné řádky ceníku místo tmavých dlaždic – po hledání se stránka nepřeskládá z fotek na seznam */
+  #radar>.radar-grid:has(>.skel){display:block;margin:0;padding:0;overflow:visible}
+  #radar .radar-card.skel{aspect-ratio:auto;width:auto;min-height:0;height:96px;border:0;border-top:1px solid var(--border);border-radius:0;background:none;box-shadow:none;animation:none;transform:none}
+  #radar .radar-card.skel::before{content:none}
+  #radarAns:has(~#radar>.radar-tab){display:block;margin:6px 0 20px}
+  .rtab-ans{margin:0;font:600 24px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.035em;text-wrap:balance}
+  .rtab-side{margin:10px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+  /* řazení: dvě půlky jedné kapsle pod Kdykoliv/Víkendy/Svátky, zvolená plná Noc */
+  .rtab-sort{display:flex;align-items:center;margin:0 0 16px;font-size:14.5px;font-weight:500;color:var(--muted)}
+  .rtab-sort>span{margin-right:10px}
+  .rtab-sort button{height:44px;padding:0 16px;border:1px solid var(--border-2);background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+  .rtab-sort button:first-of-type{border-radius:999px 0 0 999px}
+  .rtab-sort button:last-of-type{border-left:0;border-radius:0 999px 999px 0}
+  .rtab-sort button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+  .rtab-sort button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  .rtab,.rtab tbody{display:block;width:100%;color:var(--text)}
+  .rtab thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .rtab tr{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"f c t" "f d d" "f o o";column-gap:12px;
+    padding:14px 0;border-top:1px solid var(--border);cursor:pointer}
+  .rtab tbody tr:first-child{border-top:1.5px solid var(--text)}
+  .rtab tbody tr:last-child{border-bottom:1px solid var(--border)}
+  .rtab td{padding:0;border:0}
+  .rtab .rtab-fl{grid-area:f;padding-top:2px;font-size:22px;line-height:1}
+  .rtab-cil{grid-area:c;min-width:0}
+  .rtab-cil b{display:block;font:600 20px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em}
+  .rtab .s{display:block;font-size:13.5px;color:var(--muted)}
+  .rtab-kdy{grid-area:d;margin-top:2px;font-size:14px}
+  .rtab-odl{grid-area:o;margin-top:6px;font-size:13.5px;color:var(--muted)}
+  .rtab-odl b{font-weight:500;color:var(--text)}
+  .rtab :is(.rtab-kdy,.rtab-odl) .s{display:inline}
+  .rtab :is(.rtab-kdy,.rtab-odl) .s::before{content:" · "}
+  .rtab-tot{grid-area:t;text-align:right}
+  .rtab-tot>b{font:600 21px/1.1 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.035em;white-space:nowrap}
+  .rtab-tot small{font:500 13.5px var(--letsi-pismo-text,Inter,sans-serif);letter-spacing:0;color:var(--muted)} /* „aspoň“ */
+  .rtab .ans{margin:-2px -9px;padding:2px 9px;border-radius:999px;background:var(--letsi-pistacie,#D6DE82);color:var(--letsi-noc,#14161F)}
+  .rtab-nal{display:none}
+  /* „›“ (detail, koupit, všechny termíny) natažené přes celý řádek: tlačítko pro klávesnici a čtečku, klepnutí kamkoliv */
+  .rtab td:last-child{display:contents}
+  .rtab-go{position:absolute;inset:0;padding:0;border:0;background:none;cursor:pointer}
+  .rtab-go:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:4px}
+  .rtab-note{margin:16px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+
+  /* ---------- konec Přehledu (app.js renderWebHome): za teplem, prodloužené víkendy, otázky, jak Letsi funguje, aplikace ----------
+     Oddíl začíná linkou barvy textu, na řádek jedno velké číslo (maketa 02, obdoba desktop-web.css .web-home). */
+  .web-home{display:block;margin-top:64px;padding-bottom:64px}
+  /* vnitřní části skrývá JS (bez podnebí, bez letišť radaru) – autorské display níž by atribut hidden přebilo; pás
+     aplikace ukazuje a schovává data-m (pwa.js), hidden má jen kvůli počítači */
+  .web-home [hidden]:not(#whApp){display:none!important}
+  .wh-sec+.wh-sec,.wh-two{margin-top:64px}
+  #view-dashboard .wh-h{margin:0;font:600 24px/1.15 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
+  .wh-pod{margin:8px 0 18px;font-size:16.5px;line-height:1.45}
+  .wh-go{display:inline-block;margin:-12px 0;padding:12px 0;border:0;background:none;color:var(--text);font:600 15px/1.4 var(--letsi-pismo-text,Inter,sans-serif);
+    text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+  .web-home :focus-visible{outline:2.5px solid var(--text);outline-offset:3px;border-radius:4px}
+  /* kam za teplem: otázka nad linkou, velká odpověď, k čemu tabulka je; řádky jako věta „srážky 33 mm · občanka · let ~5 h“ */
+  .wh-op{margin-bottom:24px;padding-top:14px;border-top:1.5px solid var(--text)}
+  #view-dashboard .wh-q{margin:0 0 10px;font:600 14px/1.3 var(--letsi-pismo-text,Inter,sans-serif);letter-spacing:0;color:var(--text)}
+  .wh-odp{margin:0;font:600 24px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.035em;text-wrap:balance}
+  .wh-side{margin-top:10px;font-size:14.5px;line-height:1.5;color:var(--muted)}
+  .wh-side p{margin:0}
+  .wh-side p+p{margin-top:10px}
+  .wh-side b{font-weight:600;color:var(--text)}
+  .wh-tab,.wh-tab tbody{display:block;width:100%}
+  .wh-tab thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .wh-tab tr{display:flex;flex-wrap:wrap;align-items:center;padding:14px 0 14px 46px;border-top:1px solid var(--border);cursor:pointer}
+  .wh-tab tr::after{content:"";flex-basis:100%;order:2}
+  .wh-tab tbody tr:first-child{border-top:1.5px solid var(--text)}
+  .wh-tab tbody tr:last-child{border-bottom:1px solid var(--border)}
+  .wh-tab td{padding:0;border:0}
+  .wh-tab td:first-child{flex:1 1 0;min-width:0}
+  .wh-tab td:nth-child(2){margin-left:12px}
+  .wh-tab td:nth-child(n+3){order:3;margin-top:6px;font-size:13.5px;color:var(--muted)}
+  .wh-tab td:nth-child(3)::before{content:"srážky\00a0"}
+  .wh-tab td:nth-child(4)::before{content:"\00a0·\00a0"}
+  .wh-tab td:nth-child(5)::before{content:"\00a0·\00a0let\00a0"}
+  .wh-tab td:nth-child(6),.wh-rain i{display:none}
+  .wh-row{position:relative;padding:0;border:0;background:none;color:var(--text);font:600 20px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;text-align:left;cursor:pointer}
+  /* vlajka do sloupce vlevo (odsazení řádku), druhý řádek začíná pod názvem */
+  .wh-fl{position:absolute;left:-46px;top:1px;font-size:22px;letter-spacing:0}
+  .wh-s{display:block;margin-top:2px;font-size:13.5px;color:var(--muted)}
+  .wh-big{font:600 21px/1.1 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wh-ans{margin:-2px -9px;padding:2px 9px;border-radius:999px;background:var(--letsi-pistacie,#D6DE82);color:#14161F}
+  .wh-src{margin:18px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+  /* prodloužené víkendy: na řádek svátek s datem vlevo, velký počet dní vpravo, Kam? (celý řádek je tlačítko) */
+  .wh-lw{margin:0;padding:0;list-style:none;border-top:1.5px solid var(--text)}
+  .wh-lw>li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"h n g" "k s g";column-gap:14px;align-items:center;
+    min-height:72px;padding:14px 0;border-bottom:1px solid var(--border)}
+  #view-dashboard .wh-lw h3{grid-area:h;margin:0;font:600 18px/1.2 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
+  .wh-kdy{grid-area:k;margin-top:2px;font-size:14px;color:var(--muted)}
+  .wh-dn{grid-area:n;justify-self:end;display:flex;align-items:baseline;gap:5px;font-size:13.5px;color:var(--muted)}
+  .wh-dn b{font:600 28px/1 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.04em;color:var(--text)}
+  .wh-lw strong{grid-area:s;justify-self:end;margin-top:3px;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .wh-lw .wh-go{grid-area:g}
+  .wh-lw .wh-go::after{content:"";position:absolute;inset:0}
+  /* otázky a pod nimi jak Letsi funguje */
+  .wh-two>section+section{margin-top:56px}
+  #view-dashboard .wh-two .wh-h{margin-bottom:18px}
+  .wh-faq{border-top:1.5px solid var(--text)}
+  .wh-faq details{border-bottom:1px solid var(--border-2)}
+  .wh-faq summary{position:relative;display:flex;align-items:center;min-height:60px;padding:14px 54px 14px 0;font-size:16.5px;font-weight:600;line-height:1.35;list-style:none;cursor:pointer}
+  .wh-faq summary::-webkit-details-marker{display:none}
+  .wh-faq summary::before{content:"";position:absolute;right:0;top:50%;box-sizing:border-box;width:38px;height:38px;margin-top:-19px;border:1px solid var(--border-2);border-radius:50%;background:var(--card)}
+  .wh-faq summary::after{content:"";position:absolute;right:15px;top:50%;width:8px;height:8px;margin-top:-7px;border:2px solid var(--text);border-top:0;border-left:0;transform:rotate(45deg)}
+  .wh-faq details[open] summary::before{border-color:var(--text);background:var(--text)}
+  .wh-faq details[open] summary::after{margin-top:-3px;border-color:var(--bg);transform:rotate(-135deg)}
+  .wh-faq details p{margin:0;padding:0 0 20px;font-size:15.5px;line-height:1.55}
+  .wh-jak{border-top:1.5px solid var(--text)}
+  .wh-ap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:8px;margin:0;padding:0;list-style:none;border-bottom:1px solid var(--border-2)}
+  .wh-ap li:nth-child(n+6){display:none} /* pět jako maketa – víc se do řádku nevejde */
+  .wh-ap li{padding:12px 0;font:600 18px/1.1 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em}
+  .wh-ap small{display:block;margin-top:3px;font:400 12.5px/1.3 var(--letsi-pismo-text,Inter,sans-serif);letter-spacing:0;color:var(--muted);overflow-wrap:anywhere} /* dlouhé jméno města nepřeteče do vedlejšího sloupce */
+  .wh-jak p{margin:14px 0 0;font-size:16px;line-height:1.5;text-wrap:pretty}
+  .wh-jak p+p{margin-top:10px}
+  /* pás „Letsi jako aplikace“: bílý pruh s černým tlačítkem jako hledání nahoře (jedna akce); tlačítko otevře stejnou
+     instalaci jako kapsle v liště (pwa.js), prázdné data-m = instalace tu nejde nebo je hotová */
+  #whApp{display:block;margin-top:64px;padding:18px 18px 10px;border:1.5px solid var(--text);border-radius:20px;background:var(--card)}
+  #whApp[data-m=""]{display:none}
+  .wh-app-h{display:flex;gap:16px;align-items:center}
+  /* ikona aplikace jako pozadí: stáhne se, až je pás vidět (na počítači a bez instalace nikdy) */
+  .wh-app-i{flex:none;width:60px;height:60px;border-radius:15px;background:url(../icons/icon-192.png) center/cover;outline:1px solid var(--border-2);outline-offset:-1px}
+  #view-dashboard #whAppH{margin:0;font:600 22px/1.15 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
+  #whApp p{margin:12px 0 0;font-size:15.5px;line-height:1.45;text-wrap:pretty}
+  #whAppBtn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:54px;margin-top:16px;border:0;border-radius:14px;
+    background:var(--text);color:var(--bg);font:600 16px var(--letsi-pismo-text,Inter,sans-serif);cursor:pointer}
+  #whAppBtn .ico{width:20px;height:20px;vertical-align:0}
+  #whAppBtn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  #whApp small{display:block;padding:10px 0 4px;text-align:center;font-size:13.5px;color:var(--muted)}
+
+  /* ---------- patička: úzká mapa webu jako patička obsahových stránek (maketa 02 dole) – logo s větou, země a měsíce ve
+     dvou sloupcích, pod nimi O Letsi. Letenky, Svět a Moje jsou sekce aplikace – na telefonu v ☰ ---------- */
+  .web-foot{display:block;padding:44px max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    background:var(--letsi-noc,#14161F);color:var(--letsi-vapno,#F3F4F0)}
+  [data-theme="dark"] .web-foot{background:var(--bg2);border-top:1px solid #343A48}
+  .wf-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 20px}
+  .wf-brand,.wf-cols>div:last-child{grid-column:1/-1}
+  .wf-cols>div:nth-child(n+4):not(:last-child){display:none}
+  .web-foot .web-logo{display:inline-block;width:117px;height:44px}
+  .web-foot .web-logo::before{top:9px;height:26px;background-image:url(../vendor/letsi/letsi-logo-negativ.svg)}
+  .wf-brand p{max-width:300px;margin:12px 0 0;font-size:14px;line-height:1.55;color:#C9CDC2}
+  .web-foot h2{margin:0 0 2px;font:600 15px/1.3 var(--letsi-pismo-text,Inter,sans-serif)!important;letter-spacing:0!important;color:var(--letsi-vapno,#F3F4F0)}
+  .web-foot ul{display:grid;margin:0;padding:0;list-style:none;font-size:15px;line-height:1.4}
+  .web-foot li>:is(a,button){display:block;padding:12px 0;border:0;background:none;color:#C9CDC2;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+  .web-foot :focus-visible{outline:2px solid var(--letsi-vapno,#F3F4F0);outline-offset:3px;border-radius:2px}
+  .wf-bottom{margin:32px 0 0;padding-top:20px;border-top:1px solid #2A2E3A;font-size:13.5px;color:#A6ACB6}
+  [data-theme="dark"] .wf-bottom{border-top-color:#343A48}
 
   /* tisk (Před cestou, Ctrl+P – papír má pod 1024 CSS px a display-mode browser): mapa webu, konec Přehledu ani řádek
      nadpisu sekce na papír nepatří, stejně jako v desktop-web.css */
@@ -130,12 +393,28 @@
   :root .topbar #webInstall .ico{display:none}
 }
 
-/* ---------- tablet a iPhone na šířku: list instalace úzký jako maketa (09b), ne přes 720 px okna ---------- */
+/* ---------- tablet a iPhone na šířku: list instalace jako panel zespodu (maketa 09b) – úzký, u spodního okraje, s úchytem
+   jako okna na telefonu do 560 px (atlas.css); stažení dolů ho zavře i tady (app.js) ---------- */
 @media (max-width:1023px) and (display-mode: browser) and (min-width:561px){
-  #modal:has(>.ins){width:min(560px,100%)}
+  #modalBg:has(>#modal>.ins){align-items:flex-end;padding:0}
+  #modal:has(>.ins){width:min(560px,100%);max-height:90dvh;padding-bottom:env(safe-area-inset-bottom);border-bottom:none;border-radius:22px 22px 0 0}
+  #modal:has(>.ins)::before{content:"";position:absolute;top:7px;left:50%;z-index:5;width:38px;height:5px;margin-left:-19px;border-radius:3px;
+    background:var(--border-2);pointer-events:none}
 }
 
 /* ---------- pásmo 861–1023 px (iPhone na šířku, tablet): bez panelu, přepínač Mapa | Země nahoře jako na telefonu ---------- */
 @media (max-width:1023px) and (display-mode: browser) and (min-width:861px){
   .world-tabs{display:flex;width:max-content;margin:0 0 18px}
+  /* kopie tlačítka kroku průvodce (umístění v hlavním bloku): trip.css ji styluje jen do 860 px */
+  .trip-next .btn{width:100%;min-height:52px;border-radius:18px;font-size:15.5px;white-space:normal;text-align:center;text-wrap:balance}
+  .trip-next .btn:not(.primary){background:var(--surface-solid)}
+  .trip-next .btn[aria-disabled="true"]{opacity:.6}
+}
+
+/* ---------- tablet a iPhone na šířku (od 700 px): Přehled v jednom sloupci do 720 px jako maketa 09, větší nadpis;
+   pás Pistácie a patička dál od kraje ke kraji ---------- */
+@media (max-width:1023px) and (display-mode: browser) and (min-width:700px){
+  #view-dashboard{max-width:720px;margin-inline:auto}
+  #heroBox #heroGreet{font-size:72px}
+  .web-foot{padding-inline:max(16px,calc((100% - 720px) / 2))}
 }

@@ -325,10 +325,14 @@
   // hidden nemění (prázdné data-m = instalace tu nejde nebo už je hotová, CSS ho schová)
   const webBtn = $('#webInstall');
   if (webBtn) webBtn.onclick = () => install();
+  // pás „Letsi jako aplikace“ na konci Přehledu (index.html #whApp v .web-home, maketa 02): stejně jako kapsle
+  const webBar = $('#whApp'), webBarBtn = $('#whAppBtn');
+  if (webBarBtn) webBarBtn.onclick = () => install();
   function paintInstall() {
     const m = mode();
     side.hidden = !m;
     if (webBtn) webBtn.dataset.m = m || '';
+    if (webBar) webBar.dataset.m = m || '';
     document.querySelectorAll('.pwa-menu-item').forEach((b) => { b.hidden = !m; });
   }
   window.addEventListener('beforeinstallprompt', (e) => {

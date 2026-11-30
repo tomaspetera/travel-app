@@ -5809,7 +5809,7 @@
   function heroInit() {
     // web: příklad věty má Kam v podřádku pod polem (index.html), v poli jen „Kamkoliv“ jako hodnota ostatních polí
     // shortcut: jako nadpis (app.js) se rozhodne jen při startu – po roztažení okna přes 1024 px platí až po obnovení
-    if (matchMedia(WEB_MQ).matches) {
+    if (webNow()) {
       heroTo.ph = 'Kamkoliv'; heroTo.render();
       // celá buňka jako pole (ve vysokém pruhu by jinak reagoval jen řádek s hodnotou): klik na popisek, podřádek nebo
       // okraj zaměří pole, u Kdy rovnou otevře výběr měsíce; Kdo má tlačítko přes celou buňku (desktop-web.css)

@@ -149,10 +149,15 @@ const WEBM_MQ = (() => {
   return q && q[1] === '1' ? MQ : 'not all';
 })();
 if (WEBM_MQ !== 'not all') $('link[href*="css/mobile-web.css"]').media = WEBM_MQ;
+// web v prohlížeči na počítači nebo (s náhledem) na telefonu: Přehled jako úvodní stránka webu – obří nadpis, hledání
+// s Kdy a Kdo, tabulka za teplem. Nainstalovaná aplikace a telefon bez náhledu ho nesplní.
+const webNow = () => matchMedia(WEB_MQ).matches || matchMedia(WEBM_MQ).matches;
 // Web: nadpis Přehledu „Kam [kukátko] to bude?“ – kukátko mezi slovy (kukatko.js hostPrehled použije připravený .kuk-host;
 // připojí se až po DOMContentLoaded, proto hned tady). Telefon a aplikace mají dál statický nadpis z index.html.
 // shortcut: nadpis se rozhodne jen při startu – po roztažení okna přes 1024 px zůstane původní, platí až po obnovení stránky
-if (matchMedia(WEB_MQ).matches) { const h = $('#heroGreet'); h.classList.add('kuk-s'); h.innerHTML = 'Kam <span class="kuk-host k-znacka" aria-hidden="true"></span> <span>to bude?</span>'; }
+if (webNow()) { const h = $('#heroGreet'); h.classList.add('kuk-s'); h.innerHTML = 'Kam <span class="kuk-host k-znacka" aria-hidden="true"></span> <span>to bude?</span>'; }
+// web na telefonu (maketa 01b): řádek „Od minula“ hned pod kartou zlevnění, nad pásem s hledáním – ne až pod ním
+if (matchMedia(WEBM_MQ).matches) $('#heroBox').before($('#newsLine'));
 function ico(d) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; }
 /** Ikona rozhraní Letsi místo emoji (public/vendor/letsi/ikony/<n>.svg, maska a velikost v atlas.css .ico / .i-<n>).
  *  Vždy aria-hidden: přístupný název nese text tlačítka (manuál: ikona stojí s textem). */
@@ -219,6 +224,7 @@ const NAV_PICK = ['flights', 'trip', 'explore', 'world', 'recommend'];
 const navBar = ['flights', 'trip', 'explore'];
 const NAV_INFO = { world: ['Svět', 'Mapa procestovaných zemí a průvodce zeměmi', 'mapa'], recommend: ['Doporučení', 'Kam se vyplatí jet právě teď', 'super-cena'], explore: ['Objevuj', 'Co vidět a kam vyrazit kdekoliv na světě', 'kompas'] };
 // ☰ na webu v telefonu (WEBM_MQ): bez spodní lišty všechny sekce jako odkazy – [sekce nebo akce webAct, ikona Letsi, název, popis]
+// názvy jako maketa 03 a lišta webu na počítači (Země, Mapa), ne celé nadpisy stránek – do řádku ☰ se vejde krátké slovo
 const WEBM_SECS = [['flights', 'let', 'Lety', 'Hledání ze všech letišť v okolí'], ['anywhere', 'super-cena', 'Kamkoliv', 'Nejlevnější cíle z tvého okolí'],
   ['recommend', 'kalendar', 'Kdy letět', 'Teplo a ceny po měsících'], ['countries', 'jazyk', 'Země', 'Vstup, sezóna a ceny'],
   ['map', 'mapa', 'Mapa', 'Tvoje procestované země'], ['trip', 'moje-cesty', 'Cesty', 'Uložené cesty a plán dovolené'],
@@ -1530,11 +1536,11 @@ function renderDash() {
   if (window.Flights) { Flights.renderResume(); Flights.renderQuick(); Flights.renderWatch(); Flights.renderRadar(); Flights.renderFav(); Flights.renderPins(); }
   renderWebHome();
 }
-/* ---------- 🖥️ web na počítači v prohlížeči: konec Přehledu (obal .web-home ukáže jen desktop-web.css) ----------
+/* ---------- 🖥️ web v prohlížeči: konec Přehledu (obal .web-home ukáže jen desktop-web.css a mobile-web.css) ----------
    Prodloužené víkendy a letiště okolí se kreslí vždy do skrytého obalu – je to levné a bez dotazu. Tabulka „za
-   teplem“ jen na webu (WEB_MQ): telefon a nainstalovaná aplikace by podnebí počítaly (v jiném měsíci i stahovaly)
-   zbytečně. shortcut: po roztažení okna přes 1024 px se tabulka ukáže až při dalším otevření Přehledu – kdyby to
-   vadilo, poslouchat změnu matchMedia(WEB_MQ). */
+   teplem“ jen na webu (webNow – počítač, telefon s náhledem): aplikace a telefon bez náhledu by podnebí počítaly (v jiném
+   měsíci i stahovaly) zbytečně. shortcut: po roztažení okna do šířky webu se tabulka ukáže až při dalším otevření
+   Přehledu – kdyby to vadilo, poslouchat změnu matchMedia(WEB_MQ). */
 function renderWebHome() {
   if (!window.SearchHelp || !$('#whLw')) return;
   // pět víkendů jako maketa (pět sloupců se vejde i do 1024 px); do 400 dní, ať je vidět i léto a podzim
@@ -1552,7 +1558,7 @@ function renderWebHome() {
   // Kamkoliv na termín víkendu jako karta radaru Svátky; formulář s předvolbou 🎉 Svátky (Flights.searchTo propustí len)
   $$('#whLw [data-lw]').forEach(b => b.onclick = () => window.Flights && Flights.searchTo([], { ...SearchHelp.holidayDates(lws[+b.dataset.lw], todayLocal()), len: 'holiday' }));
   webAirports();
-  if (matchMedia(WEB_MQ).matches) renderWarm();
+  if (webNow()) renderWarm();
 }
 /** Letiště, která radar z domova prošel (S.radar….ap, města apc) – bez radaru (nový uživatel, bez domova) seznam není.
     Volá ho i flights.js po uložení výsledku radaru (první načtení, nový domov). */
@@ -2040,14 +2046,15 @@ document.addEventListener('keydown', e => {
 });
 // ✕ (data-close) ve všech oknech jednou obsluhou: obsluhy v atributech HTML (onclick) CSP stránky nepustí (server/lib/security.js)
 $('#modal').addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-close]')) modalClose(); });
-// telefon: panel zespodu jde zavřít stažením za horní okraj (úchyt) dolů – jen když je obsah odscrollovaný nahoru
+// telefon: panel zespodu jde zavřít stažením za horní okraj (úchyt) dolů – jen když je obsah odscrollovaný nahoru.
+// Širší okno je panelem jen u listu instalace webu na telefonu (mobile-web.css, maketa 09b – tablet)
 (() => {
   const m = $('#modal');
   let y0 = null, dy = 0;
   const reset = () => { m.style.transform = ''; m.style.transition = ''; };
   m.addEventListener('touchstart', e => {
     y0 = null;
-    if (innerWidth > 560 || m.scrollTop > 0 || e.touches.length > 1) return;
+    if ((innerWidth > 560 && !m.querySelector(':scope>.ins')) || m.scrollTop > 0 || e.touches.length > 1) return;
     if (e.touches[0].clientY - m.getBoundingClientRect().top > 64 || e.target.closest('input,textarea,select,.maplibregl-map')) return;
     y0 = e.touches[0].clientY; dy = 0; m.style.transition = 'none';
   }, { passive: true });
