@@ -30,7 +30,7 @@ import { planHikes, mockHikePlan, natureAreaAt } from './lib/hikeplan.js';
 import { planStay, StayPlanError } from './lib/stayplan.js';
 import { kiwi } from './providers/kiwi.js';
 import { isYmd, daysBetween } from './lib/dates.js';
-import { affiliateOn } from './lib/links.js';
+import { affiliateOn, partnerLinks } from './lib/links.js';
 import { HttpError, publicMessage } from './lib/http.js';
 import { makeTrip } from './lib/fares.js';
 import { airportClimate, climateAt, countryClimate, seasonMonth, sourceText } from './lib/climate.js';
@@ -664,7 +664,7 @@ async function route(req, res) {
     const feedback = config.feedbackEmail ? { feedback: { email: config.feedbackEmail } } : {};
     const support = config.supportUrl ? { support: { url: config.supportUrl } } : {};
     const operator = config.operator ? { operator: config.operator } : {};
-    return sendJson(req, res, 200, { ok: true, demo: config.mock, maxOrigins: config.maxOrigins, affiliate: affiliateOn('aviasales'), providers: providerStatus(), maps: [mapyStatus()], fx: fxInfo(), cache: cache.stats(), searches: searchStats(), clientErrors: clientErrorCount(), shortLinks: shareStore ? shareStore.kind : false, routePrices: routePricesOn(), ...feedback, ...support, ...operator });
+    return sendJson(req, res, 200, { ok: true, demo: config.mock, maxOrigins: config.maxOrigins, affiliate: (config.travelpayoutsPrograms || []).some(affiliateOn), providers: providerStatus(), maps: [mapyStatus()], fx: fxInfo(), cache: cache.stats(), searches: searchStats(), clientErrors: clientErrorCount(), shortLinks: shareStore ? shareStore.kind : false, routePrices: routePricesOn(), ...feedback, ...support, ...operator });
   }
   if (p === '/api/client-error') {
     // Chyba z prohlížeče (public/js/errlog.js): jeden řádek do logu Renderu, v paměti posledních 50 – v /api/health
@@ -985,6 +985,8 @@ async function route(req, res) {
     return sendJson(req, res, 200, await groundInfo(q, { allowLive: () => !rateLimited(req) }));
   }
   if (p === '/api/cars') return sendJson(req, res, 200, searchCars(Object.fromEntries(url.searchParams)));
+  // partnerské odkazy průvodce a Objevuj (odvoz z letiště, eSIM, vstupenky, náhrada za let) – jen sestavení adres, bez sítě
+  if (p === '/api/partners') return sendJson(req, res, 200, partnerLinks(Object.fromEntries(url.searchParams)));
   if (p === '/api/fuel') {
     // Aktuální ceny nafty a benzínu (Kč/l) v ČR a okolních zemích pro cenu cesty autem (ČSÚ, Oil Bulletin EU)
     // a ceník nabíjení elektroauta (ev: odhad DC Kč/kWh, ceníky provozovatelů s datem).

@@ -308,10 +308,11 @@ Server se jich ptá **bez tvé IP adresy a bez čehokoli, co by tě identifikova
 
 ### 5.3 Partnerské odkazy a rezervace
 
-Letsi letenky, ubytování ani auta neprodává. Tlačítka **Koupit** a odkazy k rezervaci tě pošlou na web prodejce
-(Aviasales, aerolinka, Booking.com, Airbnb, Trip.com, Agoda, Hostelworld, půjčovny aut…) s předvyplněným hledáním
-(místo, termín, počet osob). Tam už platí zásady prodejce. Některé odkazy (Aviasales, Booking.com, DiscoverCars) jsou
-**partnerské** – vedou přes zprostředkovatele Travelpayouts (`tp.media`) a jsou v aplikaci označené
+Letsi letenky, ubytování, auta ani jiné služby neprodává. Tlačítka **Koupit** a odkazy k rezervaci tě pošlou na web
+prodejce (Aviasales, aerolinka, Booking.com, Airbnb, Trip.com, Agoda, Hostelworld, půjčovny aut, odvoz z letiště, eSIM,
+vstupenky…) s předvyplněným hledáním (místo, termín, počet osob). Tam už platí zásady prodejce. Některé odkazy (jejich
+výčet je v podmínkách užívání, bod 6) jsou **partnerské** – vedou přes zprostředkovatele Travelpayouts (`tp.media`)
+a jsou v aplikaci označené
 jako „partnerský odkaz“. Při nákupu přes ně může provozovatel dostat provizi; partner se dozví, že jsi přišel z Letsi.
 Provozovatel od partnera nedostává údaje o tobě, jen souhrnné údaje o provizích. [ověřit – viz Otázky, bod 7]
 

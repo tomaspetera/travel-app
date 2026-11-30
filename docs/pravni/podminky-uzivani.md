@@ -85,15 +85,16 @@ daně, letištní a jiné poplatky; volitelné příplatky se uvádějí zvláš
 
 ## 6. Partnerské odkazy
 
-Některé odkazy na prodejce jsou **partnerské** – dnes Aviasales, Booking.com a DiscoverCars přes síť Travelpayouts.
-Jsou v aplikaci označené jako **„partnerský odkaz“** (štítkem u odkazu, u tlačítek koupě na kartě nabídky letenky
+Některé odkazy na prodejce jsou **partnerské** přes síť Travelpayouts – můžou to být odkazy na Aviasales, Booking.com,
+půjčovny aut (DiscoverCars, Economybookings, Localrent), odvoz z letiště (Kiwitaxi, GetTransfer), eSIM (Airalo, Yesim),
+vstupenky a výlety (Tiqets, Klook) a služby, které vymáhají náhradu za zpožděný let (Compensair, AirHelp). Jsou v aplikaci označené jako **„partnerský odkaz“** (štítkem u odkazu, u tlačítek koupě na kartě nabídky letenky
 větou pod nimi). Když přes ně nakoupíš, může provozovatel dostat provizi. **Cenu pro tebe to nemění** a nemá to vliv
 na pořadí výsledků: pořadí určuje jen zvolené řazení (cena, termín, vzdálenost, dny dovolené…), žádná aerolinka ani
 partner si za lepší místo neplatí.
 
 > Kde v kódu: `server/lib/links.js` (`tp.media`, jen s `TRAVELPAYOUTS_MARKER` a `TRAVELPAYOUTS_TRS`),
-> `public/js/trip.js`, `public/js/app.js`, `public/js/flights.js` (štítek `ad-tag` „partnerský odkaz“, věta `affNote`,
-> `rel="sponsored"`), `public/js/about.js` (Jak se řadí výsledky).
+> `public/js/trip.js`, `public/js/places.js`, `public/js/app.js`, `public/js/flights.js` (štítek `ad-tag` „partnerský
+> odkaz“, věta `affNote`, `rel="sponsored"`), `public/js/about.js` (Jak se řadí výsledky).
 
 ## 7. Co je dobré vědět o údajích a odpovědnosti
 
