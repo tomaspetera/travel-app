@@ -1168,8 +1168,9 @@ function showNow() {
    (podle něj se pozná, co uživatel už viděl). Po aktualizaci je ukáže lišta dole a okno Co je nového (Další /
    postranní panel) – jen ty od posledního otevření. Archiv se nevede: novinky starší než ~6 týdnů z pole mažeme.
    WN_ID = verze sady (O aplikaci ji ukazuje, uvítání nováčka se k ní váže). První prvek = ikona Letsi (ikona()), ne emoji. */
-const WN_ID = '2026-11-30a';
+const WN_ID = '2026-11-30b';
 const WHATS_NEW = [
+  ['kompas', 'Odvoz z letiště, eSIM a vstupenky', 'v průvodci cestou najdeš u letu odvoz z letiště, u auta další půjčovny a ve <b>Shrnutí</b> datovou eSIM pro země, kde neplatí roaming jako doma, a pomoc s náhradou za zpožděný let, v <b>Objevuj</b> vstupenky a výlety ve městě.', '2026-11-30b'],
   ['stahnout', 'Letsi na telefonu jako web', 'v prohlížeči teď sekce najdeš v menu <b>☰</b> vpravo nahoře a tlačítkem <b>Nainstalovat</b> si přidáš aplikaci na plochu, otevře se přes celou obrazovku. Máš-li Letsi na ploše, nic se pro tebe nemění.', '2026-11-30a'],
   ['kalendar', 'Prodloužené víkendy a kam za teplem', 'na počítači v prohlížeči najdeš na konci <b>Přehledu</b> nejbližší prodloužené víkendy – klikni na <b>Kam?</b> a najdu lety na ty dny –, kam letět tenhle měsíc za teplem a časté otázky. Místo levého panelu je tam nahoře lišta s hlavními sekcemi.', '2026-11-29a'],
   ['napoveda', 'Řekni mi, co ti vadí', 'Letsi je zatím testovací verze. Pod <b>Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) najdeš <b>Napiš, co ti vadí</b> a na <b>Přehledu</b> se občas zeptám na jednu krátkou otázku – nejvýš jednou denně a jde ji zavřít <b>Teď ne</b>.', '2026-11-27a'],

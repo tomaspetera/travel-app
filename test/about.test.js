@@ -38,6 +38,19 @@ test('/api/health: feedback jen s nastavenou FEEDBACK_EMAIL; žádné cookies', 
   }
 });
 
+test('/api/health affiliate: kterýkoli schválený partnerský program, ne jen Aviasales (věta o provizi v O aplikaci)', async () => {
+  const keys = ['travelpayoutsMarker', 'travelpayoutsTrs', 'travelpayoutsPrograms'], prev = keys.map((k) => config[k]);
+  const affiliate = async (programs) => {
+    Object.assign(config, { travelpayoutsMarker: '111222', travelpayoutsTrs: '333444', travelpayoutsPrograms: programs });
+    return (await (await fetch(`${base}/api/health`)).json()).affiliate;
+  };
+  try {
+    assert.deepEqual([await affiliate(['tiqets', 'airhelp']), await affiliate(['aviasales']), await affiliate(['neznamy']), await affiliate([])], [true, true, false, false]);
+  } finally {
+    keys.forEach((k, i) => { config[k] = prev[i]; });
+  }
+});
+
 test('FEEDBACK_EMAIL: jen jedna obyčejná adresa (nic, co by v mailto přidalo adresáty nebo hlavičky)', () => {
   assert.equal(cleanEmail(' atlas+zpetna@example.co.uk '), 'atlas+zpetna@example.co.uk');
   for (const bad of ['', undefined, 'atlas', 'a@b', 'a@b.cz,c@d.cz', 'a@b.cz?bcc=c@d.cz', 'a b@c.cz', 'a@b.cz\r\nBcc: x@y.cz', '<a@b.cz>']) {

@@ -1516,11 +1516,13 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       <div class="tf-costs">${costRows.map(r => `<div><span>${r[0]}${r[2] ? `<small>${r[2]}</small>` : ''}</span><b>${r[1]}</b></div>`).join('')}<div class="tf-pp">ceny na osobu</div></div>
       ${priceAgeHtml(t, 'tfAge')}${sellerHtml(t)}
       ${arrivalLines(t, fly)}
+      <div id="tfTransfer"></div>
       <div id="tfPl">${priceRow(t)}</div>
       <div class="step-act">${auto ? '' : next}<div class="step-act2"><button class="btn" id="tfBack">↩ Jiný let</button>${fly || own || !liveOn() ? '' : `<button class="btn" id="tfVerify" title="Ověřit živou cenu a porovnat aerolinky">${ikona('znovu')} Ověřit živou cenu</button>`}</div></div>
       <div id="tfAlt"></div></div>${groundOffer(t)}`;
     $('#tfBack').onclick = () => otherFlight(t);
     $('#tfNext').onclick = () => setStep('route');
+    transfersInto(t);
     const ab = $('#tfAuto'); if (ab) ab.onclick = () => autoTrip();
     const vb = $('#tfVerify'); if (vb) vb.onclick = () => liveThen(() => verifyFlight({ show: true }));
     wireAge();
@@ -2622,8 +2624,46 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   const BRAND = { booking: '#003580', 'booking-best': '#003580', airbnb: '#d53959', trip: '#2470e1', hotelscom: '#c8102e', kayak: '#d0450e', google: '#1a73e8', hostelworld: '#d0461b', agoda: '#5b3a9b' };
   /** Odkazy na partnery; compact = menší karty, na telefonu ve dvou sloupcích (ubytování má partnerů víc). */
   function linkGrid(links, color, compact = false) {
-    const html = links.map(l => `<a class="result-link" href="${esc(safeUrl(l.url))}" target="_blank" rel="${l.sponsored ? 'sponsored nofollow noopener' : 'noopener'}"><div class="lg" style="background:${(compact && BRAND[l.id]) || color}">${esc(l.name.slice(0, 2))}</div><div class="rl-b"><div class="rl-t">${esc(l.name)}${l.sponsored ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</div><div class="rl-s">${esc(l.note)}</div></div><div class="go">↗</div></a>`).join('');
+    const html = links.map(l => `<a class="result-link" href="${esc(safeUrl(l.url))}" target="_blank" rel="${l.sponsored ? 'sponsored nofollow noopener' : 'noopener'}"><div class="lg" style="background:${(compact && BRAND[l.id]) || color}">${esc(l.abbr || l.name.slice(0, 2))}</div><div class="rl-b"><div class="rl-t">${esc(l.name)}${l.sponsored ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</div><div class="rl-s">${esc(l.note)}</div></div><div class="go">↗</div></a>`).join('');
     return `<div class="link-grid${compact ? ' compact' : ''}">${html}</div>${links.some(l => l.sponsored) ? SPONSOR_NOTE : ''}`;
+  }
+  // Odvoz z letiště, eSIM a náhrada za zpožděný let (api/partners): partnerské adresy skládá server – marker a číslo
+  // projektu Travelpayouts do prohlížeče nepatří. Jedna odpověď na země cesty (Shrnutí se překresluje); chyba nebo
+  // offline = nic se neukáže a příště se zkusí znovu.
+  const partnersAsk = new Map();
+  function partnersFor(ccs) {
+    const k = ccs.join(',');
+    if (!partnersAsk.has(k)) partnersAsk.set(k, Promise.resolve().then(() => fetch('api/partners?' + new URLSearchParams({ cc: k })))
+      .then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => { if (!j) partnersAsk.delete(k); return j; }));
+    return partnersAsk.get(k);
+  }
+  const listOf = x => (Array.isArray(x) ? x : []);
+  /** Odvoz z letiště předem (krok Let, hned pod řádky cesty z letiště do města, které letiště a město jmenují) – do el, je-li krok Let téže cesty pořád otevřený. */
+  function transfersInto(t) {
+    partnersFor(tripCountries(t)).then(j => {
+      const el = $('#tfTransfer'), links = listOf(j && j.transfers);
+      if (!el || !links.length || T() !== t || t.step !== 'flight') return;
+      el.innerHTML = `<div class="muted" style="font-size:13px;margin-top:12px">Z letiště rovnou k ubytování? Odvoz můžeš objednat předem:</div>${linkGrid(links, '#0f766e')}`;
+    });
+  }
+  /**
+   * Shrnutí: eSIM pro země mimo oblast roamingu jako doma (jen před cestou a na ní) a náhrada za zpožděný nebo zrušený
+   * let (i po cestě – nárok trvá). Text bez slibů: nařízení platí jen pro některé lety a ne při mimořádných okolnostech.
+   * #sumPartners je až pod „Co zařídit a co sbalit“: karty doplněné po odpovědi serveru tak neposunou obsah pod sebou.
+   */
+  function sumPartnersInto(t, { past, overland }) {
+    partnersFor(tripCountries(t)).then(j => {
+      const el = $('#sumPartners');
+      if (!el || !j || T() !== t || t.step !== 'summary') return;
+      const esim = past ? [] : listOf(j.esim).filter(e => e && listOf(e.links).length), delay = overland ? [] : listOf(j.delay);
+      const names = esim.map(e => ccName(e.cc)).join(', ');
+      el.innerHTML = (esim.length ? `<div class="card step-card sum-partner"><h3>${ikona('jazyk')} Internet v zahraničí</h3>
+          <div class="muted" style="font-size:13px">Roaming jako doma platí v EU, Norsku, Islandu, Lichtenštejnsku, Moldavsku a na Ukrajině. ${esc(names)} mezi ně nepatří – data přes roaming tam bývají drahá (ceník má tvůj operátor). Levněji často vyjde datová eSIM koupená předem online (telefon ji musí umět).</div>
+          ${linkGrid(esim.flatMap(e => e.links), '#1d4ed8')}</div>` : '')
+        + (delay.length ? `<div class="card step-card sum-partner"><h3>${ikona('cas')} Zpoždění nebo zrušení letu</h3>
+          <div class="muted" style="font-size:13px">Let přiletěl o 3+ hodiny později, nebo ho zrušili? Podle nařízení EU 261/2004 máš obvykle nárok na náhradu 250–600\u00a0€ podle délky letu – u letů z EU a u letů do EU s evropskou aerolinkou, ne při mimořádných okolnostech (třeba bouřka) ani u zrušení oznámeného aspoň 14 dní předem (nebo později, když ti nabídnou náhradní let v podobném čase). Nárok si můžeš uplatnit sám u aerolinky, nebo ho za poplatek vyřídí služba:</div>
+          ${linkGrid(delay, '#5b3a9b')}</div>` : '');
+    });
   }
 
   /**
@@ -4108,9 +4148,11 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       ${multi && nightsLeft(t) !== 0 ? '<div class="note warn" style="margin-bottom:14px">⚠️ <div>Noci v trase nesedí s délkou pobytu – uprav je v kroku <b>Trasa</b>, jinak termíny ubytování nebudou navazovat na lety.</div></div>' : ''}
       ${past ? '' : window.Entry && Entry.ready() ? Entry.checklistHtml(isos, { ret: returnDate(t), pax: paxN(t) + (+t.infants || 0), via }) : '<div id="tripEntry"></div>'}
       ${window.PreTrip && !past && !onTrip ? PreTrip.html(t, { isos, via, ret: returnDate(t) }) : ''}
+      <div id="sumPartners"></div>
       <p class="sum-new"><button type="button" class="linkbtn" id="sumNew">Začít novou cestu</button></p>
 `;
     // zkrácený průběh (jen telefon, CSS) → celý; řádek ubytování bez ceny / nevybraného → krok Ubytování (první místo bez něj)
+    sumPartnersInto(t, { past, overland: Boolean(ov) });
     const ta = $('#tlAll'); if (ta) ta.onclick = () => { const w = $('#sumTl'); if (w && w.classList) w.classList.remove('tl-cut'); if (ta.remove) ta.remove(); };
     $$('[data-goto]', host).forEach(b => b.onclick = () => { deep('trip_gap'); if (multi) stayIdx = Math.max(0, r.bases.findIndex(x => !x.stay || noPricePick(x.stay))); setStep(b.dataset.goto); });
     // odškrtnutá (i zase zrušená) letenka: „↻ Ověř cenu“ u ceny letenek zmizí (vrátí se) hned

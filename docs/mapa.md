@@ -93,6 +93,7 @@ Navigační mapa repozitáře: kde co je a jak to spolu souvisí, aby se kód da
 - Ubytování bez ceny z OpenStreetMap → `server/providers/stays/osm.js`: `osmLodging()`, `mapOsm()`, `rankOsm()`
 - LiteAPI a demo hotely → `server/providers/stays/liteapi.js`: `liteapi`, `mapHotels()`; `server/providers/stays/demo.js`: `demoStays`
 - Odkazy na partnery a affiliate → `server/lib/links.js`: `stayLinks()`, `affiliate()`, `affiliateOn()`, `googleHotelsTs()`
+- Partneři průvodce a Objevuj (odvoz z letiště, eSIM, vstupenky, náhrada za zpožděný let; `/api/partners`) → `server/lib/links.js`: `partnerLinks()`, `transferLinks()`, `esimLinks()` (jen mimo roaming jako doma – `roamsLikeHome()`), `tourLinks()`, `delayLinks()`, `airhelpUrl()` (tp.media/click); `public/js/trip.js`: `partnersFor()`, `transfersInto()` (krok Let `#tfTransfer`), `sumPartnersInto()` (Shrnutí `#sumPartners`); `public/js/places.js`: `toursInto()` (`#exTours`)
 - ID místa u Trip.com, Agody, Hostelworldu → `server/lib/partnerids.js`: `partnerLookups()`, `partnerIds()`, `tripCityId()`, `agodaCityId()`
 - Krok Ubytování v průvodci → `public/js/trip.js`: `stayStep()`, `loadStays()`, `renderStays()`, `stayCard()`, `autoPickStays()`
 
@@ -104,7 +105,7 @@ Navigační mapa repozitáře: kde co je a jak to spolu souvisí, aby se kód da
 - Vlak/bus místo letadla (server) → `server/lib/ground.js`: `groundInfo()`, `estimate()`, `worth()`, `links()`, `regiojet()`, `attachGround()`
 - Vlak/bus v prohlížeči a v průvodci → `public/js/ground.js`: `load()`, `panel()`, `worth()`; `public/js/flights.js`: `groundBanner()`; `public/js/trip.js`: `overlandPicker()`, `setOverland()`
 - Ceny paliva a nabíjení → `server/lib/fuel.js`: `refreshFuel()`, `fuelPrice()`, `carFuelCzk()`, `fuelInfo()`, `EV_DC`
-- Půjčení auta → `server/lib/cars.js`: `searchCars()`, `normalizeCarQuery()`; `server/lib/links.js`: `carLinks()`; `public/js/trip.js`: `carStep()`
+- Půjčení auta → `server/lib/cars.js`: `searchCars()`, `normalizeCarQuery()`; `server/lib/links.js`: `carLinks()` (Localrent jen v jeho zemích – `localrentLink()`); `public/js/trip.js`: `carStep()`
 
 ### Počasí, klima, fotky
 - Předpověď MET Norway na serveru → `server/lib/weather.js`: `weatherAt()`, `parsePts()`, `daysFrom()`, `nowFrom()`, `tzAt()`
@@ -203,6 +204,7 @@ Tabulka odpovídá pořadí větví v `route()` (`server/index.js`). Limity jsou
 | GET `/api/weather` | předpověď MET pro ≤ 40 míst; tz=1 jen časová pásma | `server/lib/weather.js` `weatherAt()`, `tzAt()` | wxHits tiše (bez nových dotazů na MET); private 15 min |
 | GET `/api/ground` | vlak/bus místo letadla, s datem živý RegioJet | `server/lib/ground.js` `groundQuery()`, `groundInfo()` | živě jen do hits, jinak odhad; GroundError → 400 |
 | GET `/api/cars` | odkazy na půjčovny (items vždy []) | `server/lib/cars.js` `searchCars()` | bez limitu, bez sítě |
+| GET `/api/partners?cc=&city=` | partnerské odkazy {transfers, delay, esim: [{cc, links}], tours} | `server/lib/links.js` `partnerLinks()` | bez limitu, bez sítě; cc nejvýš 5 zemí |
 | GET `/api/fuel` | ceny PHM a nabíjení EV | `server/lib/fuel.js` `fuelInfo()` | bez limitu; 1 h |
 | GET `/api/fx` | kurzy se základem CZK pro okno země (IP uživatele nejde ke zdroji) | `server/index.js` → `server/lib/fx.js` `loadRates()` | fxHits 60/10 min; jen mezipaměť serveru, bez dotazu ven navíc; public 1 h |
 | GET `/api/poi` | místa kolem bodu (radius 1–25) | `server/lib/poi.js` `findPlaces()` | `exploreLimited()` placesCached |
@@ -265,7 +267,7 @@ Tabulka odpovídá pořadí větví v `route()` (`server/index.js`). Limity jsou
 - `server/lib/hours.js` – zavírací dny a otevírací doby památek z `data/sight-hours.json`. Klíčové: `sightHours()`, `closedOn()`, `closedWhy()`, `closedDaysText()`, `hoursNote()`.
 - `server/lib/http.js` – HTTP klient pro cizí služby: timeout, opakování 5xx, cookies, souběh, chyba bez URL. Klíčové: `request()`, `HttpError`, `publicMessage()`, `CookieJar`, `limiter()`, `pacer()` (tempo dotazů za minutu), `BROWSER_UA`.
 - `server/lib/itinerary.js` – plánovač programu ve městě bez AI: dny, pořadí, časy, oběd, tipy. Klíčové: `planItinerary()`, `dayCapacities()`, `visitMinutes()`, `mustSeeIds()`, `clusterDays()`, `closedFix()`, `orderRoute()`, `dayTimeline()`, `addTips()`, `keepOf()`.
-- `server/lib/links.js` – předvyplněné odkazy na ubytování a půjčovny, affiliate přes tp.media (tvary URL ověřené v Chromu). Klíčové: `stayLinks()`, `carLinks()`, `affiliate()`, `affiliateOn()`, `googleHotelsTs()`, `bookingSearchUrl()`, `tripSearchUrl()`, `slug()` (i adresy obsahových stránek `/zeme/<slug>`).
+- `server/lib/links.js` – předvyplněné odkazy na ubytování a půjčovny, affiliate přes tp.media (tvary URL ověřené v Chromu). Klíčové: `stayLinks()`, `carLinks()`, `partnerLinks()`, `affiliate()`, `affiliateOn()`, `airhelpUrl()`, `googleHotelsTs()`, `bookingSearchUrl()`, `tripSearchUrl()`, `slug()` (i adresy obsahových stránek `/zeme/<slug>`).
 - `server/lib/longhaul.js` – dálkové lety: světadíly, země pro Kamkoliv a za teplem, hlavní a přestupní letiště. Klíčové: `CONTINENTS`, `continentCountries()`, `LONG_HAUL_SWEEP`, `WARM_SWEEP`, `HUBS`, `hubsOf()`, `hubsNear()`, `FAR_KM`.
 - `server/lib/mapy.js` – volitelné Mapy.com (MAPY_API_KEY): dlaždice přes server, hledání míst, záloha tras; nic se neukládá. Klíčové: `mapyOn()`, `mapyReady()`, `mapyStatus()`, `mapySuggest()`, `mapyRouteFull()`, `parseTile()`, `mapyTile()`, `charge()`, `gate()`.
 - `server/lib/multi.js` – cesta přes víc měst: návaznost letů, výběr na úsek, skládání celých cest. Klíčové: `MULTI`, `legFits()`, `pickOptions()`, `linkMatrix()`, `buildCombos()`, `pairsPerLeg()`, `runLimited()`, `mergeStatus()`.

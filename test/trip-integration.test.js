@@ -226,7 +226,7 @@ test('cena letu v průvodci: „hledáno …“ z času výsledku v kroku Let i 
   t.verifiedAt = 1; // automatické ověření proběhlo při prvním otevření (jednou za cestu, beze změny)
   const calls = [];
   const alt = { out: fl.out, back: fl.back, flightCzk: 1350, bookUrl: 'https://kiwi.example/b' };
-  c.fetch = async (u) => { calls.push(String(u)); return { ok: true, json: async () => ({ available: true, items: [alt] }) }; };
+  c.fetch = async (u) => { if (!String(u).startsWith('api/partners')) calls.push(String(u)); return { ok: true, json: async () => ({ available: true, items: [alt] }) }; }; // partnerské odkazy se nepočítají
   let h = render(c, t);
   assert.ok(h.includes(`<div class="faint tf-age">${ageTxt(t)}</div>`), h.slice(h.indexOf('Letenky'), h.indexOf('Letenky') + 400));
   assert.match(ageTxt(t), /^hledáno (včera )?\d{1,2}:\d\d \(před 2 h\)$/);
@@ -346,7 +346,7 @@ test('cena letu v průvodci: cena z paměti tras (memAgeMin, „⏱ cena před 5
   // Průvodce zůstal otevřený na kroku Let (Android drží aplikaci): návrat do aplikace / 5min tik přepíše jen řádek s časem
   t.verifiedAt = 1;
   const calls = [];
-  c.fetch = async (u) => { calls.push(String(u)); return { ok: true, json: async () => ({ available: true, items: [] }) }; };
+  c.fetch = async (u) => { if (!String(u).startsWith('api/partners')) calls.push(String(u)); return { ok: true, json: async () => ({ available: true, items: [] }) }; }; // partnerské odkazy se nepočítají
   render(c, t);
   const el = c.$('#tripStep .tf-age'), alt = c.$('#tfAlt');
   alt.innerHTML = 'nabídky z ověření';

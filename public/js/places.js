@@ -2714,6 +2714,25 @@
   const planEmptyHtml = radius => `<div class="empty" style="padding:18px 12px">Program není z čeho sestavit – v okruhu ${cityKm(radius)} km nejsou žádná místa.${
     typeof radius === 'number' && radius < CITY_KM ? `<div style="margin-top:12px"><button type="button" class="btn sm" data-rad="${CITY_KM}">Zvětšit okruh na ${CITY_KM} km</button></div>` : ''}${altModesHtml()}</div>`;
 
+  // Vstupenky a výlety ve městě (Tiqets, Klook): partnerské adresy skládá server (api/partners – marker Travelpayouts do
+  // prohlížeče nepatří). Jen město (i v Česku – Prahu mají oba), ne příroda ani Moje okolí – v horách a podle polohy
+  // by hledání podle názvu nic nenašlo. Odpověď jednou na místo; chyba nebo offline = nic se neukáže.
+  const toursAsk = new Map();
+  function toursInto(p) {
+    if (!p || p.geo || p.nature || !p.cc) return;
+    const k = p.label;
+    if (!toursAsk.has(k)) toursAsk.set(k, getJson('api/partners?' + new URLSearchParams({ city: k })).catch(() => { toursAsk.delete(k); return null; }));
+    toursAsk.get(k).then(j => {
+      const el = $('#exTours'), links = j && Array.isArray(j.tours) ? j.tours : [];
+      if (!el || ex.place !== p || !links.length) return;
+      // vzhled jako odkazy partnerů v průvodci (trip.js linkGrid), partnerský odkaz viditelně označený (rel=sponsored)
+      el.innerHTML = `<div class="card step-card ex-tours" style="margin-top:14px"><h3>${ikona('program')} Vstupenky a výlety</h3>
+        <div class="muted" style="font-size:13px">Vstupenky do muzeí a na památky nebo výlety s průvodcem můžeš koupit i předem online:</div>
+        <div class="link-grid">${links.map(l => `<a class="result-link" href="${esc(safeUrl(l.url))}" target="_blank" rel="${l.sponsored ? 'sponsored nofollow noopener' : 'noopener'}"><div class="lg" style="background:#9a3412">${esc(String(l.name).slice(0, 2))}</div><div class="rl-b"><div class="rl-t">${esc(l.name)}${l.sponsored ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</div><div class="rl-s">${esc(l.note)}</div></div><div class="go">↗</div></a>`).join('')}</div>
+        ${links.some(l => l.sponsored) ? '<div class="faint" style="font-size:11.5px;margin-top:6px">Přes odkazy označené jako „partnerský odkaz“ může Letsi při nákupu dostat provizi. Cenu pro tebe to nezvyšuje.</div>' : ''}</div>`;
+    });
+  }
+
   function paintExplore() {
     // celá země: přehled země (doběhlý plán nebo místa v okolí ho nepřepíšou; načítání ho vykreslí samo)
     if (ex.radius === COUNTRY) { if (ex.country?.place === ex.place && ex.country.data) paintCountry(); return; }
@@ -2837,8 +2856,10 @@
       <div id="exMapSlot"></div>
       ${places}
       </div>
+      <div id="exTours"></div>
       <div class="faint" style="font-size:11.5px;margin-top:10px">Zdroj: Wikidata a Wikipedie (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs" target="_blank" rel="noopener">CC BY-SA 4.0</a>, popisy zkrácené), mapa © OpenFreeMap, OpenMapTiles, OpenStreetMap. ${wxSrc()}. Otevírací doby ověř na webu místa.</div>`;
     fillWx($('#exPlanOut', body));
+    toursInto(p);
     const ms = exploreMap(p);
     $('#exMapSlot', body).replaceWith(ms.el);
     if (ms.map) ms.map.resize();

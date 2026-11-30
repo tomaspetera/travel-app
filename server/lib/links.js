@@ -1,6 +1,8 @@
 // Odkazy s předvyplněným hledáním (fungují bez klíčů). Uživatel na webu partnera vybere a zaplatí.
+import { readFileSync } from 'node:fs';
 import { config } from '../config.js';
 import { COUNTRY_BY_ISO } from './airports.js';
+import { CITY_CS } from './names.js';
 
 const enc = encodeURIComponent;
 const pad = (n) => String(n).padStart(2, '0');
@@ -8,8 +10,15 @@ const pad = (n) => String(n).padStart(2, '0');
 // Partnerské programy Travelpayouts: p = ID odkazového nástroje, c = campaign_id (z generátoru odkazů).
 // Odkaz bez p/trs/campaign_id tp.media odmítne chybou, proto se obalují jen tyto ověřené značky a jen
 // když je nastavený marker i číslo projektu (trs); jinak zůstane přímý odkaz. Projekt musí být
-// v daném programu přihlášený (jinak tp.media vrátí 403).
-const TP_BRANDS = { aviasales: { p: 4114, c: 100 }, booking: { p: 2076, c: 84 }, discovercars: { p: 3555, c: 117 } };
+// v daném programu přihlášený (jinak tp.media vrátí 403). Partneři průvodce a Objevuj (auta, odvoz z letiště, eSIM,
+// vstupenky, náhrada za zpožděný let) podle generátoru odkazů majitele 30. 11. 2026.
+const TP_BRANDS = {
+  aviasales: { p: 4114, c: 100 }, booking: { p: 2076, c: 84 }, discovercars: { p: 3555, c: 117 },
+  economybookings: { p: 2018, c: 10 }, localrent: { p: 2043, c: 87 }, kiwitaxi: { p: 647, c: 1 }, gettransfer: { p: 4439, c: 147 },
+  airalo: { p: 8310, c: 541 }, yesim: { p: 5998, c: 224 }, tiqets: { p: 2074, c: 89 }, klook: { p: 4110, c: 137 }, compensair: { p: 4129, c: 86 },
+  // AirHelp hloubkové odkazy nemá: jen hlavní stránka a jiný tvar (tp.media/click s promo_id) – airhelpUrl()
+  airhelp: { promo: 8830, c: 120 },
+};
 
 export function affiliateOn(brand) {
   return Boolean(TP_BRANDS[brand] && (config.travelpayoutsPrograms || []).includes(brand) && /^\d+$/.test(config.travelpayoutsMarker) && /^\d+$/.test(config.travelpayoutsTrs));
@@ -17,7 +26,7 @@ export function affiliateOn(brand) {
 
 /** Partnerský (affiliate) odkaz přes tp.media, je-li pro značku vše nastavené; jinak přímý odkaz. */
 export function affiliate(url, brand) {
-  if (!affiliateOn(brand)) return url;
+  if (!affiliateOn(brand) || !TP_BRANDS[brand].p) return url;
   const b = TP_BRANDS[brand];
   const qs = new URLSearchParams({ campaign_id: String(b.c), marker: config.travelpayoutsMarker, p: String(b.p), trs: config.travelpayoutsTrs, sub_id: 'atlas', u: url });
   return `https://tp.media/r?${qs}`;
@@ -265,6 +274,101 @@ export function carLinks(q) {
     { id: 'bookingcars', name: 'Booking.com Cars', note: 'stejná nabídka v rozhraní Booking.com', url: `https://cars.booking.com/search-results?${rc}&preflang=cs&prefcurrency=CZK` },
     // DiscoverCars neumí předvyplněné hledání (odkazy na výsledky jsou vázané na relaci) → jen úvodní stránka.
     { id: 'discovercars', name: 'DiscoverCars', note: 'srovnání půjčoven – letiště a data zadej na webu', url: affiliate('https://www.discovercars.com/', 'discovercars'), sponsored: affiliateOn('discovercars') },
+    // Economybookings: stránky letišť mají v adrese kontinent a město (/car-rental/europe/italy/rome/fco), které z kódu
+    // letiště neodvodíme, a web robotům odpovídá 403 (tvar se nedal ověřit) → jen úvodní stránka.
+    { id: 'economybookings', name: 'Economybookings', note: 'srovnání půjčoven – letiště a data zadej na webu', url: affiliate('https://www.economybookings.com/', 'economybookings'), sponsored: affiliateOn('economybookings') },
+    ...localrentLink(q.pickupCc),
     ...maps,
   ];
+}
+
+// Localrent (místní půjčovny) jen v zemích ze seznamu na jeho úvodní stránce – stránka země /cs/<země>/ (všech 54
+// ověřeno 30. 11. 2026: 200); název země jako slug anglického názvu, kromě těchto. Jinde Localrent auta nemá.
+const LOCALRENT = new Set('AL AR AM AT AZ BG CL CN HR CY CZ EG FJ FI FR GE DE GR HU IS IN ID IT JM JO KZ KR KG MK MY MT MQ MU MX MD ME MA OM PL PT QA RE RO RS SC SI ES TZ TH TN TR AE UZ VN'.split(' '));
+const LOCALRENT_SLUG = { CZ: 'czech', KR: 'korea', MK: 'macedonia', AE: 'uae', MQ: 'martinique', RE: 'reunion' };
+function localrentLink(cc) {
+  const s = LOCALRENT.has(cc) && (LOCALRENT_SLUG[cc] || slug(COUNTRY_BY_ISO.get(cc)?.en));
+  if (!s) return [];
+  return [{ id: 'localrent', name: 'Localrent', note: `místní půjčovny – ${COUNTRY_BY_ISO.get(cc)?.cs || 'země vyzvednutí'}, místo a data zadej na webu`, url: affiliate(`https://www.localrent.com/cs/${s}/`, 'localrent'), sponsored: affiliateOn('localrent') }];
+}
+
+/**
+ * Odvoz z letiště objednaný předem. Kiwitaxi i GetTransfer mají stránky letišť s názvem, který z kódu letiště neodvodíme
+ * (kiwitaxi.com/en/italy/rome-fiumicino-airport, gettransfer.com/cs/directions/france/nice/airports/cote-d-azur) →
+ * úvodní stránka, letiště a adresu zadá uživatel.
+ */
+export function transferLinks() {
+  return [
+    { id: 'kiwitaxi', name: 'Kiwitaxi', note: 'odvoz z letiště objednaný předem – letiště a adresu zadej na webu', url: affiliate('https://kiwitaxi.com/', 'kiwitaxi'), sponsored: affiliateOn('kiwitaxi') },
+    { id: 'gettransfer', name: 'GetTransfer', note: 'nabídky řidičů na tvoji trasu – letiště a adresu zadej na webu', url: affiliate('https://gettransfer.com/cs', 'gettransfer'), sponsored: affiliateOn('gettransfer') },
+  ];
+}
+
+// Roaming jako doma (nařízení EU 2022/612): EU a EHP (public/data/pretrip.json eea), od 1. 1. 2026 i Moldavsko
+// a Ukrajina (europa.eu Your Europe – Mobile roaming costs, ověřeno 30. 11. 2026) a francouzská nejvzdálenější území
+// EU s vlastním kódem letišť (Guadeloupe, Francouzská Guyana, Martinik, Réunion, Mayotte, Svatý Martin – podle Arcep).
+const EEA = JSON.parse(readFileSync(new URL('../../public/data/pretrip.json', import.meta.url), 'utf8')).eea;
+const ROAM_HOME = new Set([...EEA, 'MD', 'UA', 'GP', 'GF', 'MQ', 'RE', 'YT', 'MF']);
+export const roamsLikeHome = (cc) => ROAM_HOME.has(cc);
+
+// eSIM: stránka země u Airalo /cs/<země>-esim a u Yesim /cs/country/<země>/ – slug anglického názvu země, ověřený proti
+// mapě webu obou partnerů (sitemap 30. 11. 2026). Jiný slug, nebo '' = země tam stránku nemá → ten partner eSIM pro ni
+// neprodává a odkaz se nenabídne (úvodní stránka by sliboval, co nemá).
+const none = (list) => Object.fromEntries(list.split(' ').map((k) => [k, '']));
+const AIRALO = { CG: 'congo', PS: 'palestine-state-of', CI: 'cote-divoire', MK: 'macedonia', US: 'united-states', ...none('BI DJ ER YE SS KI KM CU LY MH MR FM MM PW GQ RU SM KP SO ST SY TM TV IR SB') };
+const YESIM = { CG: 'congo', WS: 'western-samoa', MK: 'macedonia', US: 'united-states', ...none('BI DJ ER GN GW SS KI KM LB LY MH MR FM NA NR PW GQ SM KP SO CF ST SY TG TM TV TL SB') };
+
+/** Datová eSIM pro zemi mimo oblast roamingu jako doma; v ní (a u neznámé země) nic. */
+export function esimLinks(cc) {
+  const c = COUNTRY_BY_ISO.get(cc);
+  if (!c || roamsLikeHome(cc)) return [];
+  const a = AIRALO[cc] ?? slug(c.en);
+  const y = YESIM[cc] ?? slug(c.en);
+  return [
+    a && { id: 'airalo', name: 'Airalo', note: `eSIM s daty – ${c.cs}`, url: affiliate(`https://www.airalo.com/cs/${a}-esim`, 'airalo'), sponsored: affiliateOn('airalo') },
+    y && { id: 'yesim', name: 'Yesim', note: `eSIM s daty – ${c.cs}`, url: affiliate(`https://yesim.app/cs/country/${y}/`, 'yesim'), sponsored: affiliateOn('yesim') },
+  ].filter(Boolean);
+}
+
+// České jméno města → anglické (CITY_CS obráceně) pro Klook, který česky nehledá; Tiqets česky umí (Řím → Řím, Itálie).
+// Víc anglických jmen pro jedno české (Copenhagen i Copenhague, Corfu i Kerkyra) → platí první, proto obráceně.
+const CITY_EN = new Map(Object.entries(CITY_CS).reverse().map(([en, cs]) => [cs, en]));
+/** Vstupenky a výlety ve městě: hledání podle názvu (Tiqets v češtině, Klook anglicky; ověřeno 30. 11. 2026). */
+export function tourLinks(city) {
+  const name = String(city || '').split(/[,(]/)[0].trim();
+  if (!name) return [];
+  return [
+    { id: 'tiqets', name: 'Tiqets', note: `vstupenky do muzeí a památek – ${name}`, url: affiliate(`https://www.tiqets.com/cs/search?q=${enc(name)}`, 'tiqets'), sponsored: affiliateOn('tiqets') },
+    { id: 'klook', name: 'Klook', note: `výlety a vstupenky – ${name} (web anglicky)`, url: affiliate(`https://www.klook.com/search/result/?query=${enc(CITY_EN.get(name) || name)}`, 'klook'), sponsored: affiliateOn('klook') },
+  ];
+}
+
+/** AirHelp: jen hlavní stránka; partnerský odkaz má tvar tp.media/click (marker a trs jen z config). */
+export function airhelpUrl() {
+  if (!affiliateOn('airhelp')) return 'https://www.airhelp.com/cs/';
+  const qs = new URLSearchParams({ shmarker: config.travelpayoutsMarker, promo_id: String(TP_BRANDS.airhelp.promo), source_type: 'link', type: 'click', campaign_id: String(TP_BRANDS.airhelp.c), trs: config.travelpayoutsTrs });
+  return `https://tp.media/click?${qs}`;
+}
+
+/** Náhrada za zpožděný nebo zrušený let: služby, které nárok vymáhají za tebe (za poplatek z náhrady). */
+export function delayLinks() {
+  return [
+    { id: 'compensair', name: 'Compensair', note: 'vyřídí nárok za tebe, při úspěchu si strhne poplatek', url: affiliate('https://www.compensair.com/cs/', 'compensair'), sponsored: affiliateOn('compensair') },
+    { id: 'airhelp', name: 'AirHelp', abbr: 'AH', note: 'vyřídí nárok za tebe, při úspěchu si strhne poplatek', url: airhelpUrl(), sponsored: affiliateOn('airhelp') },
+  ];
+}
+
+/**
+ * Partnerské odkazy průvodce a Objevuj (/api/partners): cc = země cesty čárkou (nejvýš 5, eSIM jen mimo oblast
+ * roamingu jako doma), city = místo v Objevuj (vstupenky). Odvoz z letiště a náhrada za let nezávisí na místě.
+ */
+export function partnerLinks(raw = {}) {
+  const ccs = [...new Set(String(raw.cc || '').toUpperCase().split(','))].filter((c) => /^[A-Z]{2}$/.test(c)).slice(0, 5);
+  const city = String(raw.city || '').replace(/[\u0000-\u001f<>"'`]/g, '').trim().slice(0, 80);
+  return {
+    transfers: transferLinks(),
+    delay: delayLinks(),
+    esim: ccs.map((cc) => ({ cc, links: esimLinks(cc) })).filter((x) => x.links.length),
+    tours: tourLinks(city),
+  };
 }

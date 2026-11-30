@@ -60,7 +60,7 @@ test('zdroje: id odpovídají tomu, co hlásí server (/api/health providers a m
   const idx = read('server/providers/index.js');
   for (const id of ['ryanair', 'wizzair', 'kiwi', 'liteapi', 'xotelo', 'osm', 'travelpayouts']) assert.match(idx, new RegExp(`id: '${id}'`), id);
   assert.match(read('server/lib/mapy.js'), /id: 'mapy', name: 'Mapy\.com', kind: 'maps', enabled:/);
-  assert.match(read('server/index.js'), /affiliate: affiliateOn\('aviasales'\), providers: providerStatus\(\), maps: \[mapyStatus\(\)\]/);
+  assert.match(read('server/index.js'), /affiliate: \(config\.travelpayoutsPrograms \|\| \[\]\)\.some\(affiliateOn\), providers: providerStatus\(\), maps: \[mapyStatus\(\)\]/);
 });
 
 test('Jak to funguje a z čeho žiju: nad zdroji, věta o provizi podle affiliate', () => {
