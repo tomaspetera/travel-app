@@ -1540,10 +1540,14 @@
     const el = $('#heroHomeAsk'); if (!el) return;
     el.hidden = Boolean(S.home?.from?.length);
     if (el.hidden || el.firstChild) return;
-    el.innerHTML = [...SearchHelp.HOME_CITIES.map(c => c[0]), 'geo'].map(c => `<button type="button" class="fchip" data-hh="${esc(c)}">${c === 'geo' ? ikona('poloha') + ' Moje poloha' : esc(c)}</button>`).join('');
+    el.innerHTML = homeChips();
     const all = on => $$('[data-hh]', el).forEach(x => { x.disabled = !on; });
     // bez polohy čipy zůstanou na výběr; s domovem je schová paintHomeAsk
     $$('[data-hh]', el).forEach(b => b.onclick = () => { all(false); homeFromChip(b.dataset.hh, () => all(true)); });
+  }
+  /** Čipy rychlé volby domova: města (SearchHelp.HOME_CITIES) a 'geo' = Moje poloha – pod Odkud nahoře i v „Odkud obvykle létáš?“. */
+  function homeChips() {
+    return [...SearchHelp.HOME_CITIES.map(c => c[0]), 'geo'].map(c => `<button type="button" class="fchip" data-hh="${esc(c)}">${c === 'geo' ? ikona('poloha') + ' Moje poloha' : esc(c)}</button>`).join('');
   }
   /**
    * Čip domova nahoře → místo, kde se Přehled ptá, odkud uživatel létá: bez domova Odkud v hledání na Přehledu
@@ -5246,9 +5250,23 @@
     $('#radarHead').hidden = Boolean(wait);
     if (wait) { paintHomeAsk(); host.innerHTML = ''; return; }
     const rad = +(S.home?.radius ?? 200);
-    host.innerHTML = `<div class="card radar-setup"><div><b>Odkud obvykle létáš?</b><div class="muted" style="font-size:13px">${edit ? 'Tady se ukazují levné lety z okolí tohoto místa. Jiná hledání ho nemění.' : 'Nastav výchozí místo a ukážu ti tu nejlevnější lety z okolí na příštích 6 týdnů.'}</div></div><div class="rs-where"><div class="place-input" id="radarFrom"></div><label class="rs-radius faint">+ letiště do <select id="radarRadius">${[...new Set([0, 50, 100, 150, 200, 300, 400, 500, rad])].sort((a, b) => a - b).map(k => `<option value="${k}"${k === rad ? ' selected' : ''}>${k ? k + ' km' : '0 km (jen tohle)'}</option>`).join('')}</select></label><label class="rs-radius faint">ceny pro <select id="radarAdults">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === Math.min(6, radarAdults()) ? ' selected' : ''}>${n} ${n === 1 ? 'osobu' : n < 5 ? 'osoby' : 'osob'}</option>`).join('')}</select></label></div><div class="row" style="gap:8px"><button class="btn primary" id="radarGo">${edit ? 'Uložit' : 'Nastavit'}</button>${edit ? '<button class="btn ghost" id="radarCancel">Zrušit</button>' : ''}</div></div>`;
+    host.innerHTML = `<div class="card radar-setup"><div><b>Odkud obvykle létáš?</b><div class="muted" style="font-size:13px">${edit ? 'Tady se ukazují levné lety z okolí tohoto místa. Jiná hledání ho nemění.' : 'Nastav výchozí místo a ukážu ti tu nejlevnější lety z okolí na příštích 6 týdnů.'}</div></div><div class="rs-where"><div class="place-input" id="radarFrom"></div><div class="wc-chips" role="group" aria-label="Odkud obvykle létáš – rychlá volba">${homeChips()}</div><label class="rs-radius faint">+ letiště do <select id="radarRadius">${[...new Set([0, 50, 100, 150, 200, 300, 400, 500, rad])].sort((a, b) => a - b).map(k => `<option value="${k}"${k === rad ? ' selected' : ''}>${k ? k + ' km' : '0 km (jen tohle)'}</option>`).join('')}</select></label><label class="rs-radius faint">ceny pro <select id="radarAdults">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === Math.min(6, radarAdults()) ? ' selected' : ''}>${n} ${n === 1 ? 'osobu' : n < 5 ? 'osoby' : 'osob'}</option>`).join('')}</select></label></div><div class="row" style="gap:8px"><button class="btn primary" id="radarGo">${edit ? 'Uložit' : 'Nastavit'}</button>${edit ? '<button class="btn ghost" id="radarCancel">Zrušit</button>' : ''}</div></div>`;
     const pi = new PlaceInput($('#radarFrom'), { origin: true, placeholder: 'Např. Brno, Praha, Vídeň…' });
     if (edit) pi.set(S.home.from, true);
+    // rychlá volba jako pod Odkud nahoře, ať se nemusí psát: čip pole nahradí (domov je pak to místo jako u čipů nahoře,
+    // další místo se dá dopsat) a fokus přejde na Uložit. Neukládá hned (čip nahoře ano – tam okruh, lidi ani Zrušit
+    // nejsou): okruh a lidi z okna platí a Zrušit nic nezmění
+    const chips = $$('[data-hh]', host), all = on => chips.forEach(x => { x.disabled = !on; });
+    const put = p => {
+      all(true);
+      if (!pi.el.isConnected) return; // okno mezitím zavřené (Uložit, Zrušit) – poloha přišla pozdě
+      pi.set([], true); pi.pick(p); say(`Vybráno: ${p.label}`); $('#radarGo').focus();
+    };
+    // během zjišťování polohy čipy zakázané (jako nahoře): dvojí klepnutí nepošle dva dotazy a pozdní poloha nepřepíše
+    // město vybrané mezitím; hlášky bez polohy stejné jako 📍 v Odkud v Letech
+    chips.forEach(b => b.onclick = () => (b.dataset.hh === 'geo'
+      ? (all(false), useMyLocation(put, msg => { all(true); toast(msg, 'err'); }))
+      : put(SearchHelp.homeOf(b.dataset.hh).from[0])));
     $('#radarGo').onclick = () => {
       if (!pi.items.length) return toast('Vyber místo ze seznamu', 'err');
       applyHome({ from: pi.items.slice(), radius: +$('#radarRadius').value, adults: +$('#radarAdults').value || 2 });
