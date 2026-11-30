@@ -401,6 +401,10 @@ test('server/lib/pwa.js: seznam z index.html, verze podle obsahu (ne času změn
     assert.deepEqual(v4.precache, ['./', `js/app-2.js?v=${contentVersion('console.log(2)')}`, 'data/countries.json', 'data/pretrip.json']);
     writeFileSync(path.join(data, 'countries.json'), '[{},{}]');
     assert.notEqual(serviceWorker(dirs).build, v4.build, 'verze se řídí tím, co server opravdu posílá');
+    // oprava samotného sw.js → nová verze, tedy nová mezipaměť: starou i s případnou špatně uloženou stránkou smaže aktivace
+    const v5 = serviceWorker(dirs).build;
+    writeFileSync(path.join(pub, 'sw.js'), `${read('public/sw.js')}\n// oprava\n`);
+    assert.notEqual(serviceWorker(dirs).build, v5);
     // sw.js bez řádků pro dosazení = chyba (test na serveru by ji odhalil dřív než prohlížeč)
     writeFileSync(path.join(pub, 'sw.js'), 'self.addEventListener("fetch", () => {});');
     assert.throws(() => serviceWorker(dirs), /const BUILD/);
@@ -551,12 +555,14 @@ test('service worker: pomalá síť nebo uspaný server → uložená stránka a
   const file = (p, body, type = 'text/javascript') => { net.files[SCOPE + p] = { body, type }; };
   const text = async (ev) => (await ev.responded).text();
   const ask = (id) => new Promise((resolve) => handlers.message({ data: 'atlas-served', ports: [{ postMessage: resolve }], source: { id } }));
-  file('', '<html>v1</html>', 'text/html; charset=utf-8');
+  // stránka aplikace od našeho serveru má vždy svou verzi (server/lib/pwa.js serveIndex)
+  const page = (build) => { net.files[SCOPE] = { body: `<html>${build}</html>`, type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': build } }; };
+  page('v1');
   file('js/app.js', 'app v1');
   await Promise.all(event('install').waits);
 
   // na serveru je nová verze, ale odpovídá pomalu (probouzí se)
-  file('', '<html>v2</html>', 'text/html; charset=utf-8');
+  page('v2');
   file('js/app.js', 'app v2');
   net.delay = 150;
   assert.equal(await text(event('fetch', { request: req('/', { mode: 'navigate' }), resultingClientId: 'c1' })), '<html>v1</html>', 'po PAGE_TIMEOUT uložená stránka');
@@ -571,7 +577,7 @@ test('service worker: pomalá síť nebo uspaný server → uložená stránka a
   net.files[SCOPE] = { body: 'Service Unavailable', type: 'text/html', status: 503 };
   assert.equal(await text(event('fetch', { request: req('/', { mode: 'navigate' }), resultingClientId: 'c4' })), '<html>v1</html>');
   assert.equal(await ask('c4'), 'cache');
-  file('', '<html>v2</html>', 'text/html; charset=utf-8');
+  page('v2');
 
   // rychlá síť: jako dřív vždy ze sítě
   assert.equal(await text(event('fetch', { request: req('/', { mode: 'navigate' }), resultingClientId: 'c3' })), '<html>v2</html>');
@@ -618,11 +624,13 @@ test('service worker: uspaný server (aplikace se serveru dlouho neptala) → ul
   const { net, event, store } = sw;
   const file = (p, body, type = 'text/javascript') => { net.files[SCOPE + p] = { body, type }; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  file('', '<html>v1</html>', 'text/html; charset=utf-8');
+  // různý obsah stránky se stejnou verzí (X-Atlas-Build) – ukládá se poslední ze sítě
+  const page = (body) => { net.files[SCOPE] = { body, type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': 'v1' } }; };
+  page('<html>v1</html>');
   file('js/app.js', 'app v1');
   await Promise.all(event('install').waits);
   // ze sítě by přišla v2 za 150 ms – dřív než PAGE_TIMEOUT, takže bez zkratky by vyhrála síť
-  file('', '<html>v2</html>', 'text/html; charset=utf-8');
+  page('<html>v2</html>');
   net.delay = 150;
   const open = async (worker, id) => {
     const ev = worker.event('fetch', { request: req('/', { mode: 'navigate' }), resultingClientId: id });
@@ -637,7 +645,7 @@ test('service worker: uspaný server (aplikace se serveru dlouho neptala) → ul
   assert.equal(await open(sw, 'c'), '<html>v2</html>', 'požadavek na API před chvílí → server vzhůru');
   event('fetch', { request: req('https://fonts.googleapis.com/css2?family=Inter', { mode: 'cors' }) });
   await wait(100);
-  file('', '<html>v3</html>', 'text/html; charset=utf-8');
+  page('<html>v3</html>');
   assert.equal(await open(sw, 'd'), '<html>v2</html>', 'dlouho nic (cizí weby se nepočítají) → zase uložená stránka (poslední ze sítě) hned');
 
   // čas posledního požadavku je i v mezipaměti: service worker, kterého prohlížeč mezitím uspal, ho převezme
@@ -658,7 +666,8 @@ test('service worker v akci: instalace ze sítě s ověřením, aktivace smaže 
   const { net, store, calls, event } = sw;
   assert.equal(sw.CACHE, 'atlas-v2');
   const file = (p, body, type = 'text/javascript', status = 200) => { net.files[SCOPE + p] = { body, type, status }; };
-  file('', '<html>v2</html>', 'text/html; charset=utf-8');
+  const page = (p, body) => { net.files[SCOPE + p] = { body, type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': 'v2' } }; };
+  page('', '<html>v2</html>');
   file('js/app.js', 'app v2');
   file('css/atlas.css', 'css v2', 'text/css');
   file('data/countries.json', '[2]', 'application/json');
@@ -701,7 +710,7 @@ test('service worker v akci: instalace ze sítě s ověřením, aktivace smaže 
   assert.equal(net.log[0].cache, 'no-cache');
   assert.equal(store.get('atlas-v2').get(`${SCOPE}js/app.js`), 'app v3', 'uložená kopie aktualizovaná');
   // navigace: nový požadavek s ověřením; HTML se ukládá jen jednou, pod adresou aplikace
-  file('?zdroj=plocha', '<html>v3</html>', 'text/html; charset=utf-8');
+  page('?zdroj=plocha', '<html>v3</html>');
   x = await run(req('/?zdroj=plocha', { mode: 'navigate' }));
   assert.equal(x.text, '<html>v3</html>');
   assert.deepEqual([net.log.at(-1).cache, net.log.at(-1).redirect], ['no-cache', 'manual']);
@@ -752,7 +761,7 @@ test('písma vzhledu Letsi: vzhled je výchozí, proto jsou v sadě pro instalac
   const src = (build) => read('public/sw.js').replace(/^const BUILD = .*$/m, `const BUILD = '${build}';`).replace(/^const PRECACHE = .*$/m, `const PRECACHE = ${JSON.stringify(['./'])};`);
   const sw = loadSw(src('v1'));
   const { net, store, event } = sw;
-  net.files[SCOPE] = { body: '<html>v1</html>', type: 'text/html; charset=utf-8' };
+  net.files[SCOPE] = { body: '<html>v1</html>', type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': 'v1' } };
   for (const f of fonts) net.files[SCOPE + f] = { body: `písmo ${f}`, type: 'font/woff2' };
   await Promise.all(event('install').waits);
   await Promise.all(event('activate').waits);
@@ -784,6 +793,7 @@ test('písma vzhledu Letsi: vzhled je výchozí, proto jsou v sadě pro instalac
   const v2 = loadSw(src('v2'));
   v2.store.set('atlas-v1', store.get('atlas-v1'));
   Object.assign(v2.net, { files: net.files });
+  net.files[SCOPE] = { body: '<html>v2</html>', type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': 'v2' } };
   await Promise.all(v2.event('install').waits);
   await Promise.all(v2.event('activate').waits);
   assert.deepEqual([...v2.store.keys()], ['atlas-v2']);
@@ -809,6 +819,85 @@ test('service worker: instalace během nasazení – stránka od starého server
   assert.equal(sw.calls.skip, 1);
 });
 
+test('service worker: uspaný server – načítací stránka Renderu (HTML bez X-Atlas-Build, 200 i 503) se místo uložené stránky aplikace neukáže a nikdy neuloží', async () => {
+  const src = read('public/sw.js').replace(/^const BUILD = .*$/m, "const BUILD = 'v1';")
+    .replace(/^const PRECACHE = .*$/m, `const PRECACHE = ${JSON.stringify(['./', 'js/app.js'])};`);
+  const html = 'text/html; charset=utf-8';
+  const app = (body, build = 'v1') => ({ body, type: html, headers: { 'x-atlas-build': build } });
+  // Render ukazuje prohlížečům svou stránku, dokud se server probouzí – rychle, bez hlaviček našeho serveru
+  const RENDER = { body: '<html>Render: probouzí se</html>', type: html };
+  const sw = loadSw(src);
+  const { net, store, event, handlers } = sw;
+  net.files[SCOPE] = app('<html>v1</html>');
+  net.files[`${SCOPE}js/app.js`] = { body: 'app v1' };
+  await Promise.all(event('install').waits);
+  const shell = () => store.get('atlas-v1').get(SCOPE);
+  const ask = (id) => new Promise((resolve) => handlers.message({ data: 'atlas-served', ports: [{ postMessage: resolve }], source: { id } }));
+  const open = async (worker, id, extra = {}) => {
+    const ev = worker.event('fetch', { request: req('/', { mode: 'navigate' }), resultingClientId: id, ...extra });
+    const res = await ev.responded;
+    await Promise.all(ev.waits);
+    return [res.status, await res.text()];
+  };
+  const page = (f) => new BasicResponse(f.body, { status: f.status || 200, headers: { 'content-type': f.type, ...f.headers } });
+
+  // stránka Renderu přes navigation preload (je tu dřív než časovač ASLEEP_AFTER), 200 i 503: uložená stránka aplikace,
+  // její soubory z uložené sady – aplikace naběhne a „Probouzím se…“ ukáže sama (dotazy na API visí)
+  for (const [i, f] of [RENDER, { ...RENDER, status: 503 }].entries()) {
+    net.files[SCOPE] = f;
+    assert.deepEqual(await open(sw, `r${i}`, { preloadResponse: Promise.resolve(page(f)) }), [200, '<html>v1</html>'], `stav ${f.status || 200}`);
+    assert.equal(await ask(`r${i}`), 'cache');
+    assert.equal(shell(), '<html>v1</html>', 'stránka Renderu se neuloží');
+  }
+  net.files[`${SCOPE}js/app.js`] = { body: '' };
+  assert.equal(await (await event('fetch', { request: req('/js/app.js'), clientId: 'r0' }).responded).text(), 'app v1');
+  // i když se aplikace serveru právě ptala (server „vzhůru“ – ASLEEP_AFTER nepomůže) a bez preload
+  net.files[SCOPE] = RENDER;
+  assert.deepEqual(await open(sw, 'r2'), [200, '<html>v1</html>']);
+  assert.equal(shell(), '<html>v1</html>');
+
+  // server vzhůru: stránka aplikace ze sítě jako dřív (uloží se jen tahle verze), nová verze se ukáže, ale neuloží
+  net.files[SCOPE] = app('<html>v1 nová</html>');
+  assert.deepEqual(await open(sw, 'a1'), [200, '<html>v1 nová</html>']);
+  assert.equal(shell(), '<html>v1 nová</html>');
+  net.files[SCOPE] = app('<html>v2</html>', 'v2');
+  assert.deepEqual(await open(sw, 'a2'), [200, '<html>v2</html>']);
+  assert.equal(shell(), '<html>v1 nová</html>');
+  // soubor otevřený v panelu (ne HTML) se ukáže, ale pod stránku aplikace se neuloží
+  net.files[`${SCOPE}icons/icon-512.png`] = { body: 'png', type: 'image/png' };
+  const ev = event('fetch', { request: req('/icons/icon-512.png', { mode: 'navigate' }) });
+  assert.equal(await (await ev.responded).text(), 'png');
+  await Promise.all(ev.waits);
+  assert.equal(shell(), '<html>v1 nová</html>');
+  assert.ok(!store.get('atlas-v1').has(`${SCOPE}icons/icon-512.png`));
+
+  // první návštěva (nic uloženého): jiná možnost není – stránka Renderu se ukáže, ale neuloží
+  const first = loadSw(src);
+  first.net.files[SCOPE] = RENDER;
+  assert.deepEqual(await open(first, 'f'), [200, '<html>Render: probouzí se</html>']);
+  assert.ok(!(first.store.get('atlas-v1') || new Map()).has(SCOPE));
+
+  // instalace: stránka bez verze (Render, wifi s přihlášením) se neuloží – instalace selže a prohlížeč ji zkusí znovu
+  const inst = loadSw(src);
+  inst.net.files = { [SCOPE]: RENDER, [`${SCOPE}js/app.js`]: { body: 'app v1' } };
+  await assert.rejects(Promise.all(inst.event('install').waits), /verze žádné/);
+  // ani stránka s chybou (503) se nepřeskočí jako chybějící soubor – aktivace by smazala starou mezipaměť i se stránkou
+  inst.net.files[SCOPE] = { ...RENDER, status: 503 };
+  await assert.rejects(Promise.all(inst.event('install').waits), /stavem 503/);
+  assert.equal(inst.calls.skip, 0);
+  assert.ok(!(inst.store.get('atlas-v1') || new Map()).has(SCOPE));
+
+  // instalace se starší kopií, kterou uložil předchozí service worker (stránka Renderu pod adresou aplikace): nová
+  // verze ji nepřevezme – stránku stáhne ze sítě a starou mezipaměť aktivace smaže
+  inst.store.set('atlas-v0', new Map([[SCOPE, RENDER.body]]));
+  inst.net.files[SCOPE] = app('<html>v1</html>');
+  await Promise.all(inst.event('install').waits);
+  await Promise.all(inst.event('activate').waits);
+  assert.deepEqual([...inst.store.keys()], ['atlas-v1']);
+  inst.net.files[SCOPE] = RENDER;
+  assert.deepEqual(await open(inst, 'n'), [200, '<html>v1</html>']);
+});
+
 test('service worker: soubory s otiskem v adrese (js/app.js?v=…) bez ověření u serveru; uloží jen obsah, který server potvrdil (X-Atlas-Hash)', async () => {
   const A = 'js/app.js?v=aaaaaaaaaa', C = 'css/atlas.css?v=cccccccccc', OLD = 'js/stary.js?v=0000000000', CF = 'js/cf.js?v=dddddddddd';
   const precache = ['./', A, C, 'js/pwa.js', OLD, CF];
@@ -817,7 +906,7 @@ test('service worker: soubory s otiskem v adrese (js/app.js?v=…) bez ověřen�
   // odpověď serveru na adresu, jejíž otisk sedí s obsahem (server/index.js serveFile)
   const ok = (p) => ({ 'cache-control': 'public, max-age=31536000, immutable', 'x-atlas-hash': p.split('?v=')[1] });
   const file = (p, body, type = 'text/javascript', headers = {}) => { net.files[SCOPE + p] = { body, type, headers }; };
-  file('', '<html>v5</html>', 'text/html; charset=utf-8', { 'cache-control': 'no-cache' });
+  file('', '<html>v5</html>', 'text/html; charset=utf-8', { 'cache-control': 'no-cache', 'x-atlas-build': 'v5' });
   file(A, 'app v5', 'text/javascript', ok(A));
   file(C, 'css v5', 'text/css', ok(C));
   file('js/pwa.js', 'pwa v5', 'text/javascript', { 'cache-control': 'no-cache' });
@@ -875,12 +964,12 @@ test('service worker: po aktivaci skripty z uložené sady jednou znovu uloží 
   const precache = ['./', 'js/app.js', 'js/flights.js', 'css/atlas.css', 'data/countries.json', 'js/smazany.js'];
   const src = read('public/sw.js').replace(/^const BUILD = .*$/m, "const BUILD = 'v3';").replace(/^const PRECACHE = .*$/m, `const PRECACHE = ${JSON.stringify(precache)};`);
   const files = {
-    '': ['<html>v3</html>', 'text/html; charset=utf-8'], 'js/app.js': ['app v3'], 'js/flights.js': ['lety v3'],
+    '': ['<html>v3</html>', 'text/html; charset=utf-8', { 'x-atlas-build': 'v3' }], 'js/app.js': ['app v3'], 'js/flights.js': ['lety v3'],
     'css/atlas.css': ['css v3', 'text/css'], 'data/countries.json': ['[3]', 'application/json'],
   };
   const installed = async () => {
     const sw = loadSw(src);
-    for (const [p, [body, type = 'text/javascript']] of Object.entries(files)) sw.net.files[SCOPE + p] = { body, type };
+    for (const [p, [body, type = 'text/javascript', headers]] of Object.entries(files)) sw.net.files[SCOPE + p] = { body, type, headers };
     await Promise.all(sw.event('install').waits);
     sw.puts.length = 0; sw.net.log.length = 0;
     return sw;
@@ -907,7 +996,7 @@ test('service worker: stránka přes navigation preload (požadavek odeslaný u�
   const sw = loadSw(src);
   const { net, store, event, ctx } = sw;
   const file = (p, body, type = 'text/javascript') => { net.files[SCOPE + p] = { body, type }; };
-  file('', '<html>v1</html>', 'text/html; charset=utf-8');
+  net.files[SCOPE] = { body: '<html>v1</html>', type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': 'v1' } };
   file('js/app.js', 'app v1');
   await Promise.all(event('install').waits);
   // aktivace zapne navigation preload, umí-li to prohlížeč (bez navigationPreload – testy výš – nic)
