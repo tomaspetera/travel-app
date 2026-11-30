@@ -1,6 +1,6 @@
 /* ATLAS – ⭐ nabídka placené verze jako „falešné dveře“: stránka Zdarma × Plus, list při druhé cestě, Sešit cesty,
-   karta 14 dní před odletem a otázka, kolik by Plus stálo za rok. Platby zatím neběží – nic se nezamyká ani nemaže
-   bez výslovného potvrzení, každé tlačítko poctivě řekne, že Plus teprve chystáme. Co lidé zvolí, se počítá jen
+   karta 14 dní před odletem a otázka, kolik by Plus stálo za rok. Platby zatím neběží – nic se nezamyká ani nemaže,
+   cest jde uložit kolik chceš a každé tlačítko poctivě řekne, že Plus teprve chystáme. Co lidé zvolí, se počítá jen
    souhrnně (Count.hit, události ze seznamu EVENTS v server/lib/counts.js). Do prohlížeče se ukládá jen den poslední
    otázky na cenu a skryté karty sešitu – žádný identifikátor. Čisté funkce (bez DOM) testuje test/plus.test.js. */
 (function () {
@@ -30,7 +30,7 @@
   // z průvodce (stejné místo a začátek) z ní cestu z Objevuj nedělá.
   const fromExplore = t => Boolean(t.explore && !t.tripId);
   /**
-   * Počítá se cesta do „jedné cesty zdarma“? Ano: rozpracovaná nebo budoucí (návrat dnes a později, nebo bez data).
+   * Počítá se cesta do plánované „jedné cesty zdarma“ (dnes limit není – jen kvůli listu při další cestě)? Ano: rozpracovaná nebo budoucí (návrat dnes a později, nebo bez data).
    * Ne: proběhlá, z Objevuj, od jiného a sama uložená rozpracovaná cesta z průvodce (auto: true). Tu průvodce ukládá
    * potichu, jakmile se pokročí za výběr letu, a ↺ Začít znovu nebo nová cesta ji bez ptaní zase odeberou – člověk ji
    * vědomě neuložil, list by mu jinak připomínal cestu, o které neví. Počítat se začne, až ji uloží sám (💾).
@@ -45,7 +45,7 @@
     const at = t => (isYmd(t.start) ? t.start : '9999');
     return (Array.isArray(trips) ? trips : []).filter(t => counts(t, today)).sort((a, b) => at(a).localeCompare(at(b)));
   }
-  /** Ukázat list „Místo pro jednu cestu máš obsazené“: nová cesta by se počítala a jedna započítaná už je. */
+  /** Ukázat list „Ukládáš další cestu“: nová cesta by se počítala a jedna započítaná už je. */
   function needsGate(trips, newTrip, today) {
     if (newTrip && !counts(newTrip, today)) return false;
     return countedTrips(trips, today).length > 0;
@@ -80,7 +80,7 @@
   /** Věta karty. gen = cíl ve 2. pádě (app.js doGen), když jde jistě vyskloňovat – jinak věta s cílem v 1. pádě. */
   function cardText(pick, gen) {
     const t = pick.trip, go = t.ground ? 'jedeš' : 'letíš', dest = placeOf(t);
-    return `${inDays(pick.days)} ${gen ? `${go} do ${gen}` : `tě čeká ${dest}`}. Vezmi si cestu s sebou – sešit k tisku i do telefonu.`;
+    return `${inDays(pick.days)} ${gen ? `${go} do ${gen}` : `tě čeká ${dest}`}. Sešit cesty k tisku i do telefonu chystáme – ukázat náhled?`;
   }
   // název cesty pro člověka: u cesty z průvodce cíl (název nese i datum), jinak název, který si dal
   const placeOf = t => String((t.tripId ? t.dest : t.name || t.dest) || 'cesta').trim();
@@ -100,30 +100,22 @@
   }
 
   /**
-   * Průběh listu limitu bez DOM (io = obsluha okna, testy dosadí vlastní). Pravidla: nic se nezablokuje – proceed()
-   * se zavolá vždy (volba, zavření listu bez volby, zrušené potvrzení a pak zavření), právě jednou; maže se jen
-   * po potvrzeném Nahradit, a to až po uložení nové cesty. proceed(true) = list byl vidět, volající už nikam
-   * nepřechází (list mohl nechat otevřenou otázku na cenu). → null (list netřeba, proceed(false) už proběhlo)
-   * nebo { cur, choose(volba), closed() }.
+   * Průběh listu při další cestě bez DOM (io = obsluha okna, testy dosadí vlastní). Limit cest neexistuje, list jen
+   * měří zájem o Plus: nic se nezablokuje ani nesmaže – proceed() se zavolá vždy (Uložit, Chci Plus i zavření listu
+   * bez volby), právě jednou. proceed(true) = list byl vidět, volající už nikam nepřechází (list mohl nechat otevřenou
+   * otázku na cenu). → null (list netřeba, proceed(false) už proběhlo) nebo { choose(volba), closed() }.
    */
   function gateFlow(trips, newTrip, today, io) {
     if (!needsGate(trips, newTrip, today)) { io.proceed(false); return null; }
-    const list = countedTrips(trips, today), cur = list[0], name = placeOf(cur);
     let done = false;
     const go = () => { if (!done) { done = true; io.proceed(true); } };
-    io.show(sheetHtml(cur, list.length));
+    io.show(sheetHtml());
     io.hit('limit_shown');
     return {
-      cur,
       choose(c) {
         if (done) return;
-        if (c === 'plus') { io.hit('limit_plus'); go(); io.thanks(list.length); }
-        else if (c === 'download') { io.hit('limit_download'); io.download(); io.close(); go(); }
-        else if (c === 'replace') {
-          io.hit('limit_replace');
-          if (!io.confirm(`Smazat cestu „${name}“ z Mých cest? Nová cesta se uloží místo ní.`)) return;
-          io.close(); go(); io.remove(cur);
-        }
+        if (c === 'plus') { io.hit('limit_plus'); go(); io.thanks(); }
+        else if (c === 'save') { io.close(); go(); }
       },
       closed: go,
     };
@@ -141,27 +133,23 @@
   }
   // kind → [text tlačítka, nadpis okna, co by to dělalo]; události plus_<kind>_shown a plus_<kind>_click v EVENTS
   const SOON_KIND = {
-    similar: ['Naplánuj podobnou · Plus', 'Naplánuj podobnou', 'Cestu zkopíruješ jedním klepnutím na nový termín: trasa, noci, program po dnech, vlastní věci k sbalení i rozpočet. Ceny se načtou znovu.'],
-    pack: ['Uložit jako šablonu · Plus', 'Moje balicí seznamy', 'Seznam si uložíš jako šablonu (Moře, Hory s dětmi…) a vlastní položky ti zůstanou pro další cesty. Každý z party dostane svůj seznam k odškrtání.'],
+    similar: ['Naplánuj podobnou · Plus brzy', 'Naplánuj podobnou', 'Cestu zkopíruješ jedním klepnutím na nový termín: trasa, noci, program po dnech, vlastní věci k sbalení i rozpočet. Ceny se načtou znovu.'],
+    pack: ['Uložit jako šablonu · Plus brzy', 'Moje balicí seznamy', 'Seznam si uložíš jako šablonu (Moře, Hory s dětmi…) a vlastní položky ti zůstanou pro další cesty. Každý z party dostane svůj seznam k odškrtání.'],
   };
   /** Tlačítko pro kind z SOON_KIND; key = která věc (cesta) – zobrazení se počítá jednou za načtení pro kind a key. */
   const soonBtn = (kind, key) => `<button type="button" class="linkbtn plus-soon" data-plus-soon="${kind}" data-plus-key="${h(key)}">${h(SOON_KIND[kind][0])}</button>`;
 
   /* ---------- HTML ---------- */
-  // n = kolik započítaných cest už je: kdo jich má víc (uložené před limitem), tomu „jednu“ a „obě“ lhaly
-  const uloz = n => (n <= 4 ? `uložené ${n} cesty` : `uložených ${n} cest`);
-  function sheetHtml(cur, n = 1) {
-    const name = h(placeOf(cur)), term = termTxt(cur), dot = term.endsWith('.') ? '' : '.';
-    return `<div class="modal-body plus-sheet">
-      <h3>${n > 1 ? 'Zdarma je místo pro jednu cestu' : 'Místo pro jednu cestu máš obsazené'}</h3>
-      <p>${n > 1 ? `Teď tu máš ${uloz(n)}, nejbližší <b>${name}</b> ${h(term)}${dot}` : `Zdarma si tu držíš jednu cestu – teď <b>${name}</b> ${h(term)}${dot}`}</p>
+  // List při další cestě: limit cest není (podmínky odd. 3 – Letsi je zdarma), takže žádné „místo pro jednu cestu“
+  // ani nabídka starou cestu smazat – jen pravda a otázka, jestli by Plus chtěl (falešné dveře, limit_plus).
+  const sheetHtml = () => `<div class="modal-body plus-sheet">
+      <h3>Ukládáš další cestu</h3>
+      <p>Cest si teď uložíš, kolik chceš – všechny jsou zdarma. Plus chystáme na jaro, chtěl bys ho?</p>
       <div class="plus-acts">
-        <button type="button" class="btn primary" data-pl="plus">Nechat si ${n > 1 ? 'všechny' : 'obě'} · Plus</button>
-        <button type="button" class="btn" data-pl="download">Stáhnout ${name} do souboru a začít novou</button>
-        <button type="button" class="btn ghost" data-pl="replace">Nahradit ${name} novou cestou</button>
+        <button type="button" class="btn primary" data-pl="save">Uložit</button>
+        <button type="button" class="btn" data-pl="plus">Chci Plus</button>
       </div>
     </div>`;
-  }
   // Anketa po „Chci Plus“: co z chystaného Plus ušetří nejvíc času. Počítá se jen klepnutá volba (události plus_q_*),
   // stejně jako otázka na cenu nejvýš jednou za 30 dní (do prohlížeče jen den, atlas_time_q).
   const TIME = [['plus_q_similar', 'Naplánuj podobnou'], ['plus_q_sesit', 'Sešit s průvodcem zemí'], ['plus_q_pack', 'Balicí šablony'],
@@ -180,7 +168,8 @@
   const FREE = [
     ['Hledání letenek, orientační ceny a\u00a0ověření u\u00a0prodejce', 'ano', 'ano'],
     ['Informace o zemích a Objevuj', 'ano', 'ano'],
-    ['Naplánované cesty (i\u00a0z\u00a0„Poskládej“)', 'jedna', 'neomezeně'], // pevné mezery: závorka se zalomí celá
+    // dnes je cest neomezeně zdarma – sloupec Zdarma je plán po spuštění Plus, tady to musí stát přímo v řádku
+    ['Naplánované cesty (i\u00a0z\u00a0„Poskládej“)', 'jedna (dnes neomezeně)', 'neomezeně'], // pevné mezery: závorka se zalomí celá
     ['Záloha do souboru a sdílení cesty', 'ano', 'ano'],
     ['Balicí seznam podle počasí', 'ano', 'ano'], // chytrý seznam zůstává zdarma – Plus si jen pamatuje a dělí
     ['Kódy rezervací', 'ano', 'ano'], // dnes zdarma – vzít je by bylo zamčení bezplatné funkce
@@ -205,7 +194,7 @@
   function pageHtml(health) {
     return `<div class="modal-body plus-page">
       <h3>${h(NAME)}</h3>
-      <p>Co zůstane zdarma a co chystáme navíc.</p>
+      <p>Dnes je všechno zdarma a bez omezení. Tabulka ukazuje, co zůstane zdarma i po spuštění Plus a co chystáme navíc.</p>
       <table class="plus-table"><thead><tr><th scope="col">Co</th><th scope="col">Zdarma</th><th scope="col">Plus <small>${SOON}</small></th></tr></thead>
         <tbody>${FREE.map(([what, a, b]) => `<tr><th scope="row">${h(what)}</th><td>${cell(a)}</td><td>${cell(b)}</td></tr>`).join('')}</tbody></table>
       <p class="faint plus-small" id="plusLives">${h(livesTxt(health))}</p>
@@ -221,6 +210,7 @@
       : '<p class="faint">Program po dnech doplní průvodce cestou.</p>';
     return `<div class="modal-body plus-page">
       <h3>Sešit cesty</h3>
+      <p class="faint">Chystáme na jaro do ${h(NAME)} – tohle je náhled.</p>
       <div class="ss-prev" aria-label="Náhled sešitu"><div class="ss-title">${h(placeOf(t))}</div><div class="faint ss-term">${h(termTxt(t))}</div>${dayHtml}</div>
       <p>${h(line)}</p>
       <div id="plusAfter"><button type="button" class="btn primary block" id="sesitWant">Chci sešit</button></div>
@@ -375,15 +365,11 @@
     let sheet = null, obs = null;
     const f = gateFlow(S.trips, newTrip, ymd(), {
       proceed: asked => { if (obs) obs.disconnect(); proceed(asked); },
-      show: html => { modalOpen(html); sheet = q('#modal .plus-sheet'); },
+      show: html => { modalOpen(html, { x: true }); sheet = q('#modal .plus-sheet'); },
       hit,
-      // nadpis „máš obsazené“ a počet cest by pod odpovědí „nech si je“ odporovaly – cesta se už uložila (proceed před thanks)
-      thanks: n => { if (sheet) { sheet.querySelector('h3').textContent = 'Cesta se uložila'; sheet.querySelector('h3 + p').hidden = true; after(sheet.querySelector('.plus-acts'), `Plus chystáme na jaro. Do té doby si nech ${n > 1 ? 'všechny' : 'obě'} cesty zdarma – zůstanou ti.`); } },
-      download: () => { if (window.Backup && Backup.download) { Backup.download(); toast('Záloha stažena – cesta v ní je'); } },
+      // „Ukládáš další cestu“ by pod poděkováním odporovalo – cesta se už uložila (proceed před thanks)
+      thanks: () => { if (sheet) { sheet.querySelector('h3').textContent = 'Cesta se uložila'; sheet.querySelector('h3 + p').hidden = true; after(sheet.querySelector('.plus-acts'), 'Plus chystáme na jaro – dáme vědět tady v aplikaci.'); } },
       close: () => modalClose(),
-      confirm: msg => confirm(msg),
-      // app.js delTrip: cestu otevřenou v průvodci odebere i z něj a nabídne ↩ Vrátit
-      remove: t => { const i = S.trips.indexOf(t); if (i >= 0) window.delTrip(i); },
     });
     if (!f) return false;
     sheet.querySelectorAll('[data-pl]').forEach(b => { b.onclick = () => f.choose(b.dataset.pl); });

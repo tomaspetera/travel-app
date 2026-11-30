@@ -1,4 +1,4 @@
-// Předstartovní kontrola – Plus a měření: list limitu u víc uložených cest nelže o „jedné cestě“, karta Sešitu na
+// Předstartovní kontrola – Plus a měření: list při další cestě nelže o limitu (ani „jedné cestě“), karta Sešitu na
 // Přehledu se počítá jako zobrazení (až když je vidět, jednou), Moje cesty z lišty se počítají jako Moje cesty,
 // volba v přepínači souhlasu zavře kartu na Přehledu a Cesty návštěv ve statistikách mají české popisky kroků.
 import { test } from 'node:test';
@@ -26,20 +26,16 @@ function sheet(trips) {
   return o;
 }
 
-test('list limitu: u dvou a víc uložených cest počet a „všechny“, ne „držíš jednu cestu“ a „obě“; u jedné beze změny', () => {
-  const two = sheet([lis, rim]);
-  assert.doesNotMatch(two.html, /držíš jednu cestu|obsazené|obě/);
-  assert.match(two.html, /uložené 2 cesty, nejbližší <b>Lisabon<\/b> 5\.–9\.\u00a01\./);
-  assert.match(two.html, /Nechat si všechny · Plus/);
-  assert.deepEqual(two.thanks, [2], 'poděkování ví, kolik cest už je');
-  assert.match(sheet([lis, rim, par, { ...par, name: 'Vídeň' }, { ...par, name: 'Oslo' }]).html, /uložených 5 cest/);
-
-  const one = sheet([lis]);
-  assert.match(one.html, /<h3>Místo pro jednu cestu máš obsazené<\/h3>/);
-  assert.match(one.html, /Zdarma si tu držíš jednu cestu – teď <b>Lisabon<\/b> 5\.–9\.\u00a01\./);
-  assert.match(one.html, /Nechat si obě · Plus/);
-  assert.deepEqual(one.thanks, [1]);
-  // po volbě Plus se cesta už uložila – nadpis „máš obsazené“ nad „nech si je“ by odporoval
+test('list při další cestě: u jedné i víc uložených cest stejný pravdivý text – žádný limit, počty cest ani „obě“', () => {
+  const one = sheet([lis]), two = sheet([lis, rim]), five = sheet([lis, rim, par, { ...par, name: 'Vídeň' }, { ...par, name: 'Oslo' }]);
+  for (const o of [one, two, five]) {
+    assert.match(o.html, /<h3>Ukládáš další cestu<\/h3>/);
+    assert.match(o.html, /všechny jsou zdarma/);
+    assert.doesNotMatch(o.html, /držíš jednu cestu|jednu cestu|obsazené|obě|uložen\S* \d+ cest|Lisabon|Nechat si/);
+    assert.equal(o.thanks.length, 1, 'po Chci Plus poděkování');
+  }
+  assert.equal(one.html, two.html, 'text nezávisí na počtu cest');
+  // po volbě Plus se cesta už uložila – nadpis „Ukládáš další cestu“ by nad poděkováním odporoval
   assert.match(read('public/js/plus.js'), /sheet\.querySelector\('h3'\)\.textContent = 'Cesta se uložila'/);
 });
 

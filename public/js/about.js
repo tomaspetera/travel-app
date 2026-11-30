@@ -12,6 +12,8 @@
   const okEmail = v => typeof v === 'string' && /^[\w.+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/i.test(v);
   // 💛 Podpořit ATLAS: jen platební odkaz Stripe (config.js cleanPayUrl) – u tlačítka stojí, že platbu zpracovává Stripe
   const okPay = v => typeof v === 'string' && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_-]{4,80}$/.test(v);
+  // veřejný repozitář – odvozená data pod ODbL (letiště, oblasti) musí být k dispozici i se skripty (ODbL 4.6)
+  const REPO = 'https://github.com/tomaspetera/travel-app';
 
   // Odkud jsou data – podle server/providers, server/lib a README (Odkud bere ceny, Data a licence). Tady jen zdroje,
   // které běží vždy; letenky, ubytování, vlak a Mapy.com jdou na serveru vypnout – ty skládá sources() z /api/health.
@@ -69,11 +71,12 @@
     return 'Ceny jsou orientační – před nákupem je ověř u prodejce.';
   }
 
-  /** Věta o provizi podle /api/health affiliate (partnerské odkazy Travelpayouts); bez health žádná. */
+  /** Věta o provizi podle /api/health affiliate (partnerské odkazy Travelpayouts); bez health žádná. Partnerská smlouva
+      jen tady – napevno by v DEMO (affiliate:false) odporovala „provizi z nich nemám“. */
   function earnings(health) {
     if (!health || typeof health.affiliate !== 'boolean') return '';
     return health.affiliate
-      ? 'Z některých odkazů na prodejce můžu dostat provizi. Cenu ani pořadí výsledků to nemění. Takové odkazy jsou označené jako <span class="ad-tag">partnerský odkaz</span>.'
+      ? 'S některými prodejci mám partnerskou smlouvu a z jejich odkazů můžu dostat provizi. Cenu ani pořadí výsledků to nemění. Takové odkazy jsou označené jako <span class="ad-tag">partnerský odkaz</span>.'
       : 'Odkazy na prodejce jsou obyčejné odkazy, provizi z nich nemám.';
   }
 
@@ -104,6 +107,8 @@
   function html({ version = '', build = '', email = null, screen = '', backup = true, support = null, operator = '', health = null, help = null } = {}) {
     const mail = mailto(email, version, screen), pay = okPay(support) ? support : null, earn = earnings(health);
     const op = typeof operator === 'string' ? operator.trim().slice(0, 200) : '';
+    // hodnocení hotelů jen se zapnutým Xotelem (jako sources()) – v čistém režimu by okno slibovalo zdroj, který neběží
+    const ta = Boolean(health && Array.isArray(health.providers) && health.providers.some(p => p && p.id === 'xotelo' && p.enabled === true));
     return `<div class="modal-body about-modal">
       <h3 style="margin-bottom:8px">O aplikaci a soukromí</h3>
       <p style="font-size:14px">Letsi najde levné letenky ze všech letišť ve tvém okolí a poskládá z nich celou cestu – ubytování, dopravu na letiště i na místě, program a shrnutí s odkazy k rezervaci. Je zdarma, bez účtu a bez registrace. Letenky ani hotely neprodává: rezervuješ vždy přímo u aerolinky nebo partnera.</p>
@@ -112,24 +117,24 @@
       <p style="font-size:14px">${buyLine(health, true)} Hledání a plánování je zdarma a bez reklamních bannerů. Od 23. 10. 2027 bude podle nařízení EU výchozí cena letenky včetně kabinového kufru (odhad příplatku aerolinky). <b>Žádná aerolinka ani partner si za lepší pozici neplatí.</b>${earn ? ` ${earn}` : ''}</p>
       <h4 class="ab-h">Odkud jsou data</h4>
       <ul class="ab-list">${sources(health).map(([i, t, d]) => `<li><span aria-hidden="true">${i}</span> <b>${h(t)}</b> – ${h(d)}</li>`).join('')}</ul>
-      <p class="faint" style="font-size:12px">Předpověď <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> a seznam míst <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> jsou pod licencí <a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>, v aplikaci upravené (denní souhrny, výběr míst). Stejně ceny paliva z <a href="https://data.csu.gov.cz/datastat/info/SADA/CENPHMT" target="_blank" rel="noopener">ČSÚ</a> a <a href="https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en" target="_blank" rel="noopener">Weekly Oil Bulletin</a> (© Evropská unie; upraveno – přepočet na Kč/l) a vlajky <a href="https://twitter.github.io/twemoji" target="_blank" rel="noopener">Twemoji</a>. Letiště obsahují data © <a href="https://openflights.org/data" target="_blank" rel="noopener">OpenFlights</a> pod licencí <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Fotky měst dodávají <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>, Unsplash a Wikimedia Commons – autor je u každé fotky pod ⓘ. Kurzy: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>.</p>
-      <p style="font-size:14px;margin-top:10px">Letsi není spojen s žádnou leteckou společností ani prodejcem; ceny a odkazy jsou z veřejných a partnerských zdrojů.</p>
+      <p class="faint" style="font-size:12px">Předpověď <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> a seznam míst <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> jsou pod licencí <a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>, v aplikaci upravené (denní souhrny, výběr míst). Stejně ceny paliva z <a href="https://data.csu.gov.cz/datastat/info/SADA/CENPHMT" target="_blank" rel="noopener">ČSÚ</a> a <a href="https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en" target="_blank" rel="noopener">Weekly Oil Bulletin</a> (© Evropská unie; upraveno – přepočet na Kč/l) a vlajky <a href="https://twitter.github.io/twemoji" target="_blank" rel="noopener">Twemoji</a>. Letiště obsahují data © <a href="https://openflights.org/data" target="_blank" rel="noopener">OpenFlights</a> a oblasti data © přispěvatelé OpenStreetMap pod licencí <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>; <a href="${REPO}/tree/main/data" target="_blank" rel="noopener">Odvozená data (ODbL)</a> (data/airports.json a data/regions.json i <a href="${REPO}/tree/main/scripts" target="_blank" rel="noopener">skripty</a>, kterými vznikly) jsou ve veřejném repozitáři. Fotky měst dodávají <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>, Unsplash a Wikimedia Commons – autor je u každé fotky pod ⓘ. Kurzy: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>.</p>
+      <p style="font-size:14px;margin-top:10px">Letsi nepatří žádné aerolince ani prodejci.</p>
       <h4 class="ab-h">Co se ukládá a kam</h4>
       <ul class="ab-list">
         <li><b>Jen v tomhle prohlížeči na tomhle zařízení</b> (localStorage): cesty, hlídané ceny, odložené nabídky, domov, navštívené země, oblíbená a skrytá místa, poslední i rozepsané hledání, nastavení, zda chceš být tester a které krátké otázky testovací verze už padly (odpovědi ne). Na jiné zařízení je přeneseš odkazem (📲 Přenést do jiného zařízení) nebo zálohou.</li>
         <li><b>Na serveru nic o tobě</b>: žádný účet ani profil. <b>Žádné cookies ani sledování jednotlivců</b> – kromě záznamu návštěvy bez jména a IP adresy, pokud ho sám zapneš (Pomáhat se zlepšováním – přepínač níž v tomhle okně). Počítám jen souhrnné denní počty (kolikrát se otevřela aplikace, kolik proběhlo hledání, kolik cest vzniklo, kde aplikace nic nenašla nebo selhala a které možnosti lidé volí v krátkých otázkách) – bez osobních údajů a bez vazby na tebe nebo tvoje zařízení. Jinak jen cesty, které sám sdílíš krátkým odkazem (níže).</li>
         <li><b>Co se na server posílá</b> – jen to, co je potřeba k odpovědi: u hledání letů odkud, kam, termín, počet cestujících, zavazadla a cesta na letiště (i 🏠 vlastní ceny); u ubytování místo, termín a počet hostů; v Objevuj místo a volby plánu; polohu, jen když sám použiješ 📍 Moje poloha nebo Moje okolí. Server odpovědi chvíli drží v mezipaměti (bez vazby na tebe) a IP adresu si kvůli limitům požadavků pamatuje nejdéle hodinu od posledního požadavku (u hledání 10 minut), pak ji sám smaže.</li>
         <li><b>Přímo z prohlížeče</b> se načítají mapy (OpenFreeMap) a fotky (Unsplash, Pexels, Wikimedia) – tyhle služby vidí tvou IP adresu jako u každého webu. Počasí, kurzy a hledání míst jdou přes server Letsi, tvou adresu tedy nevidí.</li>
-        <li><b>Krátký odkaz na sdílenou cestu</b> (letsi.cz/c/…): když klepneš na Poslat kamarádům nebo Sdílet plán, cesta se uloží na serveru na 400 dní, aby šel odkaz otevřít – bez jména a kódů rezervací, nic dalšího se k němu neukládá. Bez krátkého odkazu (i u odkazu 📲 přenosu) nese data část adresy za #, kterou prohlížeč na server neposílá. Po klepnutí na odkaz k rezervaci jsi na webu partnera a platí jeho pravidla.</li>
+        <li><b>Krátký odkaz na sdílenou cestu</b> (letsi.cz/c/…): když klepneš na Poslat kamarádům nebo Sdílet plán, cesta se uloží na serveru na 400 dní, aby šel odkaz otevřít – bez tvého jména, IP adresy a kódů rezervací, ale s názvem cesty a poznámkami, které napíšeš. Dřív ji smažu na požádání e-mailem (pošli adresu odkazu). Bez krátkého odkazu (i u odkazu 📲 přenosu) nese data část adresy za #, kterou prohlížeč na server neposílá. Po klepnutí na odkaz k rezervaci jsi na webu partnera a platí jeho pravidla.</li>
         ${pay ? '<li><b>Příspěvek</b> (Podpořit Letsi): platíš na stránce Stripe, která platbu zpracovává – aplikace ani server Letsi údaje o platbě a kartě nedostanou. Provozovatel ve Stripe uvidí jen údaje k přijaté platbě (jméno, e-mail, částku a poslední 4 číslice karty).</li>' : ''}
       </ul>
       ${typeof help === 'boolean' ? `<button type="button" class="btn ghost" id="abHelp" role="switch" aria-checked="${help}"><span class="ico i-cestujici" aria-hidden="true"></span> Pomáhat se zlepšováním <span class="faint">${help ? 'zapnuto' : 'vypnuto'}</span></button>
-      <p class="faint" style="font-size:12.5px">Záznam obrazovek a hlavních akcí při návštěvě s náhodným číslem návštěvy, bez textu, míst, cen, jména a IP adresy; smaže se do 31 dnů. Ve výchozím stavu vypnuto, vypnutím smažu i záznam právě probíhající návštěvy.</p>` : ''}
+      <p class="faint" style="font-size:12.5px">Záznam obrazovek a hlavních akcí při návštěvě s náhodným číslem návštěvy, bez textu, míst, cen, jména a IP adresy; smaže se do 31 dnů. Ve výchozím stavu vypnuto, vypnutím smažu i záznam právě probíhající návštěvy. Zapnutím potvrzuješ, že ti je aspoň 15 let.</p>` : ''}
       ${backup ? '<button type="button" class="btn ghost" id="abBk"><span class="ico i-stahnout" aria-hidden="true"></span> Záloha do souboru <span class="faint">PC ↔ telefon</span></button>' : ''}
       <h4 class="ab-h">Jak se řadí výsledky</h4>
       <p style="font-size:14px">Pořadí určuje jen zvolené řazení (cena, termín, vzdálenost, dny dovolené…), placené pozice nejsou.</p>
       <h4 class="ab-h">Ceny jsou orientační</h4>
-      <p style="font-size:14px">Aerolinky a hotely ceny mění i během minut a ceny označené jako orientační můžou být starší. Platí cena, kterou ukáže web prodejce před zaplacením – <b>vždy ji ověř u partnera</b>.</p>
+      <p style="font-size:14px">Aerolinky a hotely ceny mění i během minut a ceny označené jako orientační můžou být starší. Platí cena, kterou ukáže web prodejce před zaplacením – <b>vždy ji ověř u partnera</b>.${ta ? ' Hodnocení a počet recenzí u hotelů přebírám z TripAdvisoru – recenze nesbírám a neověřuju, zda je psali skuteční hosté.' : ''}</p>
       ${pay ? `<h4 class="ab-h">Podpoř Letsi</h4>
       <p style="font-size:14px">Letsi je zdarma a bez reklam v pořadí výsledků. Jestli ti to pomohlo, můžeš poslat dobrovolný příspěvek – částku si zvolíš, zaplatíš kartou na stránce Stripe.</p>
       <a class="btn" id="abSupport" href="${h(pay)}" target="_blank" rel="noopener">Podpořit Letsi ↗</a>` : ''}

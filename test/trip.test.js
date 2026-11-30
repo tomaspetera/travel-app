@@ -129,6 +129,8 @@ test('cars: vyzvednutí po příletu se zaokrouhlí nahoru i přes půlnoc a kon
   assert.equal(links.find((l) => l.id === 'kayak').url, 'https://www.cz.kayak.com/cars/LIS/2027-01-01-0h/2027-01-03-8h?sort=price_a');
   const rc = new URL(links.find((l) => l.id === 'rentalcars').url).searchParams;
   assert.deepEqual(['puDay', 'puMonth', 'puYear', 'puHour', 'puMinute', 'doDay', 'doHour', 'doMinute'].map((k) => rc.get(k)), ['1', '1', '2027', '0', '0', '3', '8', '0']);
+  // DiscoverCars je partner s provizí – popis neutrální, ne „často nejlevnější“ (zákon o ochraně spotřebitele)
+  assert.equal(links.find((l) => l.id === 'discovercars').note, 'srovnání půjčoven – letiště a data zadej na webu');
   const d1 = ymdPlus(30);
   const q = searchCars({ pickup: 'MUC', dropoff: 'VIE', from: `${d1}T10:00`, to: `${ymdPlus(33)}T10:00` }).query;
   assert.deepEqual([q.pickupCc, q.dropoffCc], ['DE', 'AT']);

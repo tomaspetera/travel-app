@@ -34,7 +34,7 @@ import { affiliateOn } from './lib/links.js';
 import { HttpError, publicMessage } from './lib/http.js';
 import { makeTrip } from './lib/fares.js';
 import { airportClimate, climateAt, countryClimate, seasonMonth, sourceText } from './lib/climate.js';
-import { cityPhotos, photosCached } from './lib/photos.js';
+import { cityPhotos, photosCached, unsplashDownload } from './lib/photos.js';
 import { groundQuery, groundInfo, GroundError } from './lib/ground.js';
 import { fuelInfo, fuelText, refreshFuel } from './lib/fuel.js';
 import { serveIndex, serveServiceWorker, contentVersion } from './lib/pwa.js';
@@ -215,6 +215,7 @@ const mapySugs = new RateLimiter(); // návrhy Mapy.com v hledání Objevuj (ka�
 const tileHits = new RateLimiter(); // dlaždice Mapy.com přes server (každá – Mapy.com se neukládá)
 const clientErrs = new RateLimiter({ windowMs: 60 * 60e3 }); // hlášení chyb z prohlížeče (/api/client-error): 30 za hodinu z jedné adresy
 const photoHits = new RateLimiter(); // fotky měst mimo mezipaměť serveru (Wikimedia, Pexels, Unsplash)
+const photoDls = new RateLimiter(); // hlášení použité fotky Unsplash (/api/photo-download): 20 za 10 minut z jedné adresy
 const shareHits = new RateLimiter({ windowMs: 60 * 60e3 }); // nové krátké odkazy (/api/share): 30 za hodinu z jedné adresy
 // Krátké odkazy na sdílenou cestu: Upstash, v demu paměť; bez klíčů vypnuté (aplikace pošle dlouhý odkaz). Před úložištěm
 // mezipaměť serveru (cachedStore) – opakovaná otevření a náhledy sítí neubírají z měsíčního stropu příkazů Upstash.
@@ -911,6 +912,22 @@ async function route(req, res) {
     // (failed) jen 5 min, ať prohlížeč „žádné fotky“ nedrží hodiny; DEMO (bez fotek) se neukládá vůbec
     const cc = r.demo ? 'no-store' : `public, max-age=${r.failed ? 300 : r.partial ? 3600 : r.prov === 'wiki' ? 21600 : 86400}`;
     return sendJson(req, res, 200, r, { 'Cache-Control': cc });
+  }
+  if (p === '/api/photo-download') {
+    // Podmínky Unsplash API: fotku použitou na obrázku ke sdílení (sharecard.js) nahlásit na její download_location –
+    // s klíčem, který je jen na serveru. Tělo {u} jen s adresou API Unsplash (unsplashDownload), odpověď bez obsahu,
+    // na Unsplash se nečeká.
+    if (req.method !== 'POST') return sendJson(req, res, 405, { error: 'Jen POST' }, { Allow: 'POST' });
+    if (rateLimited(req, 20, photoDls)) return sendJson(req, res, 429, { error: 'Příliš mnoho požadavků' });
+    let b;
+    try {
+      b = JSON.parse((await readBody(req, 1024)) || 'null');
+    } catch (e) {
+      return badBody(req, res, e);
+    }
+    if (!unsplashDownload(b && b.u)) return sendJson(req, res, 400, { error: 'Neplatná adresa fotky' });
+    res.writeHead(204, { 'Cache-Control': 'no-store' });
+    return res.end();
   }
   if (p === '/api/climate') {
     // Dlouhodobé podnebí (meteostanice u letiště, jinak NASA POWER) u letiště, místa nebo hlavního letiště země – data se nemění.

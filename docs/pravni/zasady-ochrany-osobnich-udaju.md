@@ -114,7 +114,8 @@ rezervací, čas založení, 🔖 kódy rezervací a kód jízdenky. Sdílí se 
 - **Kde:** databáze Upstash Redis (Upstash, Inc.), region [doplnit region]; kopii nejvýš 300 nedávno otevřených
   odkazů drží server Letsi v paměti do restartu. Prohlížeč a síť doručení obsahu mohou otevřenou cestu
   (`/api/share/<id>`) držet v mezipaměti 1 den.
-- **Jak dlouho:** 400 dní od vytvoření, pak ji Upstash sám smaže. [smazání dřív na žádost – viz Otázky, bod 4]
+- **Jak dlouho:** 400 dní od vytvoření, pak ji Upstash sám smaže. Dřív ji smažeme na požádání e-mailem (pošli adresu
+  odkazu, bod 7). [ověřit – viz Otázky, bod 4]
 - **Kdo k ní má přístup:** kdokoli, kdo má odkaz (8 náhodných znaků; zkoušení náhodných odkazů brzdí limit).
 - **Právní základ:** poskytnutí služby, o kterou žádáš (čl. 6 odst. 1 písm. b) GDPR).
 
@@ -173,9 +174,11 @@ nebo vypršel, a přijaté hlášení chyby aplikace (bod 3.3).
   nejdřív za 30 dní. Krátké otázky testovací verze na Přehledu (nejvýš jedna denně) dostane jen ten, kdo souhlasí být
   tester (karta „Chceš být tester Letsi?“ nebo přepínač Být tester v Další nebo v O aplikaci a soukromí, kde ho
   kdykoli zapneš i vypneš); kdo řekne Ne, nedostane ani ostatní krátké otázky a znovu se aplikace zeptá nejdřív
-  za 7 dní, po třetím Ne už nikdy. Pamatují si jen počet dní s návštěvou, tvou volbu testera (po Ne kolikrát a kdy
-  naposledy) a které otázky už padly (`atlas_ask`, bod 4), samotnou odpověď ne. Volný text („Jiné – napiš“) se na
-  server neposílá – jen se nabídne e-mail podle bodu 5.5.
+  za 7 dní, po třetím Ne už nikdy. Do zařízení (`atlas_ask`, bod 4) se zapíše až tvoje volba: tvoje rozhodnutí
+  o testerovi (po Ne kolikrát a kdy naposledy), den a karta ukázaná naposledy a v kolika dnech se ukázala; počet dní
+  s návštěvou a které otázky už padly si zařízení pamatuje jen u testera. Samotnou odpověď nikdy. Dokud se
+  nerozhodneš, neukládá se nic (návštěvy se počítají jen v otevřené stránce). Volný text („Jiné – napiš“) se na server neposílá – jen se nabídne
+  e-mail podle bodu 5.5.
 - **Právní základ:** souhrnné počty nejsou osobní údaje – nevztahují se k určené ani určitelné osobě. Samotné
   přijetí požadavku (IP adresa) viz bod 3.1. [ověřit – viz Otázky, bod 13]
 
@@ -198,7 +201,8 @@ něj se neposílají.
 
 - **Účel:** zlepšování aplikace (kde návštěvy končí, co lidé dělali před odchodem). Vyhodnocuje se jen souhrnně,
   žádné profilování ani přizpůsobování obsahu; jednotlivé návštěvy se neprohlížejí.
-- **Základ:** souhlas (čl. 6 odst. 1 písm. a) GDPR). Ve výchozím stavu je vypnuto.
+- **Základ:** souhlas (čl. 6 odst. 1 písm. a) GDPR). Ve výchozím stavu je vypnuto. Zapnutím potvrzuješ, že ti je
+  aspoň 15 let (§ 7 zákona č. 110/2019 Sb.).
 - **Zpracovatelé:** Upstash (region [doplnit region]), Render, Cloudflare; předání do USA viz bod 6.
 - **Uložení:** nejvýš 300 návštěv denně; záznamy jednoho dne se smažou 30 dní po posledním zápisu toho dne, tedy
   nejpozději do 31 dnů. Záznam čeká na zápis nejvýš 30 minut v paměti serveru. Číst je může jen provozovatel
@@ -234,7 +238,7 @@ se neposílají (kromě případů v bodě 3, kdy je sám odešleš). **Nejsou t
 | `atlas_price_q` | den, kdy se nabídka Letsi Plus naposledy zeptala na cenu (za 30 dní se zeptá znovu) |
 | `atlas_time_q` | den, kdy se nabídka Letsi Plus naposledy zeptala, co by ti ušetřilo nejvíc času (za 30 dní se zeptá znovu) |
 | `atlas_sesit_card` | karty Sešitu, které jsi skryl |
-| `atlas_ask` | krátké otázky testovací verze: počet dní s návštěvou, den a otázka ukázaná naposledy, které otázky už jsi zodpověděl (ne co) a v kolika dnech se ukázaly, zda chceš být tester (po „Ne“ kolikrát a den posledního, kvůli dalšímu dotazu za 7 dní) |
+| `atlas_ask` | krátké otázky testovací verze – zapíše se až po tvé volbě u karty „Chceš být tester Letsi?“ nebo přepínače Být tester: zda chceš být tester (po „Ne“ kolikrát a den posledního, kvůli dalšímu dotazu za 7 dní), den a karta ukázaná naposledy a v kolika dnech se ukázala; jen u testera i počet dní s návštěvou a které otázky už jsi zodpověděl (ne co) |
 | `atlas_look` | volba vzhledu (`atlas` po otevření adresy s `?vzhled=atlas`, `?vzhled=letsi` ji smaže) |
 | `atlas_app` | že sis z tohoto prohlížeče nainstaloval aplikaci Letsi (`1`) – tlačítko Nainstalovat se pak nenabízí; smaže se, když prohlížeč instalaci nabídne znovu |
 | `atlas_help` | tvoje volba u Pomáhat se zlepšováním (`1` zapnuto, `0` vypnuto) – zapíše se až po klepnutí, nic dalšího (číslo návštěvy ne) |
@@ -266,6 +270,10 @@ Tyto služby dostanou tvou **IP adresu** a identifikaci prohlížeče, jako u ka
 | **OpenFreeMap** | podklad map | když otevřeš mapu |
 | **Wikimedia Commons**, **Unsplash**, **Pexels** | fotky měst a míst | na kartách cílů a v programu |
 | weby hotelů a jejich obrázkové servery (přes LiteAPI, TripAdvisor) | fotky ubytování | v nabídce ubytování, jen pokud jsou zapnuté ceny ubytování (testovací provoz) |
+
+- **Právní základ:** oprávněný zájem na zobrazení map a fotek cílů (čl. 6 odst. 1 písm. f) GDPR); Unsplash podle
+  svých pravidel vyžaduje, aby se jeho fotky načítaly přímo z jeho serveru. Unsplash i Wikimedia jsou z USA – viz
+  bod 6.
 
 Mapy.com (turistická mapa, návrhy míst, trasy), předpověď počasí a směnné kurzy (ExchangeRate-API) jdou **přes server
 Letsi** – tyto služby tvou IP adresu nevidí; i logo Mapy.com je uložené na serveru Letsi. Písma (Onest a Unbounded vzhledu Letsi, Caveat na kartě ke sdílení, Inter a Sora staršího vzhledu) jsou na serveru Letsi, Google Fonts se nepoužívá.
@@ -330,6 +338,9 @@ e-mailový program se zprávou na adresu provozovatele (předmět obsahuje verzi
 je v textu zprávy předvyplněná otázka a tvoje odpověď). Odeslání je jen na tobě. Provozovatel uvidí tvou e-mailovou adresu a obsah zprávy a použije je jen k odpovědi. Zprávy uchovává
 [doplnit – např. 2 roky od poslední komunikace].
 
+- **Příjemce:** e-mailovou schránku provozovatele poskytuje **Google** (Gmail; Google LLC, USA) – zprávy jsou uložené
+  u něj. Předání do USA viz bod 6.
+
 - **Právní základ:** oprávněný zájem odpovědět na tvůj dotaz (čl. 6 odst. 1 písm. f) GDPR).
 
 > Kde v kódu: `public/js/about.js` (`mailto`, `subject`), `public/js/otazky.js` (`addToMenu`, `render`), `server/config.js` (`cleanEmail`), proměnná `FEEDBACK_EMAIL`
@@ -337,13 +348,24 @@ je v textu zprávy předvyplněná otázka a tvoje odpověď). Odeslání je jen
 
 ## 6. Předávání mimo EU
 
-- **Render** (hosting, USA): server v regionu Frankfurt (EU); Render Services, Inc. je společnost z USA.
-  [doplnit – smluvní doložky / EU-US Data Privacy Framework]
-- **Cloudflare** (síť doručení před Renderem, USA). [doplnit]
-- **Upstash** (krátké odkazy, souhrnné počty a se souhlasem i pseudonymní záznamy návštěv podle bodu 3.7): region
-  databáze [doplnit region]; Upstash, Inc. je společnost z USA. [doplnit – smlouva o zpracování (DPA), EU-US Data
-  Privacy Framework]
-- Služby fotek a map v bodě 5.1 mohou mít servery i mimo EU.
+Některé služby, které Letsi používá, provozují společnosti z USA, takže se k nim údaje mohou dostat i mimo EU.
+
+Zpracovatelé provozovatele – předání podle jejich smlouvy o zpracování (DPA) se standardními smluvními doložkami EU,
+případně podle EU-US Data Privacy Framework, je-li společnost certifikovaná: [ověřit – viz Otázky, bod 5]
+
+- **Render** (hosting): Render Services, Inc., USA; server v regionu Frankfurt (EU).
+- **Cloudflare** (síť doručení obsahu před Renderem, kterou používá Render): Cloudflare, Inc., USA.
+- **Upstash** (krátké odkazy, souhrnné počty a se souhlasem i pseudonymní záznamy návštěv podle bodu 3.7): Upstash,
+  Inc., USA; region databáze [doplnit region].
+- **Google** (Gmail – e-mailová schránka provozovatele pro zprávy podle bodu 5.5): Google LLC, USA; Google LLC je
+  certifikovaná v EU-US Data Privacy Framework.
+
+Služby, ze kterých fotky načítá přímo tvůj prohlížeč (bod 5.1) – dostanou tvou IP adresu a údaje o prohlížeči jako
+u každého webu a zpracovávají je jako samostatní správci podle svých zásad:
+
+- **Unsplash** (fotky měst): Unsplash Inc., USA.
+- **Wikimedia Foundation** (fotky z Wikimedia Commons): Wikimedia Foundation, Inc., USA.
+- Ostatní služby fotek a map v bodě 5.1 mohou mít servery i mimo EU.
 
 ## 7. Tvoje práva
 
@@ -396,9 +418,8 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
    i pro mezipaměť fotek, „Novinky“ a tipy (`atlas_ph`, `atlas_wn`, `atlas_tip`)? Lišta souhlasu dnes není žádná.
    Zvlášť `atlas_ask`: počet dní s návštěvou a den poslední návštěvy kvůli načasování krátkých otázek testovací verze
    (a volba být tester – otázky samotné dostane jen ten, kdo souhlasí).
-   Zapisuje se už při prvním načtení Přehledu, ještě než se nějaká otázka ukáže, a bez ohledu na Pomáhat se zlepšováním
-   (`public/js/otazky.js` `render()` → `visit()`). Je to „nezbytné“, nebo je potřeba souhlas? (Kdyby souhlas: zapisovat
-   jen se zapnutým Pomáhat se zlepšováním, nebo otázky testovací verze před spuštěním vypnout.)
+   Dnes se zapisuje až po volbě (Ano, Ne, přepínač Být tester); počet dní s návštěvou jen u testera, nerozhodnutému
+   nic (`public/js/otazky.js` `render()`). Stačí to takto?
 7. **Partnerské odkazy.** Zprostředkovatel Travelpayouts a partneři mohou na svém webu nastavit vlastní cookies
    a sledovat konverzi – Letsi to neovlivní. Je třeba to výslovně uvést? Stačí místo slova „reklama“ označení
    „partnerský odkaz“ s vysvětlením (provize, cenu ani pořadí to nemění) – zákon o ochraně spotřebitele (příloha č. 1:

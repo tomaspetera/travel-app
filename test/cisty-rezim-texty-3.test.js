@@ -29,7 +29,8 @@ test('uvítání a Letsi Plus: bez „bez reklam.“ a bez příjmu z předplatn
   // provize a příspěvky jen podle /api/health (livesTxt, test/regrese-okna-texty.test.js a test/ux-texty-sliby.test.js)
   assert.match(plus, /aff && 'z provizí partnerů \(takové odkazy jsou označené jako „partnerský odkaz“\)', pay && 'z dobrovolných příspěvků/);
   assert.match(plus, /return `Z čeho Letsi žije: \$\{from\}, později i z předplatného Plus\. Pořadí výsledků si nikdo nekoupí\.`;/);
-  assert.match(plus, /\['Naplánované cesty \(i\\u00a0z\\u00a0„Poskládej“\)', 'jedna', 'neomezeně'\]/);
+  // dnes je cest neomezeně zdarma – „jedna“ je až plán po spuštění Plus a musí to stát přímo v řádku
+  assert.match(plus, /\['Naplánované cesty \(i\\u00a0z\\u00a0„Poskládej“\)', 'jedna \(dnes neomezeně\)', 'neomezeně'\]/);
 });
 
 test('Co je nového: přejmenování neslibuje přenesené cesty, starší novinky nechválí ceny hotelů ani ověřování volna', () => {

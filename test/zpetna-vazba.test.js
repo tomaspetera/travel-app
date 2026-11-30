@@ -198,5 +198,48 @@ test('zapojení souhlasu: karta jen místo vybrané otázky, přepínač v Dalš
   // „nebudu se ptát“ až po 3. Ne (po 1. a 2. se karta vrátí)
   assert.match(src, /`Dobře, \$\{st\.tn >= NO_MAX \? 'nebudu se ptát' : 'zatím ne'\}\. Zapnout to jde kdykoli \$\{where\(\)\}\\u00a0– Být tester\.`/);
   assert.match(src, /st = decide\(store\.get\(\) \|\| st, yes, day, id\);/);
+  // do zařízení jen po volbě: návštěvy jen testerovi, karta z uloženého stavu (ne z paměti s v/vd) a jen po volbě
+  assert.match(src, /if \(st\.t === true\) store\.set\(st\);/);
+  assert.match(src, /st = shown\(clean\(store\.get\(\)\), id, day\);\n\s*if \(typeof st\.t === 'boolean'\) store\.set\(st\);/);
   assert.match(count, /if \(window\.Otazky && Otazky\.optedOut && Otazky\.optedOut\(\)\) return null;/);
+});
+
+// render() se zástupným localStorage a DOM: co se do zařízení (atlas_ask) zapíše před volbou testera a po ní
+async function board(atlasAsk, { recent = [], day = D1 } = {}) {
+  const ls = { atlas_ask: atlasAsk === undefined ? null : JSON.stringify(atlasAsk) };
+  const writes = [], btns = [{ dataset: { tester: 'mq_tester_yes' } }, { dataset: { tester: 'mq_tester_no' } }];
+  const node = () => ({ onclick: null, tabIndex: 0, focus() {} });
+  const el = { hidden: true, innerHTML: '', isConnected: true, querySelectorAll: (s) => (s === '[data-tester]' ? btns : []), querySelector: node };
+  const c = { JSON, Promise, Date, S: { recent, trips: [] }, todayLocal: () => day, matchMedia: () => ({ matches: false }),
+    localStorage: { getItem: (k) => ls[k] ?? null, setItem: (k, v) => { writes.push(k); ls[k] = String(v); } },
+    document: { activeElement: null, querySelector: () => null } };
+  c.window = c;
+  vm.createContext(c);
+  vm.runInContext(read('public/js/otazky.js'), c);
+  c.Otazky.render(el, false);
+  await new Promise((r) => setImmediate(r)); // karta až po /api/health (email())
+  return { el, writes, yes: () => btns[0].onclick(), no: () => btns[1].onclick(), saved: () => (ls.atlas_ask ? JSON.parse(ls.atlas_ask) : null) };
+}
+
+test('atlas_ask jen po volbě: nerozhodnutý nezapíše nic (ani počet návštěv), po Ne jen volba s počtem a dnem, tester i návštěvy', async () => {
+  const idle = await board(undefined);
+  assert.deepEqual(idle.writes, [], 'otevření Přehledu bez volby nic nezapíše');
+  const card = await board(undefined, { recent: [{}] });
+  assert.equal(card.el.hidden, false);
+  assert.match(card.el.innerHTML, /Chceš být tester Letsi\?/);
+  assert.deepEqual(card.writes, [], 'ani ukázaná karta souhlasu – dokud nevybere, nic');
+  card.no();
+  const no = card.saved();
+  assert.deepEqual([no.t, no.tn, no.td], [false, 1, D1]);
+  assert.ok(!('v' in no) && !('vd' in no), `po Ne bez počtu návštěv z paměti: ${JSON.stringify(no)}`);
+  // po Ne další návštěvy do zařízení nejdou
+  const later = await board(no, { day: D2 });
+  assert.deepEqual(later.writes, []);
+  // Ano: tester – od teď se pamatují i dny s návštěvou
+  const yes = await board(undefined, { recent: [{}] });
+  yes.yes();
+  assert.equal(yes.saved().t, true);
+  assert.ok(!('v' in yes.saved()), 'první uložení karty bez v/vd z paměti');
+  const tester = await board(yes.saved(), { day: D2 });
+  assert.deepEqual([tester.saved().v, tester.saved().vd], [1, D2]);
 });

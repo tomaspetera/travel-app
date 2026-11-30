@@ -306,7 +306,8 @@ function openMore() {
 /* ---------- 🤝 Pomáhat se zlepšováním (souhlas, count.js Count.consent) ----------
    Přepínač v Další a v O aplikaci (about.js), karta na Přehledu (helpCard). Odvolání musí jít stejně snadno jako
    udělení, proto stejný přepínač na obou místech. */
-const HELP_TXT = 'Záznam obrazovek a hlavních akcí při návštěvě, bez textu, míst a cen. Smaže se do 31 dnů.';
+// věk: souhlas se službou informační společnosti dává sám až od 15 let (§ 7 zák. 110/2019 Sb., zásady 3.7)
+const HELP_TXT = 'Záznam obrazovek a hlavních akcí při návštěvě, bez textu, míst a cen. Smaže se do 31 dnů. Zapnutím potvrzuješ, že ti je aspoň 15 let.';
 const helpBtn = id => `<button type="button" class="btn ghost" id="${id}" role="switch" aria-checked="${Count.helping()}">${ikona('cestujici')} Pomáhat se zlepšováním <span class="faint">${Count.helping() ? 'zapnuto' : 'vypnuto'}</span></button>`;
 /** Přepínač b (z helpBtn): klepnutí zapne nebo vypne; vypnutí platí hned a smaže záznam téhle návštěvy (count.js). */
 function helpSwitch(b) {
@@ -1267,7 +1268,7 @@ function helpCard(el) {
   el.hidden = false;
   // krátce (dlouhý odstavec byl největší věc na Přehledu a působil podezřele); plné znění pod Podrobnosti v O aplikaci
   el.innerHTML = `<h3 class="help-h">Pomůžeš mi aplikaci vylepšit?</h3>
-    <p class="help-t">Zaznamenám jen, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy co píšeš, kam jedeš, ceny ani jméno či IP adresu. Smaže se do 31 dnů a platí, dokud to nevypneš v Další nebo v O aplikaci a soukromí.</p>
+    <p class="help-t">Zaznamenám jen, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy co píšeš, kam jedeš, ceny ani jméno či IP adresu. Smaže se do 31 dnů a platí, dokud to nevypneš v Další nebo v O aplikaci a soukromí; zapnutím potvrzuješ, že ti je aspoň 15 let.</p>
     <div class="row wrap" style="gap:8px;align-items:center"><button type="button" class="btn" data-help="1">Zapnout</button><button type="button" class="btn" data-help="0">Ne, díky</button><button type="button" class="linkbtn" id="helpMore">Podrobnosti</button></div>`;
   $$('[data-help]', el).forEach(b => b.onclick = () => {
     const on = b.dataset.help === '1';
@@ -1642,7 +1643,7 @@ function costDots(n) { return `<span class="dots warm" role="img" title="Ceny na
 const Photos = (() => {
   const KEY = 'atlas_ph9', TTL = { pexels: 30 * 864e5, unsplash: 30 * 864e5, wiki: 6 * 36e5 };
   // zdroj fotky podle serveru, odkud se načítá: název a odkaz zpět (Unsplash s utm)
-  const SRC = { 'images.pexels.com': ['Pexels', 'https://www.pexels.com/'], 'images.unsplash.com': ['Unsplash', 'https://unsplash.com/?utm_source=atlas_letenky&utm_medium=referral'] };
+  const SRC = { 'images.pexels.com': ['Pexels', 'https://www.pexels.com/'], 'images.unsplash.com': ['Unsplash', 'https://unsplash.com/?utm_source=letsi&utm_medium=referral'] };
   const srcOf = u => SRC[(/^https:\/\/([^/]+)\//.exec(u) || [])[1]] || null;
   try { ['atlas_ph', 'atlas_ph2', 'atlas_ph3', 'atlas_ph4', 'atlas_ph5', 'atlas_ph6', 'atlas_ph7', 'atlas_ph8'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nevadí */ }
   let mem = null, timer = null, io = null;
@@ -2142,7 +2143,7 @@ function openCountry(iso) {
      <div style="margin-top:14px"><div class="k" style="font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.04em">Nejlepší období${c.months ? '' : ' — orientačně'}</div>${monthsStrip(c.months)}</div>
      <div id="climBox" style="margin-top:12px" title="Dlouhodobý průměr – není to předpověď"><div class="k clim-k">Průměrná denní maxima <span id="climWhere" class="faint"></span></div>${climStrip(null)}</div>
      ${c.tags ? `<div class="tags" style="margin-top:16px">${c.tags.map(t => `<span class="chip accent">${t}</span>`).join('')}</div>` : ''}
-     ${window.Plus ? `<p class="cm-sesit"><button type="button" class="linkbtn" id="cmSesit">${ikona('stahnout')} Uložit do Sešitu · Plus</button></p>` : ''}
+     ${window.Plus ? `<p class="cm-sesit"><button type="button" class="linkbtn" id="cmSesit">${ikona('stahnout')} Uložit do Sešitu · Plus brzy</button></p>` : ''}
      <div class="note info" style="margin-top:16px">${ico('M12 16v-4M12 8h.01M12 2a10 10 0 100 20 10 10 0 000-20z')}<div>Bezpečnostní a geopolitická situace se mění. Před cestou si vždy ověř aktuální doporučení na <a href="${mzv}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">MZV ČR</a>.</div></div>
    </div>`);
   // tlačítka okna (data-cm) – obsluha tady, ne atributem onclick v HTML (CSP)

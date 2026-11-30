@@ -89,7 +89,7 @@ test('U15: karta souhlasu – nadpis jako text karty (ne Unbounded), 1–2 věty
   const p = el.innerHTML.match(/<p class="help-t">([^<]*)<\/p>/)[1];
   assert.ok(p.split(/[.!?](\s|$)/).filter((x) => x && x.trim()).length <= 2 && p.length < 260, `krátký text: ${p.length} znaků`);
   // informovaný souhlas: co se zaznamená, co ne, jak dlouho a jak vypnout
-  for (const k of [/obrazovky/, /nikdy co píšeš/, /31 dnů/, /nevypneš v Další nebo v O aplikaci a soukromí/]) assert.match(p, k);
+  for (const k of [/obrazovky/, /nikdy co píšeš/, /31 dnů/, /nevypneš v Další nebo v O aplikaci a soukromí/, /zapnutím potvrzuješ, že ti je aspoň 15 let/]) assert.match(p, k);
   assert.match(el.innerHTML, /<button type="button" class="btn" data-help="1">Zapnout<\/button><button type="button" class="btn" data-help="0">Ne, díky<\/button><button type="button" class="linkbtn" id="helpMore">Podrobnosti<\/button>/);
   // plné znění v O aplikaci a soukromí (Podrobnosti tam skočí)
   assert.match(read('js/about.js'), /Záznam obrazovek a hlavních akcí při návštěvě s náhodným číslem návštěvy, bez textu, míst, cen, jména a IP adresy; smaže se do 31 dnů/);

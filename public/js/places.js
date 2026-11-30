@@ -2038,7 +2038,7 @@
       ${chips}
       <div class="ex-layout ex-main"><div id="exMapSlot"></div>
       <div class="ex-places"><div class="poi-list all" id="exCList">${listHtml}</div></div></div>
-      <div class="faint" style="font-size:11.5px;margin-top:10px">Zdroj: Wikivoyage, Wikidata a Wikipedie (CC BY-SA), mapa © OpenFreeMap, OpenMapTiles, OpenStreetMap.</div>`;
+      <div class="faint" style="font-size:11.5px;margin-top:10px">Zdroj: Wikivoyage, Wikidata a Wikipedie (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs" target="_blank" rel="noopener">CC BY-SA 4.0</a>, popisy zkrácené), mapa © OpenFreeMap, OpenMapTiles, OpenStreetMap.</div>`;
     const ms = exploreMap(p);
     $('#exMapSlot', body).replaceWith(ms.el);
     if (ms.map) ms.map.resize();
@@ -2837,7 +2837,7 @@
       <div id="exMapSlot"></div>
       ${places}
       </div>
-      <div class="faint" style="font-size:11.5px;margin-top:10px">Zdroj: Wikidata a Wikipedie (CC BY-SA), mapa © OpenFreeMap, OpenMapTiles, OpenStreetMap. ${wxSrc()}. Otevírací doby ověř na webu místa.</div>`;
+      <div class="faint" style="font-size:11.5px;margin-top:10px">Zdroj: Wikidata a Wikipedie (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs" target="_blank" rel="noopener">CC BY-SA 4.0</a>, popisy zkrácené), mapa © OpenFreeMap, OpenMapTiles, OpenStreetMap. ${wxSrc()}. Otevírací doby ověř na webu místa.</div>`;
     fillWx($('#exPlanOut', body));
     const ms = exploreMap(p);
     $('#exMapSlot', body).replaceWith(ms.el);

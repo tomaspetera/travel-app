@@ -12,8 +12,10 @@
    nedostane ani krátké otázky Count.ask (count.js). Přepínač „Být tester“ v Další a v O aplikaci a soukromí (about.js –
    aplikace širší než 860 px Další nemá) mění volbu kdykoli (vypnutí = definitivní Ne). Odpovědi na kartě jsou
    mq_tester_* (Count.hit jako ostatní).
-   V zařízení se ukládá jen localStorage.atlas_ask (počet dní s návštěvou, den a id ukázané otázky, které otázky
-   jsou zodpovězené a v kolika dnech se ukázaly, volba testera, počet Ne a den posledního) – samotné odpovědi ne.
+   V zařízení se ukládá jen localStorage.atlas_ask, a to až po volbě (Ano, Ne, přepínač): volba testera, počet Ne
+   a den posledního, den a id ukázané karty a v kolika dnech se ukázala; testerovi i počet dní s návštěvou a které
+   otázky jsou zodpovězené – samotné odpovědi ne. Kdo se nerozhodl, tomu se nezapíše nic (návštěvy jen v paměti
+   stránky) – kartu souhlasu pak dostane jen po hledání nebo cestě (zásady 3.6, § 89 odst. 3 ZEK).
    Logika je v čistých funkcích (test/zpetna-vazba.test.js). */
 (function () {
   const KEY = 'atlas_ask';
@@ -157,7 +159,7 @@
     const asked = Boolean(!held && window.Count && Count.askedNow && Count.askedNow());
     const trip = (S.trip && S.trip.step === 'summary' && !S.trip.shared) || (S.trips || []).some(t => t && t.tripId && !t.auto && !t.shared);
     const id = pick(st, { busy: busy || typing || searching || asked, search: (S.recent || []).length > 0, trip }, day);
-    store.set(st);
+    if (st.t === true) store.set(st); // počet dní s návštěvou si zařízení pamatuje jen u testera
     el.hidden = true; el.innerHTML = '';
     const tok = render.tok = (render.tok || 0) + 1;
     // otázka jen testerovi; nerozhodnutý (nebo po Ne za 7 dní) dostane na jejím místě kartu souhlasu, jinak nic
@@ -167,8 +169,10 @@
     // karta až s odpovědí /api/health (jinak by „Jiné – napiš“ přibylo pod rukou); většinou už je stažená
     email().then(to => {
       if (tok !== render.tok || !el.isConnected) return; // mezitím se Přehled překreslil
-      st = shown(store.get() || st, id, day); // i karta souhlasu – kdo ji jen přejde, nedostane ji navždy (MAX_DAYS)
-      store.set(st);
+      // z uloženého stavu, ne z paměti – počet návštěv (v, vd) nerozhodnutého ani po Ne se do zařízení nedostane;
+      // zápis jen po volbě (tester, nebo Ne s počtem a dnem): kdo ji po Ne jen přejde, nedostane ji navždy (MAX_DAYS)
+      st = shown(clean(store.get()), id, day);
+      if (typeof st.t === 'boolean') store.set(st);
       if (window.Count && Count.holdAsk) { Count.holdAsk(); held = true; }
       el.hidden = false;
       if (!consent) return showQ(el, id, to, day, st);

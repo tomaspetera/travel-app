@@ -61,7 +61,24 @@ test('okno: zdroje dat, ukládání jen v prohlížeči, řazení, orientační 
   assert.match(html, /OpenFlights \(ODbL\)/);
   for (const u of ['https://opendatacommons.org/licenses/odbl/1-0/', 'https://openflights.org/data', 'https://twitter.github.io/twemoji', 'https://www.pexels.com']) assert.ok(html.includes(u), u);
   assert.match(html, /Twemoji \(CC BY 4\.0\)/);
-  assert.match(html, /Letsi není spojen s žádnou leteckou společností ani prodejcem; ceny a odkazy jsou z veřejných a partnerských zdrojů\./);
+  // „není spojen s žádným prodejcem“ by lhalo; partnerská smlouva jen podle health.affiliate (about.js earnings –
+  // test/o-aplikaci-zdroje.test.js), napevno by v DEMO odporovala „provizi z nich nemám“
+  assert.match(html, /Letsi nepatří žádné aerolince ani prodejci\.<\/p>/);
+  assert.doesNotMatch(html, /partnerskou smlouvu/);
+  assert.doesNotMatch(html, /není spojen/);
+  // ODbL 4.6: odvozená data (letiště, oblasti) i skripty, kterými vznikla, jsou k dispozici ve veřejném repozitáři
+  assert.match(html, /<a href="https:\/\/github\.com\/tomaspetera\/travel-app\/tree\/main\/data" target="_blank" rel="noopener">Odvozená data \(ODbL\)<\/a> \(data\/airports\.json a data\/regions\.json i <a href="https:\/\/github\.com\/tomaspetera\/travel-app\/tree\/main\/scripts" target="_blank" rel="noopener">skripty<\/a>, kterými vznikly\) jsou ve veřejném repozitáři\./);
+  for (const f of ['data/airports.json', 'data/regions.json', 'scripts/build-airports.mjs', 'scripts/build-regions.mjs']) assert.ok(readFileSync(new URL(`../${f}`, import.meta.url)).length, f);
+  // krátký odkaz nese i název cesty a poznámky (můžou obsahovat jméno) a jde smazat dřív
+  assert.match(html, /bez tvého jména, IP adresy a kódů rezervací, ale s názvem cesty a poznámkami, které napíšeš\. Dřív ji smažu na požádání e-mailem \(pošli adresu odkazu\)\./);
+  assert.doesNotMatch(html, /nic dalšího se k němu neukládá/);
+  // hodnocení hotelů z TripAdvisoru: Letsi recenze neověřuje (§ 5a odst. 5 zákona o ochraně spotřebitele) – jen se
+  // zapnutým Xotelem jako sources(); bez health a v čistém režimu (xotelo vypnuté) by slibovalo zdroj, který neběží
+  const ta = /Hodnocení a počet recenzí u hotelů přebírám z TripAdvisoru – recenze nesbírám a neověřuju, zda je psali skuteční hosté\./;
+  const prov = (on) => ({ providers: [{ id: 'xotelo', enabled: on }, { id: 'travelpayouts', enabled: true }] });
+  assert.match(A.html({ version: 'v', health: prov(true) }), ta);
+  for (const hl of [null, prov(false), { providers: [] }]) assert.doesNotMatch(A.html({ version: 'v', health: hl }), /TripAdvisor/, JSON.stringify(hl));
+  assert.match(read('public/js/trip.js'), /<summary>Odkud ceny jsou<\/summary>[^`]*hodnocení hostů a počet recenzí z TripAdvisoru \(0–5\) – Letsi recenze nesbírá a neověřuje, zda je psali skuteční hosté\./);
   assert.match(html, /localStorage/);
   assert.match(html, /<b>Žádné cookies ani sledování jednotlivců<\/b> – kromě záznamu návštěvy bez jména a IP adresy, pokud ho sám zapneš \(Pomáhat se zlepšováním – přepínač níž v tomhle okně\)\. Počítám jen souhrnné denní počty \(kolikrát se otevřela aplikace, kolik proběhlo hledání, kolik cest vzniklo, kde aplikace nic nenašla nebo selhala a které možnosti lidé volí v krátkých otázkách\) – bez osobních údajů a bez vazby na tebe nebo tvoje zařízení\./);
   assert.equal(html.match(/[Žž]ádná aerolinka ani partner si za lepší pozici neplatí/g).length, 1, 'věta jednou');
@@ -76,8 +93,8 @@ test('okno: zdroje dat, ukládání jen v prohlížeči, řazení, orientační 
   assert.match(A.html({ version: '2026-10-22', build: '3f9a0c1b2d4e' }), /Verze 2026-10-22 · sestavení 3f9a0c1b2d4e<\/p>/);
   assert.match(A.html({ version: 'v', build: '<b>' }), /sestavení &lt;b&gt;/);
   assert.match(read('public/js/about.js'), /const buildNow = \(\) => \{ const m = document\.querySelector\('meta\[name="atlas-build"\]'\);/);
-  // „Letsi není spojen…“ s mezerou pod drobným textem o licencích (odstavce v okně mají margin 0)
-  assert.match(html, /<p style="font-size:14px;margin-top:10px">Letsi není spojen/);
+  // „Letsi nepatří…“ s mezerou pod drobným textem o licencích (odstavce v okně mají margin 0)
+  assert.match(html, /<p style="font-size:14px;margin-top:10px">Letsi nepatří/);
   assert.doesNotMatch(html, /mailto:|abMail/, 'bez adresy žádné 💬 Napsat nám');
   assert.doesNotMatch(A.html({ version: 'x', backup: false }), /abBk/, 'bez backup.js bez tlačítka zálohy');
 });

@@ -95,17 +95,17 @@ partner si za lepší místo neplatí.
 > `public/js/trip.js`, `public/js/app.js`, `public/js/flights.js` (štítek `ad-tag` „partnerský odkaz“, věta `affNote`,
 > `rel="sponsored"`), `public/js/about.js` (Jak se řadí výsledky).
 
-## 7. Omezení odpovědnosti
+## 7. Co je dobré vědět o údajích a odpovědnosti
 
-- Provozovatel nenese odpovědnost za ceny, dostupnost, změny ani zrušení spojů a ubytování a za plnění smlouvy, kterou
-  uzavřeš s prodejcem. Reklamace a vrácení peněz řešíš s prodejcem.
-- Provozovatel neodpovídá za škodu vzniklou tím, že se údaj převzatý z veřejného či partnerského zdroje (cena, jízdní
-  řád, počasí, vstupní podmínky, otevírací doba, trasa) ukáže jako nepřesný nebo neaktuální.
+- Údaje z cizích zdrojů (ceny, dostupnost, jízdní řády, počasí, vstupní podmínky, otevírací doby, trasy) jsou
+  orientační. Prodejci a úřady je mění – před nákupem nebo cestou je ověř u prodejce nebo na oficiálním webu.
+- Smlouvu o letence, ubytování, jízdence nebo půjčení auta uzavíráš s prodejcem. Změny, zrušení, reklamace a vrácení
+  peněz proto řešíš s ním.
+- Za škodu provozovatel odpovídá v rozsahu, který stanoví zákon.
 - Data uložená v aplikaci (cesty, hlídané ceny, kódy rezervací) jsou jen v tvém zařízení. Smazáním dat prohlížeče
   nebo ztrátou zařízení se ztratí – zálohuj si je (⋯ Další → Záloha do souboru).
 - Trasy pěšky, na kole a autem jsou návrhy z otevřených dat; nebezpečí na cestě (počasí, uzavírky, sjízdnost)
-  posuď sám.
-- Tím nejsou dotčena práva spotřebitele, která nelze smluvně vyloučit. [ověřit rozsah – viz Otázky]
+  posuď sám. [ověřit znění – viz Otázky, bod 5]
 
 ## 8. Pravidla používání
 
@@ -113,9 +113,20 @@ Je zakázáno aplikaci zneužívat – zejména automaticky hromadně stahovat d
 zahlcovat server. Server proto omezuje počet dotazů z jedné adresy a dotazy z cizích webů odmítá.
 
 Obsah, který sdílíš odkazem (cesta, plán, pozvánka), uvidí každý, kdo odkaz má. Nesdílej v něm cizí osobní údaje
-bez jejich vědomí.
+bez jejich vědomí. Sdílený obsah nesmí být protiprávní – takový odkaz smažeme.
 
-> Kde v kódu: `server/index.js` `rateLimited()`, `server/lib/security.js` `crossSite()`.
+**Kontaktní místo** podle čl. 11 a 12 nařízení (EU) 2022/2065 o jednotném trhu digitálních služeb pro úřady
+i uživatele je e-mail [e-mail]. Komunikujeme česky a anglicky.
+
+**Nahlášení nezákonného obsahu** (čl. 16 téhož nařízení): pokud je podle tebe ve sdíleném odkazu (letsi.cz/c/…)
+nezákonný obsah, napiš na [e-mail]. Přilož adresu odkazu, vysvětli, proč je obsah podle tebe nezákonný, a připoj své
+jméno a e-mail (nemusíš, jde-li o obsah týkající se sexuálního zneužívání dětí) a prohlášení, že hlášení podáváš
+v dobré víře a údaje v něm jsou podle tvého nejlepšího vědomí přesné a úplné. Přijetí hlášení potvrdíme, posoudíme
+ho bez zbytečného odkladu, případně odkaz smažeme a dáme ti vědět, jak jsme rozhodli.
+
+> Kde v kódu: `server/index.js` `rateLimited()`, `server/lib/security.js` `crossSite()`. Sdílené odkazy:
+> `server/lib/shortlinks.js` (záznam `s:<id>` v Upstash); smazání ručně v konzoli Upstash (`DEL s:<id>`), kopie
+> v paměti serveru zmizí po restartu, kopie v mezipaměti prohlížeče a sítě nejpozději do 1 dne.
 
 ## 9. Licence dat a autorská práva
 
@@ -125,14 +136,19 @@ Letsi používá otevřená data a díla třetích stran pod jejich licencemi:
   hranice oblastí, trasy BRouter, chaty a restaurace přes Overpass, ubytování bez ceny přes Nominatim),
 - **GeoNames** – seznam míst, licence CC BY 4.0 (upravený výběr),
 - **MET Norway** – předpověď počasí, licence CC BY 4.0 (upraveno na denní souhrny),
-- OurAirports (public domain), OpenFlights (ODbL), Wikidata (CC0), Wikipedie (CC BY-SA 4.0), ČSÚ (CC0),
-  NOAA a NASA POWER, Twemoji (CC BY 4.0),
+- OurAirports (public domain), OpenFlights (ODbL), Wikidata (CC0), Wikipedie (CC BY-SA 4.0; úryvky v Objevuj jsou
+  zkrácené), ČSÚ (CC0), NOAA a NASA POWER, Twemoji (CC BY 4.0),
 - **Mapy.com** – © Seznam.cz, a.s. a další (podle jejich pravidel),
 - fotky z Wikimedia Commons, Unsplash a Pexels pod licencemi těchto služeb, s uvedením autora,
 - knihovny MapLibre GL JS (BSD-3-Clause), d3, topojson-client a world-atlas (ISC).
 
-Úplný seznam je v README v oddílu Data a licence. Ostatní obsah aplikace (texty, vzhled, kód) je [doplnit – autorské
-právo provozovatele / licence repozitáře].
+[Odvozená data (ODbL)](https://github.com/tomaspetera/travel-app/tree/main/data) – databáze letišť
+`data/airports.json` (z OurAirports a OpenFlights) a oblastí `data/regions.json` (z OpenStreetMap) – jsou pod licencí
+ODbL ve veřejném repozitáři spolu se skripty, kterými vznikly (`scripts/build-airports.mjs`,
+`scripts/build-regions.mjs`).
+
+Úplný seznam je v README v oddílu Data a licence. Ostatní obsah aplikace (texty, vzhled, kód) je chráněn autorským
+právem provozovatele; bez jeho souhlasu ho nekopíruj ani automaticky nevytěžuj.
 
 > Kde v kódu: `public/js/about.js` (`SOURCES` a věta o CC BY 4.0), `README.md` (Data a licence, Počasí, Hledání míst),
 > `public/js/places.js` (atribuce map).

@@ -139,3 +139,31 @@ test('O aplikaci: správce, kontakt, ÚOOÚ a odkazy na obě stránky vždy – 
   // neplatná adresa (vložené hlavičky mailto) se neukáže
   assert.match(ctx.About.html({ version: 'v', email: 'a@b.cz?bcc=x@y.cz' }), /Kontakt: <span class="faint">e-mail doplníme<\/span>/);
 });
+
+test('podmínky: odd. 7 jako informace (ne vyloučení odpovědnosti), odd. 8 kontaktní místo a hlášení podle DSA s e-mailem z prostředí, odd. 9 dopsané', () => {
+  const md = read('docs/pravni/podminky-uzivani.md');
+  const set = mainOf(legalPage(md, { email: 'pravni@example.org' })), mail = '<a href="mailto:pravni@example\\.org">pravni@example\\.org</a>';
+  assert.doesNotMatch(set, /neodpovídá|nenese odpovědnost|Omezení odpovědnosti|nejsou dotčena/);
+  assert.match(set, /Za škodu provozovatel odpovídá v rozsahu, který stanoví zákon\./);
+  assert.match(set, new RegExp(`<b>Kontaktní místo</b> podle čl\\. 11 a 12 nařízení \\(EU\\) 2022/2065 [^<]*je e-mail ${mail}\\. Komunikujeme česky a anglicky\\.`));
+  assert.match(set, new RegExp(`<b>Nahlášení nezákonného obsahu</b> \\(čl\\. 16 téhož nařízení\\): [^<]*letsi\\.cz/c/…\\)[^<]*napiš na ${mail}\\. Přilož adresu odkazu`));
+  assert.match(set, /prohlášení, že hlášení podáváš\s+v dobré víře/, 'čl. 16 odst. 2 písm. d) DSA');
+  // e-mail jen z prostředí (FEEDBACK_EMAIL), bez něj zástupný text – v md žádná adresa
+  assert.match(mainOf(legalPage(md, {})), /je e-mail <span class="todo">e-mail provozovatele doplníme<\/span>\. Komunikujeme/);
+  assert.doesNotMatch(md, /@[a-z0-9-]+\.[a-z]{2,}/i);
+  assert.match(set, /<a href="https:\/\/github\.com\/tomaspetera\/travel-app\/tree\/main\/data">Odvozená data \(ODbL\)<\/a> – databáze letišť <code>data\/airports\.json<\/code>/);
+  assert.match(set, /Ostatní obsah aplikace \(texty, vzhled, kód\) je chráněn autorským právem provozovatele; bez jeho souhlasu ho nekopíruj ani automaticky nevytěžuj\./);
+});
+
+test('zásady: věk u souhlasu, atlas_ask až po volbě, příjemci Google, Unsplash a Wikimedia, předání do USA bez vymyšlených údajů', () => {
+  const md = read('docs/pravni/zasady-ochrany-osobnich-udaju.md'), z = mainOf(legalPage(md, {}));
+  assert.match(z, /Zapnutím potvrzuješ, že ti je aspoň 15 let \(§ 7 zákona č\. 110\/2019 Sb\.\)\./);
+  assert.match(z, /Dokud se nerozhodneš, neukládá se nic/);
+  assert.match(z, /<td><code>atlas_ask<\/code><\/td><td>krátké otázky testovací verze – zapíše se až po tvé volbě[^<]*jen u testera i počet dní s návštěvou/);
+  for (const s of ['<b>Google</b> (Gmail; Google LLC, USA)', '<b>Unsplash</b> (fotky měst): Unsplash Inc., USA', '<b>Wikimedia Foundation</b> (fotky z Wikimedia Commons): Wikimedia Foundation, Inc., USA',
+    'smlouvy o zpracování (DPA) se standardními smluvními doložkami EU', 'oprávněný zájem na zobrazení map a fotek cílů (čl. 6 odst. 1 písm. f) GDPR)']) assert.ok(z.includes(s), s);
+  // region Upstash, doba logů Renderu, doba uchování e-mailů a datum účinnosti dodá majitel – zůstávají „doplníme“
+  assert.ok((z.match(/<span class="todo">doplníme<\/span>/g) || []).length >= 6);
+  assert.match(md, /region databáze \[doplnit region\]/);
+  assert.match(md, /^Účinné od: \[datum\]$/m);
+});

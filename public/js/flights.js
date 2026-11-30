@@ -2760,11 +2760,13 @@
   // per = cena na osobu (velká částka), total = za všechny, ret = tam i zpět, q = cestující (dotaz nabídky),
   // mark = označení za částkou (html)
   const PAX_ALL = { 2: 've dvou', 3: 've třech', 4: 've čtyřech' };
-  function priceRows({ per, total, ret, q, mark = '' }) {
-    const p = SearchHelp.paxOf(q);
+  // bag = v ceně je odhad příplatku za zvolená zavazadla (t.bagCzk): popisek „vč. zavazadel“ a „~“ hned u velké
+  // částky, ne až v rozpisu pod ní (konečná cena srozumitelně – nařízení 1008/2008, čl. 23)
+  function priceRows({ per, total, ret, q, mark = '', bag = false }) {
+    const p = SearchHelp.paxOf(q), ap = bag ? '~' : '';
     // s dětmi delší popisek (miminko platí jen poplatek aerolinky – paxTotalLbl)
-    const all = SearchHelp.paxTotalOn(q) ? `<div class="pd pr-row pr-all"><span>${SearchHelp.paxNote(q) ? esc(SearchHelp.paxTotalLbl(q)) : PAX_ALL[p.seats] || `pro ${p.seats} celkem`} <b>${czk(total)}</b></span></div>` : '';
-    return `<div class="pl pr-row"><span>${ret ? 'Letenky' : 'Letenka'}</span><span><b class="pp">${czk(per)}</b>/os.</span>${mark}</div>${all}`;
+    const all = SearchHelp.paxTotalOn(q) ? `<div class="pd pr-row pr-all"><span>${SearchHelp.paxNote(q) ? esc(SearchHelp.paxTotalLbl(q)) : PAX_ALL[p.seats] || `pro ${p.seats} celkem`} <b>${ap}${czk(total)}</b></span></div>` : '';
+    return `<div class="pl pr-row"><span>${ret ? 'Letenky' : 'Letenka'}${bag ? ' vč. zavazadel' : ''}</span><span><b class="pp">${ap}${czk(per)}</b>/os.</span>${mark}</div>${all}`;
   }
   // Cena i s cestou na letiště a do města jedním sbaleným řádkem; rozpad (doprava, z letiště do města, za všechny) až po
   // rozbalení – vedle konečné ceny letenky nesmí vypadat stejně důležitě. door = na osobu, body = rozpad dopravy (html).
@@ -2782,7 +2784,7 @@
     const q = res.query, note = SearchHelp.paxNote(q);
     // i s cestou sbaleně při každém řazení (dřív jen při řazení s cestou – při jiném stál rámeček dopravy rozbalený)
     const door = t.tripCzk != null && Math.round(t.tripCzk) !== Math.round(t.perPersonCzk) ? t.tripCzk : null;
-    return `<div class="pbox">${priceRows({ per: t.perPersonCzk, total: t.totalCzk, ret: t.back, q, mark: cacheMark(SearchHelp.isCached(t)) })}
+    return `<div class="pbox">${priceRows({ per: t.perPersonCzk, total: t.totalCzk, ret: t.back, bag: t.bagCzk > 0, q, mark: cacheMark(SearchHelp.isCached(t)) })}
       ${t.bagCzk ? `<div class="pd">${t.back ? 'letenky' : 'letenka'} ${czk(t.flightCzk)} + <span title="Odhad příplatku za ${BAG_LBL[res.query.bags] || 'zavazadlo'}${t.bagEst ? ' – hrubý, dopravce se nepodařilo ověřit' : ' – typická cena u dopravce'}">zavazadla ~${czk(t.bagCzk)}</span></div>` : ''}
       ${note ? `<div class="pd pax-note">👶 ${esc(note)}</div>` : ''}${buy}
       ${ex ? extrasHtml(t, res, door) : ''}
@@ -5485,7 +5487,7 @@
     // 📌 karta, jejíž nabídku má uživatel odloženou (z radaru, nebo celou z hledání se stejným nastavením)
     const pins = pinList(), pinned = x => Pins.has(pins, Pins.fromRadar(x, { at: r.at, adults: q.payload?.adults }));
     // pod ⓘ řádku původu ceny: pro kolik cestujících, doprava na letiště, pořadí a odkud jsou fotky (dřív věty kolem karet)
-    const radarMore = `Cena za osobu${q.payload?.adults > 1 ? ` při ${q.payload.adults} cestujících` : ''}, zpáteční letenka – doprava na letiště je u nabídky zvlášť. Pořadí počítá s cenou i s cestou na letiště a do města, časem na cestě, nočními odjezdy, časem na místě a cenou pod obvyklou; další cíl ze stejné země o kus níž. Proč je karta nad levnější letenkou, řekne detail karty. Fotky měst z <a href="https://unsplash.com/?utm_source=atlas_letenky&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>, <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a> a Wikimedia Commons (autor, u Commons i licence, pod ⓘ na fotce).`;
+    const radarMore = `Cena za osobu${q.payload?.adults > 1 ? ` při ${q.payload.adults} cestujících` : ''}, zpáteční letenka – doprava na letiště je u nabídky zvlášť. Pořadí počítá s cenou i s cestou na letiště a do města, časem na cestě, nočními odjezdy, časem na místě a cenou pod obvyklou; další cíl ze stejné země o kus níž. Proč je karta nad levnější letenkou, řekne detail karty. Fotky měst z <a href="https://unsplash.com/?utm_source=letsi&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>, <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a> a Wikimedia Commons (autor, u Commons i licence, pod ⓘ na fotce).`;
     host.innerHTML = `${r.demo ? '<div class="faint" style="font-size:12px;margin-bottom:8px">⚠️ demo data</div>' : ''}${priceSrc({ orient: shown.some(({ x }) => radarOrient(x)), trip: 'return', more: radarMore })}${stale}<div class="radar-grid${st ? ' stale' : ''}">${shown.map(({ x, i }) => {
       const cn = (byIso[x.cc] && byIso[x.cc].cs) || '';
       // počasí šedě v panelu pod názvem (ne štítkem přes fotku): do 9 dní předpověď (radarWx doplní), dál dlouhodobý průměr

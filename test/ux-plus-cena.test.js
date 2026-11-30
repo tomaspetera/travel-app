@@ -24,7 +24,7 @@ test('tabulka Zdarma × Plus a list limitu jsou bez ceny; cena jen v odpovědi n
   assert.doesNotMatch(P.pageHtml({ affiliate: true }), cena);
   let html = '';
   P.gateFlow([lis], par, T, { proceed() {}, show: (h) => { html = h; }, hit() {} });
-  assert.match(html, /data-pl="plus">Nechat si obě · Plus<\/button>/);
+  assert.match(html, /data-pl="plus">Chci Plus<\/button>/);
   assert.doesNotMatch(html, cena);
   // cenu skládá jen priceNote, a to jen v obsluze klepnutí na odpověď
   assert.equal(SRC.match(/kc\((YEAR|MONTH)_CZK\)/g).length, 2);

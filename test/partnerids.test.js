@@ -8,6 +8,7 @@ import { cache } from '../server/lib/cache.js';
 import { searchStays } from '../server/lib/stays.js';
 import { stayPartnerKeys } from '../server/lib/links.js';
 import { tripCityId, agodaCityId, hostelworldCity, partnerLookups } from '../server/lib/partnerids.js';
+import { UA } from '../server/lib/poi.js';
 
 const TRIP_API = 'https://www.trip.com/restapi/soa2/34951/getHotelKeywords';
 // Položka našeptávače Trip.com: město „CT“, čtvrť „N“, hotel „H“, nádraží „T“; poloha v NORMAL (ostatní bývají -1).
@@ -83,6 +84,7 @@ test('Trip.com: ID města z našeptávače webu → odkaz rovnou s nabídkami na
     const { init } = stub.calls[0];
     assert.equal(init.method, 'POST');
     assert.equal(init.headers['Content-Type'], 'application/json');
+    assert.equal(init.headers['User-Agent'], UA, 'server se představuje jako Letsi, ne jako prohlížeč');
     assert.deepEqual(JSON.parse(init.body), {
       queryInfo: { keyword: 'Kutna Hora', actionType: 'destination' },
       head: { platform: 'PC', bu: 'IBU', group: 'trip', locale: 'en-XX', currency: 'USD' },
@@ -221,6 +223,7 @@ test('Agoda: ID města ze stránky města → hledání s termínem a hosty; str
     const r = await stays({ city: 'Cotonou', cityEn: 'Cotonou', cc: 'BJ', lat: 6.3654, lon: 2.4183 }, { agoda: agodaCityId });
     assert.equal(stub.calls.length, 1);
     assert.deepEqual([stub.calls[0].init.method, stub.calls[0].init.redirect], ['GET', 'follow']);
+    assert.equal(stub.calls[0].init.headers['User-Agent'], UA);
     const a = link(r, 'agoda');
     assert.equal(a.url, `https://www.agoda.com/search?city=20636&checkIn=${ymdPlus(30)}&checkOut=${ymdPlus(33)}&los=3&rooms=1&adults=2&children=0&currency=CZK`);
     assert.deepEqual([a.prefill, a.note], ['full', 'silná v Asii']);
@@ -264,6 +267,7 @@ test('Hostelworld: jedno GET na stránku města – s ID hledání s termínem a
     assert.equal(stub.calls.length, 1);
     assert.equal(stub.calls[0].url, 'https://www.hostelworld.com/hostels/africa/benin/cotonou/');
     assert.equal(stub.calls[0].init.method, 'GET', 'jedno GET místo dřívějšího HEAD');
+    assert.equal(stub.calls[0].init.headers['User-Agent'], UA);
     assert.equal(hw(co).url, `https://www.hostelworld.com/pwa/s?type=city&id=5504&from=${ymdPlus(30)}&to=${ymdPlus(33)}&guests=2&currency=CZK`);
     assert.deepEqual([hw(co).prefill, hw(co).note], ['full', 'hostely a levná lůžka']);
 

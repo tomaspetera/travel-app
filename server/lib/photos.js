@@ -134,9 +134,11 @@ export function pexelsPick(photos, names) {
 // popis fotky: město (celkový pohled, památka, ulice, pobřeží) / lidé, jídlo, zvířata, detail
 const CITYISH = /skyline|cityscape|city ?view|aerial|panoram|architecture|building|landmark|street|old ?town|cathedral|church|basilica|mosque|temple|bridge|harbou?r|port\b|coast|beach|bay\b|castle|tower|palace|square|plaza|canal|river|rooftop|historic|monument|statue of|downtown|skyscraper|houses|village|town\b|city\b/i;
 const PEOPLE = /\b(person|people|man|men|woman|women|girl|boy|child|kid|silhouettes?|portrait|crowd|couple|selfie|model|fashion|wedding|bride|hands?|face|food|dish|meal|coffee|drink|cocktail|dog|cat|bird(?!['’]?s?[ -]eye)|flower|car interior|concert|party|festival crowd|dancer|dancing)\b/i;
-export const UNSPLASH_UTM = 'utm_source=atlas_letenky&utm_medium=referral';
+export const UNSPLASH_UTM = 'utm_source=letsi&utm_medium=referral'; // název aplikace v Unsplash dashboardu
 const UNSPLASH_RATE_MS = 15 * 6e4; // po vyčerpání limitu (ukázkový režim 50 dotazů/h) Unsplash na čtvrt hodiny vynechat
 const UNSPLASH_KEY_MS = 6 * 36e5; // neplatný klíč – na 6 h
+// links.download_location fotky: jen API Unsplash (adresa jde od prohlížeče zpátky na server – nic jiného se nezavolá)
+const UNSPLASH_DL = /^https:\/\/api\.unsplash\.com\/photos\/[\w-]{1,40}\/download(\?[\w=&%.-]{0,400})?$/;
 
 /**
  * Hledání fotek na Unsplash (search/photos, na výšku, bez citlivého obsahu) → pole výsledků. Vlastní pojistka: po 403/429
@@ -165,7 +167,7 @@ const unsplashApi = () => (unsplashDefault ||= unsplashClient(config.unsplashKey
 /**
  * První fotka z Unsplash, v jejímž popisu, adrese (slug), štítcích nebo místě je jméno města, dost velká (aspoň
  * 1000 px na šířku); adresa z urls.raw (Unsplash chce fotky vkládat přímo ze svého serveru) s výřezem 960 × 1200,
- * by = autor, bu = jeho profil s utm.
+ * by = autor, bu = jeho profil s utm, dl = links.download_location (použití fotky se hlásí – unsplashDownload).
  */
 export function unsplashPick(results, names) {
   const text = (x) => [x.description, x.alt_description, x.slug, ...Object.values(x.alternative_slugs || {}), ...(Array.isArray(x.tags) ? x.tags.map((t) => t && t.title) : []),
@@ -182,7 +184,20 @@ export function unsplashPick(results, names) {
   });
   if (!p || best < -1) return null;
   const prof = httpsOn(p.user && p.user.links && p.user.links.html, 'unsplash\\.com');
-  return { u: `${p.urls.raw}${p.urls.raw.includes('?') ? '&' : '?'}w=960&h=1200&fit=crop&crop=entropy&q=75&auto=format`, by: (p.user && p.user.name) || '', bu: prof && `${prof}${prof.includes('?') ? '&' : '?'}${UNSPLASH_UTM}` };
+  const dl = p.links && UNSPLASH_DL.test(p.links.download_location || '') ? p.links.download_location : '';
+  return { u: `${p.urls.raw}${p.urls.raw.includes('?') ? '&' : '?'}w=960&h=1200&fit=crop&crop=entropy&q=75&auto=format`, by: (p.user && p.user.name) || '', bu: prof && `${prof}${prof.includes('?') ? '&' : '?'}${UNSPLASH_UTM}`, dl };
+}
+
+/**
+ * Podmínky Unsplash API: když se fotka opravdu použije (obrázek ke sdílení, sharecard.js), zavolat její
+ * download_location s klíčem – klíč je jen na serveru, proto přes /api/photo-download. Jen adresa API Unsplash
+ * (UNSPLASH_DL), na odpověď se nečeká a chyba nevadí. → false = neplatná adresa (nic se nezavolalo), jinak true.
+ * Bez klíče a v DEMO nic ven nejde.
+ */
+export function unsplashDownload(u, { key = config.unsplashKey, req = request, mock = config.mock } = {}) {
+  if (typeof u !== 'string' || !UNSPLASH_DL.test(u)) return false;
+  if (key && !mock) req(u, { headers: { Authorization: `Client-ID ${key}`, 'Accept-Version': 'v1' }, timeoutMs: 10000, retries: 0 }).catch(() => { /* jen hlášení – výpadek nevadí */ });
+  return true;
 }
 
 /**
@@ -211,19 +226,19 @@ export async function pickPhotos(titles, api = wikiApi, pexels = config.pexelsKe
     enOf[t] = ll ? ll.title : p ? '' : t; // bez českého článku zkus anglický pod stejným názvem
   }
   // Pexels, pak Unsplash (s klíčem): profesionální fotka města; co nenajdou, dohledá Wikimedia
-  const photos = {}, by = {}, bu = {}, lic = {}, lu = {}, retry = [];
+  const photos = {}, by = {}, bu = {}, lic = {}, lu = {}, dl = {}, retry = [];
   for (const [src, pickIt] of [[pexels, pexelsPick], [unsplash, unsplashPick]]) {
     if (!src) continue;
     await Promise.all(titles.filter((t) => !photos[t]).map(async (t) => {
       const en = enOf[t] || t, names = [en, t, t.split(/\s*[-–]\s*/)[0]];
       try {
         const hit = pickIt(await src(`${en.split(/[,(]/)[0].trim()} city`), names);
-        if (hit) { photos[t] = hit.u; by[t] = hit.by; if (hit.bu) bu[t] = hit.bu; }
+        if (hit) { photos[t] = hit.u; by[t] = hit.by; if (hit.bu) bu[t] = hit.bu; if (hit.dl) dl[t] = hit.dl; }
       } catch (e) { if (src === unsplash && e.soon) retry.push(t); /* výpadek – Wikimedia */ }
     }));
   }
   const rest = titles.filter((t) => !photos[t]);
-  if (!rest.length) return { photos, by, bu, lic, lu, partial: false, retry };
+  if (!rest.length) return { photos, by, bu, lic, lu, dl, partial: false, retry };
   // 2–3) výpadek anglické Wikipedie nebo Commons: bez autora a licence fotku použít nejde – zatím karta bez fotky,
   // jen na krátko (partial)
   try {
@@ -233,10 +248,10 @@ export async function pickPhotos(titles, api = wikiApi, pexels = config.pexelsKe
       photos[t] = c ? c.u : '';
       if (c) { by[t] = c.by; bu[t] = c.pg; lic[t] = c.lic; if (c.lu) lu[t] = c.lu; }
     }
-    return { photos, by, bu, lic, lu, partial: false, retry };
+    return { photos, by, bu, lic, lu, dl, partial: false, retry };
   } catch {
     for (const t of rest) photos[t] = '';
-    return { photos, by, bu, lic, lu, partial: true, retry };
+    return { photos, by, bu, lic, lu, dl, partial: true, retry };
   }
 }
 
@@ -322,10 +337,10 @@ export const photosCached = (titles, prov = defaultProv()) => wanted(titles).eve
  */
 export async function cityPhotos(titles, { pick = pickPhotos, prov = defaultProv(), mock = config.mock } = {}) {
   // DEMO (npm run demo) je bez sítě – karty bez fotek
-  if (mock) return { photos: {}, by: {}, bu: {}, lic: {}, lu: {}, partial: false, prov, demo: true };
+  if (mock) return { photos: {}, by: {}, bu: {}, lic: {}, lu: {}, dl: {}, partial: false, prov, demo: true };
   const want = wanted(titles);
-  const photos = {}, by = {}, bu = {}, lic = {}, lu = {}, miss = [];
-  const credit = { by, bu, lic, lu };
+  const photos = {}, by = {}, bu = {}, lic = {}, lu = {}, dl = {}, miss = [];
+  const credit = { by, bu, lic, lu, dl };
   let partial = false, failed = false;
   for (const t of want) {
     const c = cache.get(`ph7:${prov}:${t}`);
@@ -353,5 +368,5 @@ export async function cityPhotos(titles, { pick = pickPhotos, prov = defaultProv
       partial = failed = true;
     }
   }
-  return { photos, by, bu, lic, lu, partial, prov, ...(failed && { failed }) };
+  return { photos, by, bu, lic, lu, dl, partial, prov, ...(failed && { failed }) };
 }

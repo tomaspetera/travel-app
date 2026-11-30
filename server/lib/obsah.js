@@ -194,8 +194,12 @@ function photo(cc, size) {
   // autor a licence na dva řádky jako v maketě: užší bublina od 761 px nepřekryje konec nadpisu; „·“ nezačne řádek.
   // Na telefonu (okénko 68 px) ho otevřená bublina chvíli překryje – užší než nezlomitelná licence být nemůže a nad
   // okénkem i pod ním by kryla drobečky, lištu nebo čísla pásu; otevírá se jen klepnutím a klepnutím zavře
-  return `<span class="ofo"><span class="okf ${size}"><img src="/obsah/foto/${f.file}?v=${v}" width="${w}" height="${h}" alt="${band ? esc(f.alt) : ''}"${band ? ' fetchpriority="high"' : ' loading="lazy"'}></span>`
-    + `<details class="fi"><summary aria-label="Kdo fotku vyfotil">${ICO.i}</summary><span class="fi-t">Foto: <a href="${esc(f.pg)}">${esc(f.by)}</a><br>${lic}${NB}· oříznuto</span></details></span>`;
+  // web: autor chce u kreditu i odkaz na svůj web (Argenberg – vascoplanet.com); show: autor chce jméno viditelně hned
+  // u fotky (Anton Zelenov), ne až pod „i“ – pak pod okénkem „Foto: jméno“ (obal .ofo-c drží šířku okénka)
+  const by = `<a href="${esc(f.pg)}">${esc(f.by)}</a>${f.web ? ` / <a href="${esc(f.web)}">${esc(f.web.replace(/^https?:\/\/(www\.)?|\/$/g, ''))}</a>` : ''}`;
+  const ofo = `<span class="ofo"><span class="okf ${size}"><img src="/obsah/foto/${f.file}?v=${v}" width="${w}" height="${h}" alt="${band ? esc(f.alt) : ''}"${band ? ' fetchpriority="high"' : ' loading="lazy"'}></span>`
+    + `<details class="fi"><summary aria-label="Kdo fotku vyfotil">${ICO.i}</summary><span class="fi-t">Foto: ${by}<br>${lic}${NB}· oříznuto</span></details></span>`;
+  return f.show ? `<span class="ofo-c">${ofo}<span class="fo-by">Foto: ${esc(f.by)}</span></span>` : ofo;
 }
 
 // doporučené měsíce země ve větě: 5 a víc (Egypt, Thajsko, Mexiko, Maledivy) je úsek přes zimu – „říjen až duben“
