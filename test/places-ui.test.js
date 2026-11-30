@@ -1349,6 +1349,10 @@ test('Objevuj: fotka památky z Commons má ⓘ s autorem a licencí jako fotky 
   const h = ctx.creditHtml({ by: 'A<b>', bu: imageCredit.pg, lic: 'CC BY 2.0', lu: 'javascript:alert(1)' });
   assert.match(h, /^<span class="ph-cr"><span class="ph-i" role="button" tabindex="0" aria-label="Kdo fotil">i<\/span><span class="ph-pop"><span>Foto:<\/span>/);
   assert.ok(h.includes(`data-href="${imageCredit.pg}">A&lt;b&gt;</span><span class="ph-c">,</span><span>CC BY 2.0</span>`), h);
+  // Unsplash: starý profil z mezipaměti (utm_source=atlas_letenky) dostane utm_source=letsi
+  const un = ctx.creditHtml({ by: 'B', bu: 'https://unsplash.com/@b?utm_source=atlas_letenky&utm_medium=referral' }, ['Unsplash', 'https://unsplash.com/?utm_source=letsi&utm_medium=referral']);
+  assert.ok(un.includes('data-href="https://unsplash.com/@b?utm_source=letsi&amp;utm_medium=referral"'), un);
+  assert.ok(!un.includes('atlas_letenky'), un);
   assert.equal(ctx.creditHtml({ by: 'A', lic: '' }), '');
   assert.equal(ctx.creditHtml({ by: '', lic: 'CC BY 2.0' }), '');
 });

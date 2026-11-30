@@ -1706,7 +1706,10 @@ const Photos = (() => {
    */
   function creditHtml(e, src = null) {
     if (!e || !e.by || (!src && !e.lic)) return '';
-    const bu = /^https:\/\/(www\.)?(unsplash|pexels)\.com\/[^\s"'<>]*$/.test(e.bu || '') || /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s"'<>]+$/.test(e.bu || '') ? e.bu : '';
+    // profil autora uložený v atlas_ph9 před přejmenováním (až 30 dní) má utm_source=atlas_letenky – Unsplash chce název
+    // aplikace (letsi), proto se přepíše tady místo mazání mezipaměti
+    const eb = String(e.bu || '').replace('utm_source=atlas_letenky', 'utm_source=letsi');
+    const bu = /^https:\/\/(www\.)?(unsplash|pexels)\.com\/[^\s"'<>]*$/.test(eb) || /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s"'<>]+$/.test(eb) ? eb : '';
     const lk = (href, txt, cls = '') => `<span class="ph-a${cls}" role="link" tabindex="0" data-href="${esc(href)}">${esc(txt)}</span>`;
     const by = bu ? lk(bu, e.by, ' ph-by') : `<span class="ph-by">${esc(e.by)}</span>`;
     const lu = /^https:\/\/creativecommons\.org\/[^\s"'<>]*$/.test(e.lu || '') ? e.lu : '';
