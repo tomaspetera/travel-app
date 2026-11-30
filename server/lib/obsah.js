@@ -20,7 +20,7 @@ import { ARRIVAL_FX, arrivalTransfer } from './arrival.js';
 import { haversineKm } from './geo.js';
 import { flightMinOf } from './ground.js';
 import { tzOffsetMin } from './dates.js';
-import { affiliateOn, slug } from './links.js';
+import { affiliateOn, roamsLikeHome, slug } from './links.js';
 import { airlineName } from './airlines.js';
 import { contentVersion } from './pwa.js';
 import { sendGenerated } from './seo.js';
@@ -443,8 +443,11 @@ function cellsOf(cc) {
     ['Bezpečnost', `${c.safety}${NB}z${NB}5`, `hodnocení ${esc(BRAND.name)} podle MZV${NB}ČR k${NB}${dmy(OBSAH.safetyChecked)}${c.safety <= 3 && c.geo ? `. ${esc(c.geo)}` : ''}`],
     PRETRIP.health.ehic.includes(cc) ? ['Zdravotní péče', 'Platí kartička pojišťovny', 'evropský průkaz EHIC']
       : contract ? ['Zdravotní péče', 'Jen nutná péče', esc(contract)] : ['Zdravotní péče', 'Kartička neplatí', 'sjednej si cestovní pojištění'],
-    // nařízení EU o roamingu platí v celém EHP, jinde ceník operátora
-    PRETRIP.eea.includes(cc) ? ['Volání a data', 'Jako doma', 'roaming v EU a EHP bez příplatku'] : ['Volání a data', 'Podle operátora', 'mimo EU a EHP se roaming platí zvlášť'],
+    // nařízení EU o roamingu platí v celém EHP a od 1. 1. 2026 i v Moldavsku a na Ukrajině (roamsLikeHome, stejné
+    // pravidlo jako karta eSIM ve Shrnutí); jinde ceník operátora
+    PRETRIP.eea.includes(cc) ? ['Volání a data', 'Jako doma', 'roaming v EU a EHP bez příplatku']
+      : roamsLikeHome(cc) ? ['Volání a data', 'Jako doma', 'roaming bez příplatku jako v EU (od 1. 1. 2026)']
+        : ['Volání a data', 'Podle operátora', 'mimo EU a EHP se roaming platí zvlášť'],
     // stejné pravidlo jako pretrip.js plugOf(): české zástrčky pasují do E i F, plochá europlug i do C
     ['Zásuvky', fit === 'ok' ? 'Jako doma' : fit === 'part' ? 'Jen ploché zástrčky' : 'Potřebuješ adaptér', `typ ${esc(plugT.join(', '))} · ${esc(plug.v)}${NB}V${fit === 'ok' ? ', české zástrčky pasují' : ''}`],
   ];

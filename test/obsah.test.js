@@ -834,3 +834,11 @@ test('stránka trasy: žádná cena letenky ani tvrzení, že přímý let exist
     assert.match(/<title>([^<]*)<\/title>/.exec(html)[1], /^Letenky Praha → .+ – kdy letět \| Letsi$/);
   }
 });
+
+test('stránka země: Moldavsko má roaming jako doma (od 1. 1. 2026), Turecko podle operátora', () => {
+  // pevné mezery (jednopísmenné předložky, data) na běžné, ať test hlídá text, ne sazbu
+  const md = O.countryHtml('MD', 'https://letsi.cz').replace(/\s+/g, ' ');
+  assert.ok(md.includes('roaming bez příplatku jako v EU (od 1. 1. 2026)'));
+  assert.doesNotMatch(md, /se roaming platí zvlášť/);
+  assert.match(O.countryHtml('TR', 'https://letsi.cz'), /se roaming platí zvlášť/);
+});
