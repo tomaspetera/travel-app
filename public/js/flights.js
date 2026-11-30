@@ -1519,9 +1519,13 @@
     if (document.querySelector('#radarGo')) return;
     if (!$('#view-dashboard') || $('#view-dashboard').classList.contains('active')) { renderRadar(); renderFav(); }
   }
+  // id míst Odkud z výchozí Prahy radaru (radarFrom: karta → Všechny termíny, Kamkoliv do …): hledání z nich domov
+  // neuloží – ani ↻ znovu, filtr nebo jiné datum – a čip domova je neukazuje; domov je až Odkud, které člověk vybral sám.
+  // shortcut: jen v paměti – po novém otevření stránky hledání z Prahy v obnoveném formuláři domov uloží; kdyby vadilo, do S
+  let fromDflt = '';
   function updateHomeChip() {
     const h = S.home && S.home.from?.length ? S.home : null;
-    const f = h ? h.from : fromInput ? fromInput.items : [];
+    const f = h ? h.from : fromInput && fromInput.items.map(x => x.id).join() !== fromDflt ? fromInput.items : [];
     const r = h ? (h.radius ?? 200) : $('#radius') ? +$('#radius').value : 200;
     const chip = $('#homeChip');
     // bez domova akce, ne další „Odkud létáš?“ – ptá se jen jedno místo na Přehledu (homeAsk), čip k němu vede
@@ -1608,8 +1612,9 @@
       if (opts.card) fromCard = { x: opts.card, key: pkey };
       return running.job;
     }
-    // domov radaru („Odkud obvykle létáš“) jen poprvé – zkušební hledání z Mnichova ho nepřepíše (mění se v radaru)
-    S.form = f; if (!S.home || !S.home.from?.length) S.home = { from: f.from, radius: f.radius, adults: Math.min(6, SearchHelp.paxOf({ ...f, adults: +f.adults || 2 }).seats) }; save(); updateHomeChip();
+    // domov radaru („Odkud obvykle létáš“) jen poprvé – zkušební hledání z Mnichova ho nepřepíše (mění se v radaru);
+    // Odkud z výchozí Prahy radaru (fromDflt) není volba domova
+    S.form = f; if (!S.home?.from?.length && f.from.map(x => x.id).join() !== fromDflt) S.home = { from: f.from, radius: f.radius, adults: Math.min(6, SearchHelp.paxOf({ ...f, adults: +f.adults || 2 }).seats) }; save(); updateHomeChip();
     draftClear(); // hledá se – rozepsaný formulář je teď uložené hledání
     searchAt = Date.now(); // formulář se teď sbalí a pod prstem bude #flIdeas (SearchHelp.ideaClickOk)
     collapseForm(f);
@@ -5108,7 +5113,7 @@
   document.addEventListener('visibilitychange', () => {
     ageTick(); // výsledky hledání na Letech a cena letu v průvodci: jak jsou staré
     radarAgoTick();
-    if (document.hidden || !document.querySelector('#view-dashboard.active') || !(S.home && S.home.from?.length) || $('#radarGo')) return; // rozdělané „Odkud obvykle létáš?“ nechat
+    if (document.hidden || !document.querySelector('#view-dashboard.active') || $('#radarGo')) return; // rozdělané „Odkud obvykle létáš?“ nechat
     const c = radarCached(SearchHelp.radarQuery(S.radarMode, radarHome(), today(), S.radarHoliday));
     if (!c || Date.now() - c.at >= 30 * 60e3 || !SearchHelp.radarOwnOk(c, S.accessOwn)) renderRadar();
   });
@@ -5120,7 +5125,13 @@
   // jinak by střídání 1 a 2 lidí pokaždé zahodilo uložený radar; proklik z karty hledá pro stejný počet (stejná cena)
   const radarAdults = () => Math.min(9, Math.max(1, Math.round(+S.home?.adults) || 2));
   // + 🏠 vlastní ceny na letiště (veřejnou dopravou jako v hledání – proklik z karty pak ukáže stejnou cenu)
-  const radarHome = () => ({ ...S.home, adults: radarAdults(), own: S.accessOwn });
+  const radarHome = () => ({ ...homeNow(), adults: radarAdults(), own: S.accessOwn });
+  // Bez uloženého domova radar ukáže Prahu a okolí (jako čip Praha – SearchHelp.homeOf): nový člověk hned vidí karty,
+  // ne prázdný oddíl. Domov se tím neuloží (S.home zůstane prázdné, čipy pod Odkud se ptají dál), dokud ho nezvolí sám;
+  // dotaz je pro všechny nové návštěvníky tentýž, takže výsledek jim server dává z jedné sdílené mezipaměti (searchKeys)
+  const homeNow = () => (S.home?.from?.length ? S.home : SearchHelp.homeOf('Praha'));
+  // Odkud prokliku z radaru; výchozí Prahu si poznamená, aby ji hledání neuložilo jako domov (startSearch)
+  const radarFrom = () => { const h = homeNow(); fromDflt = h === S.home ? '' : h.from.map(x => x.id).join(); return h.from; };
   const radarModeKey = () => (['weekend', 'holiday'].includes(S.radarMode) ? S.radarMode : 'all');
   // uložený výsledek dotazu q: u svátků zvlášť pro každý prodloužený víkend (přepnutí čipu tam a zpět nehledá znovu)
   const radarCached = q => (!q || q.none ? null : q.mode === 'holiday' ? (S.radar?.lw || {})[q.lw.start] : S.radar?.[q.mode]) || null;
@@ -5152,7 +5163,6 @@
   async function renderRadar(force) {
     const host = $('#radar'), modes = $('#radarModes');
     radarLast = null;
-    if (!S.home || !S.home.from?.length) return radarSetup();
     $('#radarHead').hidden = false;
     const q = SearchHelp.radarQuery(S.radarMode, radarHome(), today(), S.radarHoliday), key = radarKey(q);
     radarWant = key;
@@ -5163,10 +5173,13 @@
     });
     // podle chování: kdo hledá hlavně víkendy, tomu radar jednou nabídne Víkendy (vlastní volba režimu nabídku ukončí)
     const wk = q.mode === 'all' && !S.radarNudged && SearchHelp.weekendHabit(S.recent);
-    $('#radarSub').innerHTML = `${esc(q.sub.replace(/^\s*·\s*/, ''))} <button type="button" class="linkbtn" id="radarHome">změnit</button>`
+    // výchozí Praha (homeNow) jasně jako „zatím“ – změnit otevře „Odkud obvykle létáš?“; „Praha +150 km“ ze sub pryč
+    // (na webu Prahu říká už nadpis „Kam teď levně z Prahy a okolí“ – pod ním jen „výchozí místo“)
+    const sub = q.sub.replace(/^\s*·\s*/, ''), chg = '<button type="button" class="linkbtn" id="radarHome">změnit</button>';
+    $('#radarSub').innerHTML = (S.home?.from?.length ? `${esc(sub)} ${chg}` : `Zatím ${webNow() ? 'výchozí místo' : 'z Prahy'} – ${chg} · ${esc(sub.split(' · ').slice(1).join(' · '))}`)
       + (wk ? `<button type="button" class="radar-nudge" id="radarWk">Hledáš hlavně víkendy → ukázat Víkendy</button>` : '');
     const wb = $('#radarWk'); if (wb) wb.onclick = () => { S.radarNudged = true; S.radarMode = 'weekend'; save(); renderRadar(); };
-    $('#radarWebH').textContent = radarWebH(S.home.from, S.home.radius);
+    $('#radarWebH').textContent = radarWebH(homeNow().from, homeNow().radius);
     // Svátky: výběr z nejbližších prodloužených víkendů (s cenou, kterou radar už zná)
     paintLw(q);
     $('#radarHome').onclick = () => radarSetup(true);
@@ -5228,31 +5241,27 @@
       + (q.none ? '' : '<button type="button" class="btn sm" id="radarWider">Větší okruh</button>')
       + (dTo ? `<button type="button" class="btn sm" id="radarLonger">Kamkoliv do ${SearchHelp.dm(dTo)}</button>` : '')
       + modes.map(m => `<button type="button" class="btn sm" data-rm="${m}">${m === 'all' ? 'Kdykoliv' : 'Víkendy'}</button>`).join('') + '</div>';
-    const w = $('#radarWider', host); if (w) w.onclick = () => radarSetup(true);
+    const w = $('#radarWider', host); if (w) w.onclick = () => radarSetup(true, true);
     const lg = $('#radarLonger', host);
     if (lg) lg.onclick = () => {
       go('flights');
-      setForm({ ...defaultForm(), ...prefsOf(S.form), from: S.home.from, to: [], ...q.form, dTo, ...radarPax(q.payload.adults), directOnly: false });
+      setForm({ ...defaultForm(), ...prefsOf(S.form), from: radarFrom(), to: [], ...q.form, dTo, ...radarPax(q.payload.adults), directOnly: false });
       startSearch();
     };
     $$('[data-rm]', host).forEach(b => b.onclick = () => { S.radarNudged = true; S.radarMode = b.dataset.rm; save(); renderRadar(); });
   }
-  /** Nastavení domova radaru („Odkud obvykle létáš?“) – poprvé, nebo změna (edit: předvyplněné, se Zrušit). */
-  function radarSetup(edit = false) {
+  /** Nastavení domova radaru („Odkud obvykle létáš?“) – poprvé, nebo změna (edit: se Zrušit, předvyplněný vlastní domov;
+   *  wider = Větší okruh z prázdného stavu: předvyplní i výchozí Prahu, ať stačí zvětšit okruh). */
+  function radarSetup(edit = false, wider = false) {
     const host = $('#radar');
     radarWant = null; radarLast = null;
     $('#radarModes').hidden = true; $('#radarLw').hidden = true;
     $('#radarSub').textContent = '';
     $('#radarReload').style.visibility = S.home?.from?.length ? '' : 'hidden'; // bez domova není co obnovit
-    // bez domova se ptají čipy pod Odkud nahoře (paintHomeAsk) – Kam letět levně se neptá podruhé a do výběru domova
-    // se schová celé (prázdný oddíl s nadpisem by jen odsouval obsah); změna domova (edit) nastavení ukáže
-    const wait = !edit && $('#heroHomeAsk');
-    $('#radarHead').hidden = Boolean(wait);
-    if (wait) { paintHomeAsk(); host.innerHTML = ''; return; }
-    const rad = +(S.home?.radius ?? 200);
-    host.innerHTML = `<div class="card radar-setup"><div><b>Odkud obvykle létáš?</b><div class="muted" style="font-size:13px">${edit ? 'Tady se ukazují levné lety z okolí tohoto místa. Jiná hledání ho nemění.' : 'Nastav výchozí místo a ukážu ti tu nejlevnější lety z okolí na příštích 6 týdnů.'}</div></div><div class="rs-where"><div class="place-input" id="radarFrom"></div><div class="wc-chips" role="group" aria-label="Odkud obvykle létáš – rychlá volba">${homeChips()}</div><label class="rs-radius faint">+ letiště do <select id="radarRadius">${[...new Set([0, 50, 100, 150, 200, 300, 400, 500, rad])].sort((a, b) => a - b).map(k => `<option value="${k}"${k === rad ? ' selected' : ''}>${k ? k + ' km' : '0 km (jen tohle)'}</option>`).join('')}</select></label><label class="rs-radius faint">ceny pro <select id="radarAdults">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === Math.min(6, radarAdults()) ? ' selected' : ''}>${n} ${n === 1 ? 'osobu' : n < 5 ? 'osoby' : 'osob'}</option>`).join('')}</select></label></div><div class="row" style="gap:8px"><button class="btn primary" id="radarGo">${edit ? 'Uložit' : 'Nastavit'}</button>${edit ? '<button class="btn ghost" id="radarCancel">Zrušit</button>' : ''}</div></div>`;
+    const rad = +(homeNow().radius ?? 200);
+    host.innerHTML = `<div class="card radar-setup"><div><b tabindex="-1">Odkud obvykle létáš?</b><div class="muted" style="font-size:13px">${S.home?.from?.length ? 'Tady se ukazují levné lety z okolí tohoto místa. Jiná hledání ho nemění.' : edit ? 'Zatím ukazuju lety z Prahy. Vyber, odkud létáš ty, a ukážu nejlevnější lety z tvého okolí.' : 'Nastav výchozí místo a ukážu ti tu nejlevnější lety z okolí na příštích 6 týdnů.'}</div></div><div class="rs-where"><div class="place-input" id="radarFrom"></div><div class="wc-chips" role="group" aria-label="Odkud obvykle létáš – rychlá volba">${homeChips()}</div><label class="rs-radius faint">+ letiště do <select id="radarRadius">${[...new Set([0, 50, 100, 150, 200, 300, 400, 500, rad])].sort((a, b) => a - b).map(k => `<option value="${k}"${k === rad ? ' selected' : ''}>${k ? k + ' km' : '0 km (jen tohle)'}</option>`).join('')}</select></label><label class="rs-radius faint">ceny pro <select id="radarAdults">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === Math.min(6, radarAdults()) ? ' selected' : ''}>${n} ${n === 1 ? 'osobu' : n < 5 ? 'osoby' : 'osob'}</option>`).join('')}</select></label></div><div class="row" style="gap:8px"><button class="btn primary" id="radarGo">${edit ? 'Uložit' : 'Nastavit'}</button>${edit ? '<button class="btn ghost" id="radarCancel">Zrušit</button>' : ''}</div></div>`;
     const pi = new PlaceInput($('#radarFrom'), { origin: true, placeholder: 'Např. Brno, Praha, Vídeň…' });
-    if (edit) pi.set(S.home.from, true);
+    if (edit && (S.home?.from?.length || wider)) pi.set(homeNow().from, true); // u „změnit“ výchozí Praha ne – kdo mění, chce jiné místo
     // rychlá volba jako pod Odkud nahoře, ať se nemusí psát: čip pole nahradí (domov je pak to místo jako u čipů nahoře,
     // další místo se dá dopsat) a fokus přejde na Uložit. Neukládá hned (čip nahoře ano – tam okruh, lidi ani Zrušit
     // nejsou): okruh a lidi z okna platí a Zrušit nic nezmění
@@ -5272,6 +5281,9 @@
       applyHome({ from: pi.items.slice(), radius: +$('#radarRadius').value, adults: +$('#radarAdults').value || 2 });
     };
     const cn = $('#radarCancel'); if (cn) cn.onclick = () => renderRadar();
+    // „změnit“ / „Větší okruh“ zmizel i s fokusem (Enter z klávesnice, čtečka) – fokus do okna: u okruhu na okruh, na
+    // počítači do pole (jako homeAsk), na telefonu na nadpis (pole by otevřelo klávesnici)
+    if (document.activeElement === document.body) (wider ? $('#radarRadius') : matchMedia(WEB_MQ).matches ? pi.input : $('.radar-setup b', host)).focus({ preventScroll: true });
   }
   /** Nový domov radaru: uložit, čip domova, Odkud v Letech (když je prázdné) a v hledání na Přehledu, radar. */
   function applyHome(home) {
@@ -5356,7 +5368,7 @@
         apc: Object.fromEntries((res.origins || []).filter(o => o.city).map(o => [o.iata, o.city])) }); // města letišť pro web (app.js webAirports)
       // domov se mezitím změnil: starý dotaz už nic nepřepíše
       // (u svátků se porovná víkend tohoto hledání – výsledek víkendu, od kterého uživatel mezitím překlikl, se uloží)
-      if (!S.home?.from?.length || radarKey(SearchHelp.radarQuery(q.mode, radarHome(), today(), q.lw ? q.lw.start : S.radarHoliday)) !== key) return r;
+      if (radarKey(SearchHelp.radarQuery(q.mode, radarHome(), today(), q.lw ? q.lw.start : S.radarHoliday)) !== key) return r;
       // každý režim zvlášť, svátky po víkendech (minulé víkendy a dřívější tvar se zahodí)
       S.radar = { all: S.radar?.all, weekend: S.radar?.weekend, lw: S.radar?.lw, ...(q.mode === 'holiday' ? { lw: SearchHelp.lwKeep(S.radar?.lw, q.lw.all, q.lw.start, r) } : { [q.mode]: r }) };
       save();
@@ -5548,7 +5560,7 @@
   function radarGo(x, q) {
     go('flights');
     // jako radar – i lety s přestupem a pro stejný počet lidí (stejná cena za osobu jako na kartě)
-    setForm({ ...defaultForm(), ...prefsOf(S.form), from: S.home.from, to: [{ id: x.id, label: x.label, flag: flag(x.cc) }], ...q.form, ...radarPax(q.payload.adults), directOnly: false });
+    setForm({ ...defaultForm(), ...prefsOf(S.form), from: radarFrom(), to: [{ id: x.id, label: x.label, flag: flag(x.cc) }], ...q.form, ...radarPax(q.payload.adults), directOnly: false });
     startSearch({ card: x });
   }
   // Předpověď na kartách radaru (odlet do 9 dní): jeden dotaz na všechny karty, weather.js ho hodinu drží v paměti.

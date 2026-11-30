@@ -60,41 +60,60 @@ test('U2: čipy jsou v poli Odkud nahoře, napojené na změnu domova; uvítán�
   assert.doesNotMatch(wn, /Odkud letíš\?|wcFrom|data-wch|PlaceInput/);
 });
 
-test('U2: po výběru domova stránka neskočí dolů; Kam letět levně se do výběru domova schová celé', () => {
+test('U2: po výběru domova stránka neskočí dolů; Kam letět levně se při výběru domova neschová', () => {
   assert.doesNotMatch(fn(FL, 'homeFromChip'), /scrollIntoView/);
-  // radarSetup bez domova: nadpis oddílu skrytý, žádný prázdný řádek; s domovem se zase ukáže (renderRadar)
-  const host = { innerHTML: 'x' }, head = { hidden: false }, ask = {};
-  let painted = 0;
-  const c = vm.createContext({
-    $: (s) => ({ '#radar': host, '#radarHead': head, '#heroHomeAsk': ask, '#radarModes': {}, '#radarLw': {}, '#radarSub': {}, '#radarReload': { style: {} } })[s] ?? null,
-    S: { home: null }, paintHomeAsk: () => { painted++; },
-  });
-  vm.runInContext(`let radarWant, radarLast; ${fn(FL, 'radarSetup').replace(/\n {4}const rad = [\s\S]*$/, '\n}')}; radarSetup();`, c);
-  assert.deepEqual([head.hidden, host.innerHTML, painted], [true, '', 1]);
+  // radarSetup bez domova (homeAsk bez pole Odkud nahoře): okno „Nastavit“ pod nadpisem oddílu – radar nezmizí
+  // (bez domova ukazuje výchozí Prahu, test/radar-prvni.test.js)
+  const t = homeSetup(null, { edit: false });
+  assert.notEqual(t.head.hidden, true);
+  assert.match(t.st.html, /Nastav výchozí místo a ukážu ti tu nejlevnější lety z okolí[\s\S]*id="radarGo">Nastavit<\/button><\/div>/);
 });
 
-// „Odkud obvykle létáš?“ (radarSetup, změna domova) se zástupným DOM a polem Odkud; SearchHelp skutečný
-function homeSetup(home) {
+// „Odkud obvykle létáš?“ (radarSetup, změna domova) se zástupným DOM a polem Odkud; SearchHelp skutečný.
+// lost = tlačítko, které okno otevřelo, zmizelo i s fokusem (document.activeElement = body); web = počítač (WEB_MQ)
+function homeSetup(home, { edit = true, wider = false, lost = false, web = false } = {}) {
   const sh = { window: {} };
   vm.runInNewContext(read('js/searchhelp.js'), sh);
-  const host = { btns: [] }, go = { focus() { st.focused++; } }, st = { focused: 0, said: [], applied: [], geo: [], toast: [] };
+  const host = { btns: [] }, go = { focus() { st.focused++; } }, head = {}, body = {}, st = { focused: 0, said: [], applied: [], geo: [], toast: [] };
+  const focus = (n) => ({ focus() { st.focus = n; } });
   Object.defineProperty(host, 'innerHTML', { set(h) { st.html = h; host.btns = [...h.matchAll(/data-hh="([^"]+)">(.*?)<\/button>/g)].map(([, v, t]) => ({ dataset: { hh: v }, text: t })); } });
   class PlaceInput {
-    constructor(el) { this.el = { isConnected: true }; this.items = []; st.pi = this; }
+    constructor(el) { this.el = { isConnected: true }; this.items = []; this.input = focus('pole'); st.pi = this; }
     pick(s) { if (!this.items.some((x) => x.id === s.id)) this.items.push({ id: s.id, label: s.label, flag: s.flag, type: s.type }); }
     set(items) { this.items = [...items]; } // pole z tohoto světa, ne z vm (deepStrictEqual)
   }
   const c = vm.createContext({
     S: { home }, SearchHelp: sh.window.SearchHelp, PlaceInput, esc: (s) => String(s), ikona: (n) => `<span class="ico i-${n}" aria-hidden="true"></span>`,
-    $: (s) => ({ '#radar': host, '#radarGo': go, '#radarHead': {}, '#radarModes': {}, '#radarLw': {}, '#radarSub': {}, '#radarReload': { style: {} }, '#radarRadius': { value: '300' }, '#radarAdults': { value: '1' } })[s] ?? null,
+    $: (s) => ({ '#radar': host, '#radarGo': go, '#radarHead': head, '#radarModes': {}, '#radarLw': {}, '#radarSub': {}, '#radarReload': { style: {} }, '#radarRadius': { value: '300', ...focus('okruh') }, '#radarAdults': { value: '1' }, '.radar-setup b': focus('nadpis') })[s] ?? null,
     $$: (s, r) => (s === '[data-hh]' && r === host ? host.btns : []),
     radarAdults: () => 2, say: (m) => st.said.push(m), toast: (...a) => st.toast.push(a), renderRadar: () => {}, applyHome: (h) => st.applied.push(JSON.parse(JSON.stringify(h))),
-    useMyLocation: (...a) => st.geo.push(a),
+    useMyLocation: (...a) => st.geo.push(a), homeNow: () => (home?.from?.length ? home : sh.window.SearchHelp.homeOf('Praha')),
+    document: { body, activeElement: lost ? body : {} }, matchMedia: () => ({ matches: web }), WEB_MQ: '(min-width:1024px)',
   });
-  vm.runInContext(`let radarWant, radarLast; ${fn(FL, 'homeChips')}; ${fn(FL, 'radarSetup')}; radarSetup(true);`, c);
+  vm.runInContext(`let radarWant, radarLast; ${fn(FL, 'homeChips')}; ${fn(FL, 'radarSetup')}; radarSetup(${edit}, ${wider});`, c);
   const btn = (t) => host.btns.find((b) => b.dataset.hh === t);
-  return { st, btn, ids: () => st.pi.items.map((x) => x.id), off: () => host.btns.map((b) => Boolean(b.disabled)), go, me: sh.window.SearchHelp.myPlace };
+  return { st, btn, ids: () => st.pi.items.map((x) => x.id), off: () => host.btns.map((b) => Boolean(b.disabled)), go, head, me: sh.window.SearchHelp.myPlace };
 }
+
+test('„Odkud obvykle létáš?“ bez domova: změnit Prahu nepředvyplní, Větší okruh ano; fokus z mizejícího tlačítka do okna', () => {
+  // „změnit“ u výchozí Prahy: prázdné pole (kdo mění, chce jiné místo), okno řekne, že je to zatím Praha, okruh 150 km
+  const z = homeSetup(null);
+  assert.deepEqual(z.ids(), []);
+  assert.match(z.st.html, /Zatím ukazuju lety z Prahy\. Vyber, odkud létáš ty, a ukážu nejlevnější lety z tvého okolí\./);
+  assert.match(z.st.html, /<option value="150" selected>150 km<\/option>/);
+  // „Větší okruh“ z prázdného stavu: Praha v poli – stačí zvětšit okruh a Uložit
+  const w = homeSetup(null, { wider: true });
+  assert.deepEqual(w.ids(), ['geo:50.0880,14.4208|Praha']);
+  w.go.onclick();
+  assert.deepEqual(w.st.applied.map((h) => [h.from.map((x) => x.id), h.radius]), [[['geo:50.0880,14.4208|Praha'], 300]]);
+  // tlačítko (změnit, Větší okruh) zmizelo i s fokusem: telefon → nadpis okna (pole by otevřelo klávesnici), počítač → pole,
+  // Větší okruh → výběr okruhu; fokus jinde (čip domova v liště, homeAsk) okno nebere
+  assert.match(z.st.html, /<b tabindex="-1">Odkud obvykle létáš\?<\/b>/);
+  assert.equal(homeSetup(null, { lost: true }).st.focus, 'nadpis');
+  assert.equal(homeSetup(null, { lost: true, web: true }).st.focus, 'pole');
+  assert.equal(homeSetup(null, { lost: true, wider: true, web: true }).st.focus, 'okruh');
+  assert.equal(z.st.focus, undefined);
+});
 
 test('„Odkud obvykle létáš?“: rychlá města a Moje poloha nahradí místo v poli, uloží až Uložit', () => {
   const praha = { id: 'geo:50.0880,14.4208|Praha', label: 'Praha', flag: '🇨🇿', type: 'city' };

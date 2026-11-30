@@ -1485,10 +1485,11 @@ test('„Odkud letíš?“ se nový uživatel ptá jedno místo: Odkud nahoře s
   const fl = readFileSync(new URL('../public/js/flights.js', import.meta.url), 'utf8');
   // uvítání se už neptá (druhé pole Odkud pod hledáním nováčka mátlo)
   assert.doesNotMatch(app, /wcFrom|wc-home|Jiné město nebo letiště/);
-  // Kam letět levně se do výběru domova neptá a schová se celé (ne prázdný řádek „Až nahoře v uvítání…“)
-  assert.match(fl, /const wait = !edit && \$\('#heroHomeAsk'\);\n\s+\$\('#radarHead'\)\.hidden = Boolean\(wait\);\n\s+if \(wait\) \{ paintHomeAsk\(\); host\.innerHTML = ''; return; \}/);
-  assert.doesNotMatch(fl, /radar-wait|Až nahoře v uvítání/);
-  assert.match(fl, /return radarSetup\(\);\n\s+\$\('#radarHead'\)\.hidden = false;/);
+  // Kam letět levně se do výběru domova neptá a neschovává se (ne prázdný řádek „Až nahoře v uvítání…“, ne skrytý oddíl)
+  assert.doesNotMatch(fl, /radar-wait|Až nahoře v uvítání|const wait = !edit/);
+  // bez domova radar výběr domova neotvírá: ukáže výchozí Prahu (homeNow, test/radar-prvni.test.js) s nadpisem
+  assert.match(fl, /radarLast = null;\n\s+\$\('#radarHead'\)\.hidden = false;/);
+  assert.doesNotMatch(fl, /return radarSetup\(\);/);
   // čip domova bez domova není další otázka a vede do pole (posun + kurzor), změna domova klávesnici neotvírá
   assert.match(fl, /: ikona\('domov'\) \+ ' Nastavit domov';/);
   assert.doesNotMatch(fl, /'📍 Odkud létáš\?'/);
