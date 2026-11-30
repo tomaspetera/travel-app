@@ -1,6 +1,7 @@
 // Testovací verze a krátké otázky testerům (public/js/otazky.js): kdy smí otázka přijít (nejvýš 1 denně, nikdy během
 // hledání a psaní, „Teď ne“, zodpovězená se nevrátí, nejvýš 2 dny bez odpovědi), výběr otázky, karta bez volného
-// textu bez FEEDBACK_EMAIL, e-mail s předvyplněnou otázkou a zapojení do Přehledu a okna Další.
+// textu bez FEEDBACK_EMAIL, e-mail s předvyplněnou otázkou a zapojení do Přehledu a okna Další. Souhlas být tester
+// (karta na místě první otázky, po Ne za 7 dní, po 3. Ne nikdy, přepínač v Další, Count.ask při Ne).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -96,4 +97,106 @@ test('zapojení: karta na Přehledu (ne při uvítání a vedle souhlasu), tip p
   // panel na počítači: jen desktop CSS v @media
   assert.match(read('public/css/desktop.css'), /\.side-test\{/);
   assert.doesNotMatch(read('public/css/atlas.css'), /\.side-test/);
+});
+
+test('souhlas být tester: nerozhodnutý dostane kartu, Ano = tester, po Ne znovu nejdřív za 7 dní, po 3. Ne nikdy', () => {
+  assert.equal(O.consentDue({}, D1), true, 'nerozhodnutý');
+  assert.equal(O.consentDue(null, D1), true, 'poškozený stav = nerozhodnutý');
+  const yes = O.decide({ v: 3 }, true, D1);
+  assert.deepEqual([yes.t, yes.v, O.consentDue(yes, D1), O.declined(yes)], [true, 3, false, false], 'Ano: zbytek stavu zůstane');
+  let st = O.decide({}, false, '2027-01-01');
+  assert.deepEqual([st.t, st.tn, st.td], [false, 1, '2027-01-01']);
+  assert.equal(O.declined(st), true, 'Ne platí i během čekání');
+  assert.equal(O.consentDue(st, '2027-01-07'), false, '6. den ještě ne');
+  assert.equal(O.consentDue(st, '2027-01-08'), true, 'za 7 dní znovu');
+  st = O.decide(st, false, '2027-01-08');
+  assert.deepEqual([st.tn, O.consentDue(st, '2027-01-14'), O.consentDue(st, '2027-01-15')], [2, false, true]);
+  st = O.decide(st, false, '2027-01-15');
+  assert.equal(st.tn, 3);
+  for (const d of ['2027-01-22', '2027-06-01', '2030-01-01']) assert.equal(O.consentDue(st, d), false, `po 3. Ne nikdy (${d})`);
+  assert.equal(O.consentDue({ t: false, tn: 1, td: 'x' }, D1), false, 'poškozený den Ne: radši se neptat');
+  // rozmyslel si to až napotřetí: Ano kdykoli zapne
+  assert.equal(O.decide(O.decide({}, false, D1), true, D2).t, true);
+});
+
+test('souhlas: kdo nehledal ani neplánoval, dostane třetí dotaz – den karty se po Ne otázce do MAX_DAYS nepočítá', () => {
+  // „Co tě sem vrací?“ od 3. dne; karta souhlasu na jejím místě 3., 10. a 17. den (render: shown() a po Ne decide())
+  let st = {};
+  const days = ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-10', '2027-01-17', '2027-01-24'];
+  const asked = [];
+  for (const d of days) {
+    st = O.visit(st, d);
+    const id = O.pick(st, {}, d);
+    if (!id || !O.consentDue(st, d)) continue;
+    st = O.decide(O.shown(st, id, d), false, d, id);
+    asked.push([d, id]);
+  }
+  assert.deepEqual(asked, [['2027-01-03', 'back'], ['2027-01-10', 'back'], ['2027-01-17', 'back']]);
+  assert.deepEqual([st.tn, st.n.back], [3, 0]);
+  // jen přejitá karta (bez volby) se počítá jako otázka – nevrací se donekonečna
+  assert.equal(O.shown({}, 'back', D1).n.back, 1);
+  assert.equal(O.decide(O.shown({}, 'back', D1), true, D1, 'back').n.back, 1, 'Ano: otázka se ukáže hned ten den');
+});
+
+test('přepínač Být tester: vypnutí = definitivní Ne (už se neptá), zapnutí = tester', () => {
+  const off = O.setTester({ v: 5, done: ['found'] }, false);
+  assert.deepEqual([off.t, off.tn, off.v, plain(off.done)], [false, 3, 5, ['found']]);
+  assert.equal(O.consentDue(off, '2030-01-01'), false);
+  assert.equal(O.declined(off), true);
+  const on = O.setTester(off, true);
+  assert.deepEqual([on.t, O.declined(on), O.consentDue(on, D1)], [true, false, false]);
+  assert.equal(O.setTester({ t: false, tn: 1 }, false).tn, 3, 'po 1. Ne vypnutí v Další = už nikdy');
+  assert.equal(O.setTester(null, true).t, true);
+});
+
+test('karta souhlasu: štítek, otázka, kde se mění, Ano a Ne stejně výrazné, bez emoji', () => {
+  const html = O.consentHtml('v Další'), web = O.consentHtml('v menu ☰'), app = O.consentHtml('v O aplikaci a soukromí');
+  assert.match(html, /<span class="ask-k">Testovací verze<\/span>/);
+  assert.match(html, /<b class="ask-q" id="askQ">Chceš být tester Letsi\?<\/b>/);
+  assert.match(html, /nejvýš jednou denně a odpovíš jedním klepnutím\. Změnit to jde kdykoli v Další\./);
+  assert.match(web, /Změnit to jde kdykoli v menu ☰\./);
+  assert.match(app, /Změnit to jde kdykoli v O aplikaci a soukromí\./);
+  assert.match(html, /role="group" aria-labelledby="askQ"/);
+  assert.deepEqual([...html.matchAll(/<button type="button" class="fchip" data-tester="(mq_tester_\w+)">([^<]+)<\/button>/g)].map((m) => [m[1], m[2]]),
+    [['mq_tester_yes', 'Ano, jsem pro'], ['mq_tester_no', 'Ne, díky']]);
+  assert.doesNotMatch(html, /\p{Extended_Pictographic}/u);
+  assert.doesNotMatch(html, /askNo|✕/, 'zavřít jde jen volbou – Ne');
+});
+
+// count.js a otazky.js spolu se zástupným localStorage (atlas_ask) – Count.ask při Ne nic neukáže
+function askWith(atlasAsk) {
+  const ls = { atlas_ask: atlasAsk === undefined ? null : JSON.stringify(atlasAsk) };
+  const node = () => ({ style: {}, dataset: {}, children: [], setAttribute() {}, append(...x) { this.children.push(...x); }, insertAdjacentElement(p, x) { return x; } });
+  const c = { URL, JSON, Math, navigator: { onLine: true }, localStorage: { getItem: (k) => ls[k] ?? null, setItem: (k, v) => { ls[k] = String(v); } } };
+  c.window = c;
+  c.document = { createElement: node, querySelector: () => null };
+  vm.createContext(c);
+  vm.runInContext(read('public/js/count.js'), c);
+  vm.runInContext(read('public/js/otazky.js'), c);
+  return Boolean(c.Count.ask(node(), { id: 'x', q: 'Otázka?', rate: 1, opts: [['mq_x', 'A']] }));
+}
+
+test('Count.ask: nerozhodnutý a tester ano; kdo řekl Ne (i během 7 dní) nebo vypnul Být tester, ne', () => {
+  assert.equal(askWith(undefined), true, 'nerozhodnutý jako dřív');
+  assert.equal(askWith({ v: 2 }), true);
+  assert.equal(askWith({ t: true }), true);
+  assert.equal(askWith({ t: false, tn: 1, td: D1 }), false);
+  assert.equal(askWith(O.setTester({}, false)), false);
+});
+
+test('zapojení souhlasu: karta jen místo vybrané otázky, přepínač v Další, Count.ask se ptá otazky.js', () => {
+  const app = read('public/js/app.js'), src = read('public/js/otazky.js'), count = read('public/js/count.js');
+  assert.match(src, /const consent = Boolean\(id\) && st\.t !== true && consentDue\(st, day\);\n    picked = id && \(st\.t === true \|\| consent\) \? id : null;/);
+  assert.match(src, /if \(window\.Count\) Count\.hit\(b\.dataset\.tester\);/);
+  assert.match(src, /role="switch" aria-checked="\$\{on\}">\$\{ic\}Být tester <span class="faint">\$\{on \? 'zapnuto' : 'vypnuto'\}<\/span>/);
+  // přepnutí schová kartu na Přehledu (i čekající po /api/health – render.tok)
+  assert.match(src, /render\.tok = \(render\.tok \|\| 0\) \+ 1; picked = null;\n      const card = document\.querySelector\('#askCard'\);/);
+  assert.match(app, /if \(window\.Otazky\) Otazky\.addSwitch\(data\);\n  if \(window\.Count && Count\.consent\)/);
+  // aplikace širší než 860 px Další nemá: přepínač i v O aplikaci (nad Pomáhat se zlepšováním) a karta tam odkáže
+  assert.match(read('public/js/about.js'), /Otazky\.addSwitch\(document\.querySelector\('#abHelp'\), 'beforebegin'\);/);
+  assert.match(src, /\['#moreNav', '#menuBtn'\]\.some\([^\n]+\? 'v Další' : 'v O aplikaci a soukromí'/);
+  // „nebudu se ptát“ až po 3. Ne (po 1. a 2. se karta vrátí)
+  assert.match(src, /`Dobře, \$\{st\.tn >= NO_MAX \? 'nebudu se ptát' : 'zatím ne'\}\. Zapnout to jde kdykoli \$\{where\(\)\}\\u00a0– Být tester\.`/);
+  assert.match(src, /st = decide\(store\.get\(\) \|\| st, yes, day, id\);/);
+  assert.match(count, /if \(window\.Otazky && Otazky\.optedOut && Otazky\.optedOut\(\)\) return null;/);
 });

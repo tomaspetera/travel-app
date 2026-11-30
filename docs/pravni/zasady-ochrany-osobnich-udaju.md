@@ -170,8 +170,11 @@ nebo vypršel, a přijaté hlášení chyby aplikace (bod 3.3).
   když sám klepneš na některou možnost; ✕ otázku zavře a nic se nepošle. Počítá se jen zvolená možnost (jako jiné
   události výš) a v zařízení se nic neukládá – jen nabídka Letsi Plus si pamatuje den, kdy se naposledy zeptala na
   cenu (`atlas_price_q`, bod 4) a na to, co by ušetřilo nejvíc času (`atlas_time_q`, bod 4), aby se znovu zeptala
-  nejdřív za 30 dní. Krátké otázky testovací verze na Přehledu (nejvýš jedna denně) si pamatují jen počet dní
-  s návštěvou a které otázky už padly (`atlas_ask`, bod 4), samotnou odpověď ne. Volný text („Jiné – napiš“) se na
+  nejdřív za 30 dní. Krátké otázky testovací verze na Přehledu (nejvýš jedna denně) dostane jen ten, kdo souhlasí být
+  tester (karta „Chceš být tester Letsi?“ nebo přepínač Být tester v Další nebo v O aplikaci a soukromí, kde ho
+  kdykoli zapneš i vypneš); kdo řekne Ne, nedostane ani ostatní krátké otázky a znovu se aplikace zeptá nejdřív
+  za 7 dní, po třetím Ne už nikdy. Pamatují si jen počet dní s návštěvou, tvou volbu testera (po Ne kolikrát a kdy
+  naposledy) a které otázky už padly (`atlas_ask`, bod 4), samotnou odpověď ne. Volný text („Jiné – napiš“) se na
   server neposílá – jen se nabídne e-mail podle bodu 5.5.
 - **Právní základ:** souhrnné počty nejsou osobní údaje – nevztahují se k určené ani určitelné osobě. Samotné
   přijetí požadavku (IP adresa) viz bod 3.1. [ověřit – viz Otázky, bod 13]
@@ -231,7 +234,7 @@ se neposílají (kromě případů v bodě 3, kdy je sám odešleš). **Nejsou t
 | `atlas_price_q` | den, kdy se nabídka Letsi Plus naposledy zeptala na cenu (za 30 dní se zeptá znovu) |
 | `atlas_time_q` | den, kdy se nabídka Letsi Plus naposledy zeptala, co by ti ušetřilo nejvíc času (za 30 dní se zeptá znovu) |
 | `atlas_sesit_card` | karty Sešitu, které jsi skryl |
-| `atlas_ask` | krátké otázky testovací verze: počet dní s návštěvou, den a otázka ukázaná naposledy, které otázky už jsi zodpověděl (ne co) a v kolika dnech se ukázaly |
+| `atlas_ask` | krátké otázky testovací verze: počet dní s návštěvou, den a otázka ukázaná naposledy, které otázky už jsi zodpověděl (ne co) a v kolika dnech se ukázaly, zda chceš být tester (po „Ne“ kolikrát a den posledního, kvůli dalšímu dotazu za 7 dní) |
 | `atlas_look` | volba vzhledu (`atlas` po otevření adresy s `?vzhled=atlas`, `?vzhled=letsi` ji smaže) |
 | `atlas_app` | že sis z tohoto prohlížeče nainstaloval aplikaci Letsi (`1`) – tlačítko Nainstalovat se pak nenabízí; smaže se, když prohlížeč instalaci nabídne znovu |
 | `atlas_help` | tvoje volba u Pomáhat se zlepšováním (`1` zapnuto, `0` vypnuto) – zapíše se až po klepnutí, nic dalšího (číslo návštěvy ne) |
@@ -391,7 +394,8 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
    (HTTP request logs i výstup aplikace) je třeba zjistit podle tarifu.
 6. **localStorage a § 89 odst. 3 ZEK.** Ukládání považujeme za nezbytné pro funkce, o které uživatel požádal. Platí to
    i pro mezipaměť fotek, „Novinky“ a tipy (`atlas_ph`, `atlas_wn`, `atlas_tip`)? Lišta souhlasu dnes není žádná.
-   Zvlášť `atlas_ask`: počet dní s návštěvou a den poslední návštěvy kvůli načasování krátkých otázek testovací verze.
+   Zvlášť `atlas_ask`: počet dní s návštěvou a den poslední návštěvy kvůli načasování krátkých otázek testovací verze
+   (a volba být tester – otázky samotné dostane jen ten, kdo souhlasí).
    Zapisuje se už při prvním načtení Přehledu, ještě než se nějaká otázka ukáže, a bez ohledu na Pomáhat se zlepšováním
    (`public/js/otazky.js` `render()` → `visit()`). Je to „nezbytné“, nebo je potřeba souhlas? (Kdyby souhlas: zapisovat
    jen se zapnutým Pomáhat se zlepšováním, nebo otázky testovací verze před spuštěním vypnout.)

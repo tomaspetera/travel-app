@@ -7,9 +7,14 @@
    Count.hit → souhrnný denní počet bez vazby na člověka (počítá se i bez souhlasu s podrobným měřením, jako ostatní
    krátké otázky; do záznamu návštěvy nejde – count.js skipStep). Volný text („Jiné – napiš“) server neukládá:
    nabídne se e-mail s předvyplněnou otázkou a odpovědí, a jen když je FEEDBACK_EMAIL nastavený.
+   Otázky jen pro testery: když by poprvé přišla otázka, ukáže se na jejím místě (stejná pravidla) karta „Chceš být
+   tester Letsi?“. Ano → hned otázka. Ne → nic, znovu se zeptá nejdřív za 7 dní, po 3. Ne už nikdy; kdo řekl Ne,
+   nedostane ani krátké otázky Count.ask (count.js). Přepínač „Být tester“ v Další a v O aplikaci a soukromí (about.js –
+   aplikace širší než 860 px Další nemá) mění volbu kdykoli (vypnutí = definitivní Ne). Odpovědi na kartě jsou
+   mq_tester_* (Count.hit jako ostatní).
    V zařízení se ukládá jen localStorage.atlas_ask (počet dní s návštěvou, den a id ukázané otázky, které otázky
-   jsou zodpovězené a v kolika dnech se ukázaly) – samotné odpovědi ne. Logika je v čistých funkcích
-   (test/zpetna-vazba.test.js). */
+   jsou zodpovězené a v kolika dnech se ukázaly, volba testera, počet Ne a den posledního) – samotné odpovědi ne.
+   Logika je v čistých funkcích (test/zpetna-vazba.test.js). */
 (function () {
   const KEY = 'atlas_ask';
   const MAX_DAYS = 2; // v kolika dnech se jedna otázka nejvýš ukáže, když na ni nikdo neodpoví
@@ -25,6 +30,9 @@
     { id: 'back', q: 'Co tě sem vrací?',
       opts: [['mq_back_cheap', 'Levné letenky'], ['mq_back_plan', 'Plánuju konkrétní cestu'], ['mq_back_idea', 'Hledám, kam vyrazit'], ['mq_back_try', 'Jen zkouším'], ['jine_back_other', 'Jiné – napiš']] },
   ];
+  // karta souhlasu: obě volby stejně výrazné (souhlas, ne past); po Ne se zeptá nejdřív za NO_WAIT dní, po NO_MAX. Ne už nikdy
+  const TESTER = [['mq_tester_yes', 'Ano, jsem pro'], ['mq_tester_no', 'Ne, díky']];
+  const NO_WAIT = 7, NO_MAX = 3;
   const isOther = e => /_other$/.test(e);
   const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -61,6 +69,27 @@
   /** „Teď ne“: dnes už žádná otázka. */
   const later = (st, day) => ({ ...clean(st), day, cur: null });
 
+  /* Souhlas být tester: st.t true = ano, false = ne, jinak nerozhodnuto; st.tn = kolikrát řekl Ne, st.td = den posledního. */
+  /** Řekl Ne (i během čekání na další dotaz) nebo vypnul přepínač: žádná otázka ani Count.ask. */
+  const declined = st => clean(st).t === false;
+  /** Ukázat místo otázky kartu souhlasu: nerozhodnutý hned, po Ne nejdřív za NO_WAIT dní, po NO_MAX. Ne nikdy. */
+  function consentDue(st, day) {
+    st = clean(st);
+    if (st.t === true) return false;
+    if (st.t !== false) return true;
+    return (+st.tn || 0) < NO_MAX && (Date.parse(day) - Date.parse(st.td)) / 864e5 >= NO_WAIT;
+  }
+  /** Klepnutí na kartě souhlasu (na místě otázky id): Ano = tester, Ne se počítá (a den kvůli čekání). Po Ne se den
+      karty otázce id do MAX_DAYS nepočítá – jinak by ji pick() po dvou Ne vyřadil a třetí dotaz by nepřišel. */
+  function decide(st, yes, day, id) {
+    st = clean(st);
+    if (yes) return { ...st, t: true };
+    const n = daysShown(st, id) ? { n: { ...st.n, [id]: daysShown(st, id) - 1 } } : {};
+    return { ...st, ...n, t: false, tn: (+st.tn || 0) + 1, td: day };
+  }
+  /** Přepínač Být tester v Další: zapnutí = tester, vypnutí = definitivní Ne (jako po NO_MAX. Ne, už se neptá). */
+  const setTester = (st, on) => { st = clean(st); return on ? { ...st, t: true } : { ...st, t: false, tn: Math.max(+st.tn || 0, NO_MAX) }; };
+
   /** Tělo e-mailu k odpovědi: otázka a zvolená možnost, ať je jasné, k čemu se píše. */
   const mailBody = (q, label) => `Otázka: ${q}\nOdpověď: ${label}\n\n`;
 
@@ -75,10 +104,24 @@
       <button type="button" class="linkbtn ask-no" id="askNo">Teď ne</button><span class="ask-st" role="status"></span></div>`;
   }
 
+  /** Karta „Chceš být tester Letsi?“ (čistá funkce); where = kde se volba mění (v Další / v menu ☰). */
+  function consentHtml(where) {
+    return `<div class="dt-b ask-b"><span class="ask-k">Testovací verze</span>
+      <b class="ask-q" id="askQ">Chceš být tester Letsi?</b>
+      <span class="muted">Občas se zeptám na jednu krátkou otázku – nejvýš jednou denně a odpovíš jedním klepnutím. Změnit to jde kdykoli ${h(where)}.</span>
+      <div class="row wrap ask-o" role="group" aria-labelledby="askQ">${TESTER.map(([e, l]) => `<button type="button" class="fchip" data-tester="${e}">${l}</button>`).join('')}</div></div>`;
+  }
+
   /* ---------- v prohlížeči ---------- */
   const store = {
     get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } },
     set(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* soukromé okno – zeptá se příště znovu */ } },
+  };
+  // kde se volba mění: web na telefonu má menu ☰ (app.js WEBM_MQ), jinak Další (#moreNav v liště telefonu, #menuBtn
+  // webu na počítači); aplikace širší než 860 px Další nemá – přepínač je tam jen v O aplikaci a soukromí (about.js)
+  const where = () => {
+    if (typeof WEBM_MQ !== 'undefined' && matchMedia(WEBM_MQ).matches) return 'v menu ☰';
+    return ['#moreNav', '#menuBtn'].some(s => { const b = document.querySelector(s); return b && b.getClientRects().length; }) ? 'v Další' : 'v O aplikaci a soukromí';
   };
   const today = () => (typeof todayLocal === 'function' ? todayLocal() : new Date().toISOString().slice(0, 10));
   const version = () => (typeof WN_ID !== 'undefined' ? WN_ID : '');
@@ -117,32 +160,69 @@
     store.set(st);
     el.hidden = true; el.innerHTML = '';
     const tok = render.tok = (render.tok || 0) + 1;
-    picked = id;
-    if (!id) return;
+    // otázka jen testerovi; nerozhodnutý (nebo po Ne za 7 dní) dostane na jejím místě kartu souhlasu, jinak nic
+    const consent = Boolean(id) && st.t !== true && consentDue(st, day);
+    picked = id && (st.t === true || consent) ? id : null;
+    if (!picked) return;
     // karta až s odpovědí /api/health (jinak by „Jiné – napiš“ přibylo pod rukou); většinou už je stažená
     email().then(to => {
       if (tok !== render.tok || !el.isConnected) return; // mezitím se Přehled překreslil
-      st = shown(store.get() || st, id, day);
+      st = shown(store.get() || st, id, day); // i karta souhlasu – kdo ji jen přejde, nedostane ji navždy (MAX_DAYS)
       store.set(st);
       if (window.Count && Count.holdAsk) { Count.holdAsk(); held = true; }
-      const q = QS.find(x => x.id === id);
-      el.innerHTML = cardHtml(id, to);
       el.hidden = false;
-      el.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => {
-        const e = b.dataset.ask, label = b.textContent;
-        if (window.Count && !isOther(e)) Count.hit(e); // „Jiné“ se nepočítá – strop událostí (counts.js), text chodí e-mailem
-        store.set(answer(store.get() || st, id));
-        // díky a nabídka dopsat víc e-mailem (u „Jiné“ hlavní věc); fokus na poděkování, tlačítko s ním zmizelo
-        const href = to && mailto(to, 'krátká otázka', mailBody(q.q, isOther(e) ? 'Jiné' : label));
-        const stEl = el.querySelector('.ask-st');
-        el.querySelectorAll('.ask-o, .ask-no').forEach(x => x.remove());
-        stEl.innerHTML = `Díky!${href ? ` <a href="${h(href)}">${isOther(e) ? 'Napiš mi to e-mailem' : 'Chceš něco dodat? Napiš mi'}</a>` : ''}`;
-        stEl.tabIndex = -1;
-        picked = null;
-        stEl.focus({ preventScroll: true });
+      if (!consent) return showQ(el, id, to, day, st);
+      el.innerHTML = consentHtml(where());
+      el.querySelectorAll('[data-tester]').forEach(b => b.onclick = () => {
+        const yes = b.dataset.tester === 'mq_tester_yes';
+        if (window.Count) Count.hit(b.dataset.tester);
+        st = decide(store.get() || st, yes, day, id);
+        store.set(st);
+        if (yes) { showQ(el, id, to, day, st); const q = el.querySelector('#askQ'); if (q) { q.tabIndex = -1; q.focus({ preventScroll: true }); } return; } // tlačítko s fokusem zmizelo – fokus na otázku
+        picked = null; el.hidden = true; el.innerHTML = '';
+        // „nebudu se ptát“ až po posledním Ne – po 1. a 2. se karta za 7 dní vrátí
+        if (typeof toast === 'function') toast(`Dobře, ${st.tn >= NO_MAX ? 'nebudu se ptát' : 'zatím ne'}. Zapnout to jde kdykoli ${where()}\u00a0– Být tester.`, null, 4500);
       });
-      el.querySelector('#askNo').onclick = () => { store.set(later(store.get() || st, day)); picked = null; el.hidden = true; el.innerHTML = ''; };
     });
+  }
+  /** Karta s otázkou id (jen tester): volby, Teď ne, po odpovědi díky a nabídka e-mailu. */
+  function showQ(el, id, to, day, st) {
+    const q = QS.find(x => x.id === id);
+    el.innerHTML = cardHtml(id, to);
+    el.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => {
+      const e = b.dataset.ask, label = b.textContent;
+      if (window.Count && !isOther(e)) Count.hit(e); // „Jiné“ se nepočítá – strop událostí (counts.js), text chodí e-mailem
+      store.set(answer(store.get() || st, id));
+      // díky a nabídka dopsat víc e-mailem (u „Jiné“ hlavní věc); fokus na poděkování, tlačítko s ním zmizelo
+      const href = to && mailto(to, 'krátká otázka', mailBody(q.q, isOther(e) ? 'Jiné' : label));
+      const stEl = el.querySelector('.ask-st');
+      el.querySelectorAll('.ask-o, .ask-no').forEach(x => x.remove());
+      stEl.innerHTML = `Díky!${href ? ` <a href="${h(href)}">${isOther(e) ? 'Napiš mi to e-mailem' : 'Chceš něco dodat? Napiš mi'}</a>` : ''}`;
+      stEl.tabIndex = -1;
+      picked = null;
+      stEl.focus({ preventScroll: true });
+    });
+    el.querySelector('#askNo').onclick = () => { store.set(later(store.get() || st, day)); picked = null; el.hidden = true; el.innerHTML = ''; };
+  }
+
+  /** Přepínač „Být tester“: v Další ve skupině Moje data (app.js openMore, i ☰ webu; pos beforeend) a v O aplikaci
+      a soukromí nad Pomáhat se zlepšováním (about.js; pos beforebegin). Volba platí hned. */
+  function addSwitch(g, pos = 'beforeend') {
+    if (!g) return;
+    const on = clean(store.get()).t === true;
+    const ic = typeof ikona === 'function' ? `${ikona('napoveda')} ` : '';
+    g.insertAdjacentHTML(pos, `<button type="button" class="btn ghost" id="moreTester" role="switch" aria-checked="${on}">${ic}Být tester <span class="faint">${on ? 'zapnuto' : 'vypnuto'}</span></button>`);
+    const b = document.querySelector('#moreTester'); // okno je vždy jen jedno (Další, nebo O aplikaci)
+    b.onclick = () => {
+      const v = b.getAttribute('aria-checked') !== 'true'; // podle přepínače – zápis do úložiště může selhat (soukromé okno)
+      store.set(setTester(store.get(), v));
+      b.setAttribute('aria-checked', String(v));
+      b.querySelector('.faint').textContent = v ? 'zapnuto' : 'vypnuto';
+      // volba padla tady → karta na Přehledu (souhlas, u vypnutí i otázka) pryč; příští Přehled rozhodne znovu
+      render.tok = (render.tok || 0) + 1; picked = null;
+      const card = document.querySelector('#askCard');
+      if (card) { card.hidden = true; card.innerHTML = ''; }
+    };
   }
 
   // Tablet a nainstalovaná aplikace na počítači: značka v postranním panelu nad řadou tlačítek (na telefonu a na webu
@@ -155,5 +235,6 @@
     }
   }
 
-  window.Otazky = { QS, visit, pick, shown, answer, later, mailBody, cardHtml, addToMenu, render, pending: () => Boolean(picked) };
+  window.Otazky = { QS, TESTER, visit, pick, shown, answer, later, declined, consentDue, decide, setTester, mailBody, cardHtml, consentHtml, addToMenu, addSwitch, render,
+    pending: () => Boolean(picked), optedOut: () => declined(store.get()) };
 })();

@@ -33,6 +33,8 @@ export const EVENTS = [
   'mq_found_yes', 'mq_found_almost', 'mq_found_no', 'mq_found_price',
   'mq_miss_stay', 'mq_miss_prog', 'mq_miss_ground', 'mq_miss_none',
   'mq_back_cheap', 'mq_back_plan', 'mq_back_idea', 'mq_back_try',
+  // karta „Chceš být tester Letsi?“ na místě první otázky (otazky.js) – jen klepnutá volba
+  'mq_tester_yes', 'mq_tester_no',
   // opakované klepnutí (3× do 1 s na totéž místo – něco nereaguje) podle sekce; jen se souhlasem „Pomáhat se
   // zlepšováním“ (public/js/count.js), jako i záznam návštěvy (server/lib/traces.js)
   'rage_dashboard', 'rage_flights', 'rage_trip', 'rage_explore', 'rage_world',
@@ -55,8 +57,9 @@ export const EVENTS = [
   'plus_q_similar', 'plus_q_sesit', 'plus_q_pack', 'plus_q_nav', 'plus_q_variants', 'plus_q_split',
   'plus_similar_shown', 'plus_similar_click', 'plus_pack_shown', 'plus_pack_click',
 ];
-// Strop seznamu: s každým názvem roste nejhorší počet zápisů do Upstash (rozpočet v test/pocitadla.test.js)
-export const MAX_EVENTS = 150;
+// Strop seznamu: s každým názvem roste nejhorší počet zápisů do Upstash (rozpočet v test/pocitadla.test.js; 152 se
+// do něj i s rezervou vejde, víc už jen po vyřazení nepoužívaných názvů)
+export const MAX_EVENTS = 152;
 export const FLUSH_MS = 30 * 60e3;
 export const TTL_DAYS = 400;
 export const MAX_BODY = 256; // {"e":"plus_offer_shown"} má 24 bajtů – víc je něco jiného než count.js

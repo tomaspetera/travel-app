@@ -175,12 +175,12 @@ const ANSWERS = {
   'public/js/places.js': ['mq_ex_city', 'mq_ex_nature', 'mq_ex_region', 'mq_ex_other'],
   'public/js/otazky.js': ['mq_found_yes', 'mq_found_almost', 'mq_found_no', 'mq_found_price',
     'mq_miss_stay', 'mq_miss_prog', 'mq_miss_ground', 'mq_miss_none',
-    'mq_back_cheap', 'mq_back_plan', 'mq_back_idea', 'mq_back_try'],
+    'mq_back_cheap', 'mq_back_plan', 'mq_back_idea', 'mq_back_try', 'mq_tester_yes', 'mq_tester_no'],
 };
 const ALL = Object.values(ANSWERS).flat();
 
 test('názvy mq_*: v EVENTS serveru, každý doslova na právě jednom místě aplikace a na stránce Statistiky; žádné _shown', () => {
-  assert.equal(ALL.length, 30);
+  assert.equal(ALL.length, 32);
   assert.deepEqual(ALL.filter((e) => !EVENTS.includes(e)), []);
   assert.deepEqual(EVENTS.filter((e) => e.startsWith('mq_')), ALL, 'v EVENTS jen odpovědi, ve stejném pořadí');
   const stats = read('public/js/statistiky.js');
@@ -207,7 +207,7 @@ test('Statistiky: otázky a volby stejně jako v aplikaci', () => {
   const inApp = ALL.map((e) => { const f = Object.keys(ANSWERS).find((k) => ANSWERS[k].includes(e)); return [e, read(f).match(new RegExp(`\\['${e}', '([^']+)'\\]`))[1]]; });
   assert.deepEqual(plain(S.QUESTIONS.flatMap((q) => q.opts)), inApp);
   const asked = ['Co by ti teď pomohlo nejvíc?', 'Seděla cena u prodejce?', 'Proč začínáš znovu?', 'Pomohl ti průvodce naplánovat cestu?', 'Co jsi hledal/a?',
-    'Našel jsi, co jsi hledal?', 'Co ti v průvodci nejvíc chybělo?', 'Co tě sem vrací?'];
+    'Našel jsi, co jsi hledal?', 'Co ti v průvodci nejvíc chybělo?', 'Co tě sem vrací?', 'Chceš být tester Letsi?'];
   S.QUESTIONS.forEach((q, i) => assert.ok(q.q.endsWith(asked[i]), q.q));
 });
 

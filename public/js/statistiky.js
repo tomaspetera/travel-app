@@ -58,6 +58,8 @@
     { q: 'Přehled po hledání: Našel jsi, co jsi hledal?', opts: [['mq_found_yes', 'Ano'], ['mq_found_almost', 'Skoro – chyběl termín nebo letiště'], ['mq_found_no', 'Ne'], ['mq_found_price', 'Nerozumím cenám']] },
     { q: 'Přehled po naplánované cestě: Co ti v průvodci nejvíc chybělo?', opts: [['mq_miss_stay', 'Ceny ubytování'], ['mq_miss_prog', 'Víc tipů na program'], ['mq_miss_ground', 'Doprava na místě'], ['mq_miss_none', 'Nic, bylo to dobré']] },
     { q: 'Přehled od 3. dne návštěvy: Co tě sem vrací?', opts: [['mq_back_cheap', 'Levné letenky'], ['mq_back_plan', 'Plánuju konkrétní cestu'], ['mq_back_idea', 'Hledám, kam vyrazit'], ['mq_back_try', 'Jen zkouším']] },
+    // karta souhlasu na místě první otázky (po Ne znovu za 7 dní, po 3. Ne už ne – jeden člověk až 3 odpovědi)
+    { q: 'Přehled, místo první otázky: Chceš být tester Letsi?', opts: [['mq_tester_yes', 'Ano, jsem pro'], ['mq_tester_no', 'Ne, díky']] },
   ];
   // Opakované klepnutí podle sekce (count.js, jen se souhlasem Pomáhat se zlepšováním)
   const RAGE = [['rage_dashboard', 'Přehled'], ['rage_flights', 'Lety'], ['rage_trip', 'Průvodce a Moje cesty'], ['rage_explore', 'Objevuj'], ['rage_world', 'Svět']];
