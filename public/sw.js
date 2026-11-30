@@ -10,6 +10,8 @@
      u stránky (server/lib/pwa.js serveIndex) – stejně jako u běžné navigace bez service workeru.
    - Uspaný server (Render zdarma usíná po 15 min bez požadavků): po delší pauze se uložená stránka otevře hned, bez
      čekání na síť (ASLEEP_AFTER); po kratší pauze nejvýš PAGE_TIMEOUT. Na novější verzi pak upozorní pwa.js.
+     Načítací stránku, kterou Render během probouzení posílá prohlížečům, místo uložené stránky neukáže a nikdy ji
+     neuloží (notApp) – aplikace pak „Probouzím se…“ ukáže sama.
    - /api/*, jiné metody než GET a cizí weby (dlaždice map, písma, partneři): do těch se service worker neplete –
      jdou rovnou na server, nic se neukládá; offline selžou a aplikace ukáže svou hlášku. Stejně krátký odkaz na cestu
      /c/<id> (a pozvánka /j/<data>): je to stránka serveru s náhledem a přesměrováním do aplikace, ne stránka aplikace – uložená místo ní by
@@ -110,6 +112,12 @@ const versioned = (url) => Boolean(hashOf(url));
 // nasazení odpoví ještě starý server – bez potvrzení, s no-cache) by v uložené sadě zůstal do další verze; příště
 // přijde správný.
 const confirmed = (url, res) => !versioned(url) || res.headers.get('x-atlas-hash') === hashOf(url);
+const isHtml = (res) => /^text\/html\b/i.test(res.headers.get('content-type') || '');
+// Odpověď na navigaci, která se místo uložené stránky aplikace neukáže: chyba serveru (5xx), nebo HTML se stavem 200
+// bez X-Atlas-Build – to neposlal náš server (server/lib/pwa.js serveIndex), ale Render (načítací stránka, dokud se
+// uspaný server probouzí; rychlá, takže by vyhrála i nad ASLEEP_AFTER) nebo wifi s přihlášením. Přesměrování
+// a stránka 404 neznámé adresy (seo.js) projdou jako dřív.
+const notApp = (res) => res.status >= 500 || (res.status === 200 && isHtml(res) && !res.headers.get('x-atlas-build'));
 
 /**
  * Požadavek na síť s ověřením u serveru (cache: 'no-cache' – nikdy neověřená kopie z mezipaměti prohlížeče). Soubor
@@ -172,8 +180,9 @@ async function networkFirst(event, kind) {
     }
     res = await net;
     if (kind === 'page' && res.status === 200 && event.resultingClientId && res.headers.get('x-atlas-build') === BUILD) fromCache.add(event.resultingClientId);
-    // chyba serveru (5xx – třeba při probouzení) místo stránky aplikace: uložená stránka, je-li
-    if (kind === 'page' && res.status >= 500) {
+    // místo stránky aplikace chyba nebo cizí stránka (notApp): uložená stránka, je-li – aplikace naběhne a „Probouzím
+    // se…“ ukáže sama (pwa.js wakeWatch: dotazy na API visí); bez uložené (první návštěva) zůstane odpověď ze sítě
+    if (kind === 'page' && notApp(res)) {
       const hit = await cached(req, kind);
       if (hit) {
         if (event.resultingClientId) fromCache.add(event.resultingClientId);
@@ -185,23 +194,22 @@ async function networkFirst(event, kind) {
     if (hit) return hit;
     throw err;
   }
-  // stránka jiné (novější) verze se pod tuto verzi neukládá: po nepovedené instalaci nového service workeru by se
-  // offline otevřela s uloženými soubory starší verze
-  const build = kind === 'page' ? res.headers.get('x-atlas-build') : null;
-  if ((!build || build === BUILD) && res.status === 200 && res.type === 'basic') event.waitUntil(remember(req, kind, res.clone()));
+  // stránka se ukládá jen jako stránka aplikace této verze: jiná (novější) verze by se po nepovedené instalaci nového
+  // service workeru offline otevřela s uloženými soubory starší verze; bez verze to stránka aplikace není (načítací
+  // stránka Renderu, wifi s přihlášením, soubor otevřený v panelu) – uložená by se otevírala místo aplikace
+  if ((kind !== 'page' || res.headers.get('x-atlas-build') === BUILD) && res.status === 200 && res.type === 'basic') event.waitUntil(remember(req, kind, res.clone()));
   return res;
 }
 
 async function remember(req, kind, res) {
-  const html = /^text\/html\b/i.test(res.headers.get('content-type') || '');
   // Místo souboru přišla stránka (wifi s přihlášením ji vrátí se stavem 200; chybějící soubor má od serveru stránku
   // 404, ta se neuloží už podle stavu) – pod adresu souboru se neukládá. Ani obsah, který server pro adresu s otiskem
   // nepotvrdil (confirmed).
-  if (kind === 'asset' && (html || !confirmed(req.url, res))) return;
+  if (kind === 'asset' && (isHtml(res) || !confirmed(req.url, res))) return;
   const cache = await caches.open(CACHE);
   // Stránka aplikace (i pod jinou adresou, např. s ?parametrem) se ukládá jen jednou, pod adresou rozsahu: offline se
   // pak otevře vždy ta poslední, ne starší kopie z jiné adresy s jinými skripty.
-  await cache.put(kind === 'page' && html ? shellKey() : req, res);
+  await cache.put(kind === 'page' ? shellKey() : req, res);
 }
 
 self.addEventListener('install', (event) => {
@@ -213,11 +221,16 @@ self.addEventListener('install', (event) => {
     // zastaví a prohlížeč ji zkusí znovu při další návštěvě.
     await Promise.all(PRECACHE.map(async (u) => {
       const res = await fetch(new Request(u, { cache: versioned(u) ? 'default' : 'no-cache' }));
-      // Stránka jiné verze (během nasazení odpoví ještě starý server): uložená by se offline a na pomalé síti otvírala
-      // se skripty, které v téhle sadě nejsou, a „Obnovit“ by ji vracel pořád dokola až do dalšího nasazení. Instalace
-      // radši selže – zůstane starý service worker se svou úplnou sadou a prohlížeč to zkusí znovu (pwa.js reg.update).
-      const build = res.ok ? res.headers.get('x-atlas-build') : null;
-      if (build && build !== BUILD) throw new Error(`sw.js: stránka verze ${build}, čekána ${BUILD}`);
+      // Stránka aplikace se přeskočit nesmí: aktivace by smazala starou mezipaměť i s ní a při příštím spánku by se
+      // ukázala stránka Renderu.
+      if (u === './' && !res.ok) throw new Error(`sw.js: stránka se stavem ${res.status}`);
+      // Stránka (HTML) jen této verze. Jiná verze (během nasazení odpoví ještě starý server) by se offline a na pomalé
+      // síti otvírala se skripty, které v téhle sadě nejsou, a „Obnovit“ by ji vracel pořád dokola až do dalšího
+      // nasazení; bez verze ji neposlal náš server (načítací stránka Renderu, wifi s přihlášením) a otvírala by se místo
+      // aplikace. Instalace radši selže – zůstane starý service worker se svou úplnou sadou a prohlížeč to zkusí znovu
+      // (pwa.js reg.update).
+      const build = res.ok && isHtml(res) ? res.headers.get('x-atlas-build') : BUILD;
+      if (build !== BUILD) throw new Error(`sw.js: stránka verze ${build || 'žádné'}, čekána ${BUILD}`);
       if (res.ok && confirmed(u, res)) await cache.put(u, res);
     }));
     // Nový service worker hned převezme otevřené stránky: soubory bere vždy ze sítě stejně jako ten starý, takže jim
