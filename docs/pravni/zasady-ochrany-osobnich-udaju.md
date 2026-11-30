@@ -233,7 +233,6 @@ se neposílají (kromě případů v bodě 3, kdy je sám odešleš). **Nejsou t
 | `atlas_sesit_card` | karty Sešitu, které jsi skryl |
 | `atlas_ask` | krátké otázky testovací verze: počet dní s návštěvou, den a otázka ukázaná naposledy, které otázky už jsi zodpověděl (ne co) a v kolika dnech se ukázaly |
 | `atlas_look` | volba vzhledu (`atlas` po otevření adresy s `?vzhled=atlas`, `?vzhled=letsi` ji smaže) |
-| `letsi_novyweb` | dočasný příznak náhledu nového webu na telefonu (`1` po otevření adresy s `?novyweb=1`, `?novyweb=0` ho smaže); se spuštěním zmizí |
 | `atlas_app` | že sis z tohoto prohlížeče nainstaloval aplikaci Letsi (`1`) – tlačítko Nainstalovat se pak nenabízí; smaže se, když prohlížeč instalaci nabídne znovu |
 | `atlas_help` | tvoje volba u Pomáhat se zlepšováním (`1` zapnuto, `0` vypnuto) – zapíše se až po klepnutí, nic dalšího (číslo návštěvy ne) |
 
@@ -249,7 +248,7 @@ adresy za `#` a obsahují i kódy rezervací – posílej ho jen sobě).
 
 > Kde v kódu: `public/js/app.js` (`LS = 'atlas_v1'`, `defState()`, `save()`), klíče `atlas_*` v `public/js/*.js`
 > (`flights.js`, `pricecheck.js`, `places.js`, `pretrip.js`, `trip.js`, `since.js`, `flags.js`, `plus.js`),
-> `public/index.html` (`atlas_look`), `public/js/app.js` (`letsi_novyweb`), `public/js/pwa.js` (`atlas_app`),
+> `public/index.html` (`atlas_look`), `public/js/pwa.js` (`atlas_app`),
 > `public/js/backup.js`, `public/js/transfer.js`, `public/sw.js` (do `/api/*` a cizích webů se nemíchá).
 > `document.cookie` ani `indexedDB` aplikace nepoužívá.
 

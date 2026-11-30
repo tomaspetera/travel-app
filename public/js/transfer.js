@@ -117,7 +117,7 @@
   // postranní panel místo lišty dole (atlas.css: lišta a ⋯ Další do 860 px) – tady není fotoaparát, kterým skenovat
   const desk = () => Boolean(window.matchMedia && window.matchMedia('(min-width:861px)').matches);
   /** Úvod prázdného okna: odkaz poslaný sem (QR kód je schovaný); na telefonu jde poslat i AirDropem a Quick Share. */
-  const emptyLead = d => 'V tomhle zařízení zatím nic uloženého není. Data sem přeneseš z druhého: otevři tam Letsi → <b>⋯ Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) → <b>📲 Přenést do jiného zařízení</b> a ' +
+  const emptyLead = d => 'V tomhle zařízení zatím nic uloženého není. Data sem přeneseš z druhého: otevři tam Letsi → <b>📲 Přenést do jiného zařízení</b> (na webu v menu vpravo nahoře, v aplikaci v <b>⋯ Další</b> vpravo dole nebo rovnou v postranním panelu) a ' +
     (d ? 'pošli si odkaz sem (e-mailem nebo do chatu sám sobě) – otevři ho tady, nebo ho vlož do pole níž.' : 'pošli si odkaz sem (AirDropem, Quick Share, e-mailem nebo do chatu sám sobě) – otevři ho tady, nebo ho vlož do pole níž.') +
     ' Máš soubor zálohy? Obnovíš ho tady.';
 

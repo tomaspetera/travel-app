@@ -67,7 +67,7 @@ test('phoneNext: web na telefonu bez spodní lišty (WEBM_MQ) → kopie u spodn�
     assert.equal(page({ btn: btn(780), navShown: false })['#tripNext'].hidden, true, '780–832 celé vidět');
     for (const top of [800, 1712, -40]) assert.equal(page({ btn: btn(top), navShown: false })['#tripNext'].hidden, false, `top ${top}`);
     assert.equal(page({ btn: btn(800), navShown: false })['#tripStep #rtNext'].style.visibility, 'hidden', 'napůl pod kopií u okraje');
-    // počítač a nainstalovaná aplikace (WEBM_MQ nesplněný, v aplikaci 'not all') – bez lišty dál bez kopie
+    // počítač a nainstalovaná aplikace (WEBM_MQ nesplněný) – bez lišty dál bez kopie
     ctx.matchMedia = () => ({ matches: false });
     assert.equal(page({ btn: btn(1055), navShown: false })['#tripNext'].hidden, true);
   } finally {

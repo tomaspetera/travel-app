@@ -18,9 +18,6 @@ po sloučení do `main`). Hlavní uživatel ji používá na telefonu (~412 px, 
   v `public/js/app.js` (tlačítko instalace přes `installMode()` v `pwa.js`). Ostatní desktopové CSS jen
   v `public/css/desktop*.css` uvnitř `@media (min-width:1024px…)`. Že se aplikace nezměnila, dokládá
   `node scripts/snimky.mjs` (sady `telapp-*` a `app-*` beze změny).
-- Web na telefonu je do spuštění **vypnutý**: odkaz na `mobile-web.css` má `media="not all"` a `WEBM_MQ` je `'not all'`;
-  zapne ho jen náhled `?novyweb=1` (příznak v localStorage, `?novyweb=0` vypne). Bez příznaku se telefon v prohlížeči
-  nesmí změnit (snímky `tel-*` beze změny, hlídá `STRICT`). Spuštění = výchozí zapnutí a odstranění příznaku.
 - Emoji nikdy v nadpisu ani v tlačítku – ikony Letsi (`public/vendor/letsi/ikony`); vlajky zemí smí.
 - Novinku viditelnou pro uživatele přidej do `WHATS_NEW` v `public/js/app.js` a zvyš `WN_ID` – jen u nových funkcí.
 

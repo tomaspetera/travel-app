@@ -6,24 +6,18 @@
 //   node scripts/snimky.mjs http://localhost:3101 <složka> '^pc-'  jen snímky, jejichž jméno odpovídá výrazu
 //
 // Sady (každá ve světlém motivu, tel, telapp, pc a app i v tmavém):
-//   tel-*     412 × 915, UA iPhonu – web v prohlížeči telefonu. Bez UA telefonu vrátí installMode() v pwa.js null
-//             a tlačítko instalace by se na žádném snímku neukázalo.
+//   tel-*     412 × 915, UA iPhonu – web v prohlížeči telefonu (css/mobile-web.css). Bez UA telefonu vrátí
+//             installMode() v pwa.js null a tlačítko Nainstalovat by se na žádném snímku neukázalo.
 //   telapp-*  totéž jako nainstalovaná aplikace na telefonu (napodobení níže) – dnešní aplikace, pixel po pixelu
-//   tel360-*  360 × 780, iPhone – vejde se hlavička na úzký telefon?
-//   tab-*     834 × 1194, iPad na výšku – pod 861 px, tedy telefonní rozvržení v šířce tabletu
-//   tel932-*  932 × 430, iPhone na šířku – pásmo 861–1023 px (levý panel, bez spodní lišty)
+//   tel360-*  360 × 780 a tel320-* 320 × 640 (iPhone SE se zvětšeným zobrazením) – vejde se lišta na úzký telefon?
+//   tab-*     834 × 1194, iPad na výšku
+//   tel932-*  932 × 430, iPhone na šířku – pásmo 861–1023 px (bez spodní lišty i bez levého panelu)
+//             web na telefonu (tel*, tab) očima proti maketě; obrazovky install-* (listy instalace z pwa.js,
+//             maketa 04c–07) jen v těchto sadách
 //   pc-*      1440 × 900 a pc1024-* 1024 × 768 – web na počítači, prohlédnou se očima
 //   app-*     1440 × 900 jako nainstalovaná aplikace na počítači
-//   mweb-*    web na telefonu s náhledem ?novyweb=1 (příznak v localStorage, css/mobile-web.css zapnutý): 412 × 915,
-//             mweb360-* 360 × 780, mweb320-* 320 × 640 (iPhone SE se zvětšeným zobrazením), mwebtab-* iPad 834 × 1194,
-//             mweb932-* iPhone na šířku 932 × 430 – očima proti maketě
-//             obrazovky install-* (listy instalace z pwa.js, maketa 04c–07) jen v těchto sadách
-//   mwebapp-* nainstalovaná aplikace na telefonu s příznakem náhledu v úložišti (na Androidu ho Chrome s aplikací sdílí):
-//             musí být stejná jako bez něj, tedy jako telapp-* základu
-// Srovnání skončí kódem 1, když se liší kterýkoli snímek podle STRICT: nainstalovaná aplikace (telapp-*, app-*,
-// mwebapp-*) se webovým rozvržením (css/desktop-web.css, css/mobile-web.css) změnit nesmí. tel-* do spuštění webu na telefonu také –
-// bez příznaku se telefon v prohlížeči chová jako dřív; se spuštěním (příznak pryč) z STRICT vypadne. Ostatní sady
-// se prohlédnou očima.
+// Srovnání skončí kódem 1, když se liší kterýkoli snímek podle STRICT: nainstalovaná aplikace (telapp-*, app-*) se
+// webovým rozvržením (css/desktop-web.css, css/mobile-web.css) změnit nesmí. Ostatní sady se prohlédnou očima.
 // Obě sady musí být z tohoto skriptu: se sadou staršího skriptu skončí srovnání vždy kódem 1 (chybí v ní telapp-*,
 // toast a nova-verze a tel-*-more bez UA iPhonu nemá „Přidat Letsi na plochu“).
 // Základ a větev foť jeden po druhém, ne souběžně: při souběhu dvou serverů vyšly falešné rozdíly (app-light-trip,
@@ -71,22 +65,15 @@ const SETS = [
   { name: 'tel', viewport: { width: 412, height: 915 }, ...PHONE, themes: ['light', 'dark'] },
   { name: 'telapp', viewport: { width: 412, height: 915 }, ...PHONE, app: true, themes: ['light', 'dark'] },
   { name: 'tel360', viewport: { width: 360, height: 780 }, ...PHONE, themes: ['light'] },
+  { name: 'tel320', viewport: { width: 320, height: 640 }, ...PHONE, themes: ['light'] },
   { name: 'tab', viewport: { width: 834, height: 1194 }, ...PHONE, userAgent: IPAD, themes: ['light'] },
   { name: 'tel932', viewport: { width: 932, height: 430 }, ...PHONE, themes: ['light'] },
   { name: 'pc', viewport: { width: 1440, height: 900 }, themes: ['light', 'dark'] },
   { name: 'pc1024', viewport: { width: 1024, height: 768 }, themes: ['light'] },
   { name: 'app', viewport: { width: 1440, height: 900 }, app: true, themes: ['light', 'dark'] },
-  // web na telefonu s příznakem náhledu (do spuštění); bez něj je telefon v prohlížeči tel-*
-  { name: 'mweb', viewport: { width: 412, height: 915 }, ...PHONE, mweb: true, themes: ['light', 'dark'] },
-  { name: 'mweb360', viewport: { width: 360, height: 780 }, ...PHONE, mweb: true, themes: ['light'] },
-  { name: 'mweb320', viewport: { width: 320, height: 640 }, ...PHONE, mweb: true, themes: ['light'] },
-  { name: 'mwebtab', viewport: { width: 834, height: 1194 }, ...PHONE, userAgent: IPAD, mweb: true, themes: ['light'] },
-  { name: 'mweb932', viewport: { width: 932, height: 430 }, ...PHONE, mweb: true, themes: ['light'] },
-  // aplikace s příznakem v úložišti – přísně: JS ani CSS webu na telefonu ji nesmí změnit
-  { name: 'mwebapp', viewport: { width: 412, height: 915 }, ...PHONE, app: true, mweb: true, themes: ['light'] },
 ];
-// přísně hlídané snímky (viz hlavička); se spuštěním webu na telefonu jen /^(telapp|app|mwebapp)-/
-const STRICT = /^(tel|telapp|app|mwebapp)-/;
+// přísně hlídané snímky (viz hlavička): nainstalovaná aplikace na telefonu a na počítači
+const STRICT = /^(telapp|app)-/;
 // [jméno, hash, celá stránka, co udělat po načtení]; -scroll = posunuté okno (přilepené prvky pod lištou)
 const SCREENS = [
   ['dashboard', 'dashboard', true],
@@ -104,7 +91,7 @@ const SCREENS = [
   ['trip-wizard-scroll', 'dashboard', false, async (p) => { await anywhere(p); await planTrip(p); await scrollTo(p, 600); }],
   ['toast', 'dashboard', false, async (p) => { await p.evaluate(() => toast('Zkopírováno', '', 60000)); await settle(p); }],
   ['nova-verze', 'dashboard', false, newVersion],
-  // listy instalace (pwa.js sheet, maketa 04c–07) – jen web na telefonu s náhledem; dialog prohlížeče (04) napodobit nejde
+  // listy instalace (pwa.js sheet, maketa 04c–07) – jen web na telefonu; dialog prohlížeče (04) napodobit nejde
   ['install-android', 'dashboard', false, (p) => installSheet(p, 'android', { ua: ANDROID })],
   ['install-edge', 'dashboard', false, (p) => installSheet(p, 'android', { ua: `${ANDROID} EdgA/131.0.0.0` })],
   ['install-hotovo', 'dashboard', false, installedToast],
@@ -134,8 +121,8 @@ async function openMoreBtn(p) {
   await b.click();
   await settle(p);
 }
-// dnešní návod pro iPhone (pwa.js iosHint) z Další → Přidat Letsi na plochu: v tel-* přísně hlídá, že bez náhledu
-// zůstal; s náhledem je to list install-ios, bez položky v Další (aplikace, počítač, panel) se vynechá
+// návod pro iPhone (pwa.js iosHint) z Další → Přidat Letsi na plochu: na webu v telefonu je to list install-ios
+// (snímek se tam vynechá), bez položky v Další (aplikace, počítač, panel) taky
 async function iosHint(p) {
   if (await p.evaluate(() => typeof WEBM_MQ === 'string' && matchMedia(WEBM_MQ).matches)) return 'vynechat';
   if ((await openMoreBtn(p)) === 'vynechat') return 'vynechat';
@@ -222,8 +209,9 @@ async function shoot(base, dir, only = null) {
         for (const [screen, hash, fullPage, act] of SCREENS) {
           const file = path.join(dir, `${set.name}-${theme}-${screen}.png`);
           if (only && !only.test(path.basename(file))) continue;
-          // listy instalace jsou jen na webu v telefonu: jinde by se stránka dvakrát načetla zbytečně
-          if (screen.startsWith('install-') && (!set.mweb || set.app)) continue;
+          // listy instalace jsou jen na webu v telefonu (sady s UA telefonu mimo aplikaci): jinde by se stránka
+          // dvakrát načetla zbytečně
+          if (screen.startsWith('install-') && (!set.isMobile || set.app)) continue;
           // každá obrazovka v čistém kontextu: stav (radar, počty otevření sekcí) se mezi snímky nesčítá
           const ctx = await browser.newContext({
             viewport: set.viewport, deviceScaleFactor: 1, isMobile: Boolean(set.isMobile), hasTouch: Boolean(set.hasTouch), userAgent: set.userAgent,
@@ -239,14 +227,12 @@ async function shoot(base, dir, only = null) {
             });
             // hodiny stojí v poledne dnešního dne: „hledáno 14:05“ a „před chvílí“ jsou v obou sadách stejné (časovače běží)
             await ctx.clock.setFixedTime(noon);
-            await ctx.addInitScript(({ home, theme, wn, app, mweb }) => {
+            await ctx.addInitScript(({ home, theme, wn, app }) => {
               try {
                 if (!localStorage.getItem('atlas_v1')) {
                   localStorage.setItem('atlas_v1', JSON.stringify({ home, theme }));
                   localStorage.setItem('atlas_wn', wn);
                 }
-                // náhled webu na telefonu – totéž, co uloží odkaz ?novyweb=1 (app.js WEBM_MQ)
-                if (mweb) localStorage.setItem('letsi_novyweb', '1');
               } catch { /* about:blank */ }
               // náhoda (mrkání kukátka, rozptyl opakování) pevně: obě sady se pak liší jen kódem
               let seed = 42;
@@ -255,7 +241,7 @@ async function shoot(base, dir, only = null) {
                 const mm = window.matchMedia.bind(window);
                 window.matchMedia = (q) => mm(String(q).replace(/\(display-mode:\s*browser\)/g, '(max-width:0px)').replace(/\(display-mode:\s*(standalone|fullscreen|minimal-ui)\)/g, '(min-width:0px)'));
               }
-            }, { home: HOME, theme, wn, app: Boolean(set.app), mweb: Boolean(set.mweb) });
+            }, { home: HOME, theme, wn, app: Boolean(set.app) });
             const p = await ctx.newPage();
             // dvakrát: při prvním načtení závisí tipy na Přehledu na tom, co dorazí dřív (radar, nebo podnebí);
             // podruhé je radar uložený a pořadí je vždy stejné

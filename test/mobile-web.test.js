@@ -1,7 +1,6 @@
 // Web na telefonu a tabletu v prohlížeči (public/css/mobile-web.css): lišta s logem, Nainstalovat a ☰ místo spodní
-// lišty, do 1023 px a jen mimo nainstalovanou aplikaci. Do spuštění vypnutý – zapne ho jen náhled ?novyweb=1 (app.js
-// WEBM_MQ). Aplikace (a bez příznaku i telefon v prohlížeči) musí zůstat pixel po pixelu stejné – dokládá to
-// scripts/snimky.mjs (CI prohlížeč nemá), tady statické pojistky, na kterých to stojí (obdoba test/desktop-web.test.js).
+// lišty, do 1023 px a jen mimo nainstalovanou aplikaci (media odkazu = app.js WEBM_MQ). Aplikace musí zůstat pixel
+// po pixelu stejná – dokládá to scripts/snimky.mjs (CI prohlížeč nemá), tady statické pojistky, na kterých to stojí (obdoba test/desktop-web.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -31,13 +30,13 @@ function topLevel(src) {
   return { rest: out.replace(/[^{}]*\{\}/g, (m) => m.trim()).replace(/[{}]/g, '').trim(), media };
 }
 
-test('1: odkaz na mobile-web.css stojí hned za letsi.css, před desktopovými styly, a do spuštění má media="not all"', () => {
+test('1: odkaz na mobile-web.css stojí hned za letsi.css, před desktopovými styly, s media jen pro web do 1023 px', () => {
   const links = [...html.matchAll(/<link rel="stylesheet" href="(css\/[^"]+)"(?: media="([^"]*)")?>/g)].map((m) => [m[1], m[2]]);
   const at = links.findIndex(([h]) => h === 'css/mobile-web.css');
   assert.ok(at > 0, links.join(' | '));
   assert.equal(links[at - 1][0], 'css/letsi.css');
   assert.equal(links[at + 1][0], 'css/desktop.css');
-  assert.equal(links[at][1], 'not all');
+  assert.equal(links[at][1], MQ);
 });
 
 test('2: mobile-web.css má všechna pravidla v @media (max-width:1023px) and (display-mode: browser)', () => {
@@ -53,40 +52,13 @@ test('2: mobile-web.css má všechna pravidla v @media (max-width:1023px) and (d
   assert.match(noComments(css), /@media print\{\.web-foot,\.web-home,\.web-lead\{display:none\}\}/);
 });
 
-test('3: příznak ?novyweb – zapne a vypne náhled, uloží ho do localStorage, parametr z adresy smaže; se zablokovaným úložištěm jen pro návštěvu', () => {
-  const block = /^const WEBM_MQ = \(\(\) => \{\n[\s\S]*?\n\}\)\(\);$/m.exec(app);
-  assert.ok(block, 'app.js: const WEBM_MQ');
-  let addr = '';
-  const run = (search, store, broken = false, hash = '') => {
-    const localStorage = {
-      getItem: (k) => { if (broken) throw new Error('blocked'); return store[k] ?? null; },
-      setItem: (k, v) => { if (broken) throw new Error('blocked'); store[k] = v; },
-      removeItem: (k) => { if (broken) throw new Error('blocked'); delete store[k]; },
-    };
-    addr = `/${search}${hash}`;
-    const state = { atlas: 1 };
-    const history = { state, replaceState: (s, t, u) => { assert.equal(s, state, 'stav kroku historie zůstane'); addr = u; } };
-    return vm.runInContext(`${block[0]}\nWEBM_MQ`, vm.createContext({ location: { search, href: `https://letsi.cz/${search}${hash}` }, localStorage, history, URL }));
-  };
-  const s = {};
-  assert.equal(run('', s), 'not all', 'bez příznaku vypnuto');
-  assert.equal(run('?novyweb=1', s), MQ);
-  assert.deepEqual(s, { letsi_novyweb: '1' });
-  // sdílená nebo zkopírovaná adresa náhled nezapne: parametr hned zmizí, ostatní a # zůstanou
-  assert.equal(addr, '/');
-  assert.equal(run('?x=2&novyweb=1', s, false, '#flights'), MQ);
-  assert.equal(addr, '/?x=2#flights');
-  assert.equal(run('', s), MQ, 'příznak drží i bez odkazu');
-  assert.equal(run('?x=2&novyweb=0', s), 'not all');
-  assert.deepEqual(s, {}, '?novyweb=0 příznak smaže');
-  assert.equal(addr, '/?x=2');
-  assert.equal(run('?novyweb=10', s), 'not all', 'jen přesně 0 nebo 1');
-  assert.equal(run('?novyweb=1', {}, true), MQ, 'zablokované úložiště: odkaz platí pro tuto návštěvu');
-  assert.equal(addr, '/?novyweb=1', 'bez úložiště parametr zůstane – obnovení stránky náhled nevypne');
-  assert.equal(run('', {}, true), 'not all');
-  // odkaz na styl přepne hned za dotazem; jinak zůstane „not all“
-  assert.match(app, /^if \(WEBM_MQ !== 'not all'\) \$\('link\[href\*="css\/mobile-web\.css"\]'\)\.media = WEBM_MQ;$/m);
+test('3: WEBM_MQ v app.js je pevně stejný dotaz jako media odkazu – bez příznaku, přepínání v JS a parametru v adrese', () => {
+  assert.match(app, /^const WEBM_MQ = '\(max-width:1023px\) and \(display-mode: browser\)';$/m);
   assert.ok(app.indexOf('const WEBM_MQ') > app.indexOf("const WEB_MQ = '"), 'vedle WEB_MQ');
+  // media odkazu jen z index.html (test 1): JS ho nepřepíná, takže styl platí od prvního vykreslení
+  for (const f of ['app.js', 'pwa.js', 'trip.js']) assert.doesNotMatch(read(`public/js/${f}`), /mobile-web\.css[^\n]*\.media\s*=|\.media\s*=\s*WEBM_MQ/, f);
+  // náhled ?novyweb a jeho příznak v úložišti jsou pryč – nic, co by web na telefonu zapnulo i nainstalované aplikaci
+  for (const f of ['public/index.html', 'public/js/app.js', 'public/js/pwa.js', 'scripts/snimky.mjs']) assert.doesNotMatch(read(f), /novyweb/, f);
 });
 
 test('4: Nainstalovat v liště – obal web-only s hidden, bez data-act; stav a klepnutí jen v pwa.js, hidden JS nemění', () => {
@@ -182,17 +154,22 @@ test('7: bez spodní lišty a panelu – ☰ ukázaný, odkazy lišty webu schov
   assert.match(main, /#modal:has\(>\.more-sheet\)>\.mc-plain\{width:44px;height:44px;border-radius:50%/);
 });
 
-test('8: snímky – tel-* do spuštění dál přísně i aplikace s příznakem (mwebapp-*), web s příznakem (mweb*) očima', () => {
+test('8: snímky – přísně nainstalovaná aplikace (telapp-*, app-*), web na telefonu (tel*, tab) očima', () => {
   const s = read('scripts/snimky.mjs');
-  assert.match(s, /^const STRICT = \/\^\(tel\|telapp\|app\|mwebapp\)-\/;$/m);
-  for (const n of ['mweb', 'mweb360', 'mweb320', 'mwebtab', 'mweb932', 'mwebapp']) assert.match(s, new RegExp(`\\{ name: '${n}', viewport: \\{[^}]*\\}, [^}]*mweb: true`), n);
-  // aplikace s příznakem v úložišti (Chrome na Androidu ho s aplikací sdílí) – přísně jako telapp-*
-  assert.match(s, /\{ name: 'mwebapp', viewport: \{ width: 412, height: 915 \}, \.\.\.PHONE, app: true, mweb: true,/);
-  assert.match(s, /if \(mweb\) localStorage\.setItem\('letsi_novyweb', '1'\);/);
+  assert.match(s, /^const STRICT = \/\^\(telapp\|app\)-\/;$/m);
+  // aplikace napodobená v obou šířkách (prázdné *-web.css a matchMedia jako na ploše)
+  assert.match(s, /\{ name: 'telapp', viewport: \{ width: 412, height: 915 \}, \.\.\.PHONE, app: true,/);
+  assert.match(s, /\{ name: 'app', viewport: \{ width: 1440, height: 900 \}, app: true,/);
+  assert.match(s, /if \(set\.app && \/\^\\\/css\\\/\(desktop\|mobile\)-web\\\.css\$\/\.test\(u\.pathname\)\) return r\.fulfill\(\{ contentType: 'text\/css', body: '' \}\);/);
+  // web na telefonu: telefon, úzký telefon (iPhone SE se zvětšeným zobrazením), tablet a telefon na šířku – UA telefonu, ne aplikace
+  for (const [n, w, h] of [['tel', 412, 915], ['tel360', 360, 780], ['tel320', 320, 640], ['tab', 834, 1194], ['tel932', 932, 430]]) {
+    assert.match(s, new RegExp(`\\{ name: '${n}', viewport: \\{ width: ${w}, height: ${h} \\}, \\.\\.\\.PHONE, (?:userAgent: IPAD, )?themes:`), n);
+  }
+  assert.doesNotMatch(s, /mweb/);
 });
 
 test('9: listy instalace – jen na webu v telefonu, vzhled jen v mobile-web.css, příznak instalace v try/catch, snímky install-*', () => {
-  // stavy android a inapp jen s náhledem (installMode web), jinak dnešní ios / null
+  // stavy android a inapp jen na webu v telefonu (installMode web), jinde dnešní ios / null
   assert.match(pwa, /prompt: Boolean\(promptEvent\), installed, web: webm\(\),/);
   // atlas_app: zablokované úložiště nesmí shodit start (mode() → paintInstall → service worker)
   assert.match(pwa, /try \{ installed = localStorage\.getItem\('atlas_app'\) === '1'; \} catch \(e\) \{/);
@@ -205,16 +182,16 @@ test('9: listy instalace – jen na webu v telefonu, vzhled jen v mobile-web.css
   // ikony Letsi, v nadpisech a tlačítkách listů žádné emoji
   const sheet = pwa.slice(pwa.indexOf('  const I = (n) =>'), pwa.indexOf('  api.sheet = sheet;'));
   assert.doesNotMatch(sheet, /\p{Extended_Pictographic}/u);
-  // snímky: listy jen v sadách mweb* (ne v aplikaci), bez listů v pwa.js (starší základ) se vynechají
+  // snímky: listy jen v sadách webu na telefonu (UA telefonu, ne aplikace), bez listů v pwa.js (starší základ) se vynechají
   const s = read('scripts/snimky.mjs');
-  assert.match(s, /if \(screen\.startsWith\('install-'\) && \(!set\.mweb \|\| set\.app\)\) continue;/);
+  assert.match(s, /if \(screen\.startsWith\('install-'\) && \(!set\.isMobile \|\| set\.app\)\) continue;/);
   assert.match(s, /if \(!\(window\.Pwa && Pwa\.sheet && matchMedia\(WEBM_MQ\)\.matches\)\) return false;/);
   for (const n of ['install-android', 'install-ios-data', 'install-ios-ok', 'install-ios-rucne', 'install-ios-soubor', 'install-ios-chrome', 'install-inapp', 'install-hotovo']) assert.match(s, new RegExp(`\\['${n}', 'dashboard', false,`), n);
 });
 
 test('10: Přehled jako úvod webu – nadpis, hledání a za teplem přes webNow(), Od minula nad pásem jen na webu v telefonu', () => {
   const fl = read('public/js/flights.js');
-  // jediné místo s dotazem: web na počítači nebo telefon s náhledem (aplikace a telefon bez příznaku ho nesplní)
+  // jediné místo s dotazem: web na počítači nebo na telefonu (nainstalovaná aplikace ho nesplní)
   assert.match(app, /^const webNow = \(\) => matchMedia\(WEB_MQ\)\.matches \|\| matchMedia\(WEBM_MQ\)\.matches;$/m);
   assert.match(app, /^if \(webNow\(\)\) \{ const h = \$\('#heroGreet'\);/m);
   assert.match(app, /^ {2}if \(webNow\(\)\) renderWarm\(\);$/m);

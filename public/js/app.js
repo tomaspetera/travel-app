@@ -134,26 +134,14 @@ let activeView = 'dashboard';
 // Web na počítači v prohlížeči (lišta nahoře, patička): stejný dotaz jako media odkazu css/desktop-web.css – nainstalovaná
 // aplikace a telefon ho nesplní. JS se podle něj rozhoduje jen tam, kde by jinak dělal práci navíc i na telefonu.
 const WEB_MQ = '(min-width:1024px) and (display-mode: browser)';
-// Web na telefonu a tabletu v prohlížeči (css/mobile-web.css): do spuštění vypnutý. Náhled zapne jen odkaz ?novyweb=1
-// (příznak v localStorage tohoto prohlížeče, ?novyweb=0 ho smaže); bez něj 'not all' a telefon zůstává jako dřív.
-// Nainstalovaná aplikace dotaz nesplní ani s příznakem (display-mode standalone). Odkaz na styl se přepne hned tady,
-// před prvním vykreslením lišty a menu.
-const WEBM_MQ = (() => {
-  const q = /[?&]novyweb=([01])(?:&|$)/.exec(typeof location === 'object' ? location.search : ''), MQ = '(max-width:1023px) and (display-mode: browser)';
-  try {
-    if (!q) return localStorage.getItem('letsi_novyweb') === '1' ? MQ : 'not all';
-    if (q[1] === '1') localStorage.setItem('letsi_novyweb', '1'); else localStorage.removeItem('letsi_novyweb');
-    // parametr z adresy pryč (jako ?vzhled v index.html): sdílený nebo zkopírovaný odkaz by náhled zapnul i jiným
-    const u = new URL(location.href); u.searchParams.delete('novyweb'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
-  } catch (e) { /* zablokované úložiště: náhled jen v této návštěvě (parametr pak v adrese zůstane) */ }
-  return q && q[1] === '1' ? MQ : 'not all';
-})();
-if (WEBM_MQ !== 'not all') $('link[href*="css/mobile-web.css"]').media = WEBM_MQ;
-// web v prohlížeči na počítači nebo (s náhledem) na telefonu: Přehled jako úvodní stránka webu – obří nadpis, hledání
-// s Kdy a Kdo, tabulka za teplem. Nainstalovaná aplikace a telefon bez náhledu ho nesplní.
+// Web na telefonu a tabletu v prohlížeči (css/mobile-web.css): stejný dotaz jako media jeho odkazu v index.html.
+// Nainstalovaná aplikace (display-mode standalone) ho nesplní nikdy, počítač od 1024 px má WEB_MQ.
+const WEBM_MQ = '(max-width:1023px) and (display-mode: browser)';
+// web v prohlížeči na počítači nebo na telefonu: Přehled jako úvodní stránka webu – obří nadpis, hledání
+// s Kdy a Kdo, tabulka za teplem. Nainstalovaná aplikace ho nesplní.
 const webNow = () => matchMedia(WEB_MQ).matches || matchMedia(WEBM_MQ).matches;
 // Web: nadpis Přehledu „Kam [kukátko] to bude?“ – kukátko mezi slovy (kukatko.js hostPrehled použije připravený .kuk-host;
-// připojí se až po DOMContentLoaded, proto hned tady). Telefon a aplikace mají dál statický nadpis z index.html.
+// připojí se až po DOMContentLoaded, proto hned tady). Aplikace má dál statický nadpis z index.html.
 // shortcut: nadpis se rozhodne jen při startu – po roztažení okna přes 1024 px zůstane původní, platí až po obnovení stránky
 if (webNow()) { const h = $('#heroGreet'); h.classList.add('kuk-s'); h.innerHTML = 'Kam <span class="kuk-host k-znacka" aria-hidden="true"></span> <span>to bude?</span>'; }
 // web na telefonu (maketa 01b): řádek „Od minula“ hned pod kartou zlevnění, nad pásem s hledáním – ne až pod ním
@@ -1177,8 +1165,9 @@ function showNow() {
    (podle něj se pozná, co uživatel už viděl). Po aktualizaci je ukáže lišta dole a okno Co je nového (Další /
    postranní panel) – jen ty od posledního otevření. Archiv se nevede: novinky starší než ~6 týdnů z pole mažeme.
    WN_ID = verze sady (O aplikaci ji ukazuje, uvítání nováčka se k ní váže). První prvek = ikona Letsi (ikona()), ne emoji. */
-const WN_ID = '2026-11-29a';
+const WN_ID = '2026-11-30a';
 const WHATS_NEW = [
+  ['stahnout', 'Letsi na telefonu jako web', 'v prohlížeči teď sekce najdeš v menu <b>☰</b> vpravo nahoře a tlačítkem <b>Nainstalovat</b> si přidáš aplikaci na plochu, otevře se přes celou obrazovku. Máš-li Letsi na ploše, nic se pro tebe nemění.', '2026-11-30a'],
   ['kalendar', 'Prodloužené víkendy a kam za teplem', 'na počítači v prohlížeči najdeš na konci <b>Přehledu</b> nejbližší prodloužené víkendy – klikni na <b>Kam?</b> a najdu lety na ty dny –, kam letět tenhle měsíc za teplem a časté otázky. Místo levého panelu je tam nahoře lišta s hlavními sekcemi.', '2026-11-29a'],
   ['napoveda', 'Řekni mi, co ti vadí', 'Letsi je zatím testovací verze. Pod <b>Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) najdeš <b>Napiš, co ti vadí</b> a na <b>Přehledu</b> se občas zeptám na jednu krátkou otázku – nejvýš jednou denně a jde ji zavřít <b>Teď ne</b>.', '2026-11-27a'],
   ['novinky', 'ATLAS je teď Letsi', 'nový vzhled, kukátko, které hledá s tebou, nové ikony a adresa letsi.cz. Cesty a nastavení z dřívější adresy se sem samy nepřenesou – zálohu ze souboru obnovíš přes <b>Další</b> → <b>Záloha do souboru</b> (na počítači v prohlížeči je Další vpravo nahoře, v nainstalované aplikaci vlevo dole v <b>O aplikaci a soukromí</b>).', '2026-11-26c'],
@@ -1538,7 +1527,7 @@ function renderDash() {
 }
 /* ---------- 🖥️ web v prohlížeči: konec Přehledu (obal .web-home ukáže jen desktop-web.css a mobile-web.css) ----------
    Prodloužené víkendy a letiště okolí se kreslí vždy do skrytého obalu – je to levné a bez dotazu. Tabulka „za
-   teplem“ jen na webu (webNow – počítač, telefon s náhledem): aplikace a telefon bez náhledu by podnebí počítaly (v jiném
+   teplem“ jen na webu (webNow – počítač i telefon v prohlížeči): nainstalovaná aplikace by podnebí počítala (v jiném
    měsíci i stahovaly) zbytečně. shortcut: po roztažení okna do šířky webu se tabulka ukáže až při dalším otevření
    Přehledu – kdyby to vadilo, poslouchat změnu matchMedia(WEB_MQ). */
 function renderWebHome() {

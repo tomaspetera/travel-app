@@ -135,14 +135,14 @@
   const INAPP = /FBAN|FBAV|FB_IAB|Instagram|musical_ly|BytedanceWebview|GSA\/|Snapchat|LinkedInApp|Pinterest| Line\/|; wv\)/;
   /** Jak nabídnout instalaci: 'prompt' (Chrome, Edge, Android – dialog prohlížeče), 'ios' (návod Sdílet → Přidat
       na plochu), null = nic (už běží z plochy, nebo to prohlížeč neumí – Firefox na počítači, Safari na Macu).
-      Web na telefonu (web = náhled ?novyweb=1, app.js WEBM_MQ) navíc: 'android' = Android bez dialogu (Firefox,
+      Web na telefonu (web = app.js WEBM_MQ) navíc: 'android' = Android bez dialogu (Firefox,
       Samsung, Edge, Chrome ho ještě nevyslal) – návod přes menu prohlížeče, null po instalaci v tomto prohlížeči
       (installed); 'inapp' = vestavěný prohlížeč – návod, jak stránku otevřít v prohlížeči. */
   function installMode({ standalone, prompt, installed = false, web = false, ua = '', platform = '', touch = 0 }) {
     if (standalone) return null;
     if (prompt) return 'prompt';
     const ios = /iPhone|iPad|iPod/.test(ua) || (platform === 'MacIntel' && touch > 1); // iPadOS se hlásí jako Mac
-    // bez náhledu webu na telefonu jako dřív (do spuštění se telefon v prohlížeči nemění); se spuštěním řádek zmizí
+    // mimo web na telefonu (počítač, iPad od 1024 px) jako dřív: Android bez dialogu a vestavěné prohlížeče nic
     if (!web) return ios && !/FBAN|FBAV|Instagram/.test(ua) ? 'ios' : null;
     if (INAPP.test(ua)) return 'inapp';
     if (ios) return 'ios';
@@ -303,7 +303,7 @@
   const ICON = '<span class="ico i-plus" aria-hidden="true"></span> ';
   let promptEvent = null;
   const standaloneMq = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
-  // web na telefonu (WEBM_MQ z app.js – do spuštění jen s náhledem ?novyweb=1): listy instalace a stavy android, inapp
+  // web na telefonu (WEBM_MQ z app.js): listy instalace a stavy android, inapp
   const webm = () => typeof WEBM_MQ === 'string' && Boolean(window.matchMedia) && window.matchMedia(WEBM_MQ).matches;
   // v tomhle prohlížeči proběhla instalace (appinstalled) – Android bez nové události pak Nainstalovat nenabízí;
   // zablokované úložiště (soukromé okno) nesmí shodit start: mode() volá paintInstall hned a za ním je i service worker

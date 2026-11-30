@@ -110,12 +110,12 @@ test('8: první dítě lišty zůstává <div> s nadpisem sekce (flights.css .to
   assert.match(html, /<header class="topbar">\s*<div>\s*<div class="page-title" id="pageTitle">/);
 });
 
-test('9: nadpis „Kam [kukátko] to bude?“ jen na webu (webNow – WEB_MQ nebo WEBM_MQ), aplikace a telefon bez náhledu mají statický z index.html', () => {
+test('9: nadpis „Kam [kukátko] to bude?“ jen na webu (webNow – WEB_MQ nebo WEBM_MQ), aplikace má statický z index.html', () => {
   const app = read('public/js/app.js');
   const hits = app.split('\n').filter((l) => l.includes('heroGreet'));
   assert.equal(hits.length, 1, hits.join('\n'));
   assert.match(hits[0], /^if \(webNow\(\)\) \{ /);
-  // web = počítač nebo telefon s náhledem; jiné dotazy (aplikace, telefon bez příznaku) nadpis nedostanou
+  // web = počítač nebo telefon v prohlížeči; jiné dotazy (aplikace) nadpis nedostanou
   assert.match(app, /^const webNow = \(\) => matchMedia\(WEB_MQ\)\.matches \|\| matchMedia\(WEBM_MQ\)\.matches;$/m);
   // kukátko mezi slovy, „to bude?“ hned za ním ve vlastním <span> (desktop-web.css #heroGreet>.kuk-host+span – na druhý řádek)
   assert.match(hits[0], /'Kam <span class="kuk-host[^"]*" aria-hidden="true"><\/span> <span>to bude\?<\/span>'/);
