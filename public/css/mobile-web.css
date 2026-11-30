@@ -2,9 +2,9 @@
    V prohlížeči telefonu se Letsi chová jako web: nahoře lišta s logem, Nainstalovat a ☰ (dnešní okno Další se všemi
    sekcemi), bez spodní lišty aplikace a bez levého panelu (i v pásmu 861–1023 px – iPhone na šířku, tablet).
    Nainstalovaná aplikace zůstává beze změny: odkaz má stejné media a každé pravidlo je v @media se stejnou podmínkou
-   (hlídá test/mobile-web.test.js, srovnání snímků scripts/snimky.mjs). Do spuštění má odkaz media="not all" – soubor
-   zapne jen náhled ?novyweb=1 (app.js WEBM_MQ). HTML jen pro web má obal .web-only s atributem hidden – ukáže ho až
-   tento soubor (nebo desktop-web.css). Pod 1024 px je to poslední styl (stojí hned za letsi.css). */
+   (hlídá test/mobile-web.test.js, srovnání snímků scripts/snimky.mjs); JS se ptá stejným dotazem (app.js WEBM_MQ).
+   HTML jen pro web má obal .web-only s atributem hidden – ukáže ho až tento soubor (nebo desktop-web.css). Pod 1024 px
+   je to poslední styl (stojí hned za letsi.css). */
 @media (max-width:1023px) and (display-mode: browser){
   /* ---------- bez spodní lišty a bez levého panelu: navigace přes ☰ (markup obou zůstává, app.js na nich závisí) ---------- */
   .mobile-nav{display:none}

@@ -227,9 +227,9 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
 <link rel="stylesheet" href="css/pretrip.css">
 <!-- vzhled Letsi (výchozí): všechna pravidla pod <html data-brand="letsi">, který úvodní skript nastaví všem kromě volby ?vzhled=atlas -->
 <link rel="stylesheet" href="css/letsi.css">
-<!-- web na telefonu a tabletu v prohlížeči (lišta s logem a ☰ místo spodní lišty): do spuštění vypnutý – media
-     „not all“ přepne app.js (WEBM_MQ) jen v prohlížeči s náhledem ?novyweb=1; nainstalovaná aplikace ho nepoužije nikdy -->
-<link rel="stylesheet" href="css/mobile-web.css" media="not all">
+<!-- web na telefonu a tabletu v prohlížeči (lišta s logem a ☰ místo spodní lišty): media stejné jako WEBM_MQ v app.js –
+     nainstalovaná aplikace (display-mode standalone) ho nepoužije nikdy, počítač od 1024 px má desktop-web.css -->
+<link rel="stylesheet" href="css/mobile-web.css" media="(max-width:1023px) and (display-mode: browser)">
 <!-- desktopové styly (vše v @media od 1024 px): na telefonu neblokují první vykreslení, stáhnou se až po ostatním -->
 <link rel="stylesheet" href="css/desktop.css" media="(min-width:1024px)">
 <link rel="stylesheet" href="css/desktop-flights.css" media="(min-width:1024px)">

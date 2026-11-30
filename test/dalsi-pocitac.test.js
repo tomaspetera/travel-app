@@ -62,7 +62,10 @@ test('prázdný Přenést: na počítači odkaz poslaný sem nebo vložený do p
   vm.createContext(ctx);
   vm.runInContext(read('public/js/transfer.js'), ctx);
   const pc = ctx.Transfer.emptyLead(true), phone = ctx.Transfer.emptyLead(false);
-  assert.doesNotMatch(pc, /naskenuj|telefonu/);
+  assert.doesNotMatch(pc, /naskenuj|fotoaparát|tohohle telefonu/);
+  // kde je Přenést na druhém zařízení: web (menu ☰ na telefonu, Další na počítači – obojí vpravo nahoře), aplikace na
+  // telefonu (⋯ Další v liště), aplikace s postranním panelem od 861 px (počítač, tablet: #sideXfer)
+  for (const t of [pc, phone]) assert.match(t, /→ <b>📲 Přenést do jiného zařízení<\/b> \(na webu v menu vpravo nahoře, v aplikaci v <b>⋯ Další<\/b> vpravo dole nebo rovnou v postranním panelu\) a pošli/);
   assert.match(pc, /pošli si odkaz sem \(e-mailem nebo do chatu sám sobě\) – otevři ho tady, nebo ho vlož do pole níž\. Máš soubor zálohy\? Obnovíš ho tady\.$/);
   assert.match(phone, /pošli si odkaz sem \(AirDropem, Quick Share, e-mailem nebo do chatu sám sobě\) – otevři ho tady, nebo ho vlož do pole níž\. Máš soubor zálohy\? Obnovíš ho tady\.$/);
   assert.doesNotMatch(phone, /QR|naskenuj/);

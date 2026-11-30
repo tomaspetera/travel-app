@@ -516,7 +516,7 @@ test('Lety → Přehled → Lety ze spodní lišty: výpis tam, kde uživatel sk
     requestAnimationFrame: (f) => frames.push(f),
     navBar: ['flights', 'trip'], WORLD_VIEWS: ['map', 'countries'], NAV: [['dashboard', 'Přehled', ''], ['flights', 'Lety', ''], ['trip', 'Cesta', '']], NAV_INFO: {},
     navCount() {}, histDo() {}, renderDash() {}, lazyView() {}, nowAsk: false, lastWorld: '',
-    WEB_MQ: '', WEBM_MQ: 'not all', matchMedia: () => ({ matches: false }), // telefon: nadpis z NAV, ne z řádku .web-lead webu
+    WEB_MQ: '', WEBM_MQ: '', matchMedia: () => ({ matches: false }), // aplikace: nadpis z NAV, ne z řádku .web-lead webu
   };
   ctx.Flights = ctx.window.Flights = { busy: () => false, ageCheck() {} };
   vm.createContext(ctx);
