@@ -21,7 +21,7 @@ function homeAsk(home) {
     esc: (s) => String(s), ikona: (n) => `<span class="ico i-${n}" aria-hidden="true"></span>`, $: (s) => (s === '#heroHomeAsk' ? el : null), $$: (s, r) => (r === el ? el.btns : []),
     homeFromChip: (chip, done) => { calls.push(chip); c.lastDone = done; },
   });
-  vm.runInContext(`${fn(FL, 'paintHomeAsk')}; this.paint = paintHomeAsk;`, c);
+  vm.runInContext(`${fn(FL, 'paintHomeAsk')}; ${fn(FL, 'homeChips')}; this.paint = paintHomeAsk;`, c);
   return { el, calls, c };
 }
 
@@ -71,6 +71,63 @@ test('U2: po výběru domova stránka neskočí dolů; Kam letět levně se do v
   });
   vm.runInContext(`let radarWant, radarLast; ${fn(FL, 'radarSetup').replace(/\n {4}const rad = [\s\S]*$/, '\n}')}; radarSetup();`, c);
   assert.deepEqual([head.hidden, host.innerHTML, painted], [true, '', 1]);
+});
+
+// „Odkud obvykle létáš?“ (radarSetup, změna domova) se zástupným DOM a polem Odkud; SearchHelp skutečný
+function homeSetup(home) {
+  const sh = { window: {} };
+  vm.runInNewContext(read('js/searchhelp.js'), sh);
+  const host = { btns: [] }, go = { focus() { st.focused++; } }, st = { focused: 0, said: [], applied: [], geo: [], toast: [] };
+  Object.defineProperty(host, 'innerHTML', { set(h) { st.html = h; host.btns = [...h.matchAll(/data-hh="([^"]+)">(.*?)<\/button>/g)].map(([, v, t]) => ({ dataset: { hh: v }, text: t })); } });
+  class PlaceInput {
+    constructor(el) { this.el = { isConnected: true }; this.items = []; st.pi = this; }
+    pick(s) { if (!this.items.some((x) => x.id === s.id)) this.items.push({ id: s.id, label: s.label, flag: s.flag, type: s.type }); }
+    set(items) { this.items = [...items]; } // pole z tohoto světa, ne z vm (deepStrictEqual)
+  }
+  const c = vm.createContext({
+    S: { home }, SearchHelp: sh.window.SearchHelp, PlaceInput, esc: (s) => String(s), ikona: (n) => `<span class="ico i-${n}" aria-hidden="true"></span>`,
+    $: (s) => ({ '#radar': host, '#radarGo': go, '#radarHead': {}, '#radarModes': {}, '#radarLw': {}, '#radarSub': {}, '#radarReload': { style: {} }, '#radarRadius': { value: '300' }, '#radarAdults': { value: '1' } })[s] ?? null,
+    $$: (s, r) => (s === '[data-hh]' && r === host ? host.btns : []),
+    radarAdults: () => 2, say: (m) => st.said.push(m), toast: (...a) => st.toast.push(a), renderRadar: () => {}, applyHome: (h) => st.applied.push(JSON.parse(JSON.stringify(h))),
+    useMyLocation: (...a) => st.geo.push(a),
+  });
+  vm.runInContext(`let radarWant, radarLast; ${fn(FL, 'homeChips')}; ${fn(FL, 'radarSetup')}; radarSetup(true);`, c);
+  const btn = (t) => host.btns.find((b) => b.dataset.hh === t);
+  return { st, btn, ids: () => st.pi.items.map((x) => x.id), off: () => host.btns.map((b) => Boolean(b.disabled)), go, me: sh.window.SearchHelp.myPlace };
+}
+
+test('„Odkud obvykle létáš?“: rychlá města a Moje poloha nahradí místo v poli, uloží až Uložit', () => {
+  const praha = { id: 'geo:50.0880,14.4208|Praha', label: 'Praha', flag: '🇨🇿', type: 'city' };
+  const t = homeSetup({ from: [praha], radius: 200, adults: 2 });
+  // stejné čipy jako pod Odkud nahoře, v poli vedle Odkud, ikona Letsi místo emoji, skupina s popiskem
+  assert.match(t.st.html, /<div class="place-input" id="radarFrom"><\/div><div class="wc-chips" role="group" aria-label="Odkud obvykle létáš – rychlá volba"><button type="button" class="fchip" data-hh="Praha">/);
+  assert.deepEqual(t.btn('geo').text, '<span class="ico i-poloha" aria-hidden="true"></span> Moje poloha');
+  assert.equal(t.ids().length, 1, 'změna domova: předvyplněný domov');
+  // město: nahradí dosavadní domov v poli (stejné ID jako v našeptávači), fokus na Uložit, ohlášení; nic se neuloží
+  t.btn('Brno').onclick();
+  assert.deepEqual(t.ids(), ['geo:49.1952,16.6080|Brno']);
+  assert.deepEqual([t.st.focused, t.st.said, t.st.applied], [1, ['Vybráno: Brno'], []]);
+  // Moje poloha: stejná geolokace a hlášky jako 📍 v Odkud, poloha na ~1 km; během zjišťování čipy zakázané
+  t.btn('geo').onclick();
+  assert.equal(t.st.geo.length, 1);
+  assert.ok(t.off().every(Boolean), 'během zjišťování polohy čipy zakázané (dvojí klepnutí = jeden dotaz)');
+  t.st.geo[0][0](t.me(49.19523, 16.60801));
+  assert.deepEqual(t.ids(), ['geo:49.20,16.61|Moje poloha']);
+  assert.deepEqual([t.st.focused, t.st.said.at(-1), t.off().some(Boolean)], [2, 'Vybráno: Moje poloha', false]);
+  // bez polohy: hláška jako v Odkud, čipy zase k dispozici, pole beze změny
+  t.btn('geo').onclick();
+  t.st.geo[1][1]('Polohu se nepodařilo zjistit');
+  assert.deepEqual([t.st.toast, t.off().some(Boolean), t.ids()], [[['Polohu se nepodařilo zjistit', 'err']], false, ['geo:49.20,16.61|Moje poloha']]);
+  assert.deepEqual(t.st.applied, []);
+  // Uložit: domov z pole s okruhem a lidmi z okna (ne 150 km a 2 osoby z čipu nahoře)
+  t.go.onclick();
+  assert.deepEqual(t.st.applied.map((h) => [h.from.length, h.radius, h.adults]), [[1, 300, 1]]);
+  // poloha přišla až po zavření okna (Uložit, Zrušit): pole, fokus ani ohlášení se nemění
+  const late = homeSetup({ from: [praha], radius: 200, adults: 2 });
+  late.btn('geo').onclick();
+  late.st.pi.el.isConnected = false;
+  late.st.geo[0][0](late.me(49.2, 16.6));
+  assert.deepEqual([late.ids(), late.st.focused, late.st.said], [[praha.id], 0, []]);
 });
 
 /* ---------- U15: karta souhlasu ---------- */
