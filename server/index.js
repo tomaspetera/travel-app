@@ -243,7 +243,7 @@ const previewPhoto = async (place) => ogPhoto(String(((await Promise.race([cityP
 const counter = makeCounter(config.upstashUrl && config.upstashToken ? upstashCounts(config.upstashUrl, config.upstashToken) : memoryCounts());
 const countHits = new RateLimiter(); // události z prohlížeče (/api/count): 120 za 10 minut z jedné adresy
 // …a stejná událost z jedné adresy nejvýš 30× za 10 minut (klíč adresa|událost jen v paměti limitu, k počtům se
-// neukládá) – jedna adresa tak jedno číslo nenafoukne celým limitem 120
+// neukládá) – jedna adresa tak jedno číslo nenafoukne celým limitem 120; stejně i app_open z /api/health
 const countPairs = new RateLimiter();
 const statsFails = new RateLimiter({ windowMs: 60 * 60e3 }); // špatný klíč k /api/stats a /api/traces: 10 za hodinu z jedné adresy
 // Záznam návštěv jen se souhlasem (server/lib/traces.js): úložiště jako počty, adresa slouží jen limitu traceHits
@@ -531,6 +531,7 @@ async function streamSearch(req, res, body, shareKey = JSON.stringify(body), { r
       const ev = searchEvent(result);
       if (ev) counter.hit(ev);
     }
+    if ((ready || result) && !write.gone()) countSearch(body);
   } catch (e) {
     if (!(e instanceof UserError)) {
       console.error('[search]', e);
@@ -543,6 +544,33 @@ async function streamSearch(req, res, body, shareKey = JSON.stringify(body), { r
   }
   if (out) out.end();
   else res.end();
+}
+
+/**
+ * Dotaz z vlastní stránky: Sec-Fetch-Site: same-origin. Safari pod 16.4 tu hlavičku neposílá – tam rozhodne Referer ze
+ * stejného hostu (Referrer-Policy strict-origin-when-cross-origin ho u vlastních dotazů posílá celý).
+ */
+function fromOwnPage(req) {
+  const site = req.headers['sec-fetch-site'];
+  if (site) return site === 'same-origin';
+  try {
+    return new URL(req.headers.referer).host === req.headers.host;
+  } catch {
+    return false; // bez Refereru nebo nesmysl
+  }
+}
+
+/**
+ * Dokončené hledání v Letech (search_done, z toho Kamkoliv search_anywhere): výsledek odešel tomu, kdo čeká. Jen hledání
+ * s náhledy – radar na Přehledu a kontrola hlídaných cen se ptají bez nich (noPartial, public/js/flights.js runSearch
+ * bez onPartial) a za hledání člověka se nepočítají, stejně jako dřív v aplikaci.
+ */
+function countSearch(body) {
+  if (!body || body.noPartial) return;
+  counter.hit('search_done');
+  // cíl jako normalizeQuery + resolveDestinations v server/lib/search.js: bez jiného cíle než 'anywhere' = Kamkoliv
+  const to = [].concat(body.to || []).map(String).filter((x) => x && x !== 'anywhere');
+  if (body.trip !== 'multi' && !to.length) counter.hit('search_anywhere');
 }
 
 /**
@@ -657,6 +685,11 @@ async function route(req, res) {
     return sendJson(req, res, 200, await diagnose());
   }
   if (p === '/api/health') {
+    // Otevření aplikace (bez souhlasu, nic z telefonu navíc): stav serveru stahuje aplikace jednou za načtení stránky
+    // (Flights.warm, i přednačtení v index.html). Jen dotaz z vlastní stránky – kontrola produkce (curl, agent, zátěžový
+    // test) hlavičku Sec-Fetch-Site ani Referer nemá a healthcheck Renderu chodí na /healthz. Ručně přidanou hlavičku
+    // drží limit adresa|událost jako u /api/count (30 za 10 minut).
+    if (fromOwnPage(req) && !countPairs.hit(`${clientIp(req)}|app_open`, 30)) counter.hit('app_open');
     await loadRates();
     // maps: mapové služby (Mapy.com) – mimo providers, ty jsou zdroje cen (Zdroje cen, průběh hledání);
     // feedback: adresa pro 💬 Napsat nám – jen když je FEEDBACK_EMAIL nastavená, jinak tlačítko v aplikaci chybí

@@ -93,7 +93,9 @@ test('okno: zdroje dat, ukládání jen v prohlížeči, řazení, orientační 
   for (const hl of [null, prov(false), { providers: [] }]) assert.doesNotMatch(A.html({ version: 'v', health: hl }), /TripAdvisor/, JSON.stringify(hl));
   assert.match(read('public/js/trip.js'), /<summary>Odkud ceny jsou<\/summary>[^`]*hodnocení hostů a počet recenzí z TripAdvisoru \(0–5\) – Letsi recenze nesbírá a neověřuje, zda je psali skuteční hosté\./);
   assert.match(html, /localStorage/);
-  assert.match(html, /<b>Žádné cookies ani sledování jednotlivců<\/b> – kromě záznamu návštěvy bez jména a IP adresy, pokud ho sám zapneš \(Pomáhat se zlepšováním – přepínač níž v tomhle okně\)\. Počítám jen souhrnné denní počty \(kolikrát se otevřela aplikace, kolik proběhlo hledání, kolik cest vzniklo, kde aplikace nic nenašla nebo selhala a které možnosti lidé volí v krátkých otázkách\) – bez osobních údajů a bez vazby na tebe nebo tvoje zařízení\./);
+  assert.match(html, /<b>Žádné cookies ani sledování jednotlivců<\/b> – kromě záznamu návštěvy bez jména a IP adresy, pokud ho sám zapneš \(Pomáhat se zlepšováním – přepínač níž v tomhle okně\)\. Server si sám počítá jen souhrnné denní počty z dotazů, které stejně dostává \(kolikrát se otevřela aplikace, kolik proběhlo hledání, kde aplikace nic nenašla nebo selhala\) – bez osobních údajů a bez vazby na tebe nebo tvoje zařízení\. Aplikace k tomu bez tvého souhlasu nic neposílá – jen odpověď, kterou sám odklepneš na otázku; počty obrazovek a klepnutí jen se zapnutým Pomáhat se zlepšováním\./);
+  // věta odpovídá kódu: bez souhlasu count.js pošle jen odpovědi na otázky (test/pocitadla.test.js)
+  assert.match(read('public/js/count.js'), /if \(\(helpOn \|\| ANSWER\.test\(e\)\) && !BY_SERVER\.has\(e\)\) post\('api\/count'/);
   assert.equal(html.match(/[Žž]ádná aerolinka ani partner si za lepší pozici neplatí/g).length, 1, 'věta jednou');
   assert.match(html, /vždy ji ověř u partnera/);
   // RateLimiter (server/lib/ratelimit.js) maže adresu nejpozději po okně; nejdelší okno je hodina (hlášení chyb, odkazy)

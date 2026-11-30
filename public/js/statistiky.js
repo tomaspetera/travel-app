@@ -19,6 +19,9 @@
     ['calendar_export', 'Do kalendáře'],
     ['have_ticket_start', '„Mám letenku“'],
   ];
+  // Počítá server sám u všech (server/lib/counts.js SERVER_EVENTS); ostatní v MAIN posílá aplikace jen se souhlasem
+  // „Pomáhat se zlepšováním“ (public/js/count.js) – menší vzorek, který se s počty od všech nesmí dělit
+  const ALL = ['app_open', 'search_done', 'search_anywhere'];
   // Odpovědi průzkumu: hodnota v Kč kvůli mediánu a hranici 399 Kč
   const PRICES = [['price_0', 0, 'Nic'], ['price_199', 199, '199 Kč'], ['price_399', 399, '399 Kč'], ['price_599', 599, '599 Kč'], ['price_799', 799, '799 Kč']];
   // Falešné dveře: kolikrát se nabídka ukázala → kolikrát na ni někdo klepl
@@ -63,9 +66,9 @@
   ];
   // Opakované klepnutí podle sekce (count.js, jen se souhlasem Pomáhat se zlepšováním)
   const RAGE = [['rage_dashboard', 'Přehled'], ['rage_flights', 'Lety'], ['rage_trip', 'Průvodce a Moje cesty'], ['rage_explore', 'Objevuj'], ['rage_world', 'Svět']];
-  // Podrobné počty v Letech (Count.deep): posílají je jen lidé se zapnutou pomocí „Pomáhat se zlepšováním“, základ
-  // (otevření Letů, dokončená hledání, hledání bez nabídek) ale počítají všichni – poměr je proto spodní odhad a víc
-  // říká pořadí řádků a jejich změna v čase než samotné číslo. Výjimka: věty a rozložení pořadí mají základ jen z nich.
+  // Podrobné počty v Letech (Count.deep): posílají je jen lidé se zapnutou pomocí „Pomáhat se zlepšováním“, dokončená
+  // hledání a hledání bez nabídek ale počítá server u všech – poměr z nich je proto spodní odhad a víc říká pořadí řádků
+  // a jejich změna v čase než samotné číslo. Otevření Letů, věty a rozložení pořadí jsou ze stejného vzorku.
   const SENTENCES = ['sentence_ok', 'sentence_miss', 'sentence_nofrom'];
   const FL_SNAGS = [
     ['form_err_from', ['view_flights'], 'Formulář odmítl: chybí Odkud'],
@@ -101,15 +104,16 @@
   ];
   const FL_RANK = { q: 'Kolikátou nabídku v seznamu otevřeli u prodejce (u Kamkoliv a zemí kolikátý cíl)', opts: [['buy_rank_1', '1.'], ['buy_rank_2_5', '2.–5.'], ['buy_rank_6p', '6. a dál']] };
   // Podrobné počty průvodce a Objevuj (Count.deep) posílá jen kdo má zapnuté „Pomáhat se zlepšováním“ – menší vzorek
-  // než ostatní čísla. Trychtýř průvodce: [krok, začal znovu na tomto kroku (↺), popisek, počítá se u všech].
+  // než otevření a hledání. Trychtýř průvodce (i otevření, Shrnutí a uložení – taky jen se souhlasem): [krok, začal
+  // znovu na tomto kroku (↺), popisek].
   const TRIP_FUNNEL = [
-    ['trip_started', '', 'Otevřený průvodce', true],
+    ['trip_started', '', 'Otevřený průvodce'],
     ['trip_step_route', 'trip_restart_route', 'Trasa'],
     ['trip_step_stay', 'trip_restart_stay', 'Ubytování'],
     ['trip_step_car', 'trip_restart_car', 'Auto'],
     ['trip_step_program', 'trip_restart_program', 'Program'],
-    ['trip_summary', 'trip_restart_summary', 'Shrnutí', true],
-    ['trip_saved', '', 'Uložená cesta', true],
+    ['trip_summary', 'trip_restart_summary', 'Shrnutí'],
+    ['trip_saved', '', 'Uložená cesta'],
   ];
   const TRIP_AUTO = [['trip_auto_done', 'dokončeno'], ['trip_auto_nights', 'skončilo na nocích trasy'], ['trip_auto_stay', 'skončilo na ubytování']];
   // základ ze stejného vzorku (lidé s pomocí), kde to jde: ubytování na 100 příchodů na krok Ubytování
@@ -164,27 +168,26 @@
   /**
    * Trychtýř: každý krok s procentem proti předchozímu. Počty jsou události, ne lidé (nikoho nesledujeme) – jeden člověk
    * hledá víckrát, takže procento může přesáhnout 100. Ověření a proklik jsou jeden krok („udělal s cenou něco dál“).
+   * all = počítá server u všech (ALL); procento jen mezi kroky ze stejného vzorku, jinak null – proklik lidí se
+   * souhlasem proti hledání všech by klamal.
    */
   function funnel(total) {
     const steps = [
-      ['Otevření aplikace', num(total, 'app_open')],
-      ['Hledání', num(total, 'search_done')],
-      ['Ověření nebo proklik', num(total, 'verify_click') + num(total, 'buy_click')],
-      ['Průvodce cestou', num(total, 'trip_started')],
-      ['Shrnutí', num(total, 'trip_summary')],
-      ['Uložená cesta', num(total, 'trip_saved')],
-    ];
-    return steps.map(([label, n], i) => ({ label, n, pct: i ? pct(n, steps[i - 1][1]) : null }));
+      ['Otevření aplikace', ['app_open']],
+      ['Hledání', ['search_done']],
+      ['Ověření nebo proklik', ['verify_click', 'buy_click']],
+      ['Průvodce cestou', ['trip_started']],
+      ['Shrnutí', ['trip_summary']],
+      ['Uložená cesta', ['trip_saved']],
+    ].map(([label, es]) => ({ label, n: es.reduce((s, e) => s + num(total, e), 0), all: ALL.includes(es[0]) }));
+    return steps.map((s, i) => ({ ...s, pct: i && steps[i - 1].all === s.all ? pct(s.n, steps[i - 1].n) : null }));
   }
 
-  /**
-   * Trychtýř průvodce: krok, počet, kolikrát na něm začal znovu (↺) a procento z předchozího kroku – jen mezi kroky ze
-   * stejného vzorku (všichni / se zapnutou pomocí), jinak null: porovnání dvou různých skupin by klamalo.
-   */
+  /** Trychtýř průvodce: krok, počet, kolikrát na něm začal znovu (↺) a procento z předchozího kroku (vše se souhlasem). */
   function tripFunnel(total) {
-    return TRIP_FUNNEL.map(([e, re, label, all], i) => {
+    return TRIP_FUNNEL.map(([e, re, label], i) => {
       const prev = TRIP_FUNNEL[i - 1], n = num(total, e);
-      return { e, label, n, all: Boolean(all), restart: re ? num(total, re) : null, pct: prev && Boolean(prev[3]) === Boolean(all) ? pct(n, num(total, prev[0])) : null };
+      return { e, label, n, restart: re ? num(total, re) : null, pct: prev ? pct(n, num(total, prev[0])) : null };
     });
   }
 
@@ -331,8 +334,10 @@
 
   function render(stats, days) {
     const total = totals(stats);
-    const main = table(MAIN.map(([e, label]) => row(label, fmtNum(num(total, e)), null, e === 'search_anywhere' ? 'sub' : '')));
-    const fun = table(funnel(total).map((s, i) => row(s.label, fmtNum(s.n), i ? `${fmtPct(s.pct)} z předchozího` : '')));
+    const OPT = 'jen se souhlasem';
+    const main = table(MAIN.map(([e, label]) => row(label, fmtNum(num(total, e)), ALL.includes(e) ? '' : OPT, e === 'search_anywhere' ? 'sub' : '')));
+    const fun = table(funnel(total).map((s, i, a) => row(s.label, fmtNum(s.n),
+      [s.all ? '' : OPT, i && a[i - 1].all === s.all ? `${fmtPct(s.pct)} z předchozího` : ''].filter(Boolean).join(' · '))));
     const sv = survey(total);
     const svBody = table(sv.options.map((o) => row(o.label, fmtNum(o.n), fmtPct(o.pct))))
       + `<p>Odpovědí: <b>${fmtNum(sv.answers)}</b>. Medián: <b>${fmtKc(sv.median)}</b>. Aspoň 399 Kč by dalo: <b>${fmtPct(sv.atLeast399)}</b>.</p>`
@@ -352,7 +357,7 @@
     // podrobné počty v Letech: stejné řádky jako Kde to drhne (šedě pod FEW v základu)
     const rateTable = (list) => table(rates(total, list).map((r) => row(r.label, r.per100 === null ? fmtNum(r.n) : `${String(r.per100).replace('.', ',')} %`,
       `${fmtNum(r.n)} z ${fmtNum(r.base)}${r.few ? ' · málo dat' : ''}`, r.few ? 'few' : '')));
-    const helpOnly = 'Jen od lidí se zapnutou pomocí „Pomáhat se zlepšováním“ – základ (otevření Letů, hledání) počítají všichni, procento je proto spodní odhad; víc řekne pořadí řádků a změna v čase.';
+    const helpOnly = 'Jen od lidí se zapnutou pomocí „Pomáhat se zlepšováním“ – hledání a hledání bez nabídek ale počítá server u všech, procento z nich je proto spodní odhad; víc řekne pořadí řádků a změna v čase.';
     const rank = dist(total, FL_RANK);
     const flSnags = `<h3>Lety podrobně</h3><p class="hint">${helpOnly}</p>` + rateTable(FL_SNAGS);
     const flFix = `<h3>Lety</h3>${table([row('Hledání bez nabídek', fmtNum(num(total, 'search_empty')), '')])}` + rateTable(FL_FIX);
@@ -361,7 +366,7 @@
     const rateRows = (list) => table(rates(total, list).map((r) => row(r.label, r.per100 === null ? fmtNum(r.n) : `${String(r.per100).replace('.', ',')} %`,
       r.per100 === null ? `${fmtNum(r.n)}×` : `${fmtNum(r.n)} z ${fmtNum(r.base)}${r.few ? ' · málo dat' : ''}`, r.few && r.per100 !== null ? 'few' : '')));
     const autoN = TRIP_AUTO.reduce((a, [e]) => a + num(total, e), 0);
-    const tripFun = table([...tripFunnel(total).map((s) => row(s.label + (s.all ? '' : ' ✓'), fmtNum(s.n),
+    const tripFun = table([...tripFunnel(total).map((s) => row(s.label, fmtNum(s.n),
       [s.pct === null ? '' : `${fmtPct(s.pct)} z předchozího`, s.restart === null ? '' : `↺ znovu ${fmtNum(s.restart)}×`].filter(Boolean).join(' · '))),
       row('⚡ Poskládej', fmtNum(autoN), TRIP_AUTO.map(([e, l]) => `${l} ${fmtNum(num(total, e))}`).join(' · '))]);
     const deepHint = 'Jen lidé, kteří si sami zapnuli „Pomáhat se zlepšováním“ – vzorek je menší než u ostatních čísel.';
@@ -369,20 +374,21 @@
     const daily = rows.length
       ? `<div class="scroll"><table class="days"><thead><tr><th scope="col">Den</th>${TABLE.map(([, l]) => `<th scope="col">${esc(l)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(fmtDay(r.day))}</th>${r.values.map((v) => `<td>${fmtNum(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
       : '<p>Za toto období nejsou žádné dny.</p>';
-    root.innerHTML = section(`Hlavní čísla za ${days} dní`, main)
-      + section('Trychtýř', fun, 'Počty jsou události, ne lidé – jeden člověk hledá i víckrát, procento proto může přesáhnout 100.')
-      + section('Kde to drhne', snags + flSnags, `Počty si dělá server sám ze svých odpovědí, procento je z jejich základu: hledání = dokončená hledání, sdílené odkazy = všechna otevření, chyby = otevření aplikace. Hledání bez nabídek počítá server (jen nově spočítaná, ne hotový výsledek z mezipaměti) a dokončená hledání aplikace, poměr je proto přibližný a spíš nižší. Pod ${FEW} v základu šedě (málo dat).`)
+    const optHint = 'Posílá aplikace jen od lidí se zapnutým „Pomáhat se zlepšováním“ (jen se souhlasem).';
+    root.innerHTML = section(`Hlavní čísla za ${days} dní`, main, 'Otevření a hledání počítá server u všech. Řádky „jen se souhlasem“ posílá aplikace jen od lidí se zapnutým „Pomáhat se zlepšováním“ – od dne, kdy se to změnilo, jsou menší.')
+      + section('Trychtýř', fun, 'Počty jsou události, ne lidé – jeden člověk hledá i víckrát, procento proto může přesáhnout 100. Procento jen mezi kroky ze stejné skupiny (všichni / jen se souhlasem).')
+      + section('Kde to drhne', snags + flSnags, `Počty si dělá server sám ze svých odpovědí, procento je z jejich základu: hledání = dokončená hledání, sdílené odkazy = všechna otevření, chyby = otevření aplikace. Hledání bez nabídek server počítá jen u nově spočítaných (ne hotový výsledek z mezipaměti), i u radaru a hlídaných cen, dokončená hledání jen v Letech – poměr je proto přibližný. Pod ${FEW} v základu šedě (málo dat).`)
       + section('Prázdné výsledky a co pak', flFix, `Na co lidi u hledání bez nabídek klepli, na 100 takových hledání. ${helpOnly}`)
       + section('Co lidi zaujalo', flRes, `Na 100 dokončených hledání. ${helpOnly}`)
-      + section('Trychtýř průvodce', tripFun, `${deepHint} Kroky s ✓ a ⚡ jsou jen od nich, ostatní od všech – procento proto jen mezi kroky ze stejné skupiny. ↺ znovu = kolikrát na kroku začal znovu (po potvrzení).`)
+      + section('Trychtýř průvodce', tripFun, `${deepHint} Na Shrnutí vede i ⚡ Poskládej bez kroku Program – procento u Shrnutí proto může přesáhnout 100. ↺ znovu = kolikrát na kroku začal znovu (po potvrzení).`)
       + section('Průvodce – podrobnosti', rateRows(TRIP_MORE), `${deepHint} Ubytování na 100 příchodů na krok Ubytování, návraty na 100 příchodů na Trasu, nenačtení na 100 otevření aplikace (otevření počítáme u všech – poměr je spodní odhad).`)
-      + section('Objevuj', rateRows(EXPLORE), `${deepHint} Na 100 návštěv Objevuj – návštěvy počítáme u všech, poměr je proto spodní odhad. Opuštěné hledání se zatím nepočítá.`)
+      + section('Objevuj', rateRows(EXPLORE), `${deepHint} Na 100 návštěv Objevuj (i ty jen se souhlasem). Opuštěné hledání se zatím nepočítá.`)
       + section('Kolik by dali za Plus', svBody)
       + section('Co by ušetřilo nejvíc času', tqBody, 'Anketa po „Chci Plus“ – jen klepnutá volba, nejvýš jednou za 30 dní.')
-      + section('Zájem o Plus', doorBody, 'Procento = klepnutí ze zobrazení.')
-      + section('Návštěvy sekcí', views)
+      + section('Zájem o Plus', doorBody, `Procento = klepnutí ze zobrazení. ${optHint}`)
+      + section('Návštěvy sekcí', views, optHint)
       + section('Odpovědi na otázky', answers, 'Krátké otázky v aplikaci (odpověď jedním klepnutím). Kolikrát se otázka ukázala, se nepočítá – procento je ze všech odpovědí.')
-      + section('Po dnech', daily, 'Dny podle UTC, nejnovější nahoře. Otevř. = otevření, Hled. = hledání, Ověř. = ověření ceny, Prokl. = proklik k prodejci, Prův. = průvodce, Ulož. = uložená cesta.');
+      + section('Po dnech', daily, 'Dny podle UTC, nejnovější nahoře. Otevř. = otevření, Hled. = hledání, Ověř. = ověření ceny, Prokl. = proklik k prodejci, Prův. = průvodce, Ulož. = uložená cesta; Ověř., Prokl., Prův. a Ulož. jen se souhlasem.');
   }
 
   const lbl = (path) => path.split(' → ').map(label).join(' → ');

@@ -220,7 +220,9 @@ test('počítadla: každá událost na právě jednom místě, jen přes window.
     });
   }
   for (const e of Object.keys(hits)) assert.ok(EVENTS.includes(e), `${e} není v EVENTS`);
-  const mine = { 'flights.js': ['search_done', 'search_anywhere', 'verify_click', 'buy_click'], 'trip.js': ['trip_started', 'trip_auto', 'trip_summary', 'trip_saved', 'share', 'calendar_export', 'have_ticket_start'], 'app.js': ['app_open', 'look_letsi'] };
+  const mine = { 'flights.js': ['search_done', 'search_anywhere', 'verify_click', 'buy_click'], 'trip.js': ['trip_started', 'trip_auto', 'trip_summary', 'trip_saved', 'share', 'calendar_export', 'have_ticket_start'], 'app.js': ['look_letsi'] };
+  // otevření aplikace počítá server z /api/health (test/pocitadla.test.js) – aplikace ho neposílá nikde
+  assert.equal(hits.app_open, undefined, (hits.app_open || []).join(', '));
   for (const [f, evs] of Object.entries(mine)) for (const e of evs) {
     assert.equal((hits[e] || []).length, 1, `${e}: ${(hits[e] || []).join(', ') || 'nikde'}`);
     assert.ok(hits[e][0].startsWith(f + ':'), `${e} má být v ${f}`);

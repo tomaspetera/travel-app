@@ -145,25 +145,28 @@ test('lazy.js: nenačtený modul → lazy_fail jednou s názvem modulu; bez Coun
   assert.equal(await q, 'chyba');
 });
 
-test('Statistiky: trychtýř průvodce s ↺ na kroku, procento jen mezi kroky ze stejné skupiny, ⚡ a Objevuj', () => {
+test('Statistiky: trychtýř průvodce s ↺ na kroku, procento z předchozího kroku (vše jen se souhlasem), ⚡ a Objevuj', () => {
   const ctx = { window: {} };
   vm.createContext(ctx);
   vm.runInContext(read('public/js/statistiky.js'), ctx, { filename: 'statistiky.js' });
   const S = ctx.window.Stats;
   const total = { trip_started: 100, trip_step_route: 20, trip_restart_route: 2, trip_step_stay: 10, trip_step_car: 5, trip_step_program: 4, trip_summary: 40, trip_saved: 10, trip_restart_summary: 3 };
   const f = JSON.parse(JSON.stringify(S.tripFunnel(total)));
-  assert.deepEqual(f.map((x) => [x.e, x.n, x.pct, x.restart, x.all]), [
-    ['trip_started', 100, null, null, true],
-    ['trip_step_route', 20, null, 2, false],
-    ['trip_step_stay', 10, 50, 0, false],
-    ['trip_step_car', 5, 50, 0, false],
-    ['trip_step_program', 4, 80, 0, false],
-    ['trip_summary', 40, null, 3, true],
-    ['trip_saved', 10, 25, null, true],
+  // otevření průvodce, Shrnutí i uložení posílá aplikace jen se souhlasem jako kroky – jeden vzorek, procento všude
+  assert.deepEqual(f.map((x) => [x.e, x.n, x.pct, x.restart]), [
+    ['trip_started', 100, null, null],
+    ['trip_step_route', 20, 20, 2],
+    ['trip_step_stay', 10, 50, 0],
+    ['trip_step_car', 5, 50, 0],
+    ['trip_step_program', 4, 80, 0],
+    ['trip_summary', 40, 1000, 3],
+    ['trip_saved', 10, 25, null],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(S.TRIP_AUTO.map(([e]) => e))), ['trip_auto_done', 'trip_auto_nights', 'trip_auto_stay']);
   assert.ok(S.EXPLORE.every(([, base]) => base.join() === 'view_explore'));
   const r = JSON.parse(JSON.stringify(S.rates({ view_explore: 50, place_none_explore: 5 }, S.EXPLORE)));
   assert.deepEqual([r[0].e, r[0].per100, r[0].few], ['place_none_explore', 10, false]);
   assert.match(read('public/js/statistiky.js'), /Jen lidé, kteří si sami zapnuli „Pomáhat se zlepšováním“/);
+  // Shrnutí 1000 % z Programu: ⚡ Poskládej vede na Shrnutí bez Programu – nápověda to musí říct
+  assert.match(read('public/js/statistiky.js'), /Na Shrnutí vede i ⚡ Poskládej bez kroku Program – procento u Shrnutí proto může přesáhnout 100/);
 });

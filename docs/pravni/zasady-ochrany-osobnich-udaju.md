@@ -20,8 +20,8 @@ Pověřence pro ochranu osobních údajů nemáme jmenovaného (není povinný).
 ## 2. Krátce
 
 - Letsi nemá účty, registraci ani přihlášení. **Nepoužívá cookies a nesleduje jednotlivce** – kromě záznamu návštěvy
-  podle bodu 3.7, pokud ho sám zapneš. Počítá jen souhrnné denní počty – kolikrát se otevřela aplikace, kolik
-  proběhlo hledání, kolik cest vzniklo (bod 3.6).
+  podle bodu 3.7, pokud ho sám zapneš. Server si sám počítá jen souhrnné denní počty – kolikrát se otevřela
+  aplikace a kolik proběhlo hledání (bod 3.6); bez tvého souhlasu k tomu aplikace z tvého zařízení nic neposílá.
 - Tvoje cesty, hlídané ceny, oblíbená místa a nastavení jsou **jen v tvém prohlížeči** na tvém zařízení. Na server se
   neposílají.
 - Server Letsi dostane jen to, co potřebuje k odpovědi (např. odkud a kam hledáš let), a tvou IP adresu, kterou
@@ -146,17 +146,21 @@ bodu 3.3, **IP adresy ani obsah hledání sám nezapisuje**.
 
 ### 3.6 Souhrnné denní počty
 
-Abychom věděli, které části aplikace lidé používají a kde narážejí, počítá se, **kolikrát za den** se něco stalo:
-otevření aplikace, otevření sekce (Přehled, Lety, Cesty, Objevuj, Svět), proběhlé hledání, klepnutí na ověření ceny
-nebo na odkaz k prodejci, založení a uložení cesty, sdílení, export do kalendáře, klepnutí u nabídky placené verze
-(včetně toho, jakou cenu bys byl ochotný zaplatit) a odpovědi na krátké otázky (jen zvolená možnost). Server si navíc
-sám ze svých odpovědí počítá, kde aplikace narazila: hledání bez výsledku, hledání odmítnuté kvůli limitu nebo plnému
-serveru, hledání, které skončilo chybou, ubytování bez nabídek, otevření sdíleného odkazu a odkaz, který neexistuje
-nebo vypršel, a přijaté hlášení chyby aplikace (bod 3.3).
+Abychom věděli, jak se aplikace používá a kde lidé narážejí, počítá **server sám** z dotazů, které ke své práci
+stejně dostává, **kolikrát za den** se něco stalo: otevření aplikace (aplikace se při startu ptá serveru na jeho stav),
+proběhlé hledání letů (z toho kolik „kamkoliv“) a kde aplikace narazila: hledání bez výsledku, hledání odmítnuté
+kvůli limitu nebo plnému serveru, hledání, které skončilo chybou, ubytování bez nabídek, otevření sdíleného odkazu
+a odkaz, který neexistuje nebo vypršel, a přijaté hlášení chyby aplikace (bod 3.3).
 
-- **Co se posílá:** jen název události z pevného seznamu (např. `search_done`). Počty „kde aplikace narazila“ si server
-  udělá sám ze svých odpovědí, aplikace k tomu nic neposílá. Neposílá se, co jsi hledal nebo napsal, kam jedeš, ceny
-  ani nic o tobě.
+**Bez tvého souhlasu aplikace z tvého zařízení žádný počet neposílá** – jen odpověď, kterou sám odklepneš na otázku:
+krátkou otázku (níže), otázku, kolik by ti stálo Letsi Plus, a anketu, co by ti z Plus ušetřilo nejvíc času. Ostatní
+počty z aplikace – otevření sekce (Přehled, Lety, Cesty, Objevuj, Svět), klepnutí na ověření ceny nebo na odkaz
+k prodejci, založení a uložení cesty, sdílení, export do kalendáře a zobrazení a klepnutí u nabídky placené verze –
+posílá aplikace jen se souhlasem podle bodu 3.7.
+
+- **Co se posílá:** pro počty serveru nic navíc – server přičte 1, když odpovídá na dotaz, který by dostal i bez
+  počítání. Odpověď na otázku (a se souhlasem i ostatní počty) je jen název události z pevného seznamu (např.
+  `mq_price_same`). Neposílá se, co jsi hledal nebo napsal, kam jedeš, ceny ani nic o tobě.
 - **Co se ukládá:** jedno číslo na den a událost (např. „12. 1. 2027 – hledání: 148“). Neukládá se IP adresa, údaje
   o prohlížeči ani zařízení, čas jednotlivé události ani žádný identifikátor. Události nejde spojit mezi sebou ani
   s tebou – nejde zjistit, kdo co dělal, ani že dvě události udělal tentýž člověk.
@@ -180,15 +184,20 @@ nebo vypršel, a přijaté hlášení chyby aplikace (bod 3.3).
   s návštěvou a které otázky už padly si zařízení pamatuje jen u testera. Samotnou odpověď nikdy. Dokud se
   nerozhodneš, neukládá se nic (návštěvy se počítají jen v otevřené stránce). Volný text („Jiné – napiš“) se na server neposílá – jen se nabídne
   e-mail podle bodu 5.5.
-- **Právní základ:** souhrnné počty nejsou osobní údaje – nevztahují se k určené ani určitelné osobě. Samotné
-  přijetí požadavku (IP adresa) viz bod 3.1. [ověřit – viz Otázky, bod 13]
+- **Právní základ:** souhrnné počty nejsou osobní údaje – nevztahují se k určené ani určitelné osobě. Do tvého
+  zařízení se kvůli nim bez souhlasu nesahá (§ 89 odst. 3 zákona č. 127/2005 Sb.): počty serveru vznikají z dotazů,
+  které aplikace posílá kvůli své funkci, a odpověď na otázku aplikace odešle, až když na ni sám klepneš. Ostatní
+  počty z aplikace jen se souhlasem (bod 3.7). Samotné přijetí požadavku (IP adresa) viz bod 3.1. [ověřit – viz
+  Otázky, bod 13]
 
-> Kde v kódu: `public/js/count.js` (`hit()` – tělo `{ e }`, žádné úložiště prohlížeče), `server/lib/counts.js`
-> (`EVENTS`, `SERVER_EVENTS` – počty, které dělá jen server a z prohlížeče se nepřijmou; `makeCounter()` – klíč
-> `cnt:<den UTC>:<událost>`, `TTL_DAYS = 400`, zápis jednou za `FLUSH_MS` = 30 min; `hit()` dostane jen název události),
-> `server/index.js` obsluha `/api/count` (limity `countHits` a `countPairs`, tělo nejvýš 256 bajtů), `/api/stats`
-> (klíč `STATS_KEY`, `statsKeyOk()`) a serverové počty v `handleSearch()`, `streamSearch()` (`searchEvent()`),
-> `/api/stays`, `/api/share/<id>` a `/api/client-error`, `test/pocitadla.test.js`.
+> Kde v kódu: `public/js/count.js` (`hit()` – bez souhlasu jen odpovědi `mq_*`, `price_*` a `plus_q_*`, tělo `{ e }`,
+> žádné úložiště prohlížeče), `server/lib/counts.js` (`EVENTS`, `SERVER_EVENTS` – počty, které dělá jen server
+> a z prohlížeče se nepřijmou; `makeCounter()` – klíč `cnt:<den UTC>:<událost>`, `TTL_DAYS = 400`, zápis jednou za
+> `FLUSH_MS` = 30 min; `hit()` dostane jen název události), `server/index.js` obsluha `/api/count` (limity
+> `countHits` a `countPairs`, tělo nejvýš 256 bajtů), `/api/stats` (klíč `STATS_KEY`, `statsKeyOk()`) a serverové
+> počty v `/api/health` (`app_open`, jen dotaz ze stránky Letsi), `handleSearch()`, `streamSearch()` (`countSearch()`
+> – hledání v Letech, bez radaru a kontrol hlídaných cen; `searchEvent()`), `/api/stays`, `/api/share/<id>`
+> a `/api/client-error`, `test/pocitadla.test.js`.
 
 ### 3.7 Záznam průchodu návštěvou (jen se souhlasem)
 
@@ -197,8 +206,8 @@ návštěvě posílá pořadí obrazovek a hlavních akcí z bodu 3.6 (bez nabí
 otázky) a opakované klepnutí na totéž místo, když něco nereaguje (jen sekce aplikace, ne co bylo pod prstem), se
 sekundami od začátku a náhodným číslem návštěvy, které existuje jen v paměti otevřené stránky a po 30 minutách
 nečinnosti se mění. Neposílá se text, místa, ceny, údaje cestujících, IP adresa ani údaje o prohlížeči. Jde
-o pseudonymní údaje. Se souhlasem se zároveň počítají i podrobnější souhrnné počty z aplikace (jako v bodě 3.6), bez
-něj se neposílají.
+o pseudonymní údaje. Se souhlasem aplikace zároveň posílá souhrnné počty z bodu 3.6 (otevření sekcí, klepnutí,
+cesty, nabídka placené verze) i podrobnější počty; bez něj se neposílají.
 
 - **Účel:** zlepšování aplikace (kde návštěvy končí, co lidé dělali před odchodem). Vyhodnocuje se jen souhrnně,
   žádné profilování ani přizpůsobování obsahu; jednotlivé návštěvy se neprohlížejí.
@@ -459,24 +468,21 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
     o osobní údaje ani o přístup do koncového zařízení podle § 89 odst. 3 ZEK, takže souhlas není potřeba? Součty
     nově vidí jen provozovatel (`/api/stats` za klíčem `STATS_KEY`) – stačí to, nebo vadí i to, že jemné denní součty
     vidí on?
-    - **Klientské počty.** Spadá klientský JavaScript bez cookies, který sám pošle název události z pevného seznamu
-      (otevření aplikace a sekce, klepnutí, výsledek hledání; plánovaně i klepnutí na části aplikace a stav sítě),
-      pod § 89 odst. 3 ZEK ve výkladu EDPB 2/2023? Stačí přístup podle rizika? Týká se to i dnešních 33 počtů na
-      produkci. Počty, které si server dělá sám ze svých odpovědí (hledání bez výsledku, limit, chyba, nefunkční
-      sdílený odkaz), od prohlížeče nic navíc nepotřebují. Odpověď je potřeba před rozšířením klientských počtů,
-      zhruba do poloviny prosince 2026.
-    - **Záložní cesta při „souhlas nutný“:** všechny klientské počty (dnešní i nové) poběží jen po zapnutí přepínače
-      v Další (např. „Pomáhat se zlepšováním“) a text 3.6 se upraví. Serverové počty zůstanou bez souhlasu.
-    - **Krátké otázky:** odpověď pošle člověk sám klepnutím na možnost (✕ otázku zavře bez odeslání). Je to jiná
-      situace než automaticky odeslaný počet?
-    - **Události odvozené z uloženého stavu** (`limit_shown`, `plus_offer_shown`, `sesit_shown` – ukážou se podle toho,
-      co má aplikace uložené v localStorage, např. počet cest): stejné posouzení jako u klientských počtů, nebo jiné?
+    - **Klientské počty – rozhodnuto opatrněji.** Klientský JavaScript, který sám pošle název události, pod § 89
+      odst. 3 ZEK ve výkladu EDPB 2/2023 (bod 33) spadat může. Provozovatel proto zvolil záložní cestu: klientské
+      počty (sekce, klepnutí, cesty, nabídky Plus včetně zobrazení odvozených z localStorage) posílá aplikace jen se
+      souhlasem Pomáhat se zlepšováním. Bez souhlasu počítá jen server ze svých dotazů: otevření aplikace podle dotazu
+      na stav serveru (`/api/health`), který aplikace při startu posílá kvůli zdrojům cen a kurzu, a hledání v Letech
+      podle dotazu na hledání. Je to tak v pořádku?
+    - **Odpovědi na otázky bez souhlasu:** krátké otázky, otázka na cenu Plus a anketa po Chci Plus – odpověď pošle
+      člověk sám klepnutím na možnost (✕ otázku zavře bez odeslání), považujeme ji za službu výslovně vyžádanou
+      uživatelem. Stačí to?
 14. **Záznam průchodu návštěvou se souhlasem** (bod 3.7, karta na Přehledu a přepínač Pomáhat se zlepšováním).
     Prosím o přečtení textu karty a bodu 3.7. Dále: souhlas dětí pod 15 let (čl. 8 GDPR, § 7 zák. 110/2019 Sb.);
     stačí čl. 11 pro minulé návštěvy (ID existuje jen v paměti stránky); je potřeba DPIA nebo záznam podle čl. 30
     („monitorování chování“ na seznamu ÚOOÚ; rozsah je malý – nejvýš 300 návštěv denně); po jaké době souhlas
     obnovit (dnes platí do vypnutí); smlouva o zpracování s Upstash, jeho certifikace v EU-US Data Privacy Framework
-    a region databáze (doplněno: AWS eu-central-1, Frankfurt – data v EU). Podrobné klientské počty (nové počty
-    z Letů, průvodce, Objevuj a Přehledu a opakované klepnutí) se rozhodnutím provozovatele posílají jen s tímto
-    souhlasem – stačí pro ně text karty, nebo je vyjmenovat?
+    a region databáze (doplněno: AWS eu-central-1, Frankfurt – data v EU). Všechny klientské počty kromě odpovědí na
+    otázky (sekce, klepnutí, cesty, nabídky Plus, podrobné počty a opakované klepnutí) se rozhodnutím provozovatele
+    posílají jen s tímto souhlasem – stačí pro ně text karty, nebo je vyjmenovat?
     Ukázku jednotlivých návštěv na stránce statistik zatím nestavím – je přípustná?

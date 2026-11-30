@@ -72,7 +72,7 @@ test('„Ne, díky“ u Pomáhat se zlepšováním: netvrdí „nic nezaznamená
   const fn = app.slice(app.indexOf('function helpCard('), app.indexOf('const WN_TOP_LS'));
   assert.match(fn, /say\('Dobře, záznam návštěvy nezapínám\. Počítají se jen souhrnné denní počty bez vazby na tebe\. Změnit to jde v Další nebo v O aplikaci a soukromí\.'\)/);
   assert.doesNotMatch(fn, /say\('[^']*nic nezaznamenávám/);
-  // Count.hit opravdu jede i bez souhlasu – kdyby se to změnilo, hláška může být zase kratší
+  // otevření a hledání počítá server i bez souhlasu (z telefonu se nic neposílá) – kdyby přestal, hláška může být kratší
   assert.match(read('docs/pravni/zasady-ochrany-osobnich-udaju.md'), /### 3\.6 Souhrnné denní počty/);
 });
 

@@ -41,6 +41,11 @@ test('cleanTrace: jen id [a-z0-9]{8}, neklesající celé sekundy a názvy bez P
   // povolená podmnožina: view_*, hlavní akce a rage_*, nic z ochoty platit a odpovědí
   assert.ok(TRACE_EVENTS.includes('view_flights') && TRACE_EVENTS.includes('rage_world') && TRACE_EVENTS.includes('trip_saved'));
   assert.ok(TRACE_EVENTS.every((e) => EVENTS.includes(e) && !/^(price_|plus_|limit_|sesit_|mq_)/.test(e)));
+  // hledání počítá server sám, krokem návštěvy ale zůstává; „kde to drhne“ prohlížeč neposílá vůbec
+  for (const e of ['search_done', 'search_anywhere']) assert.ok(TRACE_EVENTS.includes(e), e);
+  // app_open nová aplikace neposílá (pocitadla.test.js), záznam starší aplikace v mezipaměti ho ale má – nesmí propadnout
+  assert.ok(cleanTrace({ id: ID, s: [[0, 'view_dashboard'], [1, 'app_open'], [4, 'view_flights']] }), 'záznam starší aplikace');
+  for (const e of ['search_empty', 'js_error', 'shared_open']) assert.ok(!TRACE_EVENTS.includes(e), e);
 });
 
 /** Upstash ve falešné síti: zapamatuje si každý pipeline dotaz, HLEN vrátí hlen. */
@@ -248,8 +253,10 @@ test('count.js bez souhlasu: deep nic nepošle, žádný posluchač, nic v úlo�
     assert.equal(b.C.deep('search_done', 'h1'), false);
     b.C.view('flights');
     b.C.hit('search_done');
+    b.C.hit('buy_click');
+    b.C.hit('mq_trip_good');
     b.hide();
-    assert.deepEqual(b.counts(), ['view_flights', 'search_done'], 'jen původní souhrnné počty');
+    assert.deepEqual(b.counts(), ['mq_trip_good'], 'bez souhlasu jen odpověď, kterou člověk sám odklepl');
     assert.deepEqual(b.traces(), [], 'žádný záznam návštěvy');
     assert.deepEqual(b.log.listen, [], 'žádný globální posluchač klepnutí ani odchodu');
     assert.deepEqual(Object.keys(b.log.stored), help === null ? [] : ['atlas_help']);
@@ -273,7 +280,8 @@ test('count.js souhlas: atlas_help až po klepnutí, deep pošle počet a přid�
   b.C.hit('mq_trip_good');
   b.C.hit('sesit_click'); // 📒 Sešit je taky nabídka Plus
   b.C.view('flights');
-  assert.deepEqual(b.counts(), ['view_dashboard', 'dash_search', 'flt_sort', 'flt_sort', 'plus_offer_click', 'mq_trip_good', 'sesit_click', 'view_flights']);
+  // sekce otevřená před souhlasem se zpětně nepočítá (jen jako první krok záznamu)
+  assert.deepEqual(b.counts(), ['dash_search', 'flt_sort', 'flt_sort', 'plus_offer_click', 'mq_trip_good', 'sesit_click', 'view_flights']);
   assert.deepEqual(b.traces(), [], 'odesílá se až při odchodu');
   b.hide();
   const [t] = b.traces();
@@ -286,6 +294,8 @@ test('count.js souhlas: atlas_help až po klepnutí, deep pošle počet a přid�
   b.hide();
   assert.equal(b.traces()[1].id, t.id);
   assert.equal(b.traces()[1].s.length, 6);
+  assert.deepEqual(b.traces()[1].s.at(-1).slice(1), ['search_done'], 'hledání je krokem záznamu…');
+  assert.ok(!b.counts().includes('search_done'), '…ale počet dělá server');
   // ID ani kroky nikde v úložišti
   assert.deepEqual(b.log.stored, { atlas_help: '1' });
 });
