@@ -228,7 +228,15 @@
     };
   }
 
-  const api = { wakeDue, wakeWatch, WAKE_MS, WAKE_LONG, onWake() {}, wakeRetry() {}, wakeTrack() {}, every, iosSteps, netError, installMode, movable, isApi, slowError, withDeadline, readOrStall, whenOnline, flushOnline, retryAfterS, statusMsg, httpError, waitTxt, OFFLINE_MSG, DOWN_MSG, SLOW_MSG, API_WAIT, THEME, THEME_LETSI, addToMenu() {} };
+  /**
+   * Odpověď na dotaz API: místo JSON načítací stránka Renderu (HTML bez X-Letsi, kterou má každá odpověď našeho serveru)
+   * → 503 jako 502–504, které Render posílá při probouzení: hlídač probouzení ji nebere jako odpověď serveru a aplikace
+   * ukáže „Server se právě probouzí…“ s odpočtem (httpError), ne chybu čtení JSON. Jiná odpověď beze změny.
+   */
+  const wakeReply = (r) => (r && r.headers && /^text\/html\b/i.test(r.headers.get('content-type') || '') && !r.headers.get('x-letsi')
+    ? new Response(null, { status: 503, statusText: 'Service Unavailable' }) : r);
+
+  const api = { wakeReply, wakeDue, wakeWatch, WAKE_MS, WAKE_LONG, onWake() {}, wakeRetry() {}, wakeTrack() {}, every, iosSteps, netError, installMode, movable, isApi, slowError, withDeadline, readOrStall, whenOnline, flushOnline, retryAfterS, statusMsg, httpError, waitTxt, OFFLINE_MSG, DOWN_MSG, SLOW_MSG, API_WAIT, THEME, THEME_LETSI, addToMenu() {} };
   window.Pwa = api;
   if (typeof document === 'undefined' || !document.documentElement) return; // testy v node:vm – jen funkce výše
 
@@ -254,11 +262,11 @@
   if (nativeFetch) {
     window.fetch = function (input, init) {
       const p = isApi(input, document.baseURI)
-        ? withDeadline((i, o) => nativeFetch.call(window, i, o), input, init)
+        ? withDeadline((i, o) => nativeFetch.call(window, i, o), input, init).then(wakeReply)
         : nativeFetch.apply(window, arguments);
       if (isApi(input, document.baseURI)) {
         const done = wake.start();
-        // 502–504 posílá Render, dokud se server probouzí – to ještě není odpověď serveru
+        // 502–504 (i jeho načítací stránku – wakeReply) posílá Render, dokud se server probouzí – to ještě není odpověď serveru
         p.then((r) => done(!(r.status >= 502 && r.status <= 504)), () => done(false));
       }
       return p.catch((e) => {

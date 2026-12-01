@@ -1408,6 +1408,9 @@ export function createServer() {
   // jen jednou za connectionsCheckingInterval (výchozí 30 s) – po 5 s, jinak by pomalý klient visel až ~40 s.
   return http.createServer({ headersTimeout: 20e3, requestTimeout: 30e3, connectionsCheckingInterval: 5e3 }, (req, res) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v); // server/lib/security.js
+    // odpověď poslal náš server, ne Render (jeho načítací stránka při probouzení naše hlavičky nemá) – podle ní service
+    // worker a pwa.js poznají spící server (public/sw.js fromUs, public/js/pwa.js wakeReply)
+    res.setHeader('X-Letsi', '1');
     route(req, res).catch((e) => {
       const r = errorReply(e);
       if (r.warn) console.warn(r.warn);
