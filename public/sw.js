@@ -13,11 +13,13 @@
      Načítací stránku, kterou Render během probouzení posílá prohlížečům, místo uložené stránky neukáže a nikdy ji
      neuloží (notApp) – aplikace pak „Probouzím se…“ ukáže sama.
    - /api/*, jiné metody než GET a cizí weby (dlaždice map, písma, partneři): do těch se service worker neplete –
-     jdou rovnou na server, nic se neukládá; offline selžou a aplikace ukáže svou hlášku. Stejně krátký odkaz na cestu
-     /c/<id> (a pozvánka /j/<data>): je to stránka serveru s náhledem a přesměrováním do aplikace, ne stránka aplikace – uložená místo ní by
-     offline (i při pomalé síti) otevřela jen „Otevírám cestu…“ a přesměrovávala by pořád dokola. Totéž obsahové
-     stránky serveru (/zeme, /zeme/<země>, /kam-v-<měsíc>, /letenky/<trasa> a jejich soubory /obsah/…): nejsou to
-     stránky aplikace – uložená by se offline otevírala místo aplikace.
+     jdou rovnou na server, nic se neukládá; offline selžou a aplikace ukáže svou hlášku. Soubory obsahových stránek
+     (/obsah/…) a statistiky.html taky ne.
+   - Stránky serveru (obsahové /zeme, /zeme/<země>, /kam-v-<měsíc>, /letenky/<trasa>, právní /soukromi, /podminky,
+     krátký odkaz /c/<id> a pozvánka /j/<data>) nejsou stránky aplikace: jdou vždy ze sítě a nikdy se neukládají –
+     uložená by se offline otevírala místo aplikace (/c/ by přesměrovávala dokola). Jen když místo nich přijde načítací
+     stránka Renderu (spící server), ukáže service worker vlastní „Probouzím se…“ (serverPage, wakePage) a /c/, /j/
+     rovnou otevře v uložené aplikaci.
    - Verzi (BUILD = otisk obsahu souborů aplikace) a seznam souborů k uložení při instalaci dosadí server
      (server/lib/pwa.js). Nová verze na serveru = jiný sw.js → prohlížeč nainstaluje nový service worker, ten si uloží
      novou sadu souborů, převezme otevřené stránky a staré mezipaměti smaže. Skripty pak z uložené sady jednou uloží
@@ -47,13 +49,17 @@ const fromCache = new Set();
 // a nabídka „Obnovit“ by se vracela dokola. Offline a při chybě serveru dál uložená stránka. Platí krátce a jednou.
 let freshUntil = 0;
 
+// Stránky serveru, které nejsou aplikace (server/index.js): krátký odkaz a pozvánka, právní texty, obsahové stránky.
+const SERVER_PAGE = /^(?:[cj]\/|soukromi$|podminky$|zeme(?:\/|$)|kam-v-|letenky\/)/;
+
 /**
  * Kam s požadavkem (čistá funkce – test/pwa.test.js):
  *   null     nechat být: vyřídí ho prohlížeč sám a nic se neukládá (API, POST, cizí weby, sw.js, /healthz, Range,
- *            krátký odkaz /c/<id>, stránka statistiky.html se svým skriptem, právní texty /soukromi a /podminky,
- *            obsahové stránky /zeme, /zeme/<země>, /kam-v-<měsíc>, /letenky/<trasa> se soubory /obsah/… – není to
- *            stránka aplikace:
- *            uložila by se místo ní pod adresu rozsahu a offline by se otevírala ona)
+ *            stránka statistiky.html se svým skriptem, soubory obsahových stránek /obsah/… a cokoli jiného než navigace
+ *            na stránky serveru níž – není to stránka aplikace: uložila by se místo ní pod adresu rozsahu a offline by
+ *            se otevírala ona)
+ *   'server' navigace na stránku serveru (SERVER_PAGE): jen síť, nic se neukládá; místo načítací stránky Renderu
+ *            vlastní „Probouzím se…“ (serverPage)
  *   'page'   navigace na stránku aplikace: síť, offline poslední uložená stránka
  *   'asset'  soubor aplikace: síť, offline uložená kopie
  * req = { method, url, mode, headers }, scope = adresa rozsahu service workeru (registration.scope).
@@ -69,6 +75,7 @@ function route(req, scope) {
   }
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
   const rel = url.pathname.slice(base.pathname.length);
+  if (req.mode === 'navigate' && SERVER_PAGE.test(rel)) return 'server';
   if (/^(?:api(?:\/|$)|[cj]\/|healthz$|sw\.js$|statistiky\.html$|soukromi$|podminky$|zeme(?:\/|$)|kam-v-|letenky\/|obsah\/|js\/statistiky\.js$)/.test(rel)) return null;
   if (req.headers && typeof req.headers.get === 'function' && req.headers.get('range')) return null;
   return req.mode === 'navigate' ? 'page' : 'asset';
@@ -118,6 +125,127 @@ const isHtml = (res) => /^text\/html\b/i.test(res.headers.get('content-type') ||
 // uspaný server probouzí; rychlá, takže by vyhrála i nad ASLEEP_AFTER) nebo wifi s přihlášením. Přesměrování
 // a stránka 404 neznámé adresy (seo.js) projdou jako dřív.
 const notApp = (res) => res.status >= 500 || (res.status === 200 && isHtml(res) && !res.headers.get('x-atlas-build'));
+
+// Odpověď našeho serveru: X-Letsi má každá (server/index.js createServer), X-Atlas-Build stránky z mezipaměti prohlížeče
+// z doby před X-Letsi. Přesměrování (opaqueredirect) hlavičky neukáže – projde jako u běžné navigace. Jiná odpověď
+// (načítací stránka Renderu 200 i 503, wifi s přihlášením) nebo 5xx stránka serveru není.
+const fromUs = (res) => res.type === 'opaqueredirect' || (res.status < 500 && Boolean(res.headers.get('x-letsi') || res.headers.get('x-atlas-build')));
+
+/** Kam server přesměruje krátký odkaz a pozvánku (server/lib/shortlinks.js: /c/<id> → /#s=<id>, /j/<data> → /#jed=<data>), nebo null.
+ *  Pozvánka jen podle znaků – její obsah (inviteMeta na serveru) ověří až aplikace („Odkaz je poškozený“ místo 404). */
+function appLink(url, scope) {
+  const m = new URL(url).pathname.slice(new URL(scope).pathname.length).match(/^(?:c\/([A-Za-z0-9]{8})|j\/([A-Za-z0-9_-]{8,2000}))$/);
+  return m ? new URL(m[1] ? `./#s=${m[1]}` : `./#jed=${m[2]}`, scope).href : null;
+}
+
+/**
+ * Navigace na stránku serveru ('server'): vždy ze sítě, nic se neukládá. Místo načítací stránky Renderu (spící server)
+ * nebo když síť selže, ač zařízení online je (Render spojení při probouzení shodí): /c/ a /j/ rovnou do uložené
+ * aplikace na stejné místo jako server – aplikace si cestu stáhne z API a „Probouzím se…“ ukáže sama (pwa.js
+ * wakeWatch) –, jinak vlastní stránka „Probouzím se…“ (wakePage). Offline chyba prohlížeče jako bez service workeru.
+ */
+async function serverPage(event) {
+  const req = event.request;
+  touch(event);
+  let res = null;
+  try {
+    res = await Promise.resolve(event.preloadResponse).then((r) => r || fetch(fresh(req, 'page')), () => fetch(fresh(req, 'page')));
+  } catch (err) {
+    if (self.navigator && self.navigator.onLine === false) throw err;
+  }
+  if (res && fromUs(res)) return res;
+  const link = appLink(req.url, shellKey());
+  if (link && (await (await caches.open(CACHE)).match(shellKey()))) return Response.redirect(link, 302);
+  // písma stránky z uložené sady (networkFirst – fromCache): síť visí, dokud se server nevzbudí
+  if (event.resultingClientId) fromCache.add(event.resultingClientId);
+  return wakePage();
+}
+
+// Skript stránky „Probouzím se…“: jeden dotaz na stejnou adresu (Render ho podrží, dokud se server neprobudí); místo
+// naší odpovědi zase cizí stránka → další za 5 s. Po 20 s „Ještě chvilku“, po 2,5 min konec a tlačítko Zkusit znovu –
+// žádné nekonečné dotazy (Render se probouzí do minuty). Naše odpověď (X-Letsi, starší X-Atlas-Build – jako fromUs)
+// → obnovit stránku, service worker ji pak pustí.
+// cache: 'no-cache' – naše odpověď přepíše i starou kopii stránky v mezipaměti prohlížeče, obnovení ji nevrátí znovu.
+// Čas a adresa obnovení v sessionStorage: kdyby navigace po obnovení dostala zase cizí stránku (načítací stránka jen
+// pro Accept: text/html), nová stránka „Probouzím se…“ na stejné adrese do 10 s se sama neptá a ukáže tlačítko –
+// žádná smyčka obnovení. Jiná adresa (uživatel mezitím šel dál) čeká normálně.
+const WAKE_JS = `(() => {
+  const h = document.getElementById('h'), p = document.getElementById('p'), act = document.getElementById('act'), KEY = 'letsi-wake';
+  let ctl = null, next = 0, slow = 0, end = 0, last = 0;
+  try {
+    const v = (sessionStorage.getItem(KEY) || '').split(' ');
+    if (v[1] === location.href) last = Number(v[0]) || 0;
+    sessionStorage.removeItem(KEY);
+  } catch { /* bez úložiště bez pojistky */ }
+  const say = (a, b, done) => { h.textContent = a; p.textContent = b; act.hidden = !done; if (done) act.firstElementChild.focus(); };
+  const stop = (a, b) => { clearTimeout(next); clearTimeout(slow); clearTimeout(end); if (ctl) ctl.abort(); say(a, b, true); };
+  const ask = () => {
+    const c = ctl = new AbortController();
+    fetch(location.href, { cache: 'no-cache', signal: c.signal }).then((r) => {
+      if (c.signal.aborted) return;
+      if (r.status < 500 && (r.headers.get('x-letsi') || r.headers.get('x-atlas-build'))) {
+        try { sessionStorage.setItem(KEY, Date.now() + ' ' + location.href); } catch { /* bez úložiště bez pojistky */ }
+        return location.reload();
+      }
+      next = setTimeout(ask, 5000);
+    }, () => {
+      if (c.signal.aborted) return;
+      if (navigator.onLine === false) stop('Jsi offline.', 'Stránka se načte, až budeš zase online.');
+      else next = setTimeout(ask, 5000);
+    });
+  };
+  const go = () => {
+    say('Probouzím se…', 'Po chvíli bez návštěvy si server zdřímne. Stránku ukážu, jakmile se probudí.', false);
+    slow = setTimeout(() => say('Ještě chvilku, dával jsem si šlofíka.', 'Po delší pauze se probouzím do minuty.', false), 20000);
+    end = setTimeout(() => stop('Probouzím se déle než obvykle.', 'Zkus to prosím znovu za chvíli.'), 150000);
+    ask();
+  };
+  act.firstElementChild.onclick = go;
+  if (Date.now() - last < 10000) stop('Probouzím se déle než obvykle.', 'Zkus to prosím znovu za chvíli.');
+  else go();
+})();`;
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+// Kukátko Letsi ve výrazu Chvilku (js/kukatko.js: tvar z masteru, clony 0,4, pohled dolů) – statické, mrká jen CSS.
+const KUK_RAM = 'M-51.36 -87H-44.64Q-21.61 -87 -5.87 -78.18Q-3.13 -76.65 0 -76.65Q3.13 -76.65 5.87 -78.18Q21.61 -87 44.64 -87H51.36Q84.28 -87 102.14 -69.14Q120 -51.28 120 -18.36V18.36Q120 51.28 102.14 69.14Q84.28 87 51.36 87L44.64 87Q21.61 87 5.87 78.18Q3.13 76.65 0 76.65Q-3.13 76.65 -5.87 78.18Q-21.61 87 -44.64 87H-51.36Q-84.28 87 -102.14 69.14Q-120 51.28 -120 18.36V-18.36Q-120 -51.28 -102.14 -69.14Q-84.28 -87 -51.36 -87Z';
+const KUK_OKNO = 'M-2.56 -50H2.56C21.39 -50 32 -39.39 32 -20.56V20.56C32 39.39 21.39 50 2.56 50H-2.56C-21.39 50 -32 39.39 -32 20.56V-20.56C-32 -39.39 -21.39 -50 -2.56 -50Z';
+
+/**
+ * Vlastní stránka „Probouzím se…“ ve vzhledu Letsi (Pistácie s Nocí, Vápno; písma z uložené sady, jinak systémová).
+ * Nic cizího: CSP bez cizích zdrojů, jediný skript (WAKE_JS) podle otisku, dotazy jen na vlastní server.
+ */
+async function wakePage() {
+  const root = new URL(shellKey()).pathname, font = `${root}vendor/fonts/letsi/`;
+  const csp = `default-src 'none'; script-src 'sha256-${b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(WAKE_JS)))}'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+  const html = `<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Probouzím se… · Letsi</title>
+<style>
+@font-face{font-family:Onest;font-weight:400;font-display:swap;src:url(${font}onest-400.woff2) format("woff2")}
+@font-face{font-family:Onest;font-weight:600;font-display:swap;src:url(${font}onest-600.woff2) format("woff2")}
+@font-face{font-family:Letsi;font-weight:600;font-display:swap;src:url(${font}unbounded-600.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:#F3F4F0;color:#14161F;font:16px/1.5 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{max-width:400px}
+.kuk{display:grid;place-items:center;width:112px;height:112px;margin:0 auto 28px;border-radius:28px;background:#D6DE82}
+.l{transform-box:fill-box;transform-origin:top;transform:scaleY(.4);animation:mrk 5s ease-in-out infinite}
+@keyframes mrk{0%,86%,100%{transform:scaleY(.4)}93%{transform:scaleY(.86)}}
+h1{font:600 24px/1.2 Letsi,Onest,system-ui,sans-serif;letter-spacing:-.02em;margin-bottom:10px}
+p{color:#585D56}
+#act{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+#act[hidden]{display:none}
+button{font:600 16px/1 Onest,system-ui,sans-serif;padding:14px 22px;border:0;border-radius:14px;background:#14161F;color:#F3F4F0;cursor:pointer}
+a{color:inherit;font-weight:600;text-underline-offset:3px;padding:12px 4px}
+:focus-visible{outline:3px solid #14161F;outline-offset:3px}
+@media (prefers-color-scheme:dark){body{background:#14161F;color:#F3F4F0}p{color:#A6ACB6}button{background:#D6DE82;color:#14161F}:focus-visible{outline-color:#D6DE82}}
+@media (prefers-reduced-motion:reduce){.l{animation:none}}
+</style></head>
+<body><main>
+<div class="kuk" aria-hidden="true"><svg viewBox="-122 -89 244 178" width="80" height="58"><path fill="#14161F" d="${KUK_RAM}"/><path fill="#F3F4F0" transform="translate(-48 0)" d="${KUK_OKNO}"/><path fill="#F3F4F0" transform="translate(48 0)" d="${KUK_OKNO}"/><circle fill="#14161F" cx="-48" cy="14" r="20"/><circle fill="#14161F" cx="48" cy="14" r="20"/><rect class="l" fill="#14161F" x="-88" y="-56" width="80" height="106"/><rect class="l" fill="#14161F" x="8" y="-56" width="80" height="106"/></svg></div>
+<div role="status"><h1 id="h">Probouzím se…</h1><p id="p">Po chvíli bez návštěvy si server zdřímne. Stránku ukážu, jakmile se probudí.</p></div>
+<div id="act" hidden><button type="button">Zkusit znovu</button><a href="${root}">Otevřít aplikaci</a></div>
+</main><script>${WAKE_JS}</script></body></html>`;
+  return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': csp } });
+}
 
 /**
  * Požadavek na síť s ověřením u serveru (cache: 'no-cache' – nikdy neověřená kopie z mezipaměti prohlížeče). Soubor
@@ -269,7 +397,7 @@ async function rewriteScripts() {
 
 self.addEventListener('fetch', (event) => {
   const kind = route(event.request, self.registration.scope);
-  if (kind) return event.respondWith(networkFirst(event, kind));
+  if (kind) return event.respondWith(kind === 'server' ? serverPage(event) : networkFirst(event, kind));
   if (ours(event.request)) touch(event); // API a ostatní požadavky na server, do kterých se nepleteme
   // navigace, do které se nepleteme (api/…, sw.js): prohlížeč použije už odeslaný požadavek – jen ho nezrušit
   if (event.preloadResponse) event.waitUntil(Promise.resolve(event.preloadResponse).catch(() => { }));

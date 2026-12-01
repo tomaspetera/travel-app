@@ -4,6 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import http from 'node:http';
 import zlib from 'node:zlib';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,6 +13,7 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync, rmSy
 
 process.env.ATLAS_MOCK = '1';
 const { createServer } = await import('../server/index.js');
+const { config } = await import('../server/config.js');
 const { serviceWorker, serveIndex, shellAssets, manifestIcons, RUNTIME_ASSETS, versionAssets, contentVersion } = await import('../server/lib/pwa.js');
 const { inlineScriptHashes } = await import('../server/lib/security.js');
 const { MASTERS, ICONS, SOURCE, iconPng, decodePng, crc32, BG, BG_DARK, splashImages, splashLinks, solidPng } = await import('../scripts/build-icons.mjs');
@@ -477,7 +479,7 @@ function loadSw(src = read('public/sw.js')) {
     }
   }
   const ctx = {
-    caches, Request, Response, Headers, URL, console, setTimeout, clearTimeout,
+    caches, Request, Response, Headers, URL, console, setTimeout, clearTimeout, crypto, btoa, TextEncoder,
     async fetch(req) {
       net.log.push(req);
       if (net.delay) await new Promise((r) => setTimeout(r, net.delay));
@@ -513,16 +515,15 @@ test('service worker – směrování (čistá funkce): API, POST, cizí weby a 
   assert.equal(route('/api/itinerary', { method: 'POST', mode: 'cors' }), null);
   assert.equal(route('/', { method: 'POST', mode: 'navigate' }), null, 'jen GET');
   assert.equal(route('/js/app.js', { method: 'HEAD' }), null);
-  // krátký odkaz na cestu je stránka serveru (náhled a přesměrování na /#s=…), ne aplikace: pod adresu aplikace by se
-  // uložil a offline by se otevíral místo ní (a přesměrovával dokola)
-  for (const u of ['/c/Ab3kQ9xZ', '/c/Ab3kQ9xZ?fbclid=1']) assert.equal(route(u, { mode: 'navigate' }), null, u);
-  // stránka Statistiky pro majitele taky není aplikace: uložená pod adresu rozsahu by se offline otevírala místo ní
-  assert.equal(route('/statistiky.html?dni=7', { mode: 'navigate' }), null);
-  assert.equal(route('/js/statistiky.js'), null);
-  // právní texty (server/lib/pravni.js) taky ne – po jejich otevření by se offline místo aplikace ukázaly zásady
-  for (const u of ['/soukromi', '/podminky']) assert.equal(route(u, { mode: 'navigate' }), null, u);
-  // obsahové stránky serveru (země, kam v měsíci) a jejich soubory taky ne – uložené by se offline otevíraly místo aplikace
-  for (const u of ['/zeme', '/zeme/portugalsko', '/kam-v-breznu', '/letenky/praha-barcelona', '/obsah/obsah.css', '/obsah/foto/pt.webp']) {
+  // stránky serveru – krátký odkaz na cestu a pozvánka (náhled a přesměrování na /#s=…, /#jed=…), právní texty
+  // (server/lib/pravni.js) a obsahové stránky (země, kam v měsíci, trasy) – nejsou aplikace: navigace 'server' (jen síť,
+  // nic se neukládá – uložené by se offline otevíraly místo aplikace), jiný požadavek na ně se service workeru netýká
+  for (const u of ['/c/Ab3kQ9xZ', '/c/Ab3kQ9xZ?fbclid=1', '/j/eyJkIjoiTGlzYWJvbiJ9', '/soukromi', '/podminky', '/zeme', '/zeme/portugalsko', '/kam-v-breznu', '/letenky/praha-barcelona']) {
+    assert.equal(route(u, { mode: 'navigate' }), 'server', u);
+    assert.equal(route(u), null, u);
+  }
+  // stránka Statistiky pro majitele a soubory obsahových stránek: service worker se do nich neplete vůbec
+  for (const u of ['/statistiky.html?dni=7', '/js/statistiky.js', '/obsah/obsah.css', '/obsah/foto/pt.webp']) {
     assert.equal(route(u, { mode: 'navigate' }), null, u);
     assert.equal(route(u), null, u);
   }
@@ -542,6 +543,7 @@ test('service worker – směrování (čistá funkce): API, POST, cizí weby a 
   const sub = 'https://atlas.test/atlas/';
   assert.equal(route('/atlas/api/search', {}, sub), null);
   assert.equal(route('/atlas/js/app.js', {}, sub), 'asset');
+  assert.equal(route('/atlas/zeme/portugalsko', { mode: 'navigate' }, sub), 'server');
   assert.equal(route('/jina/js/app.js', {}, sub), null, 'mimo rozsah');
   assert.equal(ctx.route({ method: 'GET', url: 'nesmysl' }, SCOPE), null);
 });
@@ -1042,9 +1044,271 @@ test('service worker: stránka přes navigation preload (požadavek odeslaný u�
   assert.equal(x.ev.waits.length, 1);
 });
 
+test('service worker: stránky serveru (obsahové, právní, /c/, /j/) vždy ze sítě a nikdy do mezipaměti; místo načítací stránky Renderu vlastní „Probouzím se…“, /c/ a /j/ rovnou do uložené aplikace', async () => {
+  const FONT = 'vendor/fonts/letsi/onest-400.woff2';
+  const src = read('public/sw.js').replace(/^const BUILD = .*$/m, "const BUILD = 'v1';")
+    .replace(/^const PRECACHE = .*$/m, `const PRECACHE = ${JSON.stringify(['./', 'js/app.js', FONT])};`);
+  const html = 'text/html; charset=utf-8';
+  const ours = (body, status = 200) => ({ body, status, type: html, headers: { 'x-letsi': '1' } });
+  const RENDER = { body: '<html>Render: probouzí se</html>', type: html };
+  const JED = 'eyJkIjoiTGlzYWJvbiIsIm8iOiIyMDI3LTAzLTEwIn0';
+  const sw = loadSw(src);
+  const { net, store, ctx } = sw;
+  net.files[SCOPE] = { body: '<html>v1</html>', type: html, headers: { 'x-atlas-build': 'v1' } };
+  net.files[`${SCOPE}js/app.js`] = { body: 'app v1' };
+  net.files[SCOPE + FONT] = { body: 'font v1', type: 'font/woff2' };
+  await Promise.all(sw.event('install').waits);
+  const saved = () => JSON.stringify([...store.entries()].filter(([k]) => k !== 'atlas-seen').map(([k, m]) => [k, [...m.entries()]]));
+  const before = saved();
+  const open = async (worker, url, extra = {}) => {
+    const ev = worker.event('fetch', { request: req(url, { mode: 'navigate' }), resultingClientId: 'k', ...extra });
+    const res = await ev.responded;
+    await Promise.all(ev.waits);
+    return res;
+  };
+
+  // server vzhůru: stránka serveru beze změny (i 404 a přesměrování), ze sítě s ověřením, nic se neuloží
+  const pages = ['/zeme', '/zeme/portugalsko', '/kam-v-lednu', '/letenky/praha-barcelona', '/soukromi', '/podminky', '/c/Ab3kQ9xZ', `/j/${JED}`];
+  for (const u of pages) {
+    net.files[SCOPE + u.slice(1)] = ours(`<html>${u}</html>`);
+    net.log.length = 0;
+    const res = await open(sw, u);
+    assert.deepEqual([res.status, await res.text()], [200, `<html>${u}</html>`], u);
+    assert.deepEqual(net.log.map((r) => [r.url, r.cache, r.redirect]), [[SCOPE + u.slice(1), 'no-cache', 'manual']], u);
+  }
+  net.files[`${SCOPE}zeme/neexistuje`] = ours('<html>404</html>', 404);
+  assert.equal((await open(sw, '/zeme/neexistuje')).status, 404, 'stránka 404 serveru projde');
+  // odpověď z navigation preload (žádný další požadavek), přesměrování (opaqueredirect bez hlaviček) a stará kopie
+  // stránky z mezipaměti prohlížeče z doby před X-Letsi (jen X-Atlas-Build) jsou taky od nás
+  net.log.length = 0;
+  const pre = new BasicResponse('<html>z preload</html>', { headers: { 'content-type': html, 'x-letsi': '1' } });
+  assert.equal(await (await open(sw, '/soukromi', { preloadResponse: Promise.resolve(pre) })).text(), '<html>z preload</html>');
+  const moved = { type: 'opaqueredirect', status: 0, headers: new Headers() };
+  assert.equal(await open(sw, '/zeme', { preloadResponse: Promise.resolve(moved) }), moved);
+  const old = new BasicResponse('<html>obsah</html>', { headers: { 'content-type': html, 'x-atlas-build': 'obsah' } });
+  assert.equal(await (await open(sw, '/zeme', { preloadResponse: Promise.resolve(old) })).text(), '<html>obsah</html>');
+  assert.equal(net.log.length, 0);
+  assert.equal(saved(), before, 'stránky serveru se nikdy neuloží');
+
+  // spící server: načítací stránka Renderu (200 i 503, s preload i bez), chyba 5xx nebo spadlé spojení (zařízení
+  // online) → vlastní „Probouzím se…“, stránka Renderu se neukáže
+  const wakes = [];
+  for (const [i, f] of [RENDER, { ...RENDER, status: 503 }, ours('<html>chyba</html>', 502)].entries()) {
+    net.files[`${SCOPE}zeme/portugalsko`] = f;
+    for (const preloadResponse of [undefined, Promise.resolve(new BasicResponse(f.body, { status: f.status || 200, headers: { 'content-type': html, ...f.headers } }))]) {
+      wakes.push(await open(sw, '/zeme/portugalsko', { preloadResponse, resultingClientId: `w${i}` }));
+    }
+  }
+  net.offline = true;
+  wakes.push(await open(sw, '/kam-v-lednu'));
+  // offline (bez sítě): chyba prohlížeče jako bez service workeru
+  ctx.navigator = { onLine: false };
+  await assert.rejects(open(sw, '/kam-v-lednu'), /Failed to fetch/);
+  delete ctx.navigator;
+  net.offline = false;
+  for (const res of wakes) {
+    const body = await res.text();
+    assert.equal(res.status, 503);
+    assert.match(res.headers.get('content-type'), /^text\/html/);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.match(body, /<h1 id="h">Probouzím se…<\/h1>/);
+    assert.match(body, /<button type="button">Zkusit znovu<\/button>/);
+    assert.doesNotMatch(body, /Render/);
+    // jediný vložený skript podle otisku, nic cizího (žádná adresa jiného webu, žádný soubor skriptu)
+    const csp = res.headers.get('content-security-policy');
+    assert.equal(csp, `default-src 'none'; script-src ${inlineScriptHashes(body).join(' ')}; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
+    assert.equal(inlineScriptHashes(body).length, 1);
+    assert.doesNotMatch(body, /https?:\/\/|<script\s[^>]*src/);
+    assert.match(body, /url\(\/vendor\/fonts\/letsi\/onest-400\.woff2\)/);
+  }
+  // písmo stránky z uložené sady – síť visí, dokud se server neprobudí
+  net.files[SCOPE + FONT] = { body: 'font ze sítě', type: 'font/woff2' };
+  assert.equal(await (await sw.event('fetch', { request: req(`/${FONT}`), clientId: 'w0' }).responded).text(), 'font v1');
+
+  // krátký odkaz a pozvánka: rovnou do uložené aplikace na stejné místo jako server (/#s=…, /#jed=…)
+  net.files[`${SCOPE}c/Ab3kQ9xZ`] = RENDER;
+  net.files[`${SCOPE}j/${JED}`] = { ...RENDER, status: 503 };
+  for (const [u, to] of [['/c/Ab3kQ9xZ', `${SCOPE}#s=Ab3kQ9xZ`], [`/j/${JED}`, `${SCOPE}#jed=${JED}`]]) {
+    const res = await open(sw, u);
+    assert.deepEqual([res.status, res.headers.get('location')], [302, to], u);
+  }
+  // neplatná adresa odkazu: přesměrovat není kam → „Probouzím se…“ (po probuzení 404 serveru)
+  net.files[`${SCOPE}c/kratky`] = RENDER;
+  assert.equal((await open(sw, '/c/kratky')).status, 503);
+  assert.equal(saved(), before, 'ani při spícím serveru se nic neuloží');
+
+  // bez uložené aplikace (smazaná mezipaměť) i /c/ dostane „Probouzím se…“ – stránka Renderu nikdy
+  const bare = loadSw(src);
+  bare.net.files[`${SCOPE}c/Ab3kQ9xZ`] = RENDER;
+  const res = await open(bare, '/c/Ab3kQ9xZ');
+  assert.equal(res.status, 503);
+  assert.match(await res.text(), /Probouzím se…/);
+  assert.equal((bare.store.get('atlas-v1') || new Map()).size, 0);
+});
+
+test('stránka „Probouzím se…“ (sw.js WAKE_JS): jeden dotaz na stejnou adresu, cizí odpověď → znovu za 5 s, nejvýš 2,5 min, pak Zkusit znovu; naše odpověď → obnovit', async () => {
+  const js = vm.runInContext('WAKE_JS', loadSw().ctx);
+  const run = () => {
+    const clock = { now: 0, q: [], id: 0 };
+    const el = () => ({ textContent: '', hidden: true, firstElementChild: { focused: 0, focus() { this.focused++; }, onclick: null } });
+    const els = { h: el(), p: el(), act: el() };
+    const env = {
+      calls: [], answers: [], reloads: 0,
+      document: { getElementById: (id) => els[id] },
+      location: { href: 'https://atlas.test/zeme/portugalsko', reload() { env.reloads++; } },
+      navigator: { onLine: true },
+      AbortController,
+      setTimeout: (fn, ms) => { clock.q.push({ id: ++clock.id, at: clock.now + ms, fn }); return clock.id; },
+      clearTimeout: (id) => { clock.q = clock.q.filter((t) => t.id !== id); },
+      // odpověď podle env.answers (Response / Error / null = visí); zrušení odmítne jako fetch v prohlížeči
+      fetch: (url, init) => new Promise((resolve, reject) => {
+        env.calls.push([url, init.cache]);
+        init.signal.addEventListener('abort', () => reject(new Error('AbortError')));
+        const a = env.answers.length > 1 ? env.answers.shift() : env.answers[0];
+        if (a instanceof Error) reject(a); else if (a) resolve(a);
+      }),
+    };
+    const flush = () => new Promise((r) => setImmediate(r));
+    env.tick = async (ms) => {
+      const end = clock.now + ms;
+      for (;;) {
+        await flush();
+        const t = clock.q.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!t) break;
+        clock.q = clock.q.filter((x) => x !== t);
+        clock.now = t.at;
+        t.fn();
+      }
+      clock.now = end;
+      await flush();
+    };
+    env.els = els;
+    env.start = () => { vm.runInContext(js, vm.createContext(env)); return env.tick(0); };
+    return env;
+  };
+  const RENDER = () => new Response('<html>Render</html>', { status: 200, headers: { 'content-type': 'text/html' } });
+  const OURS = () => new Response('<html>naše</html>', { status: 200, headers: { 'content-type': 'text/html', 'x-letsi': '1' } });
+
+  // Render nejdřív svou stránku, pak (probuzený server) naši → obnovit; jen dva dotazy, na stejnou adresu s ověřením
+  let w = run();
+  w.answers.push(RENDER(), OURS());
+  await w.start();
+  assert.equal(w.reloads, 0);
+  assert.equal(w.els.act.hidden, true);
+  await w.tick(5e3);
+  assert.equal(w.reloads, 1);
+  assert.deepEqual(w.calls, [['https://atlas.test/zeme/portugalsko', 'no-cache'], ['https://atlas.test/zeme/portugalsko', 'no-cache']]);
+
+  // pořád cizí stránka: po 20 s „Ještě chvilku“, po 2,5 min konec – tlačítko Zkusit znovu s fokusem, dál žádné dotazy
+  w = run();
+  w.answers.push(RENDER());
+  await w.start();
+  await w.tick(20e3);
+  assert.match(w.els.h.textContent, /Ještě chvilku/);
+  await w.tick(130e3);
+  assert.equal(w.els.h.textContent, 'Probouzím se déle než obvykle.');
+  assert.equal(w.els.act.hidden, false);
+  assert.equal(w.els.act.firstElementChild.focused, 1);
+  const n = w.calls.length;
+  assert.ok(n >= 25 && n <= 31, `nejvýš jeden dotaz za 5 s (${n})`);
+  await w.tick(10 * 60e3);
+  assert.equal(w.calls.length, n, 'po konci žádné další dotazy');
+  // Zkusit znovu: zase od začátku
+  w.answers[0] = OURS();
+  w.els.act.firstElementChild.onclick();
+  await w.tick(0);
+  assert.equal(w.els.h.textContent, 'Probouzím se…');
+  assert.equal(w.reloads, 1);
+
+  // dotaz visí (Render ho drží): jediný dotaz, po 2,5 min zrušený a tlačítko
+  w = run();
+  w.answers.push(null);
+  await w.start();
+  await w.tick(150e3);
+  assert.equal(w.calls.length, 1);
+  assert.equal(w.els.act.hidden, false);
+  await w.tick(60e3);
+  assert.equal(w.calls.length, 1);
+
+  // bez sítě: jasná hláška a tlačítko, žádné další dotazy; spadlé spojení online = znovu za 5 s
+  w = run();
+  w.navigator.onLine = false;
+  w.answers.push(new TypeError('Failed to fetch'));
+  await w.start();
+  assert.equal(w.els.h.textContent, 'Jsi offline.');
+  assert.equal(w.els.act.hidden, false);
+  await w.tick(60e3);
+  assert.equal(w.calls.length, 1);
+  w = run();
+  w.answers.push(new TypeError('Failed to fetch'), OURS());
+  await w.start();
+  await w.tick(5e3);
+  assert.equal(w.reloads, 1);
+
+  // pojistka proti smyčce obnovení: dotaz dostal naši odpověď (i starší kopii jen s X-Atlas-Build, jako fromUs), ale
+  // navigace po obnovení zase cizí stránku → nová stránka do 10 s po obnovení se sama neptá, jen tlačítko
+  const ss = new Map();
+  const storage = { getItem: (k) => ss.get(k) ?? null, setItem: (k, v) => ss.set(k, String(v)), removeItem: (k) => ss.delete(k) };
+  const runS = () => Object.assign(run(), { sessionStorage: storage });
+  w = runS();
+  w.answers.push(new Response('<html>stará</html>', { headers: { 'content-type': 'text/html', 'x-atlas-build': 'obsah' } }));
+  await w.start();
+  assert.equal(w.reloads, 1);
+  w = runS();
+  w.answers.push(OURS());
+  await w.start();
+  assert.deepEqual([w.calls.length, w.reloads, w.els.act.hidden, w.els.h.textContent], [0, 0, false, 'Probouzím se déle než obvykle.']);
+  // Zkusit znovu: jeden pokus a obnovení, po něm zase jen tlačítko – každé další kolo až po klepnutí
+  w.els.act.firstElementChild.onclick();
+  await w.tick(0);
+  assert.deepEqual([w.calls.length, w.reloads], [1, 1]);
+  w = runS();
+  await w.start();
+  assert.deepEqual([w.calls.length, w.els.act.hidden], [0, false]);
+  // obnovení před víc než 10 s nebo jiné adresy (uživatel mezitím šel jinam) → normální čekání, záznam smazaný
+  for (const v of [`${Date.now() - 11e3} https://atlas.test/zeme/portugalsko`, `${Date.now()} https://atlas.test/kam-v-lednu`]) {
+    ss.set('letsi-wake', v);
+    w = runS();
+    w.answers.push(null);
+    await w.start();
+    assert.deepEqual([w.calls.length, w.els.act.hidden, ss.size], [1, true, 0], v);
+  }
+});
+
+test('server: X-Letsi na každé odpovědi – všechny stránky (aplikace, obsahové, právní, /c/, /j/, 404, statistiky), 304, HEAD, API, chyba i přesměrování; podle ní service worker pozná načítací stránku Renderu', async () => {
+  const trip = { v: 1, dest: { label: 'Tirana', cc: 'AL' }, flight: { out: { from: 'PRG', to: 'TIA', date: '2026-11-03' }, back: { from: 'TIA', to: 'PRG', date: '2026-11-08' } }, route: { bases: [] } };
+  const { id } = await (await fetch(`${base}/api/share`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: 'trip', j: JSON.stringify(trip) }) })).json();
+  const jed = Buffer.from(JSON.stringify({ d: 'Lisabon', o: '2027-03-10' })).toString('base64url');
+  const pages = ['/', '/index.html', '/zeme', '/zeme/portugalsko', '/kam-v-lednu', '/letenky/praha-barcelona', '/soukromi', '/podminky',
+    `/c/${id}`, `/j/${jed}`, '/c/Zzzzzzzz', '/zeme/neexistuje', '/neexistuje-xyz', '/statistiky.html'];
+  for (const p of pages) {
+    const r = await fetch(base + p, { redirect: 'manual' });
+    assert.match(r.headers.get('content-type') || '', /^text\/html/, p);
+    assert.equal(r.headers.get('x-letsi'), '1', p);
+    const tag = r.headers.get('etag');
+    if (tag) assert.equal((await fetch(base + p, { headers: { 'If-None-Match': tag } })).headers.get('x-letsi'), '1', `${p} 304`);
+  }
+  assert.equal((await fetch(`${base}/zeme`, { method: 'HEAD' })).headers.get('x-letsi'), '1');
+  for (const p of ['/api/health', '/api/neexistuje', '/sw.js', '/js/app.js']) assert.equal((await fetch(base + p)).headers.get('x-letsi'), '1', p);
+  // chyba vyhozená z route() → errorReply v createServer (tady 400 – chybí termín)
+  const bad = await fetch(`${base}/api/stays/check`);
+  assert.deepEqual([bad.status, bad.headers.get('x-letsi')], [400, '1']);
+  // přesměrování ze staré adresy Renderu (movedTo, writeHead s hlavičkami): X-Letsi z setHeader se k nim přidá
+  const was = config.publicUrl;
+  config.publicUrl = 'https://letsi.cz';
+  try {
+    const moved = await new Promise((resolve, reject) => {
+      http.get(`${base}/zeme`, { headers: { host: 'atlas-letenky.onrender.com', 'sec-fetch-dest': 'document' } }, (r) => { r.resume(); resolve(r); }).on('error', reject);
+    });
+    assert.deepEqual([moved.statusCode, moved.headers.location, moved.headers['x-letsi']], [301, 'https://letsi.cz/zeme', '1']);
+  } finally {
+    config.publicUrl = was;
+  }
+});
+
 /* ---------- pwa.js ---------- */
 function loadPwaCtx() {
-  const ctx = { window: {}, URL, console, setTimeout, clearTimeout, AbortController, AbortSignal };
+  const ctx = { window: {}, URL, console, setTimeout, clearTimeout, AbortController, AbortSignal, Response };
   vm.createContext(ctx);
   vm.runInContext(read('public/js/pwa.js'), ctx, { filename: 'pwa.js' });
   return ctx;
@@ -1133,6 +1397,26 @@ test('pwa.js: co z uloženého přenést do aplikace na iPhonu – cesty, hlída
   // text stojí v upozornění: bez emoji
   assert.equal(Pwa.movable(c({ pins: 1, fav: 2, visited: 4, own: 1 }), txt), '1 odložená nabídka · 2 moje cíle · 4 země na mapě · vlastní cena na 1 letiště');
   assert.equal(Pwa.movable(null, txt), '');
+});
+
+test('pwa.js: odpověď API s načítací stránkou Renderu (HTML bez X-Letsi) = probouzení jako 502–504, ne chyba čtení JSON; jiná odpověď beze změny', async () => {
+  const { Pwa } = loadPwa();
+  const res = (type, headers = {}, status = 200) => new Response(type === 'application/json' ? '{"ok":true}' : '<html>', { status, headers: { 'content-type': type, ...headers } });
+  // Render místo JSON své HTML (200 i 503): 503 → hlídač probouzení ji nebere jako odpověď serveru (obal fetch:
+  // done(false) jako u 502–504) a aplikace hlásí „Server se právě probouzí…“ s odpočtem do dalšího pokusu
+  for (const r of [res('text/html; charset=utf-8'), res('text/html', {}, 503)]) {
+    const out = Pwa.wakeReply(r);
+    assert.equal(out.status, 503);
+    const e = await Pwa.httpError(out, 0);
+    assert.equal(e.busy, true);
+    assert.equal(e.message, Pwa.statusMsg(503));
+    assert.match(e.message, /probouzí/);
+    assert.ok(e.until > 0);
+  }
+  // náš server (X-Letsi), JSON, obrázek dlaždice a 502 od Renderu projdou beze změny
+  for (const r of [res('text/html', { 'x-letsi': '1' }, 404), res('application/json', { 'x-letsi': '1' }), res('image/png'), res('text/plain', {}, 502)]) assert.equal(Pwa.wakeReply(r), r);
+  // obal fetch ji použije u každého dotazu na API (před hlídačem probouzení i před volajícím)
+  assert.match(read('public/js/pwa.js'), /withDeadline\(\(i, o\) => nativeFetch\.call\(window, i, o\), input, init\)\.then\(wakeReply\)/);
 });
 
 test('pwa.js: slabý signál – API bez hlavičky odpovědi do limitu skončí českou chybou, zaseklý stream hledání taky; zrušení volajícím zůstane AbortError', async () => {
