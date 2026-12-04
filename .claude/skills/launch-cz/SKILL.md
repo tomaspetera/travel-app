@@ -26,9 +26,6 @@ příležitost, aby se o Letsi dozvěděl někdo nový.
 
 - Veřejná testovací verze na letsi.cz, sbírá testery (karta „Chceš být tester Letsi?“ v aplikaci). [z repa]
 - Letsi Plus je jen chystané na jaro; aplikace se ptá na zájem a cenu, nic se neprodává. [z repa]
-- [Server na bezplatném plánu po 15 minutách bez návštěvy usne a první načtení trvá asi minutu. Před větším
-  zveřejněním to s majitelem vyřeš (plán serveru), nikdy ne pravidelnými dotazy na probuzení. z repa: `render.yaml`
-  `plan: free`; když je tam `starter`, bod smaž.]
 
 ## Je to připravené? (Simple, Lovable, Complete)
 
@@ -102,7 +99,7 @@ je potřeba upravit. Žádné číslo, které není v commitu nebo od majitele. 
 **Telefon a sdílení**
 - [ ] Funguje na telefonu (~412 px, světlý režim), v Safari a v prohlížeči uvnitř Instagramu a Facebooku.
 - [ ] Náhled odkazu (OG obrázek a titulek) sedí, když se adresa pošle v Messengeru nebo WhatsAppu.
-- [ ] První načtení po spánku serveru ukáže „Probouzím se…“, ne chybu.
+- [ ] Když server odpovídá pomalu (nasazení, výpadek), aplikace ukáže „Probouzím se…“, ne chybu.
 
 **Návrat zpět**
 - [ ] Je známé, jak vrátit poslední nasazení (Render: předchozí deploy, nebo `git revert` a nové nasazení).

@@ -1295,6 +1295,7 @@ Varianty provozu:
   Technicky ji jde držet vzhůru pravidelným „pingováním“ (např. UptimeRobot na `…/healthz` každých 5 min),
   ale zaměstnanci Renderu to označují za zneužití bezplatného tarifu – hrozí pozastavení služby. Nedoporučuji.
 - **Starter za 7 $ měsíčně** (služba → Settings → General → Instance Type → Starter) – běží nonstop bez usínání.
+  Letsi na něm běží od 4. 12. 2026 (`plan: 0.5c-512mb` v render.yaml – Render dnes Starter nazývá takhle, starý název `starter` platí dál).
 
 #### Automatické nasazení po každé změně
 

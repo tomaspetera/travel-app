@@ -22,7 +22,8 @@ po sloučení do `main`). Hlavní uživatel ji používá na telefonu (~412 px, 
 - Novinku viditelnou pro uživatele přidej do `WHATS_NEW` v `public/js/app.js` a zvyš `WN_ID` – jen u nových funkcí.
 
 ## Pravidla
-- **Nic placeného**: žádné placené API ani služby. Klíče jen v proměnných prostředí na Renderu, nikdy v kódu.
+- **Nic placeného**: žádné placené API ani služby. Jediná výjimka: server na Renderu běží na placeném plánu 0.5c-512mb
+  (dřív Starter, 7 $/měsíc, rozhodnutí majitele 4. 12. 2026), ať neusíná. Klíče jen v proměnných prostředí na Renderu, nikdy v kódu.
 - **FlixBus**: ceny nikdy nenačítat automaticky a jejich stránky neotevírat – jen odkazy pro uživatele.
 - Na produkci nevolat `/api/search` (drahé hledání u aerolinek); ke kontrole stačí `/api/health` a `/api/places`.
 - Žádná upozornění na telefon, žádné „keep-alive“ dotazy, nic, co vyžaduje údržbu navíc.

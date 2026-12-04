@@ -30,10 +30,10 @@ Používání Letsi je **zdarma**, bez účtu a registrace. Za služby se neplat
 (💛 Podpořit Letsi) je dar – nic za něj nedostáváš a na rozsah služby nemá vliv.
 
 Provozovatel může službu kdykoli změnit, omezit nebo ukončit. Na dostupnost služby není nárok – server může být
-krátce nedostupný (na bezplatném hostingu se po nečinnosti probouzí až minutu) a zdroje dat mohou vypadnout.
+krátce nedostupný (třeba při nasazení nové verze nebo výpadku hostingu) a zdroje dat mohou vypadnout.
 
 > Kde v kódu: `public/js/about.js` („Je zdarma, bez účtu a bez registrace“, „Letenky ani hotely sám neprodává“),
-> `render.yaml` (`plan: free`), `public/sw.js` (uspaný server).
+> `render.yaml` (`plan: 0.5c-512mb`, server neusíná), `public/sw.js` a `public/js/pwa.js` (pomalý nebo nedostupný server).
 
 ## 4. Ceny a spoje jsou orientační
 

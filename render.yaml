@@ -5,7 +5,8 @@ services:
   - type: web
     name: atlas-letenky            # adresa bude https://atlas-letenky.onrender.com (je-li obsazená, Render přidá znaky)
     runtime: node
-    plan: free                     # zdarma (po 15 min bez návštěvy usne); `starter` = běží nonstop
+    plan: 0.5c-512mb               # placený (dřív „starter“), 7 $/měsíc (rozhodnutí majitele 4. 12. 2026): neusíná, takže noví návštěvníci
+                                   # nevidí načítací stránku Renderu a Google nedostane robots.txt „Disallow: /“ ze spánku
     region: frankfurt              # nejblíž ČR
     buildCommand: npm install      # aplikace nemá žádné závislosti, build trvá pár sekund
     startCommand: node server/index.js
