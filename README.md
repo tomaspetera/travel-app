@@ -1593,10 +1593,11 @@ nic se neukládá na server a nepotřebuje to účet.
   jiné metody než GET a cizí weby (dlaždice map, písma, partneři) nesahá – jdou rovnou na server a nic z nich neukládá.
   Stejně krátký odkaz `/c/…`: je to stránka serveru s přesměrováním do aplikace – uložená místo aplikace by se offline
   otevírala jen jako „Otevírám cestu…“ a přesměrovávala pořád dokola.
-- **Pomalá síť nebo uspaný server** (Render zdarma po 15 minutách bez návštěvy usne a probouzí se až minutu): stránka,
-  která ze sítě nepřijde do 1,5 s, se otevře z uložené kopie a **všechny její soubory taky** (stejná verze, nikdy směs
-  staré stránky s novými skripty). `pwa.js` se od service workeru dozví, že stránka je z uložené kopie, vezme si její
-  verzi a po probuzení serveru hned ověří, jestli není novější – pak nabídne „Obnovit“ (viz níže). Na stav serveru
+- **Pomalá síť nebo nedostupný server** (výpadek, nasazení): stránka, která ze sítě nepřijde do 1,5 s, se otevře
+  z uložené kopie a **všechny její soubory taky** (stejná verze, nikdy směs staré stránky s novými skripty). Na síť se
+  čeká i po dlouhé pauze – server od 4. 12. 2026 neusíná (placený plán Renderu), takže vracející se návštěvník po
+  nasazení dostane hned novou verzi. `pwa.js` se od service workeru dozví, že stránka je z uložené kopie, vezme si její
+  verzi a jakmile server odpoví, ověří, jestli není novější – pak nabídne „Obnovit“ (viz níže). Na stav serveru
   (`/api/health`) start čeká nejvýš 1 s, zdroje cen se doplní, až odpoví; trvá-li to přes 2,5 s, nahoře je pruh
   „Čekám na server Letsi…“ s letadlem na trase, které po odpovědi „doletí“ a pruh zmizí.
 - **Úvodní obrazovka aplikace na ploše** (`#launch` v `index.html`): navazuje na úvodní obrazovku Chromu, pak z ikony

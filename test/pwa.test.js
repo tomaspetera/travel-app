@@ -617,49 +617,25 @@ test('service worker: „Obnovit“ na pomalé síti (atlas-fresh) – příšt�
   assert.match(read('public/js/pwa.js'), /onclick = \(\) => reloadFresh\(\)/, 'tlačítko Obnovit posílá atlas-fresh');
 });
 
-test('service worker: uspaný server (aplikace se serveru dlouho neptala) → uložená stránka hned, bez čekání PAGE_TIMEOUT; čas posledního požadavku přežije uspání service workeru', async () => {
+test('service worker: i po dlouhé pauze stránka ze sítě, přijde-li do PAGE_TIMEOUT (server od 4. 12. 2026 neusíná – po nasazení žádná stará uložená verze); aktivace smaže starou mezipaměť atlas-seen', async () => {
   const src = read('public/sw.js').replace(/^const BUILD = .*$/m, "const BUILD = 'v1';")
     .replace(/^const PRECACHE = .*$/m, `const PRECACHE = ${JSON.stringify(['./', 'js/app.js'])};`)
-    .replace(/^const PAGE_TIMEOUT = .*$/m, 'const PAGE_TIMEOUT = 400;')
-    .replace(/^const ASLEEP_AFTER = .*$/m, 'const ASLEEP_AFTER = 60;');
+    .replace(/^const PAGE_TIMEOUT = .*$/m, 'const PAGE_TIMEOUT = 400;');
   const sw = loadSw(src);
   const { net, event, store } = sw;
-  const file = (p, body, type = 'text/javascript') => { net.files[SCOPE + p] = { body, type }; };
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  // různý obsah stránky se stejnou verzí (X-Atlas-Build) – ukládá se poslední ze sítě
-  const page = (body) => { net.files[SCOPE] = { body, type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': 'v1' } }; };
-  page('<html>v1</html>');
-  file('js/app.js', 'app v1');
+  net.files[SCOPE] = { body: '<html>v1</html>', type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': 'v1' } };
+  net.files[`${SCOPE}js/app.js`] = { body: 'app v1' };
   await Promise.all(event('install').waits);
-  // ze sítě by přišla v2 za 150 ms – dřív než PAGE_TIMEOUT, takže bez zkratky by vyhrála síť
-  page('<html>v2</html>');
+  // hodinu nic (čas z doby, kdy server usínal – mezipaměť atlas-seen) a mezitím nasazená nová verze
+  store.set('atlas-seen', new Map([[SCOPE, String(Date.now() - 3600e3)]]));
+  net.files[SCOPE] = { body: '<html>v2</html>', type: 'text/html; charset=utf-8', headers: { 'x-atlas-build': 'v2' } };
+  const open = async (id) => (await event('fetch', { request: req('/', { mode: 'navigate' }), resultingClientId: id }).responded).text();
   net.delay = 150;
-  const open = async (worker, id) => {
-    const ev = worker.event('fetch', { request: req('/', { mode: 'navigate' }), resultingClientId: id });
-    const body = await (await ev.responded).text();
-    await Promise.all(ev.waits);
-    return body;
-  };
-  assert.equal(await open(sw, 'a'), '<html>v1</html>', 'o žádném požadavku nevíme (server spí) → uložená stránka hned');
-  assert.equal(await open(sw, 'b'), '<html>v2</html>', 'serveru jsme se právě ptali (je vzhůru) → stránka ze sítě jako dřív');
-  await wait(100);
-  event('fetch', { request: req('/api/health', { mode: 'cors' }) });
-  assert.equal(await open(sw, 'c'), '<html>v2</html>', 'požadavek na API před chvílí → server vzhůru');
-  event('fetch', { request: req('https://fonts.googleapis.com/css2?family=Inter', { mode: 'cors' }) });
-  await wait(100);
-  page('<html>v3</html>');
-  assert.equal(await open(sw, 'd'), '<html>v2</html>', 'dlouho nic (cizí weby se nepočítají) → zase uložená stránka (poslední ze sítě) hned');
-
-  // čas posledního požadavku je i v mezipaměti: service worker, kterého prohlížeč mezitím uspal, ho převezme
-  assert.ok(Date.now() - Number(store.get('atlas-seen').get(SCOPE)) < 1000);
-  const again = loadSw(src);
-  Object.assign(again.net, { files: net.files, delay: 150 });
-  again.store.set('atlas-v1', store.get('atlas-v1'));
-  again.store.set('atlas-seen', new Map([[SCOPE, String(Date.now())]]));
-  assert.equal(await open(again, 'e'), '<html>v3</html>');
-  // nová verze maže staré mezipaměti verzí, čas posledního požadavku nechá
+  assert.equal(await open('a'), '<html>v2</html>', 'síť do PAGE_TIMEOUT: nová verze, ne uložená stará');
+  net.delay = 600;
+  assert.equal(await open('b'), '<html>v1</html>', 'síť pomalejší než PAGE_TIMEOUT: uložená stránka jako dřív');
   await Promise.all(event('activate').waits);
-  assert.ok(store.has('atlas-seen'));
+  assert.deepEqual([...store.keys()], ['atlas-v1'], 'atlas-seen se už nepoužívá – aktivace ji smaže');
 });
 
 test('service worker v akci: instalace ze sítě s ověřením, aktivace smaže staré verze, síť má vždy přednost, offline kopie, API nikdy', async () => {
@@ -843,7 +819,7 @@ test('service worker: uspaný server – načítací stránka Renderu (HTML bez 
   };
   const page = (f) => new BasicResponse(f.body, { status: f.status || 200, headers: { 'content-type': f.type, ...f.headers } });
 
-  // stránka Renderu přes navigation preload (je tu dřív než časovač ASLEEP_AFTER), 200 i 503: uložená stránka aplikace,
+  // stránka Renderu přes navigation preload (je tu dřív než PAGE_TIMEOUT), 200 i 503: uložená stránka aplikace,
   // její soubory z uložené sady – aplikace naběhne a „Probouzím se…“ ukáže sama (dotazy na API visí)
   for (const [i, f] of [RENDER, { ...RENDER, status: 503 }].entries()) {
     net.files[SCOPE] = f;
@@ -853,7 +829,7 @@ test('service worker: uspaný server – načítací stránka Renderu (HTML bez 
   }
   net.files[`${SCOPE}js/app.js`] = { body: '' };
   assert.equal(await (await event('fetch', { request: req('/js/app.js'), clientId: 'r0' }).responded).text(), 'app v1');
-  // i když se aplikace serveru právě ptala (server „vzhůru“ – ASLEEP_AFTER nepomůže) a bez preload
+  // i bez preload
   net.files[SCOPE] = RENDER;
   assert.deepEqual(await open(sw, 'r2'), [200, '<html>v1</html>']);
   assert.equal(shell(), '<html>v1</html>');
@@ -1058,7 +1034,7 @@ test('service worker: stránky serveru (obsahové, právní, /c/, /j/) vždy ze 
   net.files[`${SCOPE}js/app.js`] = { body: 'app v1' };
   net.files[SCOPE + FONT] = { body: 'font v1', type: 'font/woff2' };
   await Promise.all(sw.event('install').waits);
-  const saved = () => JSON.stringify([...store.entries()].filter(([k]) => k !== 'atlas-seen').map(([k, m]) => [k, [...m.entries()]]));
+  const saved = () => JSON.stringify([...store.entries()].map(([k, m]) => [k, [...m.entries()]]));
   const before = saved();
   const open = async (worker, url, extra = {}) => {
     const ev = worker.event('fetch', { request: req(url, { mode: 'navigate' }), resultingClientId: 'k', ...extra });
