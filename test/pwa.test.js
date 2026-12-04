@@ -539,11 +539,20 @@ test('service worker – směrování (čistá funkce): API, POST, cizí weby a 
     assert.equal(route(u), 'asset', u);
   }
   assert.equal(route('/data/countries.json', { mode: 'cors' }), 'asset', 'fetch() aplikace');
+  // soubor otevřený v panelu (jiná přípona než .html): vyřídí ho prohlížeč – jako 'page' by po PAGE_TIMEOUT nebo
+  // offline přišla uložená stránka aplikace místo souboru (hlášeno u sitemap.xml); aplikace si ho dál bere jako 'asset'
+  for (const u of ['/sitemap.xml', '/robots.txt', '/llms.txt', '/icons/icon-512.png', '/js/app.js?v=abc123', '/data/places.json']) {
+    assert.equal(route(u, { mode: 'navigate' }), null, `${u}: navigace`);
+    assert.equal(route(u), 'asset', u);
+  }
+  for (const u of ['', '/index.html', '/neco']) assert.equal(route(u, { mode: 'navigate' }), 'page', `${u || '(kořen)'}: stránka aplikace`);
   // aplikace pod podadresou: API i rozsah se počítají od ní
   const sub = 'https://atlas.test/atlas/';
   assert.equal(route('/atlas/api/search', {}, sub), null);
   assert.equal(route('/atlas/js/app.js', {}, sub), 'asset');
   assert.equal(route('/atlas/zeme/portugalsko', { mode: 'navigate' }, sub), 'server');
+  assert.equal(route('/atlas/sitemap.xml', { mode: 'navigate' }, sub), null);
+  assert.equal(route('/atlas/index.html', { mode: 'navigate' }, sub), 'page');
   assert.equal(route('/jina/js/app.js', {}, sub), null, 'mimo rozsah');
   assert.equal(ctx.route({ method: 'GET', url: 'nesmysl' }, SCOPE), null);
 });
@@ -841,13 +850,8 @@ test('service worker: uspaný server – načítací stránka Renderu (HTML bez 
   net.files[SCOPE] = app('<html>v2</html>', 'v2');
   assert.deepEqual(await open(sw, 'a2'), [200, '<html>v2</html>']);
   assert.equal(shell(), '<html>v1 nová</html>');
-  // soubor otevřený v panelu (ne HTML) se ukáže, ale pod stránku aplikace se neuloží
-  net.files[`${SCOPE}icons/icon-512.png`] = { body: 'png', type: 'image/png' };
-  const ev = event('fetch', { request: req('/icons/icon-512.png', { mode: 'navigate' }) });
-  assert.equal(await (await ev.responded).text(), 'png');
-  await Promise.all(ev.waits);
-  assert.equal(shell(), '<html>v1 nová</html>');
-  assert.ok(!store.get('atlas-v1').has(`${SCOPE}icons/icon-512.png`));
+  // soubor otevřený v panelu (ne HTML) vyřídí prohlížeč sám (route() → null): nic se neukáže z mezipaměti ani neuloží
+  assert.equal(event('fetch', { request: req('/icons/icon-512.png', { mode: 'navigate' }) }).responded, null);
 
   // první návštěva (nic uloženého): jiná možnost není – stránka Renderu se ukáže, ale neuloží
   const first = loadSw(src);

@@ -14,7 +14,7 @@
      místo uložené stránky neukáže a nikdy ji neuloží (notApp) – aplikace pak „Probouzím se…“ ukáže sama.
    - /api/*, jiné metody než GET a cizí weby (dlaždice map, písma, partneři): do těch se service worker neplete –
      jdou rovnou na server, nic se neukládá; offline selžou a aplikace ukáže svou hlášku. Soubory obsahových stránek
-     (/obsah/…) a statistiky.html taky ne.
+     (/obsah/…) a statistiky.html taky ne, ani soubor otevřený v panelu (sitemap.xml, robots.txt, obrázek – route()).
    - Stránky serveru (obsahové /zeme, /zeme/<země>, /kam-v-<měsíc>, /letenky/<trasa>, právní /soukromi, /podminky,
      krátký odkaz /c/<id> a pozvánka /j/<data>) nejsou stránky aplikace: jdou vždy ze sítě a nikdy se neukládají –
      uložená by se offline otevírala místo aplikace (/c/ by přesměrovávala dokola). Jen když místo nich přijde načítací
@@ -51,7 +51,9 @@ const SERVER_PAGE = /^(?:[cj]\/|soukromi$|podminky$|zeme(?:\/|$)|kam-v-|letenky\
  *   null     nechat být: vyřídí ho prohlížeč sám a nic se neukládá (API, POST, cizí weby, sw.js, /healthz, Range,
  *            stránka statistiky.html se svým skriptem, soubory obsahových stránek /obsah/… a cokoli jiného než navigace
  *            na stránky serveru níž – není to stránka aplikace: uložila by se místo ní pod adresu rozsahu a offline by
- *            se otevírala ona)
+ *            se otevírala ona) a navigace na soubor s jinou příponou než .html (sitemap.xml, robots.txt, obrázek,
+ *            js/…, data/…json otevřené v panelu) – jako 'page' by po PAGE_TIMEOUT nebo offline přišla uložená stránka
+ *            aplikace místo souboru (hlášeno u sitemap.xml); aplikace je jen na / a index.html, sekce jsou za #
  *   'server' navigace na stránku serveru (SERVER_PAGE): jen síť, nic se neukládá; místo načítací stránky Renderu
  *            vlastní „Probouzím se…“ (serverPage)
  *   'page'   navigace na stránku aplikace: síť, offline poslední uložená stránka
@@ -70,6 +72,7 @@ function route(req, scope) {
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
   const rel = url.pathname.slice(base.pathname.length);
   if (req.mode === 'navigate' && SERVER_PAGE.test(rel)) return 'server';
+  if (req.mode === 'navigate' && /\.(?!html?$)[^./]+$/i.test(rel)) return null;
   if (/^(?:api(?:\/|$)|[cj]\/|healthz$|sw\.js$|statistiky\.html$|soukromi$|podminky$|zeme(?:\/|$)|kam-v-|letenky\/|obsah\/|js\/statistiky\.js$)/.test(rel)) return null;
   if (req.headers && typeof req.headers.get === 'function' && req.headers.get('range')) return null;
   return req.mode === 'navigate' ? 'page' : 'asset';
@@ -285,7 +288,7 @@ async function networkFirst(event, kind) {
   }
   // stránka se ukládá jen jako stránka aplikace této verze: jiná (novější) verze by se po nepovedené instalaci nového
   // service workeru offline otevřela s uloženými soubory starší verze; bez verze to stránka aplikace není (načítací
-  // stránka Renderu, wifi s přihlášením, soubor otevřený v panelu) – uložená by se otevírala místo aplikace
+  // stránka Renderu, wifi s přihlášením) – uložená by se otevírala místo aplikace
   if ((kind !== 'page' || res.headers.get('x-atlas-build') === BUILD) && res.status === 200 && res.type === 'basic') event.waitUntil(remember(req, kind, res.clone()));
   return res;
 }
