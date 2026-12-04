@@ -325,3 +325,7 @@ test('stará adresa Renderu: stránky trvale na vlastní doménu, API, soubory a
     config.publicUrl = was;
   }
 });
+
+test('headTags: ověřovací značka Seznam Webmasteru na úvodní stránce', () => {
+  assert.match(headTags('https://letsi.cz'), /<meta name="seznam-wmt" content="Dw30Fh1auXseYYX1HSsIdUuxlgrWjCnP">/);
+});

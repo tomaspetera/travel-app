@@ -15,6 +15,8 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Adresa na webu: base (bez lomítka na konci) + cesta vůči kořeni. */
 const urlAt = (base, rel = '') => `${base}/${rel}`;
 
+const SEZNAM_WMT = 'Dw30Fh1auXseYYX1HSsIdUuxlgrWjCnP';
+
 /**
  * Značky do <head> stránky aplikace (pwa.js serveIndex je dosadí mezi <!-- brand … --> a <!-- /brand --> v index.html).
  * Kanonická adresa a obrázek musí být absolutní – roboti Facebooku, WhatsAppu, X a Slacku relativní adresu neberou.
@@ -66,6 +68,8 @@ export function headTags(base, brand = BRAND) {
     name('twitter:image:alt', brand.image.alt),
     name('application-name', brand.name),
     name('apple-mobile-web-app-title', brand.name),
+    // ověření vlastnictví webu v Seznam Webmasteru (reporter.seznam.cz/wm) – veřejný kód, ne klíč; Google je ověřený přes DNS
+    name('seznam-wmt', SEZNAM_WMT),
     // „<“ jako \u003c: text z konfigurace nikdy neukončí <script> předčasně
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
   ].join('\n');
