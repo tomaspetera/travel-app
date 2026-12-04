@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 process.env.ATLAS_MOCK = '1';
 const { createServer } = await import('../server/index.js');
@@ -77,17 +77,25 @@ test('stránka: titulek, popis, kanonická adresa, Open Graph a Twitter Card z b
   assert.match(html, /<meta name="viewport" content="width=device-width/);
 });
 
-test('JSON-LD WebApplication: jen stálá fakta (zdarma, česky), žádná hodnocení; CSP ho nehashuje (nespouští se)', async () => {
+test('JSON-LD WebSite, Organization a WebApplication: jen stálá fakta (název, zdarma, česky), žádná hodnocení ani osobní údaje; CSP ho nehashuje', async () => {
   const { r, html } = await page();
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
-  assert.equal(blocks.length, 1);
-  const ld = JSON.parse(blocks[0][1]);
+  assert.equal(blocks.length, 1, 'jeden blok s @graph (Google chce název webu v jediném uzlu WebSite)');
+  const all = JSON.parse(blocks[0][1]);
+  assert.equal(all['@context'], 'https://schema.org');
+  const node = (t) => { const n = all['@graph'].filter((x) => x['@type'] === t); assert.equal(n.length, 1, t); return n[0]; };
+  const home = `${config.publicUrl}/`, ld = node('WebApplication'), web = node('WebSite'), org = node('Organization');
   assert.deepEqual(
-    { type: ld['@type'], ctx: ld['@context'], name: ld.name, url: ld.url, lang: ld.inLanguage, free: ld.isAccessibleForFree, price: ld.offers.price, desc: ld.description },
-    { type: 'WebApplication', ctx: 'https://schema.org', name: BRAND.name, url: `${config.publicUrl}/`, lang: 'cs', free: true, price: '0', desc: BRAND.description },
+    { name: ld.name, url: ld.url, lang: ld.inLanguage, free: ld.isAccessibleForFree, price: ld.offers.price, desc: ld.description },
+    { name: BRAND.name, url: home, lang: 'cs', free: true, price: '0', desc: BRAND.description },
   );
   assert.equal(ld.applicationCategory, 'TravelApplication');
-  for (const k of ['aggregateRating', 'review', 'ratingValue']) assert.ok(!JSON.stringify(ld).includes(k), `${k} – žádná vymyšlená hodnocení`);
+  // název webu ve výsledcích Googlu: WebSite na úvodní stránce, záložní název = doména
+  assert.deepEqual([web.name, web.url, web.alternateName], [BRAND.name, home, new URL(config.publicUrl).hostname]);
+  assert.deepEqual(Object.keys(org).sort(), ['@id', '@type', 'logo', 'name', 'url'], 'Organization bez adresy, IČO, e-mailu a telefonu');
+  assert.ok(existsSync(new URL(`../public/${org.logo.slice(config.publicUrl.length + 1)}`, import.meta.url)), `logo ${org.logo} je v public/`);
+  for (const n of [web, ld]) assert.equal(n.publisher['@id'], org['@id']);
+  for (const k of ['aggregateRating', 'review', 'ratingValue']) assert.ok(!JSON.stringify(all).includes(k), `${k} – žádná vymyšlená hodnocení`);
   // datový blok se nespouští: otisk do script-src nepatří (ostatní vložené skripty dál ano)
   const ldHash = `'sha256-${createHash('sha256').update(blocks[0][1]).digest('base64')}'`;
   const csp = r.headers.get('content-security-policy');
@@ -133,6 +141,8 @@ test('robots.txt a sitemap.xml: 200, správný typ, vše povolené, mapa webu s 
   const robots = await r.text();
   assert.match(robots, /^User-agent: \*\nAllow: \/\n/);
   assert.doesNotMatch(robots, /^Disallow: \/\s*$/m, 'nic zakázaného celé');
+  // jen API: robot, který vykreslí úvodní stránku, nespouští hledání letů; obsahové stránky a soubory zůstávají povolené
+  assert.deepEqual([...robots.matchAll(/^Disallow: (.*)$/gm)].map((m) => m[1]), ['/api/']);
   assert.match(robots, new RegExp(`^Sitemap: ${config.publicUrl.replace(/[.]/g, '\\.')}/sitemap\\.xml$`, 'm'));
   assert.equal((await fetch(`${base}/robots.txt`, { headers: { 'if-none-match': r.headers.get('etag') } })).status, 304);
   const head = await fetch(`${base}/robots.txt`, { method: 'HEAD' });
@@ -146,6 +156,22 @@ test('robots.txt a sitemap.xml: 200, správný typ, vše povolené, mapa webu s 
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [`${config.publicUrl}/`, `${config.publicUrl}/soukromi`, `${config.publicUrl}/podminky`, ...livePaths().map((p) => config.publicUrl + p)],
     'stránka aplikace (sekce jsou za #), právní texty a spuštěné obsahové stránky (obsah.js livePaths, podrobně test/obsah.test.js)');
+});
+
+test('llms.txt: popis Letsi bez slibů a cen, odkazy na všechny spuštěné obsahové stránky a nic jiného z webu', async () => {
+  const r = await fetch(`${base}/llms.txt`);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'text/plain; charset=utf-8');
+  const txt = await r.text();
+  assert.match(txt, new RegExp(`^# ${BRAND.name}\\n\\n> `), 'nadpis a shrnutí podle llmstxt.org');
+  assert.match(txt, /orientační/, 'ceny poctivě orientační');
+  assert.doesNotMatch(txt, /nejlevn|živ|aktuáln|garant|ryanair|wizz|kiwi|ATLAS/i);
+  assert.doesNotMatch(txt, /\d\s*(Kč|€|CZK|EUR)/, 'žádné ceny');
+  const links = [...txt.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
+  const pub = config.publicUrl;
+  assert.deepEqual(new Set(links), new Set([`${pub}/`, `${pub}/zeme`, ...livePaths().map((p) => pub + p), `${pub}/podminky`, `${pub}/soukromi`]), 'stejné stránky jako sitemap');
+  assert.equal(links.length, new Set(links).size, 'každá stránka jednou');
+  assert.equal((await fetch(`${base}/llms.txt`, { headers: { 'if-none-match': r.headers.get('etag') } })).status, 304);
 });
 
 test('neznámá adresa mimo API: česká stránka 404 s odkazem do aplikace; stránka aplikace, API a soubory beze změny', async () => {

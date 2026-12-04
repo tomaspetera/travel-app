@@ -19,23 +19,33 @@ const urlAt = (base, rel = '') => `${base}/${rel}`;
  * Značky do <head> stránky aplikace (pwa.js serveIndex je dosadí mezi <!-- brand … --> a <!-- /brand --> v index.html).
  * Kanonická adresa a obrázek musí být absolutní – roboti Facebooku, WhatsAppu, X a Slacku relativní adresu neberou.
  * JSON-LD jen se stálými fakty (webová aplikace, česky, zdarma) – žádná hodnocení ani čísla, která by se musela udržovat.
+ * WebSite na úvodní stránce je pro Google nejsilnější signál názvu webu ve výsledcích („Letsi“, ne „letsi.cz“), Organization
+ * s logem pro logo u výsledků – jen název, adresa a ikona, žádné osobní údaje provozovatele.
  */
 export function headTags(base, brand = BRAND) {
   const home = urlAt(base), img = urlAt(base, brand.image.path);
   const prop = (k, v) => `<meta property="${k}" content="${esc(v)}">`;
   const name = (k, v) => `<meta name="${k}" content="${esc(v)}">`;
+  const org = { '@id': `${home}#org` };
   const ld = {
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: brand.name,
-    url: home,
-    description: brand.description,
-    image: img,
-    inLanguage: 'cs',
-    applicationCategory: 'TravelApplication',
-    operatingSystem: 'Web',
-    isAccessibleForFree: true,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'CZK' },
+    '@graph': [
+      { '@type': 'WebSite', '@id': `${home}#web`, name: brand.name, alternateName: new URL(home).hostname, url: home, inLanguage: 'cs', publisher: org },
+      { '@type': 'Organization', ...org, name: brand.name, url: home, logo: urlAt(base, 'icons/icon-512.png') },
+      {
+        '@type': 'WebApplication',
+        name: brand.name,
+        url: home,
+        description: brand.description,
+        image: img,
+        inLanguage: 'cs',
+        applicationCategory: 'TravelApplication',
+        operatingSystem: 'Web',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'CZK' },
+        publisher: org,
+      },
+    ],
   };
   return [
     `<title>${esc(brand.title)}</title>`,
@@ -61,7 +71,6 @@ export function headTags(base, brand = BRAND) {
   ].join('\n');
 }
 
-/** robots.txt: roboti smí všude, mapa webu na veřejné adrese. */
 /**
  * Stará adresa Renderu (…onrender.com) po přechodu na vlastní doménu (PUBLIC_URL): kam stránku trvale přesměrovat, nebo
  * null. Jen stránky – navigace, sdílené odkazy /c/…, roboti bez Sec-Fetch-Dest. API, /healthz, sw.js a soubory stránek
@@ -81,7 +90,42 @@ export function movedTo({ host, method, path, search = '', dest }, publicUrl, { 
   return `${target.origin}${path}${search}`;
 }
 
-export const robotsTxt = (base) => `User-agent: *\nAllow: /\n\nSitemap: ${urlAt(base, 'sitemap.xml')}\n`;
+/**
+ * robots.txt: roboti smí všude kromě /api/ a mapa webu na veřejné adrese. /api/ ne: robot, který úvodní stránku vykreslí
+ * (Googlebot), by jinak spouštěl hledání letů a fotky z aplikace – zátěž serveru a limitu zdroje cen, a orientační ceny
+ * z výsledků by se mohly dostat do vyhledávače. Obsahové stránky a stránka aplikace API ke zobrazení textu nepotřebují.
+ */
+export const robotsTxt = (base) => `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${urlAt(base, 'sitemap.xml')}\n`;
+
+/**
+ * /llms.txt (návrh llmstxt.org): krátký popis Letsi a odkazy na obsahové stránky pro AI asistenty (ChatGPT, Claude,
+ * Perplexity). Google ho nepoužívá; jiným nástrojům ušetří procházení aplikace, která text vykresluje skriptem. Jen
+ * stálá fakta, žádná čísla ani ceny – stejné jako v Častých otázkách na úvodní stránce (public/index.html).
+ * groups = [[nadpis, [[popisek, adresa vůči kořeni]]]] z obsah.js contentLinks() (moduly se navzájem nenačítají).
+ */
+export function llmsTxt(base, groups = [], brand = BRAND) {
+  const li = ([label, rel]) => `- [${label}](${base}${rel})`;
+  return `# ${brand.name}
+
+> ${brand.description}
+
+${brand.name} je česká webová aplikace (PWA) na levné letenky a plánování cesty, v češtině a pro lidi z Česka. Najde lety ze všech letišť v okolí domova najednou, i za hranicemi, ke každé letence připočítá cestu na letiště a zpět a k vybranému letu poskládá celou cestu: trasu, ubytování, auto a program po dnech.
+
+Co je dobré vědět pro citace:
+- Ceny letenek jsou orientační: ${brand.name} je bere z mezipaměti Aviasales (co našli jiní cestující zhruba za posledních 48 hodin). Před nákupem je potřeba cenu ověřit u prodejce.
+- ${brand.name} letenky neprodává, k nákupu posílá k prodejci. Cena letenky je včetně poplatků a daní; zavazadla aerolinky obvykle účtují zvlášť.
+- Zdarma, bez účtu a bez registrace. Některé odkazy jsou partnerské a jsou tak označené; pořadí výsledků si nikdo nekupuje.
+- Stránky zemí, měsíců a tras níž ceny letenek neukazují. Mají podnebí po měsících (dlouhodobý průměr), doklad pro občany Česka podle MZV ČR s datem ověření, letiště a cestu z letiště do centra s datem ověření jízdného.
+
+## Hlavní stránky
+- [${brand.name}](${urlAt(base)}): vyhledávání letů ze všech letišť v okolí a plánovač cesty
+- [Země od A do Z](${base}/zeme): kdy kam letět, jaký doklad potřebuješ a odhad letu z Prahy
+${groups.map(([h, items]) => `\n## ${h}\n${items.map(li).join('\n')}\n`).join('')}
+## Optional
+- [Podmínky užívání](${base}/podminky)
+- [Zásady ochrany osobních údajů](${base}/soukromi)
+`;
+}
 
 /** sitemap.xml: stránka aplikace (sekce jsou za # – roboti je neuvidí jako samostatné stránky), právní texty
     (server/lib/pravni.js LEGAL – tady vypsané, aby se moduly navzájem nenačítaly) a další adresy rels vůči kořeni

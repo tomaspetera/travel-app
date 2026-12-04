@@ -130,6 +130,15 @@ const PAGES = new Map([['/zeme', (base) => indexHtml(base)], ...Object.keys(OBSA
 export const contentPaths = () => [...PAGES.keys()];
 /** Adresy do sitemap: jen spuštěné stránky – trasy (/letenky/) podle TRASY_LIVE, ostatní podle LIVE. */
 export const livePaths = () => contentPaths().filter((p) => (p.startsWith('/letenky/') ? TRASY_LIVE : LIVE));
+/** Spuštěné stránky po skupinách s popiskem odkazu – pro /llms.txt (seo.js llmsTxt): [[nadpis, [[popisek, adresa]]]]. */
+export function contentLinks() {
+  const live = new Set(livePaths());
+  return [
+    ['Země', Object.keys(OBSAH.zeme).map((cc) => [nameOf(cc), countryPath(cc)])],
+    ['Kam v měsíci za teplem', MON_LOC.map((v, i) => [`Kam v ${v}`, monthPath(i + 1)])],
+    ['Letenky z Prahy', Object.keys(OBSAH.trasy).map((k) => [`Praha → ${routeOf(k).nazev}`, routePath(k)])],
+  ].map(([h, items]) => [h, items.filter(([, p]) => live.has(p))]).filter(([, items]) => items.length);
+}
 // adresa trasy → klíč trasy (jen stránky tras můžou dostat cenu, serveContent priceOf)
 const ROUTE_KEYS = new Map(Object.keys(OBSAH.trasy).map((k) => [routePath(k), k]));
 /** Klíče tras do země cc v pořadí obsah.json (stránka země je odkazuje, trasy si je nabízejí navzájem). */
@@ -306,11 +315,16 @@ export function countryHtml(cc, base) {
   const flyRange = rows.length > 1 && near.fly !== far.fly ? `${dur(near.fly)} až ${dur(far.fly)}` : dur(near.fly);
   const cities = list(rows.map((r) => r.city));
 
-  const title = `${name} – kdy letět, vstup a letiště | ${BRAND.name}`;
+  // „počasí po měsících“ a „kdy jet / letět do …“ lidé hledají (našeptávač Google a Seznamu 12/2026); delší název země
+  // (Dominikánská republika) dostane kratší tvar, ať se titulek vejde do 60 znaků
+  const title = [`${name} – kdy letět, počasí po měsících a vstup`, `${name} – kdy letět, počasí a vstup`].map((t) => `${t} | ${BRAND.name}`).find((t) => t.length <= 60) || `${name} – kdy letět | ${BRAND.name}`;
   // úvodní věta z čísel stránky; přes 155 znaků (Google víc neukáže) nejdřív bez odhadu letu – věta o měsících je
   // pro hledajícího užitečnější –, a teprve když ani to nestačí, bez měsíců
   const where = `${cities} ${rows.length > 1 ? 'jsou' : 'je'} ${kmRange} od Prahy`, intro = `${where}, přímý let by trval asi ${flyRange}.`;
-  const desc = [`${intro} Nejhezčí bývá ${monthsTxt}.`, `${where}. Nejhezčí bývá ${monthsTxt}.`, intro].find((d) => d.length <= 155) || intro;
+  // doklad na konec, vejde-li se – „stačí občanka?“ je častá otázka a ve výsledku hledání ušetří proklik
+  const docTxt = kind.key === 'op' ? 'Stačí občanka.' : `Potřebuješ ${docShort(kind)}.`;
+  const desc = [`${intro} Nejhezčí bývá ${monthsTxt}. ${docTxt}`, `${where}. Nejhezčí bývá ${monthsTxt}. ${docTxt}`, `${intro} Nejhezčí bývá ${monthsTxt}.`,
+    `${where}. Nejhezčí bývá ${monthsTxt}.`, intro].find((d) => d.length <= 155) || intro;
 
   const [shiftV, shiftDt] = shiftFact(rows);
   const facts = [
@@ -747,7 +761,8 @@ export function monthHtml(m, base) {
   // „zemí“ a „má“ platí od pěti – méně řádků zastaví test (každý měsíc má aspoň 5)
   const count = `${rows.length} zemí z${NB}${all} má v${NB}${v} přes den 20–33${NB}°C`;
   const best = `Nejtepleji ${at(tie)}${allOp ? ', stačí občanka' : ops.length ? `, s${NB}občankou ${at(same(ops, ops[0].hi))}` : ''}.`;
-  const title = `Kam v ${v} – teplé země, doklad a let z Prahy | ${BRAND.name}`;
+  // „kam v březnu za teplem“ je nejčastější doplnění v našeptávači Google i Seznamu (12/2026)
+  const title = `Kam v ${v} za teplem – doklad a let z Prahy | ${BRAND.name}`;
   const desc = [`${count}. ${best} Doklad a odhad letu z Prahy.`, `${count}. ${best}`, `${count}.`].find((d) => d.length <= 155);
   const facts = [
     [`${top.hi}${NB}°C`, `nejtepleji do 33${NB}°C${allOp ? ', stačí občanka' : ''}: ${who(tie)}`],
