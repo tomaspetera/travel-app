@@ -51,7 +51,9 @@ const SERVER_PAGE = /^(?:[cj]\/|soukromi$|podminky$|zeme(?:\/|$)|kam-v-|letenky\
  *   null     nechat být: vyřídí ho prohlížeč sám a nic se neukládá (API, POST, cizí weby, sw.js, /healthz, Range,
  *            stránka statistiky.html se svým skriptem, soubory obsahových stránek /obsah/… a cokoli jiného než navigace
  *            na stránky serveru níž – není to stránka aplikace: uložila by se místo ní pod adresu rozsahu a offline by
- *            se otevírala ona)
+ *            se otevírala ona) a navigace na soubor s jinou příponou než .html (sitemap.xml, robots.txt, obrázek,
+ *            js/…, data/…json otevřené v panelu) – jako 'page' by po PAGE_TIMEOUT nebo offline přišla uložená stránka
+ *            aplikace místo souboru (hlášeno u sitemap.xml); aplikace je jen na / a index.html, sekce jsou za #
  *   'server' navigace na stránku serveru (SERVER_PAGE): jen síť, nic se neukládá; místo načítací stránky Renderu
  *            vlastní „Probouzím se…“ (serverPage)
  *   'page'   navigace na stránku aplikace: síť, offline poslední uložená stránka
@@ -70,6 +72,7 @@ function route(req, scope) {
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return null;
   const rel = url.pathname.slice(base.pathname.length);
   if (req.mode === 'navigate' && SERVER_PAGE.test(rel)) return 'server';
+  if (req.mode === 'navigate' && /\.(?!html?$)[^./]+$/i.test(rel)) return null;
   if (/^(?:api(?:\/|$)|[cj]\/|healthz$|sw\.js$|statistiky\.html$|soukromi$|podminky$|zeme(?:\/|$)|kam-v-|letenky\/|obsah\/|js\/statistiky\.js$)/.test(rel)) return null;
   if (req.headers && typeof req.headers.get === 'function' && req.headers.get('range')) return null;
   return req.mode === 'navigate' ? 'page' : 'asset';
