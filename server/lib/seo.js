@@ -101,6 +101,8 @@ export const robotsTxt = (base) => `User-agent: *\nAllow: /\nDisallow: /api/\n\n
  * /llms.txt (návrh llmstxt.org): krátký popis Letsi a odkazy na obsahové stránky pro AI asistenty (ChatGPT, Claude,
  * Perplexity). Google ho nepoužívá; jiným nástrojům ušetří procházení aplikace, která text vykresluje skriptem. Jen
  * stálá fakta, žádná čísla ani ceny – stejné jako v Častých otázkách na úvodní stránce (public/index.html).
+ * Věta o zdroji cen (Aviasales) platí pro čistý režim – about.js ji podmiňuje on('travelpayouts'); při změně zdroje
+ * cen ji uprav i tady, jinak bude llms.txt psát nepravdu.
  * groups = [[nadpis, [[popisek, adresa vůči kořeni]]]] z obsah.js contentLinks() (moduly se navzájem nenačítají).
  */
 export function llmsTxt(base, groups = [], brand = BRAND) {

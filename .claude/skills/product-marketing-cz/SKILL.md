@@ -73,8 +73,8 @@ Tři přídavná jména z porady nic neříkají. Vlastnosti tónu stav na texte
 - Ukaž změny a zeptej se, jestli sedí.
 - **Každá věcná změna:** zvyš verzi (v1 → v2), přepiš „Naposledy upraveno“ (RRRR-MM-DD) a **navrch** Historie změn
   přidej jeden řádek: co se změnilo a proč, s názvy oddílů. Staré řádky nepřepisuj ani nepřeřazuj.
-  - Dobře: `- v2 (2027-01-15) — Námitky a Jazyk zákazníků podle 12 odpovědí testerů; nová námitka „pomalé načtení“.`
-  - Špatně: `- v2 — úpravy dokumentu.`
+  - Dobře: `- v2 (2027-01-15) – Námitky a Jazyk zákazníků podle 12 odpovědí testerů; nová námitka „pomalé načtení“.`
+  - Špatně: `- v2 – úpravy dokumentu.`
 - **Jen překlep:** verzi nezvyšuj.
 - Když jde o skutečnou změnu pozice (například jiný slib než „cena i s cestou na letiště“), řekni to nahlas –
   všechny ostatní skills pak budou psát podle nového kontextu.

@@ -53,12 +53,14 @@ za porušení hrozí vyloučení.
 
 ## Právo (ČR, ověřeno 4. 12. 2026)
 
-- **Vlastní projekt přiznej.** Když majitel nebo jeho známí doporučují Letsi ve skupině, musí být jasné, že jde
-  o jejich projekt („dělám Letsi“). Vystupovat jako nezávislý zákazník je vždy klamavá praktika – zák. č. 634/1992
-  Sb., příloha č. 1 písm. v) ([zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/1992-634)).
-- **Reklama musí být poznat.** Placená propagace, kterou nejde jednoznačně rozpoznat jako reklamu, je vždy klamavá
-  (tamtéž, příloha č. 1 písm. j); reklamu, která je nekalou obchodní praktikou, zakazuje i zák. č. 40/1995 Sb., § 2
-  odst. 1 písm. b) ([zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/1995-40)). Na vlastním účtu Letsi je
+- **Vlastní projekt přiznej.** Když majitel doporučuje Letsi ve skupině, musí být jasné, že jde o jeho projekt
+  („dělám Letsi“). Vystupovat jako nezávislý zákazník je vždy klamavá praktika – zák. č. 634/1992 Sb., příloha č. 1
+  písm. v) ([zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/1992-634)). Když majitel požádá známé, ať Letsi
+  doporučí, ať řeknou svůj vztah („kamarád to dělá“): zadávat jiné osobě falešná spotřebitelská doporučení je také
+  klamavé (písm. z)).
+- **Reklama musí být poznat.** Kdo neuvede obchodní záměr, který není patrný ze souvislosti, jedná klamavě
+  (tamtéž, § 5a odst. 2); reklamu, která je nekalou obchodní praktikou, zakazuje zák. č. 40/1995 Sb., § 2 odst. 1
+  písm. b) ([zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/1995-40)). Na vlastním účtu Letsi je
   reklama zřejmá z účtu. Když za Letsi postuje někdo jiný za protislužbu, platí `influencer-marketing-cz`.
 - **Partnerské odkazy** v příspěvku i v profilu označ „partnerský odkaz“ (stejně jako v aplikaci).
 - **Žádné falešné recenze ani „spokojení zákazníci“**, kteří neexistují (příloha č. 1 písm. z). Citát testera jen se
@@ -128,8 +130,9 @@ Každý příspěvek musí dávat smysl sám o sobě. Plán s `content-strategy-
 
 ## Měření
 
-- Odkazy z příspěvků s parametry `utm_source` / `utm_medium` / `utm_campaign`; Letsi je počítá jen u lidí, kteří
-  dali souhlas s měřením, takže čísla jsou spodní odhad. [z repa: měření jen se souhlasem]
+- Letsi zdroj návštěvy nepozná (nečte `utm_*` ani odkud kdo přišel – `public/js/count.js`, `server/lib/counts.js`)
+  [z repa]. Počítej zprávy a komentáře u příspěvku a skoky v denních číslech otevření a hledání ve Statistikách.
+  Odkaz s parametry (`utm_source` apod.) dává smysl až po změně v kódu – jen jako návrh funkce do PR.
 - Týdně: 3 nejlepší a 3 nejhorší příspěvky a proč; uložení a sdílení mají větší váhu než lajky.
 - Opakovaný vzor navrhni jako Poznatek do kontextu produktu.
 

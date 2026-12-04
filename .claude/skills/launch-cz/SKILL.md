@@ -26,8 +26,9 @@ příležitost, aby se o Letsi dozvěděl někdo nový.
 
 - Veřejná testovací verze na letsi.cz, sbírá testery (karta „Chceš být tester Letsi?“ v aplikaci). [z repa]
 - Letsi Plus je jen chystané na jaro; aplikace se ptá na zájem a cenu, nic se neprodává. [z repa]
-- Server na bezplatném plánu po 15 minutách bez návštěvy usne a první načtení trvá asi minutu. [z repa] Před větším
-  zveřejněním to s majitelem vyřeš (plán serveru), nikdy ne pravidelnými dotazy na probuzení.
+- [Server na bezplatném plánu po 15 minutách bez návštěvy usne a první načtení trvá asi minutu. Před větším
+  zveřejněním to s majitelem vyřeš (plán serveru), nikdy ne pravidelnými dotazy na probuzení. z repa: `render.yaml`
+  `plan: free`; když je tam `starter`, bod smaž.]
 
 ## Je to připravené? (Simple, Lovable, Complete)
 

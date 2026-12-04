@@ -31,7 +31,10 @@ vyhledávání zůstávají nejlepším předpokladem i pro citace, takže jedno
   42 zemí `/zeme/<slug>`, 12 měsíců `/kam-v-<měsíc>`, 41 tras `/letenky/praha-<cíl>`. Sitemap má 99 adres.
 - Vypínače indexace `LIVE` a `TRASY_LIVE` (nová várka stránek může běžet s `noindex` mimo sitemap, než je hotová).
 - Drobečky s `BreadcrumbList` (strukturovaná data), stránky bez skriptů (`CONTENT_CSP`).
-- `robots.txt` pouští všechny roboty včetně AI (`User-agent: *` / `Allow: /`) a odkazuje na sitemap.
+- `robots.txt` pouští všechny roboty včetně AI (`User-agent: *` / `Allow: /`) kromě `/api/` (`Disallow: /api/` –
+  robot, který vykreslí úvodní stránku, nespouští hledání letů) a odkazuje na sitemap (`server/lib/seo.js` robotsTxt).
+- `/llms.txt` s krátkým popisem Letsi pro AI asistenty a odkazy na stejné stránky jako sitemap (`seo.js` llmsTxt,
+  odkazy z `obsah.js` contentLinks).
 - Vlastní data na stránce: cesta z centra do centra (MHD, odhad letu, letiště → centrum), podnebí letiště (NOAA),
   doklad pro občany ČR (MZV s datem), kurz ČNB. **Ceny letenek na obsahových stránkách nejsou** (rychle stárnou).
 - Sitemap odeslaná do Google Search Console 29. 11. 2026. Seznam Webmaster a Bing Webmaster Tools – stav neznámý.
@@ -124,12 +127,14 @@ a datem (MZV, ČNB, NOAA, jízdné dopravců), žádná vymyšlená. Výsledky s
 Reddit, zmínky v médiích, recenze. Popis Letsi má být všude stejný (profil na Instagramu, GitHub, O aplikaci) –
 AI hledá shodu. Vlastní stránku na Wikipedii nezakládej (střet zájmů, Letsi zatím není dost známé) [odhad].
 
-**Roboti AI:** `robots.txt` Letsi dnes pouští všechny, včetně robotů, kteří sbírají data pro trénování modelů
+**Roboti AI:** `robots.txt` Letsi pouští všechny (zakázané je jen `/api/`), včetně robotů, kteří sbírají data pro trénování modelů
 (GPTBot, ClaudeBot). Vyhledávací roboti (OAI-SearchBot, PerplexityBot, Claude-SearchBot) a trénovací jsou různí;
 zákaz trénovacího robota citace nutně nezastaví. Jestli trénování zakázat, je rozhodnutí majitele.
 
-**`llms.txt`:** krátký textový soubor s popisem Letsi a odkazy na hlavní stránky. Pro Google zbytečný, jiným AI může
-pomoci [podle skillu ai-seo, bez doložené studie]. Je to nový soubor v repu – jen navrhnout.
+**`llms.txt`:** Letsi ho už má (`/llms.txt`, `server/lib/seo.js` llmsTxt). Pro Google zbytečný, jiným AI může
+pomoci [podle skillu ai-seo, bez doložené studie]. Úpravy textu jdou přes PR a musí sedět s Častými otázkami na
+úvodní stránce a s O aplikaci (`public/js/about.js`) – hlavně věta o zdroji cen, která platí jen pro čistý režim.
+Novou sadu stránek do něj dostaneš přes `obsah.js` contentLinks, ne ručně.
 
 ## 4. Co o Letsi AI říká (kontrola správnosti)
 

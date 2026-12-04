@@ -72,10 +72,12 @@ Smluvní pokuty a licence k obsahu u větších spoluprací konzultuj s právní
 
 ## Označení reklamy (ČR, ověřeno 4. 12. 2026)
 
-- **Skrytá reklama je vždy klamavá** obchodní praktika: placená propagace, u které spotřebitel nemůže jednoznačně
-  poznat, že jde o reklamu (zák. č. 634/1992 Sb., příloha č. 1 písm. j); [zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/1992-634)).
-  Reklamu, která je nekalou obchodní praktikou, zakazuje i zák. č. 40/1995 Sb., § 2 odst. 1 písm. b)
-  ([zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/1995-40)). Barter je také obchodní spolupráce.
+- **Neoznačená spolupráce je klamavá** obchodní praktika: příspěvek neuvede obchodní záměr, který není patrný ze
+  souvislosti (zák. č. 634/1992 Sb., § 5a odst. 2), a když tvůrce vystupuje jako běžný zákazník, je to klamavé vždy
+  (příloha č. 1 písm. v); [zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/1992-634)). Reklamu, která je nekalou
+  obchodní praktikou, zakazuje zák. č. 40/1995 Sb., § 2 odst. 1 písm. b) – přestupku se může dopustit zadavatel
+  i šiřitel ([zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/1995-40)). (Písm. j) přílohy č. 1 míří na placený
+  „redakční prostor ve sdělovacích prostředcích“, tedy hlavně na média.) Barter je také obchodní spolupráce.
 - **Jak označit podle ČOI:** jasné slovo „reklama“, „placené partnerství“ nebo „sponzorovaný obsah“, **na začátku
   příspěvku** a **ve stejném jazyce** jako obsah. Samotné „spolupráce s…“ bez upřesnění podle ČOI nestačí. [podle
   článku [epravo.cz, 11. 12. 2025](https://www.epravo.cz/top/clanky/spoluprace-s-influencery-na-co-si-dat-pozor-120427.html);
@@ -85,15 +87,17 @@ Smluvní pokuty a licence k obsahu u větších spoluprací konzultuj s právní
   – navíc k textu, ne místo něj. Na TikToku jeho přepínač pro obsah značky [název v češtině neověřen].
 - **Video a stories:** označení na začátku viditelně nebo vysloveně, u stories na každém dílu [odhad podle zásady
   „na začátku a nepřehlédnutelně“].
-- **Kodex férového influencera** (samoregulace: SPIR, Fakulta sociálních věd UK, AKA; aktualizace 5. 2. 2026):
-  povinné uvádět obchodní spolupráci textem nebo slovně a použít nástroje platforem; obsah z generativní AI označit
-  „#AIobsah“ ([lupa.cz](https://www.lupa.cz/aktuality/ceskym-online-tvurcum-prochazi-to-co-je-jinde-zakazane-vznikla-nova-verze-etickeho-kodexu/)).
-  Web ferovyinfluencer.cz byl 4. 12. 2026 nedostupný – znění ověř tam před první spoluprací.
-  Pozn.: pravidla pro tvůrce nejsou v Kodexu reklamy Rady pro reklamu, ale v tomto kodexu.
+- **Obecné pravidlo je v Kodexu reklamy Rady pro reklamu:** reklama nesmí být skrytá (čl. 2.3, právně nezávazná
+  samoregulace; podle [pravniprostor.cz](https://pravniprostor.cz/clanky/obcanske-pravo/vyuzivani-influenceru-v-ramci-marketingu-oznacovani-reklamnich-prispevku))
+  a platí i pro příspěvky tvůrců.
+- **Podrobnosti pro tvůrce jsou v Kodexu férového influencera** (verze 02/2026, spravuje ho komise při SPIR –
+  [PDF na ferovyinfluencer.cz/kodex](https://ferovyinfluencer.cz/kodex), přečteno 4. 12. 2026; představila ho FSV UK
+  s oborovými organizacemi včetně SPIR a AKA podle [lupa.cz, 5. 2. 2026](https://www.lupa.cz/aktuality/ceskym-online-tvurcum-prochazi-to-co-je-jinde-zakazane-vznikla-nova-verze-etickeho-kodexu/)):
+  uvádět obchodní spolupráci textem nebo slovně a použít nástroje platforem; obsah z AI označit „#AIobsah“.
 - **Odpovědnost nese i Letsi** jako zadavatel – za to, že příspěvek působí jako reklama, i za jeho obsah (epravo.cz,
   odkaz výš). Požadavek na označení dej do dohody a po zveřejnění zkontroluj, že tam je.
 - **Žádná nepravdivá tvrzení:** tvůrce nesmí říkat, že ceny jsou živé, nejlevnější nebo garantované, že Letsi posílá
-  upozornění, ani předstírat, že je běžný zákazník, když není (příloha č. 1 písm. v) a z)).
+  upozornění na telefon, ani předstírat, že je běžný zákazník, když není (příloha č. 1 písm. v) a z)).
 - **Soutěže s tvůrcem:** kdo je správce osobních údajů (GDPR se týká i tvůrců), pravidla soutěže; konkrétní soutěž
   ať zkontroluje právník.
 
@@ -104,8 +108,8 @@ Nediktuj text slovo od slova – tvůrce zná své publikum a naučené čtení 
 - **Proč:** jedna věta problému („Nejlevnější letenka není vždycky nejlevnější cesta“).
 - **2–3 body** z kontextu produktu (cena i s cestou na letiště; všechna letiště v okolí i za hranicemi; celá cesta
   zdarma a bez účtu). Víc bodů a nezapadne žádný.
-- **Co má udělat publikum:** letsi.cz, vyhledat ze svého domova; nebo karta „Chceš být tester?“. Odkaz
-  s `utm_source`, `utm_medium=influencer`, `utm_campaign=<tvůrce>`.
+- **Co má udělat publikum:** letsi.cz, vyhledat ze svého domova; nebo karta „Chceš být tester?“. Odkaz prostý
+  (letsi.cz) – Letsi parametry v odkazu nečte (viz Měření).
 - **Co neříkat:** seznam zakázaných slov z kontextu produktu, žádná cena bez data, FlixBus bez ceny, žádné sliby
   funkcí, které nejsou.
 - **Označení:** přesně jak (viz výš).
@@ -113,8 +117,11 @@ Nediktuj text slovo od slova – tvůrce zná své publikum a naučené čtení 
 
 ## Měření
 
-- Odkaz s parametry na každého tvůrce a každý příspěvek. Letsi počítá jen u lidí, kteří dali souhlas s měřením,
-  takže čísla jsou spodní odhad. [z repa]
+- Letsi zdroj návštěvy nepozná (`utm_*` ani odkud kdo přišel nečte – `public/js/count.js`, `server/lib/counts.js`)
+  [z repa]. Počítej zprávy a komentáře u příspěvku tvůrce a skoky v denních číslech otevření a hledání ve
+  Statistikách v den zveřejnění. Proto na stejný den neplánuj víc kanálů, jinak skok v číslech nepřiřadíš.
+- Rozlišení podle odkazu (`utm_source`, `utm_campaign=<tvůrce>`) je jen návrh funkce do PR (změna v kódu
+  a kontrola soukromí).
 - Odpovědi testerů na kartě a zprávy „viděl jsem u…“ si zapisuj.
 - Hodnoť podle toho, kolik lidí opravdu vyzkoušelo Letsi nebo se přihlásilo jako testeři, ne podle dosahu
   a lajků. Výsledek pošli i tvůrci – buduje to vztah.
@@ -125,7 +132,7 @@ Nediktuj text slovo od slova – tvůrce zná své publikum a naučené čtení 
 2. **Co se od nich chce:** málo a udržitelně (např. jedna zmínka měsíčně, když mají cestu).
 3. **Co dostanou:** novinky dřív, přímou linku k autorovi, poděkování v aplikaci (jen se souhlasem), Letsi Plus
    zdarma, až bude – vždy s „až bude“ a bez termínu.
-4. **Výbava:** 2–3 body, odkaz s parametry, pravidla označení, obrázky ve stylu Letsi 2.1.
+4. **Výbava:** 2–3 body, odkaz letsi.cz, pravidla označení, obrázky ve stylu Letsi 2.1.
 5. **Pravidelně dát o čem mluvit:** nová funkce, nová data, sezóna (prázdniny, prodloužené víkendy).
 6. **Barter = reklama:** jakmile za zmínku dostanou protislužbu, platí označení výš.
 
@@ -134,7 +141,8 @@ Nediktuj text slovo od slova – tvůrce zná své publikum a naučené čtení 
 - Honit počet sledujících místo shody publika.
 - Neoznačit reklamu – riziko pro Letsi i pro tvůrce.
 - Napsat tvůrci scénář slovo od slova.
-- Bez měření od začátku – odkazy s parametry musí existovat dřív, než příspěvek vyjde.
+- Bez měření od začátku – den zveřejnění a tabulku zpráv si zapiš dřív, než příspěvek vyjde (Letsi zdroj
+  návštěvy samo nepozná).
 - Jednorázovka: druhý příspěvek stejného tvůrce bývá lepší než první, publikum už Letsi zná [odhad].
 
 ## Související skills
