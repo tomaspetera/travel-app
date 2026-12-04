@@ -14,7 +14,7 @@
      místo uložené stránky neukáže a nikdy ji neuloží (notApp) – aplikace pak „Probouzím se…“ ukáže sama.
    - /api/*, jiné metody než GET a cizí weby (dlaždice map, písma, partneři): do těch se service worker neplete –
      jdou rovnou na server, nic se neukládá; offline selžou a aplikace ukáže svou hlášku. Soubory obsahových stránek
-     (/obsah/…) a statistiky.html taky ne.
+     (/obsah/…) a statistiky.html taky ne, ani soubor otevřený v panelu (sitemap.xml, robots.txt, obrázek – route()).
    - Stránky serveru (obsahové /zeme, /zeme/<země>, /kam-v-<měsíc>, /letenky/<trasa>, právní /soukromi, /podminky,
      krátký odkaz /c/<id> a pozvánka /j/<data>) nejsou stránky aplikace: jdou vždy ze sítě a nikdy se neukládají –
      uložená by se offline otevírala místo aplikace (/c/ by přesměrovávala dokola). Jen když místo nich přijde načítací
@@ -288,7 +288,7 @@ async function networkFirst(event, kind) {
   }
   // stránka se ukládá jen jako stránka aplikace této verze: jiná (novější) verze by se po nepovedené instalaci nového
   // service workeru offline otevřela s uloženými soubory starší verze; bez verze to stránka aplikace není (načítací
-  // stránka Renderu, wifi s přihlášením, soubor otevřený v panelu) – uložená by se otevírala místo aplikace
+  // stránka Renderu, wifi s přihlášením) – uložená by se otevírala místo aplikace
   if ((kind !== 'page' || res.headers.get('x-atlas-build') === BUILD) && res.status === 200 && res.type === 'basic') event.waitUntil(remember(req, kind, res.clone()));
   return res;
 }

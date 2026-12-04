@@ -1379,7 +1379,7 @@ async function route(req, res) {
   if (serveFile(req, res, file, { maxAge, version: url.searchParams.get('v') })) return;
   // Neznámá adresa: česká stránka 404 s odkazem do aplikace. Dřív stránka aplikace se stavem 200 – vyhledávačům se pak
   // každá adresa jevila jako kopie úvodní stránky. Aplikace má sekce i sdílené odkazy za # na „/“, takže je to nemění;
-  // offline dá service worker na každou adresu dál uloženou stránku aplikace (sw.js), online ukáže tuhle 404.
+  // offline dá service worker na každou adresu bez přípony souboru dál uloženou stránku aplikace (sw.js), online ukáže tuhle 404.
   serveNotFound(req, res);
 }
 
