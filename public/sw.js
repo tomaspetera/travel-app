@@ -159,7 +159,7 @@ const WAKE_JS = `(() => {
     });
   };
   const go = () => {
-    say('Probouzím se…', 'Po chvíli bez návštěvy si server zdřímne. Stránku ukážu, jakmile se probudí.', false);
+    say('Probouzím se…', 'Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.', false);
     slow = setTimeout(() => say('Ještě chvilku, dával jsem si šlofíka.', 'Po delší pauze se probouzím do minuty.', false), 20000);
     end = setTimeout(() => stop('Probouzím se déle než obvykle.', 'Zkus to prosím znovu za chvíli.'), 150000);
     ask();
@@ -205,7 +205,7 @@ a{color:inherit;font-weight:600;text-underline-offset:3px;padding:12px 4px}
 </style></head>
 <body><main>
 <div class="kuk" aria-hidden="true"><svg viewBox="-122 -89 244 178" width="80" height="58"><path fill="#14161F" d="${KUK_RAM}"/><path fill="#F3F4F0" transform="translate(-48 0)" d="${KUK_OKNO}"/><path fill="#F3F4F0" transform="translate(48 0)" d="${KUK_OKNO}"/><circle fill="#14161F" cx="-48" cy="14" r="20"/><circle fill="#14161F" cx="48" cy="14" r="20"/><rect class="l" fill="#14161F" x="-88" y="-56" width="80" height="106"/><rect class="l" fill="#14161F" x="8" y="-56" width="80" height="106"/></svg></div>
-<div role="status"><h1 id="h">Probouzím se…</h1><p id="p">Po chvíli bez návštěvy si server zdřímne. Stránku ukážu, jakmile se probudí.</p></div>
+<div role="status"><h1 id="h">Probouzím se…</h1><p id="p">Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.</p></div>
 <div id="act" hidden><button type="button">Zkusit znovu</button><a href="${root}">Otevřít aplikaci</a></div>
 </main><script>${WAKE_JS}</script></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': csp } });
@@ -237,7 +237,7 @@ async function cached(req, kind) {
 
 /**
  * Síť; offline uložená kopie. Stránka, která ze sítě nepřijde do PAGE_TIMEOUT, se vezme z uložené kopie (je-li) a
- * soubory takto otevřené stránky taky – pozdní odpověď ze sítě se zahodí (aspoň probudí server).
+ * soubory takto otevřené stránky taky – pozdní odpověď ze sítě se zahodí.
  */
 async function networkFirst(event, kind) {
   const req = event.request;
@@ -310,7 +310,7 @@ self.addEventListener('install', (event) => {
     // zastaví a prohlížeč ji zkusí znovu při další návštěvě.
     await Promise.all(PRECACHE.map(async (u) => {
       const res = await fetch(new Request(u, { cache: versioned(u) ? 'default' : 'no-cache' }));
-      // Stránka aplikace se přeskočit nesmí: aktivace by smazala starou mezipaměť i s ní a při příštím spánku by se
+      // Stránka aplikace se přeskočit nesmí: aktivace by smazala starou mezipaměť i s ní a při výpadku nebo nasazení by se
       // ukázala stránka Renderu.
       if (u === './' && !res.ok) throw new Error(`sw.js: stránka se stavem ${res.status}`);
       // Stránka (HTML) jen této verze. Jiná verze (během nasazení odpoví ještě starý server) by se offline a na pomalé

@@ -222,7 +222,7 @@ legacy/ATLAS-puvodni.html (2×) **ponechat** – archiv původní verze.
   jinak ponechat – uživatel ji nevidí.
 - **Klíče localStorage** (`atlas_v…` v index.html:66, `atlas_explore_v…`, `atlas_pretrip_v…`, `atlas_since…`) a značka
   zálohy `raw.app !== 'atlas'` (backup.js:237): **neměnit** – změna by uživatelům „smazala“ cesty, hlídání a zálohy.
-- **Service worker a verze** (`atlas-build`, `atlas-served`, `atlas-fresh`, `atlas-seen`, cache `atlas-…` v sw.js,
+- **Service worker a verze** (`atlas-build`, `atlas-served`, `atlas-fresh`, cache `atlas-…` v sw.js,
   pwa.js, server/lib/pwa.js): neměnit – jen interní hlavičky a názvy mezipaměti.
 - **Značka upozornění** `atlas-watch-{id}` (flights.js:4505), vrstvy mapy `atlas-lines`/`atlas-route` (places.js),
   UID v ics.js:126, 160: neměnit (interní, změna UID by zdvojila události v kalendáři).
