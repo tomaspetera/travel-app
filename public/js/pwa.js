@@ -6,7 +6,7 @@
   const DOWN_MSG = 'Server Letsi je teď nedostupný – zkontroluj připojení k internetu a zkus to znovu.';
   // Slabý signál (v zahraničí „čárky“ bez dat): požadavek, na který nepřijde ani hlavička odpovědi, by jinak visel
   // donekonečna – spinner bez konce, a kde aplikace stejný dotaz podruhé nespouští (stav serveru, ubytování), ani nejde
-  // zkusit znovu. Limit pokryje probouzení uspaného serveru (Render zdarma ~1 min) i pomalý výpočet (místa v okolí přes
+  // zkusit znovu. Limit pokryje restart serveru při nasazení nebo výpadku i pomalý výpočet (místa v okolí přes
   // minutu); stream hledání po hlavičce hlídá stejně dlouhá pauza bez dat (readOrStall).
   const API_WAIT = 120e3;
   const SLOW_MSG = 'Server Letsi přes 2 minuty neodpovídá – spojení je nejspíš moc slabé. Zkus to znovu.';
@@ -179,7 +179,7 @@
       </ol>`;
   }
 
-  /* Probouzení uspaného serveru (Render zdarma usíná po ~15 min bez návštěvy a startuje 30–60 s): vracející se uživatel
+  /* Nedostupný server (od 4. 12. 2026 neusíná, ale restart při nasazení nebo výpadek trvá i desítky sekund): vracející se uživatel
      má kostru aplikace hned ze service workeru, ale dotazy na API visí bez odpovědi. Dotaz, na který do WAKE_MS nepřijde
      ani hlavička, ukáže „Probouzím se…“ s očima Letsi (flights.js wakeBar) – jen když server od začátku dotazu (ani
      AWAKE_MS před ním) neodpověděl: pomalý výpočet u vzhůru serveru (místa v okolí přes minutu) probouzení není. Po

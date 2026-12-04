@@ -8,10 +8,10 @@
    - Stránku prohlížeč žádá ze sítě hned při otevření, souběžně se spouštěním service workeru (navigation preload –
      na telefonu se uspaný service worker probouzí i stovky ms). Ověření u serveru zajistí jeho Cache-Control: no-cache
      u stránky (server/lib/pwa.js serveIndex) – stejně jako u běžné navigace bez service workeru.
-   - Uspaný server (Render zdarma usíná po 15 min bez požadavků): po delší pauze se uložená stránka otevře hned, bez
-     čekání na síť (ASLEEP_AFTER); po kratší pauze nejvýš PAGE_TIMEOUT. Na novější verzi pak upozorní pwa.js.
-     Načítací stránku, kterou Render během probouzení posílá prohlížečům, místo uložené stránky neukáže a nikdy ji
-     neuloží (notApp) – aplikace pak „Probouzím se…“ ukáže sama.
+   - Pomalá síť: na stránku se čeká nejvýš PAGE_TIMEOUT, pak se otevře uložená; na novější verzi upozorní pwa.js.
+     Čeká se i po dlouhé pauze – server od 4. 12. 2026 neusíná (placený plán Renderu) a uložená stránka hned by
+     vracejícímu se návštěvníkovi po nasazení ukázala starou verzi. Načítací stránku Renderu (výpadek, nasazení)
+     místo uložené stránky neukáže a nikdy ji neuloží (notApp) – aplikace pak „Probouzím se…“ ukáže sama.
    - /api/*, jiné metody než GET a cizí weby (dlaždice map, písma, partneři): do těch se service worker neplete –
      jdou rovnou na server, nic se neukládá; offline selžou a aplikace ukáže svou hlášku. Soubory obsahových stránek
      (/obsah/…) a statistiky.html taky ne.
@@ -30,22 +30,16 @@ const BUILD = 'dev'; // server dosadí otisk obsahu aplikace
 const PRECACHE = ['./']; // server dosadí stránku, soubory z index.html a data, která aplikace stahuje za běhu
 const PREFIX = 'atlas-';
 const CACHE = PREFIX + BUILD;
-// Pomalá síť nebo uspaný server (Render zdarma se probouzí až minutu): stránka, která do PAGE_TIMEOUT ms nepřijde
-// ze sítě, se otevře z uložené kopie a její soubory taky (stejná verze). Že je na serveru novější verze, pak řekne
-// pwa.js („Je k dispozici nová verze – Obnovit“), stejně jako když se verze změní za běhu.
+// Pomalá síť nebo nedostupný server (výpadek, nasazení): stránka, která do PAGE_TIMEOUT ms nepřijde ze sítě, se
+// otevře z uložené kopie a její soubory taky (stejná verze). Že je na serveru novější verze, pak řekne pwa.js („Je
+// k dispozici nová verze – Obnovit“), stejně jako když se verze změní za běhu.
 const PAGE_TIMEOUT = 1500;
-// Render zdarma uspí server po 15 minutách bez požadavků. Neptala-li se tahle aplikace serveru déle než ASLEEP_AFTER
-// ms, server nejspíš spí a stránka by ze sítě nepřišla ani za PAGE_TIMEOUT: uložená se otevře hned (požadavek na síť
-// běží dál a server tím probouzí). Čas posledního požadavku drží vlastní mezipaměť SEEN – service worker prohlížeč po
-// chvíli nečinnosti uspí i s proměnnými a nová verze maže jen mezipaměti verzí.
-const ASLEEP_AFTER = 14 * 60e3;
-const SEEN = 'atlas-seen';
 // Klienti (otevřené stránky), jejichž soubory se berou z uložené sady bez ptaní serveru: dostali uloženou stránku, nebo
 // stránku ze sítě se stejnou verzí (X-Atlas-Build = BUILD – otisk obsahu všech souborů, uložená sada je tedy totožná).
 // Ušetří ověřování ~30 souborů u serveru při každém otevření; jiná verze = soubory dál ze sítě, nikdy starý kód.
 const fromCache = new Set();
-// Uživatel klepl na „Obnovit“ (pwa.js 'atlas-fresh'): příští stránka se čeká ze sítě i přes PAGE_TIMEOUT a ASLEEP_AFTER –
-// server právě nahlásil novou verzi, takže je vzhůru. Jinak by na pomalé síti přišla zase uložená stránka staré verze
+// Uživatel klepl na „Obnovit“ (pwa.js 'atlas-fresh'): příští stránka se čeká ze sítě i přes PAGE_TIMEOUT –
+// server právě nahlásil novou verzi, takže odpovídá. Jinak by na pomalé síti přišla zase uložená stránka staré verze
 // a nabídka „Obnovit“ by se vracela dokola. Offline a při chybě serveru dál uložená stránka. Platí krátce a jednou.
 let freshUntil = 0;
 
@@ -83,35 +77,6 @@ function route(req, scope) {
 
 const shellKey = () => self.registration.scope;
 
-let seen = null; // čas posledního požadavku na server (ms); null = ještě nenačtený z mezipaměti SEEN
-let seenSaved = 0;
-async function lastSeen() {
-  if (seen === null) {
-    try {
-      const r = await (await caches.open(SEEN)).match(shellKey());
-      seen = (r && +(await r.text())) || 0;
-    } catch (e) {
-      seen = 0;
-    }
-  }
-  return seen;
-}
-/** Požadavek na náš server (stránka, soubor, API): zapamatovat čas – do mezipaměti nejvýš jednou za minutu. */
-function touch(event) {
-  const now = Date.now();
-  seen = now;
-  if (now - seenSaved < 60e3) return;
-  seenSaved = now;
-  event.waitUntil(caches.open(SEEN).then((c) => c.put(shellKey(), new Response(String(now)))).catch(() => { }));
-}
-const ours = (req) => {
-  try {
-    return new URL(req.url).origin === new URL(self.registration.scope).origin;
-  } catch (e) {
-    return false;
-  }
-};
-
 /** Otisk obsahu z adresy (js/app.js?v=…, server/lib/pwa.js versionAssets) – pod ní je vždy tentýž obsah –, nebo null. */
 const hashOf = (url) => (String(url).match(/[?&]v=([0-9a-f]{8,})(?:&|#|$)/) || [])[1] || null;
 const versioned = (url) => Boolean(hashOf(url));
@@ -121,8 +86,8 @@ const versioned = (url) => Boolean(hashOf(url));
 const confirmed = (url, res) => !versioned(url) || res.headers.get('x-atlas-hash') === hashOf(url);
 const isHtml = (res) => /^text\/html\b/i.test(res.headers.get('content-type') || '');
 // Odpověď na navigaci, která se místo uložené stránky aplikace neukáže: chyba serveru (5xx), nebo HTML se stavem 200
-// bez X-Atlas-Build – to neposlal náš server (server/lib/pwa.js serveIndex), ale Render (načítací stránka, dokud se
-// uspaný server probouzí; rychlá, takže by vyhrála i nad ASLEEP_AFTER) nebo wifi s přihlášením. Přesměrování
+// bez X-Atlas-Build – to neposlal náš server (server/lib/pwa.js serveIndex), ale Render (načítací stránka při výpadku
+// nebo nasazení; přijde rychle, dřív než PAGE_TIMEOUT) nebo wifi s přihlášením. Přesměrování
 // a stránka 404 neznámé adresy (seo.js) projdou jako dřív.
 const notApp = (res) => res.status >= 500 || (res.status === 200 && isHtml(res) && !res.headers.get('x-atlas-build'));
 
@@ -146,7 +111,6 @@ function appLink(url, scope) {
  */
 async function serverPage(event) {
   const req = event.request;
-  touch(event);
   let res = null;
   try {
     res = await Promise.resolve(event.preloadResponse).then((r) => r || fetch(fresh(req, 'page')), () => fetch(fresh(req, 'page')));
@@ -195,7 +159,7 @@ const WAKE_JS = `(() => {
     });
   };
   const go = () => {
-    say('Probouzím se…', 'Po chvíli bez návštěvy si server zdřímne. Stránku ukážu, jakmile se probudí.', false);
+    say('Probouzím se…', 'Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.', false);
     slow = setTimeout(() => say('Ještě chvilku, dával jsem si šlofíka.', 'Po delší pauze se probouzím do minuty.', false), 20000);
     end = setTimeout(() => stop('Probouzím se déle než obvykle.', 'Zkus to prosím znovu za chvíli.'), 150000);
     ask();
@@ -241,7 +205,7 @@ a{color:inherit;font-weight:600;text-underline-offset:3px;padding:12px 4px}
 </style></head>
 <body><main>
 <div class="kuk" aria-hidden="true"><svg viewBox="-122 -89 244 178" width="80" height="58"><path fill="#14161F" d="${KUK_RAM}"/><path fill="#F3F4F0" transform="translate(-48 0)" d="${KUK_OKNO}"/><path fill="#F3F4F0" transform="translate(48 0)" d="${KUK_OKNO}"/><circle fill="#14161F" cx="-48" cy="14" r="20"/><circle fill="#14161F" cx="48" cy="14" r="20"/><rect class="l" fill="#14161F" x="-88" y="-56" width="80" height="106"/><rect class="l" fill="#14161F" x="8" y="-56" width="80" height="106"/></svg></div>
-<div role="status"><h1 id="h">Probouzím se…</h1><p id="p">Po chvíli bez návštěvy si server zdřímne. Stránku ukážu, jakmile se probudí.</p></div>
+<div role="status"><h1 id="h">Probouzím se…</h1><p id="p">Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.</p></div>
 <div id="act" hidden><button type="button">Zkusit znovu</button><a href="${root}">Otevřít aplikaci</a></div>
 </main><script>${WAKE_JS}</script></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': csp } });
@@ -273,7 +237,7 @@ async function cached(req, kind) {
 
 /**
  * Síť; offline uložená kopie. Stránka, která ze sítě nepřijde do PAGE_TIMEOUT, se vezme z uložené kopie (je-li) a
- * soubory takto otevřené stránky taky – pozdní odpověď ze sítě se zahodí (aspoň probudí server).
+ * soubory takto otevřené stránky taky – pozdní odpověď ze sítě se zahodí.
  */
 async function networkFirst(event, kind) {
   const req = event.request;
@@ -281,11 +245,8 @@ async function networkFirst(event, kind) {
     const hit = await cached(req, kind);
     if (hit) return hit;
   }
-  // spící server (ASLEEP_AFTER): na síť se nečeká – co už přišlo, má ale přednost (Promise.race)
-  const asleep = kind === 'page' && Date.now() - (await lastSeen()) > ASLEEP_AFTER;
   const wait = kind === 'page' && freshUntil > Date.now();
   if (kind === 'page') freshUntil = 0;
-  touch(event);
   // stránka: požadavek, který prohlížeč poslal už při spouštění service workeru (navigation preload); bez něj (starší
   // prohlížeč, nepovedený) nový požadavek jako dřív
   const net = kind === 'page'
@@ -295,7 +256,7 @@ async function networkFirst(event, kind) {
   try {
     if (kind === 'page' && !wait) {
       let timer;
-      const slow = new Promise((resolve) => { timer = setTimeout(resolve, asleep ? 0 : PAGE_TIMEOUT, 'slow'); });
+      const slow = new Promise((resolve) => { timer = setTimeout(resolve, PAGE_TIMEOUT, 'slow'); });
       const first = await Promise.race([net, slow]).finally(() => clearTimeout(timer));
       if (first === 'slow') {
         const hit = await cached(req, kind);
@@ -349,7 +310,7 @@ self.addEventListener('install', (event) => {
     // zastaví a prohlížeč ji zkusí znovu při další návštěvě.
     await Promise.all(PRECACHE.map(async (u) => {
       const res = await fetch(new Request(u, { cache: versioned(u) ? 'default' : 'no-cache' }));
-      // Stránka aplikace se přeskočit nesmí: aktivace by smazala starou mezipaměť i s ní a při příštím spánku by se
+      // Stránka aplikace se přeskočit nesmí: aktivace by smazala starou mezipaměť i s ní a při výpadku nebo nasazení by se
       // ukázala stránka Renderu.
       if (u === './' && !res.ok) throw new Error(`sw.js: stránka se stavem ${res.status}`);
       // Stránka (HTML) jen této verze. Jiná verze (během nasazení odpoví ještě starý server) by se offline a na pomalé
@@ -370,7 +331,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE && k !== SEEN).map((k) => caches.delete(k)));
+    // staré verze i 'atlas-seen' (čas posledního požadavku z doby, kdy server usínal – už se nepoužívá)
+    await Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)));
     // stránka ze sítě souběžně se spouštěním service workeru (networkFirst – event.preloadResponse)
     if (self.registration.navigationPreload) await self.registration.navigationPreload.enable().catch(() => { });
     await self.clients.claim();
@@ -398,7 +360,6 @@ async function rewriteScripts() {
 self.addEventListener('fetch', (event) => {
   const kind = route(event.request, self.registration.scope);
   if (kind) return event.respondWith(kind === 'server' ? serverPage(event) : networkFirst(event, kind));
-  if (ours(event.request)) touch(event); // API a ostatní požadavky na server, do kterých se nepleteme
   // navigace, do které se nepleteme (api/…, sw.js): prohlížeč použije už odeslaný požadavek – jen ho nezrušit
   if (event.preloadResponse) event.waitUntil(Promise.resolve(event.preloadResponse).catch(() => { }));
 });
