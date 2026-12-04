@@ -51,9 +51,7 @@ z OpenStreetMap. Vlak a bus jen jako odhad a odkazy. [z repa: `docs/spusteni.md`
   (nebo 149 Kč na měsíc)“. Nic se zatím neprodává. [z repa: `public/js/plus.js`]
 
 **Stav:** veřejná testovací verze na https://letsi.cz, dřív se jmenovala ATLAS. Sbírá testery (karta „Chceš být
-tester Letsi?“ v aplikaci, nábor přes osobní Instagram zakladatele). [z repa: `public/js/otazky.js`] [Server na
-bezplatném plánu po 15 minutách bez návštěvy usne a první načtení trvá asi minutu (aplikace ukáže „Probouzím se…“).
-z repa: `render.yaml` `plan: free`, `docs/spusteni.md`; po přechodu na placený plán větu smaž.]
+tester Letsi?“ v aplikaci, nábor přes osobní Instagram zakladatele). [z repa: `public/js/otazky.js`]
 
 ---
 
@@ -198,7 +196,7 @@ neposílá, na počítači jen volitelně v prohlížeči, když je Letsi otevř
 | „Ceny nejsou živé.“ | Ano, jsou orientační: co za posledních ~48 h našli jiní na Aviasales. U každé ceny je, jak je stará. Na co se máš podívat, ukáže Letsi; přesnou cenu uvidíš u prodejce před zaplacením. |
 | „Proč bych letěl z Vídně, když bydlím v Praze?“ | Nemusíš. Letsi to spočítá i s vlakem nebo autem a parkováním – když se cizina nevyplatí, uvidíš to. |
 | „Co z toho máte, když je to zdarma?“ | Z některých partnerských odkazů provizi, jsou označené. Cenu ani pořadí to nemění, placené pozice nejsou. |
-| „Testovací verze – bude to fungovat?“ | Je to testovací verze, a proto hledáme testery. [Po delší pauze se server minutu probouzí. – smaž po přechodu na placený plán] Co vadí, se dá napsat přímo z aplikace. |
+| „Testovací verze – bude to fungovat?“ | Je to testovací verze, a proto hledáme testery. Co vadí, se dá napsat přímo z aplikace. |
 | „Musím se registrovat? Budou mi chodit e-maily?“ | Ne. Bez účtu, bez e-mailů a na telefonu bez upozornění. Všechno zůstává v zařízení. |
 | „Proč mi to nepošle upozornění, když cena klesne?“ | Na telefonu záměrně ne – hlídanou cenu uvidíš na Přehledu, až aplikaci otevřeš. Na počítači si můžeš zapnout upozornění v prohlížeči (jen když je Letsi otevřené). |
 

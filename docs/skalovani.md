@@ -495,7 +495,8 @@ Bez chyby se start nemění: stav serveru, podnebí měsíce, náhled letišť, 
 až po radaru), fotky (3–5 dotazů podle rychlosti odpovědí). Testy: `test/overload-client.test.js`, `test/alerts.test.js`.
 
 ## Co zdarma vyřešit nejde
-- **Render zdarma**: 512 MB paměti, 0,1 CPU, jedna instance, po 15 min bez návštěvy usne (první načtení ~1 min).
+- **Render zdarma** (do 4. 12. 2026, od té doby Starter 0,5 CPU / 512 MB, neusíná): 512 MB paměti, 0,1 CPU, jedna
+  instance, po 15 min bez návštěvy usne (první načtení ~1 min).
   Hledání, které tady stojí 1–3 s procesoru, tam trvá desítky sekund – reálně jednotky hledání naráz.
   Pro stovky lidí naráz je potřeba placený plán (aspoň 1 CPU / 2 GB), pak zvýšit `SEARCH_CONCURRENCY`, a víc instancí.
 - **Smyčka událostí**: skládání výsledků hledání i konečné složení výsledku už se dělí na kousky (23. a 24. 10., výš) –

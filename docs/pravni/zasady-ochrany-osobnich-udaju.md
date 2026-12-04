@@ -53,7 +53,7 @@ tedy prvních 64 bitů) a časy posledních požadavků z ní.
 > `server/index.js` funkce `rateLimited()` a seznam limitů (`clientErrs`, `shareHits` a `statsFails` s oknem 60 min,
 > `countPairs` s klíčem adresa|událost),
 > `server/lib/security.js` funkce `clientIp()` a `ipKey()` (IPv6 → /64, adresa z hlavičky `CF-Connecting-IP`),
-> `render.yaml` (`plan: free`, usínání po 15 min). Zápis na disk server nemá (`writeFile`/`appendFile` se v `server/`
+> `render.yaml` (`plan: 0.5c-512mb`, server neusíná – paměť se maže při restartu nebo nasazení). Zápis na disk server nemá (`writeFile`/`appendFile` se v `server/`
 > nepoužívá).
 
 ### 3.2 Obsah dotazů

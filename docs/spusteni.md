@@ -60,8 +60,10 @@ proměnné jsou i v `render.yaml`, aby je synchronizace Blueprintu nevrátila.
 
 Limity a fronta hledání (`SEARCH_RATE_LIMIT`, `SEARCH_CONCURRENCY`, `SEARCH_QUEUE`, `CACHE_SOFT_MB`) nechat výchozí:
 v čistém režimu jde hledání jen na Aviasales (4 dotazy naráz, mezipaměť 1 h – `server/providers/travelpayouts.js`), je
-lehčí než v testovacím provozu. Render zdarma po 15 min bez návštěvy usne (první načtení ~1 min) – placený plán jen podle
-`docs/skalovani.md`, ne preventivně.
+lehčí než v testovacím provozu. Server běží od 4. 12. 2026 na placeném plánu Starter (7 $/měsíc, 0,5 CPU, 512 MB –
+rozhodnutí majitele): neusíná, takže noví návštěvníci nevidí načítací stránku Renderu. Větší plán jen podle
+`docs/skalovani.md`, ne preventivně. Hobby workspace má 5 GB odchozích dat měsíčně, nad ně 0,15 $/GB (s kartou se
+služba nevypne) – sledovat Render → Usage.
 
 ## Před dnem D
 
