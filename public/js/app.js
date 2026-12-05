@@ -529,6 +529,8 @@ function go(v, opts = {}) {
   // Plánovač je 🧳 Moje cesty v záložce Cesta: staré odkazy (#planner, zástupce na ploše) i „Otevřít plán →“ vedou
   // na seznam cest – i když je v průvodci rozpracovaná cesta
   if (v === 'planner') { v = 'trip'; opts = { ...opts, mine: true }; }
+  // otevřený panel Kdy (datepick.js, počítač) by zůstal ve skryté sekci a jeho posluchače na dokumentu by dál braly Escape
+  window.DatePick?.close();
   // kde uživatel byl – Zpět ho tam vrátí (viewStep); bez nového kroku historie (start, Zpět) se posun nečte: čtení
   // scrollY si vynutí rozvržení celé stránky ještě před vykreslením sekce (při startu na telefonu desítky ms navíc)
   const from = activeView, y0 = opts.noHash ? 0 : Math.round(window.scrollY || 0);

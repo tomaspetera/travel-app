@@ -200,9 +200,11 @@
   .kdy-pop .kdy-m.vis{display:block}
   .kdy-pop .kdy-m .kdy-wd{display:grid}
   .kdy-pop .kdy-mt{margin:14px 0 6px;text-align:center}
-  .kdy-pop .kdy-d{height:38px;font-size:15px}
+  .kdy-pop .kdy-mt .kdy-leg{display:none}
+  .kdy-pop .kdy-cal>.kdy-leg{display:block;margin:10px 2px 0}
+  .kdy-pop .kdy-d{height:42px;font-size:15px} /* řádky bez mezery (flights.css .kdy-g) – výška jako dřív 38 + 4 */
   .kdy-pop .kdy-d>span{width:32px;height:32px}
-  .kdy-pop .kdy-d:is(.out,.back)>span{inset:0 4px;width:auto;height:auto;border-radius:12px}
+  .kdy-pop .kdy-d:is(.out,.back)>span{inset:2px 4px;width:auto;height:auto;border-radius:12px}
   .kdy-pop .kdy-nav{position:absolute;top:8px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--border-2);border-radius:11px;
     background:var(--btn-bg,var(--surface));color:var(--text);font-family:inherit;font-size:18px;font-weight:600;line-height:1;cursor:pointer}
   .kdy-pop .kdy-nav[data-nav="-1"]{left:0}
@@ -214,6 +216,7 @@
   .kdy-pop .kdy-near{display:flex;flex-direction:column;gap:6px}
   .kdy-pop .kdy-near .kdy-h{display:block;margin:0}
   .kdy-pop .kdy-near .seg{width:auto}
+  .kdy-pop .kdy-near .seg button{padding:8px 12px} /* přepínač podle obsahu – místa je dost, text nemá sahat k okraji pilulky */
   .kdy-pop .kdy-sum{order:0;flex-direction:column;align-items:flex-end;flex-wrap:nowrap;gap:2px;margin-left:auto;text-align:right}
   .kdy-pop .kdy-done{width:auto;min-height:46px;padding:0 26px}
 
@@ -234,6 +237,15 @@
 }
 @media (min-width:1024px) and (max-height:820px){
   #heroBox p{display:none}
+}
+/* Kdy: na nízkém okně (1366 × 768 s lištami prohlížeče ≈ 650 px) by vysvětlivka teček odsunula Hotovo pod okraj;
+   jméno svátku tam ukáže bublina (title) po najetí myší */
+@media (min-width:1024px) and (max-height:700px){
+  .kdy-pop .kdy-cal>.kdy-leg{display:none}
+}
+/* Kdy: den pod myší (jen s myší – na dotykové obrazovce by po ťuknutí zůstal podbarvený) */
+@media (min-width:1024px) and (hover:hover){
+  .kdy-pop .kdy-d:not(.off,.out,.back):hover>span{background:var(--surface-2)}
 }
 /* Země: hledání a filtry se při procházení 60 karet drží pod horní lištou – jiný filtr bez posouvání nahoru
    (jen na dost vysoké obrazovce, na 768 px by zabraly moc místa) */
