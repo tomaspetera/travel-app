@@ -29,6 +29,18 @@
 .hs-key{display:none} /* zkratka „/“ jen na počítači (desktop-flights.css) – na telefonu není klávesnice */
 .hs-home{margin:6px 0 4px}
 .hero-search2>.btn{align-self:stretch;padding:0 22px}
+/* Kdy i v nainstalované aplikaci na telefonu (obal hs-when v index.html; standalone jako manifest). Web ho ukazuje a kreslí
+   sám (mobile-web.css, desktop-web.css); aplikace na počítači má Odkud | Kam | Najít lety v jednom řádku, Kdy tam zatím není */
+@media (max-width:1023px) and (display-mode: standalone){
+  .hero-search2>.hs-when{display:contents}
+  .hs-when .hs-field{position:relative}
+  #heroWhen{display:flex;align-items:baseline;gap:8px;width:100%;min-height:38px;padding:2px 4px;border:0;background:none;color:var(--text);
+    font:inherit;font-size:15.5px;text-align:left;cursor:pointer}
+  #heroWhen::after{content:"";position:absolute;inset:0} /* klepnutí kamkoliv do buňky Kdy otevře výběr termínu */
+  #heroWhenTxt{flex:none;font-weight:600}
+  #heroWhenSub{min-width:0;overflow:hidden;font-size:13px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+}
+@media (min-width:861px) and (max-width:1023px) and (display-mode: standalone){.hero-search2{grid-template-columns:1fr 1fr 1fr auto}}
 
 /* ---------- PlaceInput ---------- */
 .pi{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:46px;padding:6px 8px;border-radius:12px;border:1px solid var(--input-line,var(--border));background:var(--input-bg,var(--surface));cursor:text;transition:.15s}

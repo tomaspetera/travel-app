@@ -202,7 +202,7 @@ test('10: Přehled jako úvod webu – nadpis, hledání a za teplem přes webNo
   // pás od kraje ke kraji a na lince lišty, i když je #newsLine (skrytý) přesunutý před něj
   assert.match(c, /#nowTrip\[hidden\]\+#sinceCard\[hidden\]\+#dropCard\[hidden\]\+#newsLine\[hidden\]\+#heroBox\.hero\{margin-top:-16px\}/);
   assert.match(c, /#heroBox \.hero-search2\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);/);
-  assert.match(c, /#heroBox \.hero-search2>\.web-only\{display:contents\}/);
+  assert.match(c, /#heroBox \.hero-search2>:is\(\.web-only,\.hs-when\)\{display:contents\}/);
   // ceník jako seznam a celý řádek klikací tlačítkem „›“ (cíl pro klávesnici a čtečku zůstává)
   assert.match(c, /\.rtab tr\{position:relative;display:grid;/);
   assert.match(c, /\.rtab-go\{position:absolute;inset:0;/);

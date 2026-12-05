@@ -201,14 +201,14 @@
   /* hledání: bílý pruh s linkou Noc, buňky Odkud | Kam | Kdy | Kdo (obaly web-only bez vlastního boxu) a tlačítko */
   #heroBox .hero-search2{grid-area:4/1/5/-1;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:0;
     max-width:none;margin:29px 0 0;padding:0;border:1.5px solid #14161F;border-radius:22px;background:var(--card)}
-  #heroBox .hero-search2>.web-only{display:contents}
+  #heroBox .hero-search2>:is(.web-only,.hs-when){display:contents}
   #heroBox .hero-search2 .hs-field{position:relative;justify-content:flex-start;padding:15px 22px;border-right:1px solid var(--border);cursor:text}
   #heroBox .hero-search2 .hs-field:has(#heroPax){border-right:0}
   /* klik kamkoliv do buňky zaměří pole (flights.js heroInit); Kdy otevře výběr termínu (datepick.js) */
   #heroBox .hero-search2 .hs-field:has(#heroWhen){cursor:pointer}
   /* aktivní pole jednou značkou jako maketa – linka Noc u spodního okraje buňky – místo tří různých obrysů (prstenec
      kolem místa, obdélník u Kdy, rámeček u Kdo); Odkud zaoblené jako pruh, ať linka nevyčnívá z rohu (>: Kdy a Kdo
-     jsou taky :first-child, ale ve svém obalu web-only) */
+     jsou taky :first-child, ale ve svém obalu) */
   #heroBox .hero-search2>.hs-field:first-child{border-radius:20px 0 0 20px}
   #heroBox .hero-search2 .hs-field:focus-within{box-shadow:inset 0 -3px 0 var(--text)}
   #heroBox .hero-search2 :is(.pi:focus-within,.pi-dark:has(.pi-input:focus-visible),#heroWhen:focus,#heroPax:focus-visible){outline:0;box-shadow:none}

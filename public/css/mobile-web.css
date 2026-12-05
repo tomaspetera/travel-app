@@ -148,7 +148,7 @@
   /* hledání: bílý pruh s linkou Noc, Odkud a Kam přes celou šířku, Kdy | Kdo vedle sebe, Najít lety dole */
   #heroBox .hero-search2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;max-width:none;margin:18px 0 0;padding:0;
     border:1.5px solid #14161F;border-radius:20px;background:var(--card)}
-  #heroBox .hero-search2>.web-only{display:contents}
+  #heroBox .hero-search2>:is(.web-only,.hs-when){display:contents}
   #heroBox .hero-search2 .hs-field{position:relative;justify-content:flex-start;min-height:72px;padding:12px 18px;border-bottom:1px solid var(--border);cursor:text}
   #heroBox .hero-search2>.hs-field{grid-column:1/-1}
   #heroBox .hero-search2>.hs-field:first-child{border-radius:19px 19px 0 0}
