@@ -140,6 +140,10 @@ test('flexOf, label a code: souhrn pole Kdy a hodnota v hlavičce Přehledu (tam
   assert.equal(D.label(ow, T).aria, '12. 12., jen tam, ± 2 dny, odlet so 12. 12.');
   assert.equal(D.code(ow, T), '2026-12-12~2');
   assert.equal(D.label(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-12' }), T).sub, 'týž den');
+  // starý koncept z dřívějších polí data s návratem před odletem: ne „12.–9. 12., -3 noci“ (hledání ho zastaví hláškou)
+  const bad = D.label(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-09' }), T);
+  assert.deepEqual([bad.txt, bad.sub, bad.back], ['12. 12.', 'návrat před odletem', undefined]);
+  assert.doesNotMatch(bad.aria, /-\d/);
 });
 
 test('initial, result a summary: výběr z formuláře a zpět do formuláře (Jen tam: návrat = odlet + 7)', () => {
@@ -172,6 +176,12 @@ test('initial, result a summary: výběr z formuláře a zpět do formuláře (J
   st.sel = { out: '2026-12-12', back: null, oneway: true };
   assert.deepEqual(plain(D.result(st, T)), { dateMode: 'exact', trip: 'oneway', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 2 });
 
+  // otevřeno z poloviny Zpět v Letech (edit): souhrn řekne, že další klepnutí změní jen návrat; po klepnutí zase noci
+  const ed = { tab: 'exact', xFlex: 0, sel: { out: '2026-12-12', back: '2026-12-19', oneway: false, edit: true } };
+  assert.deepEqual(plain(D.summary(ed, T, form())), ['so 12. 12. – so 19. 12.', 'vyber nový den návratu']);
+  assert.deepEqual(plain(D.summary({ ...ed, sel: D.tap(ed.sel, '2026-12-22', T) }, T, form())), ['so 12. 12. – út 22. 12.', '10 nocí']);
+  assert.deepEqual(plain(D.summary({ ...ed, sel: { ...ed.sel, oneway: true, back: null } }, T, form())), ['so 12. 12.', 'jen tam']);
+
   const back = D.initial(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 9 }), T);
   assert.deepEqual(plain(back.sel), { out: '2026-12-12', back: '2026-12-19', oneway: false });
   assert.equal(back.xFlex, 3, '± nejvýš 3 dny');
@@ -197,6 +207,9 @@ test('napojení: formulář Lety a hlavička Přehledu čtou a píšou stav jen 
   assert.match(fl, /half\('Zpět', l\.back, l\.sub\)/);
   assert.ok(html.indexOf('js/datepick.js') > html.indexOf('js/searchhelp.js') && html.indexOf('js/datepick.js') < html.indexOf('js/flights.js'));
   assert.doesNotMatch(html, /id="(quickRange|exactField|flexField|dateModeLbl)"/);
+  // Kdy v HTML před Délkou pobytu – na počítači (desktop.css) se kreslí před ní, pořadí Tab musí odpovídat (WCAG 2.4.3);
+  // telefon to nemění (Délka pobytu je sf-ref pod Upřesnit)
+  assert.ok(html.indexOf('id="whenField"') < html.indexOf('id="lenField"'));
   // přístupnost okna: skupiny se jménem, živý souhrn, neaktivní dny a Hotovo aria-disabled (fokus nezmizí)
   assert.match(dp, /role="group" aria-label="Okolní dny"/);
   assert.match(dp, /role="group" aria-label="Termín"/);
@@ -233,11 +246,19 @@ test('panel na počítači: klik do prázdna ho nezavře, fokus jinam a Escape, 
   // fokus jinam zavře panel na dokumentu (focusin), ne focusout panelu: Shift+Tab z panelu skončí na poli, kde panel zůstane,
   // a další Shift+Tab z pole už focusout panelu nedá – panel by zakryl zaměřený prvek pod sebou (WCAG 2.4.11). Jen prvek
   // v pořadí Tab: klik na štítek pole / text stránky dá fokus poli nebo <main tabindex="-1"> – to ne
-  assert.match(dp, /const fin = e => \{ const t = e\.target; if \(!el\.contains\(t\) && t !== anchor && t\.tabIndex >= 0\) close\(\); \};/);
+  assert.match(dp, /const fin = e => \{ const t = e\.target; if \(!el\.contains\(t\) && t !== anchor && t\.tabIndex >= 0\) keep\(\); \};/);
   assert.match(dp, /document\.addEventListener\('focusin', fin, true\);/);
   assert.match(dp, /document\.removeEventListener\('focusin', fin, true\)/);
   assert.doesNotMatch(dp, /addEventListener\('focusout'/);
   assert.match(css, /@media \(min-width:1024px\)\{[\s\S]*\.kdy-pop:focus\{outline:none\}/);
+  // klik vedle, fokus jinam i druhý klik na pole úplný výběr uloží jako Hotovo (result → onDone): uživatel vybere data a hned
+  // klikne na Najít lety – hledalo se dřív výchozí Příští 2 měsíce. Rozdělaný výběr (result null) zahodí. Klik vedle uloží
+  // až při click (zachycení, před obsluhou cíle): Lety po uložení přestaví formulář a Najít lety by ujelo pod myší
+  assert.match(dp, /const keep = later => \{\s*const r = result\(st, today\);\s*close\(\);\s*if \(!r\) return;\s*if \(!later\) return onDone\(r\);/);
+  assert.match(dp, /const go = \(\) => \{ if \(todo\) \{ todo = false; onDone\(r\); \} \};\s*document\.addEventListener\('click', go, \{ capture: true, once: true \}\);/);
+  assert.match(dp, /const outside = e => \{ if \(!el\.contains\(e\.target\)[^\n]*\) keep\(true\); \};/);
+  assert.match(dp, /if \(pop\) \{ const same = pop\.anchor === anchor; pop\.keep\(\); if \(same\) return; \}/);
+  assert.match(dp, /pop = \{ el, anchor, keep, off:/);
   // Escape na dokumentu jen po dobu otevření: s fokusem v panelu nebo na poli zavře a vrátí fokus poli (a dál ho nepustí);
   // s fokusem jinde panel zavře potichu a Escape nechá tomu, komu patří (našeptávač Kam, okno Cestující)
   assert.match(dp, /const esc = e => \{ if \(e\.key !== 'Escape'\) return; const a = document\.activeElement; if \(el\.contains\(a\) \|\| a === anchor\) \{ e\.stopPropagation\(\); close\(true\); \} else close\(\); \};/);

@@ -1246,6 +1246,8 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
 .kdy-d.back.pair::before{inset:0 50% 0 0}
 .kdy-d.now>span{box-shadow:inset 0 0 0 1.5px currentColor}
 .kdy-d:is(.out,.back)>span{position:absolute;inset:2px;width:auto;height:auto;border-radius:14px;background:var(--letsi-tlacitko,var(--text));color:var(--letsi-tlacitko-text,var(--bg));font-weight:700;box-shadow:none}
+/* list na tabletu (okno 720 px): dlaždice nejvýš 56 px široká – přes celou buňku vypadala jako pruh, ne jako den */
+.modal>.kdy .kdy-d:is(.out,.back)>span{inset:2px max(2px,calc(50% - 28px))}
 .kdy-d.hol::after{content:"";position:absolute;z-index:2;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor}
 .kdy-d.hol:is(.out,.back)::after{display:none}
 .kdy-d.off{opacity:.38;cursor:default}
@@ -1256,9 +1258,12 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
 .kdy-pre b{display:block;font-size:15.5px;font-weight:600}
 .kdy-pre small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
 .kdy-r{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--border-2)}
-/* vybraná volba obrysem – rychlé volby i měsíce stejně, je to jedna volba */
-.kdy-pre.on,.kdy-mo.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+/* vybraná volba obrysem a podbarvením (jako vybraný den v kalendáři Kamkoliv, letsi.css .cd.sel) – rychlé volby i měsíce
+   stejně, je to jedna volba; fokus z klávesnice jen obrysem s mezerou, bez podbarvení */
+.kdy-pre.on,.kdy-mo.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text);background:var(--surface-2)}
 .kdy-pre.on .kdy-r{box-shadow:inset 0 0 0 6px var(--text)}
+/* fokus z klávesnice obrysem s mezerou – výchozí obrys vypadal jako vybraná volba a u měsíců nešlo poznat, která je vybraná */
+.kdy-pre:focus-visible,.kdy-mo:focus-visible{outline:2px solid var(--text);outline-offset:3px}
 .kdy-mos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kdy-mo{padding:11px 6px;border:1px solid var(--border);border-radius:14px;background:var(--btn-bg,var(--surface));color:var(--text);font:inherit;cursor:pointer}
 .kdy-mo b{display:block;font-size:15px;font-weight:600}
@@ -1295,7 +1300,13 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
   .modal>.kdy{flex:none}
   .modal>.kdy :is(.kdy-cal,.kdy-flex){flex:none;overflow:visible}
   .modal>.kdy .kdy-foot{position:sticky;bottom:0;z-index:4}
-  .modal>.kdy .kdy-sw{flex-direction:row;align-items:center}
+  .modal>.kdy .kdy-sw{flex-direction:row;align-items:center;flex:1}
+  /* bez řádku s nadpisem: ✕ vpravo v řádku se záložkami (nadpis zůstane jménem okna – modalName v app.js) */
+  .modal>.kdy .kdy-top{display:flex;align-items:center;gap:12px}
+  .modal>.kdy .kdy-head{order:1;margin:0}
+  .modal>.kdy .kdy-head h3{display:none}
+  /* dorolování k vybranému dni (datepick.js wire) mimo přilepený řádek dnů s názvem měsíce a patičku */
+  .modal>.kdy .kdy-d{scroll-margin:72px 0 80px}
   .modal>.kdy .kdy-tabs{flex:1}
   .modal>.kdy .kdy-trip{align-self:auto}
   .modal>.kdy .kdy-foot{flex-direction:row;align-items:center;gap:12px}
@@ -1307,7 +1318,7 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
 /* vedle přepínače se popisek vejde až od ~400 px; na nízkém telefonu (375 × 667) by nad ním vzal kalendáři půl týdne */
 @media (max-width:399px) and (max-height:700px){.modal>.kdy .kdy-near .kdy-h{display:none}}
 /* .btn.primary: přebije barvu tlačítka (letsi.css :root[data-brand] .btn.primary) */
-.kdy .btn.primary.kdy-done[aria-disabled="true"]{background:var(--surface-2);color:var(--muted)}
+.kdy .btn.primary.kdy-done[aria-disabled="true"]{background:var(--border);color:var(--muted)} /* neutrální – bledá Pistácie se četla jako aktivní */
 
 /* ⭐ Moje cíle a 🙈 Nezajímá mě: ⋯ u cíle (radar, Kamkoliv), štítky, pruh na Přehledu, okna s volbou a úpravou */
 .dm-btn{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border-radius:9px;border:1px solid var(--border);background:var(--btn-bg,var(--surface-2));color:var(--muted);font:800 15px/1 Inter,sans-serif;cursor:pointer}

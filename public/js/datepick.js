@@ -89,7 +89,9 @@
   function label(w, today) {
     const ret = w.trip !== 'oneway', fl = around(+w.xFlex || 0);
     if (w.dateMode === 'exact' && w.xOut) {
-      if (!ret || !w.xBack) return { txt: dm(w.xOut), sub: list(' · ', 'jen tam', fl), aria: list(', ', dm(w.xOut), 'jen tam', fl, `odlet ${dDm(w.xOut)}`), out: dDm(w.xOut) };
+      // návrat před odletem (starý koncept z dřívějších polí data): hledání ho zastaví hláškou, pole neukáže záporné noci
+      const bad = ret && w.xBack && w.xBack < w.xOut, one = bad ? 'návrat před odletem' : 'jen tam';
+      if (!ret || !w.xBack || bad) return { txt: dm(w.xOut), sub: list(' · ', one, fl), aria: list(', ', dm(w.xOut), one, fl, `odlet ${dDm(w.xOut)}`), out: dDm(w.xOut) };
       const n = nights(H().diffDays(w.xOut, w.xBack)), txt = H().dmRange(w.xOut, w.xBack);
       return { txt, sub: list(' · ', n, fl), aria: list(', ', txt, n, fl, `tam ${dDm(w.xOut)}`, `zpět ${dDm(w.xBack)}`), out: dDm(w.xOut), back: dDm(w.xBack) };
     }
@@ -133,7 +135,8 @@
     const r = result(st, today);
     if (!r) return st.sel.out ? [`${dDm(st.sel.out)} – …`, `vyber den návratu (nejvýš ${MAX_NIGHTS} nocí)`] : ['Vyber den odletu', st.sel.oneway ? 'jen tam' : 'potom den návratu'];
     const w = { ...when, ...r }, l = label(w, today);
-    if (r.dateMode === 'exact') return [l.back ? `${l.out} – ${l.back}` : l.out, l.sub];
+    // otevřeno z poloviny Zpět v Letech (edit): další klepnutí změní jen návrat – říct to, jako Skyscanner u pole Návrat
+    if (r.dateMode === 'exact') return [l.back ? `${l.out} – ${l.back}` : l.out, st.sel.edit && !st.sel.oneway ? 'vyber nový den návratu' : l.sub];
     return [l.txt, l.txt.startsWith('odlet ') ? l.sub : `odlet ${dm(w.dFrom)} – ${dm(w.dTo)} · ${l.sub}`];
   }
 
@@ -160,7 +163,7 @@
           <div class="seg kdy-trip" role="group" aria-label="Cesta"><button type="button" data-trip="return">Tam i zpět</button><button type="button" data-trip="oneway">Jen tam</button></div></div>
       </div>
       <div class="kdy-cal">${WD}<button type="button" class="kdy-nav" data-nav="-1" aria-label="Předchozí měsíc">‹</button><button type="button" class="kdy-nav" data-nav="1" aria-label="Další měsíc">›</button><div class="kdy-ms">${cal}</div>${LEG}</div>
-      <div class="kdy-flex"><div class="kdy-h">Odlet kdykoliv během</div><div class="kdy-pres">${pre}</div><div class="kdy-h">Celý měsíc</div><div class="kdy-mos">${mo}</div></div>
+      <div class="kdy-flex"><div class="kdy-h">Odlet kdykoliv</div><div class="kdy-pres">${pre}</div><div class="kdy-h">Celý měsíc</div><div class="kdy-mos">${mo}</div></div>
       <div class="kdy-foot">
         <div class="kdy-near"><span class="kdy-h" aria-hidden="true">Okolní dny</span><div class="seg" role="group" aria-label="Okolní dny">${NEAR.map((t, i) => `<button type="button" data-fl="${i}">${t}</button>`).join('')}</div></div>
         <div class="kdy-sum" aria-live="polite"><b></b><span></span></div>
@@ -246,9 +249,12 @@
       paint(); t.focus();
     });
     paint();
-    // fokus dovnitř: vybraný den (jinak dnešek), ve Flexibilně vybraná volba; na telefonu měsíc dne nahoru v seznamu
+    // fokus dovnitř: vybraný den (jinak dnešek), ve Flexibilně vybraná volba; na telefonu měsíc dne nahoru v seznamu. Na šířku
+    // roluje celý list (flights.css, max-height:500px) – posun měsíce nahoru by schoval záložky, jen dorolovat k dni mimo dohled
     const t = st.tab === 'exact' ? days.find(x => x.dataset.d === focusD) : $r('[data-fx].on') || $r('[data-tab].on');
-    if (st.tab === 'exact' && t && !root.closest('.kdy-pop')) t.closest('.kdy-m').scrollIntoView({ block: 'start' });
+    if (st.tab === 'exact' && t && !root.closest('.kdy-pop')) {
+      if (matchMedia('(max-height:500px)').matches) t.scrollIntoView({ block: 'nearest' }); else t.closest('.kdy-m').scrollIntoView({ block: 'start' });
+    }
     if (t) t.focus({ preventScroll: true });
   }
 
@@ -262,12 +268,12 @@
   }
   /**
    * Otevře výběr: when = stav formuláře (getForm nebo hlavička), anchor = pole (panel pod ním, fokus po zavření), today,
-   * onDone(w) jen po Hotovo, tripFlex = Tam i zpět | Jen tam i u Flexibilně (Lety), back = otevřeno z poloviny Zpět (Lety:
-   * první klepnutí změní jen návrat, tap). Bez změny zavře ✕, Escape, klepnutí vedle a Zpět (telefon); druhé klepnutí na
-   * pole panel zavře.
+   * onDone(w) po Hotovo (na počítači i po kliku vedle a fokusu jinam, je-li výběr úplný), tripFlex = Tam i zpět | Jen tam
+   * i u Flexibilně (Lety), back = otevřeno z poloviny Zpět (Lety: první klepnutí změní jen návrat, tap). Bez změny zavře ✕,
+   * Escape a Zpět (telefon); druhé klepnutí na pole panel zavře jako klik vedle.
    */
   function open({ when, anchor, today, onDone, tripFlex = false, back = false }) {
-    if (pop) { const same = pop.anchor === anchor; close(); if (same) return; }
+    if (pop) { const same = pop.anchor === anchor; pop.keep(); if (same) return; } // klik na pole zavře jako klik vedle
     const st = { ...initial(when, today), tripFlex };
     if (back && st.sel.back) st.sel.edit = true;
     const mq = matchMedia('(min-width:1024px)');
@@ -284,22 +290,38 @@
     el.tabIndex = -1;
     el.innerHTML = html(today);
     anchor.closest('.hs-field,.field').append(el);
+    // klik vedle a fokus jinam úplný výběr uloží jako Hotovo: uživatel vybere data a hned klikne na Najít lety vedle pole –
+    // hledání musí vzít termín, který viděl v kalendáři. Rozdělaný výběr (jen odlet) zahodí; Escape a ✕ jen zavřou.
+    // later (klik vedle): uložit až při click (zachycení – před obsluhou cíle). Lety po uložení přestaví formulář (ukáže nebo
+    // skryje Délku pobytu) a mezi pointerdown a pointerup by Najít lety ujelo pod myší – klik by se ztratil. Bez kliku
+    // (posun prstem, tažení) po puštění
+    const keep = later => {
+      const r = result(st, today);
+      close();
+      if (!r) return;
+      if (!later) return onDone(r);
+      let todo = true;
+      const go = () => { if (todo) { todo = false; onDone(r); } };
+      document.addEventListener('click', go, { capture: true, once: true });
+      document.addEventListener('pointercancel', go, { capture: true, once: true });
+      document.addEventListener('pointerup', () => setTimeout(go, 300), { capture: true, once: true });
+    };
     // štítek pole (<label for>) klikem pole sám otevře/zavře – tady by ho zavřel a hned znovu otevřel bez rozdělaného výběru
-    const outside = e => { if (!el.contains(e.target) && !anchor.contains(e.target) && ![...anchor.labels].some(l => l.contains(e.target))) close(); };
+    const outside = e => { if (!el.contains(e.target) && !anchor.contains(e.target) && ![...anchor.labels].some(l => l.contains(e.target))) keep(true); };
     // Escape s fokusem v panelu nebo na poli (Shift+Tab z panelu ho nezavře) panel zavře a fokus vrátí poli; s fokusem jinde
     // ho zavře potichu a Escape nechá tomu, komu patří (našeptávač Kam, okno Cestující)
     const esc = e => { if (e.key !== 'Escape') return; const a = document.activeElement; if (el.contains(a) || a === anchor) { e.stopPropagation(); close(true); } else close(); };
     // fokus jinam panel zavře – i další Shift+Tab z pole, kam se z panelu vrátil (focusout panelu ten už nepozná a panel by
     // zakryl zaměřený prvek pod sebou). Jen prvek v pořadí Tab: klik do textu stránky dá fokus <main tabindex="-1"> (klik
     // vedle panel zavře sám, outside), klik na štítek pole fokus poli
-    const fin = e => { const t = e.target; if (!el.contains(t) && t !== anchor && t.tabIndex >= 0) close(); };
+    const fin = e => { const t = e.target; if (!el.contains(t) && t !== anchor && t.tabIndex >= 0) keep(); };
     // okno zúžené pod 1024 px: styly panelu platí jen od 1024 px (desktop-flights.css), bez nich by se kreslil v poli
     const narrow = () => close(el.contains(document.activeElement));
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', esc, true);
     document.addEventListener('focusin', fin, true);
     mq.addEventListener('change', narrow);
-    pop = { el, anchor, off: () => {
+    pop = { el, anchor, keep, off: () => {
       document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', esc, true);
       document.removeEventListener('focusin', fin, true); mq.removeEventListener('change', narrow);
     } };

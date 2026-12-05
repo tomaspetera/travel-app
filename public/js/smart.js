@@ -312,8 +312,10 @@
     const monthRange = m => {
       let y = +today.slice(0, 4);
       if (m < +today.slice(5, 7) - 1) y++;
-      const from = `${y}-${pad(m + 1)}-01`, to = `${y}-${pad(m + 1)}-${pad(lastDay(y, m))}`;
-      return { from: from < today ? today : from, to };
+      // konec nejvýš dnes + 359 jako Recs.monthRange: „v listopadu“ 1.–5. 12. by jinak skončilo hláškou „Konec rozsahu je
+      // příliš daleko“ (flights.js)
+      const from = `${y}-${pad(m + 1)}-01`, to = `${y}-${pad(m + 1)}-${pad(lastDay(y, m))}`, max = addDays(today, 359);
+      return { from: from < today ? today : from, to: to < max ? to : max };
     };
     // začátkem / v polovině / koncem měsíce: jen ta třetina (1.–10., 10.–20., od 20.)
     // („na začátku / na konci / ke konci / uprostřed prosince“ – jinak by z „začátku“ bylo místo)

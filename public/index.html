@@ -503,6 +503,14 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
               </div>
               <div class="faint" id="mlInfo" style="font-size:12px;margin-top:6px"></div>
             </div>
+            <!-- Kdy: souhrn termínu, klepnutí otevře výběr (datepick.js) – kalendář přesných dat, nebo rychlé volby a měsíce -->
+            <div class="field" id="whenField">
+              <label id="whenLab" for="whenBtn">Kdy</label>
+              <button type="button" class="input when-btn" id="whenBtn" aria-haspopup="dialog" aria-expanded="false">Příští 2 měsíce</button>
+              <!-- termín pro getForm/setForm (jako #adults u Cestujících); mění ho jen výběr Kdy (flights.js whenSet) a setForm.
+                   hidden, ne skryté pole data: neplatné datum s min by potichu zablokovalo odeslání bez viditelné chyby -->
+              <input type="hidden" id="dateMode" value="flex"><input type="hidden" id="xOut"><input type="hidden" id="xBack"><input type="hidden" id="xFlex" value="0"><input type="hidden" id="dFrom"><input type="hidden" id="dTo">
+            </div>
             <div class="field sf-ref" id="lenField">
               <label>Délka pobytu</label>
               <div class="seg wrap" id="lenPreset" role="group" aria-label="Délka pobytu">
@@ -519,14 +527,6 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
                 <input class="input sm" type="number" id="nMin" min="0" max="45" value="5" aria-label="Nejméně nocí"> – <input class="input sm" type="number" id="nMax" min="0" max="45" value="9" aria-label="Nejvíc nocí"> nocí
               </div>
               <button type="button" class="linkbtn len-leave" id="leavePlan"><span class="ico i-kalendar" aria-hidden="true"></span> Kdy si vzít dovolenou – nejvíc volna za nejmíň dní</button>
-            </div>
-            <!-- Kdy: souhrn termínu, klepnutí otevře výběr (datepick.js) – kalendář přesných dat, nebo rychlé volby a měsíce -->
-            <div class="field" id="whenField">
-              <label id="whenLab" for="whenBtn">Kdy</label>
-              <button type="button" class="input when-btn" id="whenBtn" aria-haspopup="dialog" aria-expanded="false">Příští 2 měsíce</button>
-              <!-- termín pro getForm/setForm (jako #adults u Cestujících); mění ho jen výběr Kdy (flights.js whenSet) a setForm.
-                   hidden, ne skryté pole data: neplatné datum s min by potichu zablokovalo odeslání bez viditelné chyby -->
-              <input type="hidden" id="dateMode" value="flex"><input type="hidden" id="xOut"><input type="hidden" id="xBack"><input type="hidden" id="xFlex" value="0"><input type="hidden" id="dFrom"><input type="hidden" id="dTo">
             </div>
           </div>
 
