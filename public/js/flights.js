@@ -773,8 +773,8 @@
   }
   /* Kdy: výběr termínu (datepick.js) – kalendář přesných dat nebo rychlé volby a měsíce; termín zůstává v hidden polích
      #dateMode #xOut #xBack #xFlex #dFrom #dTo, takže hledání, koncept, Nedávno i hlídání ho čtou jako dřív */
-  function whenOpen() { DatePick.open({ when: getForm(), anchor: $('#whenBtn'), today: today(), onDone: whenSet }); }
-  // Hotovo: jen pole termínu (+ Cesta u přesných dat – Jen tam), zbytek formuláře zůstane; setForm by znovu načítal
+  function whenOpen() { DatePick.open({ when: getForm(), anchor: $('#whenBtn'), today: today(), onDone: whenSet, tripFlex: true }); }
+  // Hotovo: jen pole termínu a Cesta (Tam i zpět | Jen tam z výběru), zbytek formuláře zůstane; setForm by znovu načítal
   // náhled letišť a zapomněl vyřazená
   function whenSet(w) {
     if (w.trip && $('#tripType .on').dataset.v !== 'multi') $$('#tripType button').forEach(b => b.classList.toggle('on', b.dataset.v === w.trip));
@@ -789,7 +789,8 @@
     const b = $('#whenBtn'); if (!b) return;
     const l = DatePick.label(f, today());
     const half = (lab, txt, sub) => `<span class="wb-h">${ikona('kalendar')}<span class="wb-t">${lab ? `<small class="wb-l">${lab}</small>` : ''}<b>${esc(txt)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></span>`;
-    b.innerHTML = l.back ? half('Tam', l.out, f.xFlex ? `± ${f.xFlex} ${f.xFlex === 1 ? 'den' : 'dny'}` : '') + half('Zpět', l.back, l.sub.split(' · ')[0]) : half('', l.txt, l.sub);
+    // jen tam „so 12. 12.“ s dnem v týdnu jako poloviny Tam | Zpět (l.out), volný termín l.txt
+    b.innerHTML = l.back ? half('Tam', l.out, f.xFlex ? `± ${f.xFlex} ${f.xFlex === 1 ? 'den' : 'dny'}` : '') + half('Zpět', l.back, l.sub.split(' · ')[0]) : half('', l.out || l.txt, l.sub);
     b.setAttribute('aria-label', `Kdy: ${l.aria}`);
   }
   // Zavazadla: none = jen malé pod sedadlo (starší uložená hledání a hlídané ceny pole nemají).

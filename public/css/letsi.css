@@ -411,6 +411,9 @@
 /* Shrnutí a Před cestou („stačí OP“, „✔ 0/23“, splněno): pěna s textem místo smaragdové #047857, kterou paleta nezná */
 :root[data-brand="letsi"] :is(.ec-ok,.b.ec-ok,.pt-prog,.pt-v-ok){background:var(--surface-2);color:var(--text)}
 /* výběr termínu Kdy (flights.css .kdy-*): noci mezi odletem a návratem pásem Pistácie s textem Noc jako zvýraznění
-   v identitě; v tmavém režimu tlumený pás – plná Pistácie patří krajním dnům (barva tlačítka) */
+   v identitě; v tmavém režimu tlumený pás a okolní dny slabším tónem Pistácie – plná Pistácie patří krajním dnům (barva
+   tlačítka); šedé #343A48 a --surface-2 s plochou listu a víkendy skoro splývaly (1,4 a 1,2 : 1) */
 :root[data-brand="letsi"][data-theme="light"]{--kdy-pas:var(--letsi-pistacie)}
-:root[data-brand="letsi"][data-theme="dark"]{--kdy-pas:#343A48}
+:root[data-brand="letsi"][data-theme="dark"]{--kdy-pas:color-mix(in srgb,var(--letsi-pistacie) 26%,transparent);--kdy-near:color-mix(in srgb,var(--letsi-pistacie) 13%,transparent)}
+/* pole Kdy po zavření listu dotykem: fokus se vrací (správně), rámeček jen u klávesnice */
+:root[data-brand="letsi"] .when-btn:focus:not(:focus-visible){border-color:var(--input-line);box-shadow:none}

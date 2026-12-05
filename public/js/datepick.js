@@ -81,13 +81,14 @@
    * Souhrn pole Kdy z formuláře w (dateMode, trip, xOut, xBack, xFlex, dFrom, dTo, nMin, nMax) → { txt, sub, aria, out?, back? }.
    * Přesná data „12. 12. – 19. 12.“ + „7 nocí · ± 1 den“ (out / back s dnem v týdnu pro poloviny Tam | Zpět v Letech), jen
    * tam „12. 12.“ + „jen tam“, rychlá volba, měsíc nebo svátek jménem, jiný rozsah „odlet 12. 12. – 2. 3.“ (ne jako přesná data).
+   * aria s daty, jak je pole ukazuje („so 12. 12.“) – hlasové ovládání zná jen to, co je vidět (WCAG 2.5.3).
    */
   function label(w, today) {
     const ret = w.trip !== 'oneway', fl = around(+w.xFlex || 0);
     if (w.dateMode === 'exact' && w.xOut) {
-      if (!ret || !w.xBack) return { txt: dm(w.xOut), sub: list(' · ', 'jen tam', fl), aria: list(', ', `jen tam ${long(w.xOut)}`, fl), out: dDm(w.xOut) };
+      if (!ret || !w.xBack) return { txt: dm(w.xOut), sub: list(' · ', 'jen tam', fl), aria: list(', ', `jen tam ${dDm(w.xOut)}`, fl), out: dDm(w.xOut) };
       const n = nights(H().diffDays(w.xOut, w.xBack));
-      return { txt: `${dm(w.xOut)} – ${dm(w.xBack)}`, sub: list(' · ', n, fl), aria: list(', ', `tam ${long(w.xOut)}`, `zpět ${long(w.xBack)}`, n, fl), out: dDm(w.xOut), back: dDm(w.xBack) };
+      return { txt: `${dm(w.xOut)} – ${dm(w.xBack)}`, sub: list(' · ', n, fl), aria: list(', ', `tam ${dDm(w.xOut)}`, `zpět ${dDm(w.xBack)}`, n, fl), out: dDm(w.xOut), back: dDm(w.xBack) };
     }
     const P = H().WHEN_PRESETS, k = flexOf(w, today), lw = !k && H().holidayOf(w, today);
     const txt = k ? (P[k] ? P[k].label : monthName(k)) : lw ? `${lw.name} ${H().dmRange(lw.start, lw.end)}` : `odlet ${dm(w.dFrom)} – ${dm(w.dTo)}`;
@@ -115,10 +116,11 @@
   /**
    * Stav výběru st → výsledek pro formulář (onDone), nebo null, dokud u přesných dat chybí den (Hotovo neaktivní). Jen tam:
    * návrat = odlet + 7 (jako setForm), ať pozdější přepnutí na Tam i zpět nedá návrat před odletem. Flexibilně bez volby
-   * (jiný rozsah z formuláře) → jen { dateMode: 'flex' } – rozsah zůstane.
+   * (jiný rozsah z formuláře) → jen { dateMode: 'flex', trip } – rozsah zůstane. Cesta u Flexibilně podle přepínače jen
+   * s st.tripFlex (Lety); hlavička Přehledu jen tam s volným termínem uložit neumí (SearchHelp.heroWhen), tam vždy zpáteční.
    */
   function result(st, today) {
-    if (st.tab === 'flex') return { ...H().heroWhen(st.flex, today), dateMode: 'flex' };
+    if (st.tab === 'flex') return { ...H().heroWhen(st.flex, today), dateMode: 'flex', trip: st.tripFlex && st.sel.oneway ? 'oneway' : 'return' };
     const { out, back, oneway } = st.sel;
     if (!out || (!oneway && !back)) return null;
     return { dateMode: 'exact', trip: oneway ? 'oneway' : 'return', xOut: out, xBack: oneway ? add(out, 7) : back, xFlex: st.xFlex };
@@ -126,7 +128,7 @@
   /** Řádek nad Hotovo [tučně, podřádek]: co výběr znamená, nebo co ještě chybí. when = formulář (noci, cesta, rozsah). */
   function summary(st, today, when) {
     const r = result(st, today);
-    if (!r) return st.sel.out ? [`${dDm(st.sel.out)} – ?`, `vyber den návratu (nejvýš ${MAX_NIGHTS} nocí)`] : ['Vyber den odletu', st.sel.oneway ? 'jen tam' : 'potom den návratu'];
+    if (!r) return st.sel.out ? [`${dDm(st.sel.out)} – …`, `vyber den návratu (nejvýš ${MAX_NIGHTS} nocí)`] : ['Vyber den odletu', st.sel.oneway ? 'jen tam' : 'potom den návratu'];
     const w = { ...when, ...r }, l = label(w, today);
     if (r.dateMode === 'exact') return [l.back ? `${l.out} – ${l.back}` : l.out, l.sub];
     return [l.txt, l.txt.startsWith('odlet ') ? l.sub : `odlet ${dm(w.dFrom)} – ${dm(w.dTo)} · ${l.sub}`];
@@ -135,7 +137,8 @@
   /* ---------- okno / panel ---------- */
   const WD = `<div class="kdy-wd" aria-hidden="true">${['po', 'út', 'st', 'čt', 'pá', 'so', 'ne'].map(x => `<span>${x}</span>`).join('')}</div>`;
   const NEAR = ['přesně', '± 1 den', '± 2 dny', '± 3 dny'];
-  // stav (třídy, aria) kreslí paint() bez nového vykreslení – fokus i posun seznamu měsíců zůstanou
+  // stav (třídy, aria) kreslí paint() bez nového vykreslení – fokus i posun seznamu měsíců zůstanou; šipky ‹ › v HTML
+  // před měsíci, ať jsou v pořadí Tab před dny (na počítači stejně visí nahoře nad nimi)
   function html(today) {
     const P = H().WHEN_PRESETS;
     const cal = calMonths(today).map((k, i) => {
@@ -150,7 +153,7 @@
         <div class="kdy-sw"><div class="seg kdy-tabs" role="group" aria-label="Termín"><button type="button" data-tab="exact">Přesná data</button><button type="button" data-tab="flex">Flexibilně</button></div>
           <div class="seg kdy-trip" role="group" aria-label="Cesta"><button type="button" data-trip="return">Tam i zpět</button><button type="button" data-trip="oneway">Jen tam</button></div></div>
       </div>
-      <div class="kdy-cal">${WD}<div class="kdy-ms">${cal}</div><button type="button" class="kdy-nav" data-nav="-1" aria-label="Předchozí měsíc">‹</button><button type="button" class="kdy-nav" data-nav="1" aria-label="Další měsíc">›</button></div>
+      <div class="kdy-cal">${WD}<button type="button" class="kdy-nav" data-nav="-1" aria-label="Předchozí měsíc">‹</button><button type="button" class="kdy-nav" data-nav="1" aria-label="Další měsíc">›</button><div class="kdy-ms">${cal}</div></div>
       <div class="kdy-flex"><div class="kdy-h">Kdykoliv v období</div><div class="kdy-pres">${pre}</div><div class="kdy-h">Celý měsíc</div><div class="kdy-mos">${mo}</div></div>
       <div class="kdy-foot">
         <div class="kdy-near"><span class="kdy-h" aria-hidden="true">Okolní dny</span><div class="seg" role="group" aria-label="Okolní dny">${NEAR.map((t, i) => `<button type="button" data-fl="${i}">${t}</button>`).join('')}</div></div>
@@ -172,7 +175,8 @@
     show(monthOf(focusD));
     const $r = s => root.querySelector(s), $$r = s => root.querySelectorAll(s);
     const paint = () => {
-      root.dataset.tab = st.tab;
+      root.dataset.mode = st.tab; // ne data-tab: ten mají tlačítka záložek a [data-tab="flex"] by trefil napřed kořen
+      root.classList.toggle('kdy-tf', Boolean(st.tripFlex));
       // .seg>button: aria-pressed podle třídy on doplní observer SEG_BTN v app.js
       $$r('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === st.tab));
       $$r('[data-trip]').forEach(b => b.classList.toggle('on', (b.dataset.trip === 'oneway') === st.sel.oneway));
@@ -194,8 +198,9 @@
       ms.forEach((m, i) => m.classList.toggle('vis', i === st.view || i === st.view + 1)); // počítač: dva měsíce vedle sebe
       $r('[data-nav="-1"]').setAttribute('aria-disabled', String(st.view <= 0));
       $r('[data-nav="1"]').setAttribute('aria-disabled', String(st.view >= ms.length - 2));
+      // souhrn (aria-live) jen při změně – listování měsíci by čtečka jinak pokaždé předčítala
       const [b, s] = summary(st, today, when);
-      $r('.kdy-sum b').textContent = b; $r('.kdy-sum span').textContent = s;
+      for (const [el, t] of [[$r('.kdy-sum b'), b], [$r('.kdy-sum span'), s]]) if (el.textContent !== t) el.textContent = t;
       $r('.kdy-done').setAttribute('aria-disabled', String(!result(st, today)));
     };
     root.addEventListener('click', e => {
@@ -206,7 +211,12 @@
       else if (ds.d) { st.sel = tap(st.sel, ds.d, today); focusD = ds.d; }
       else if (ds.fl) st.xFlex = +ds.fl;
       else if (ds.fx) st.flex = ds.fx;
-      else if (ds.nav) { if (b.getAttribute('aria-disabled') !== 'true') st.view += +ds.nav; }
+      else if (ds.nav) {
+        if (b.getAttribute('aria-disabled') !== 'true') st.view += +ds.nav;
+        // den v pořadí Tab (roving tabindex) ve skrytém měsíci by Tab přeskočil celý kalendář – první povolený den vlevo
+        const mi = monthOf(focusD), vd = [...ms[st.view].querySelectorAll('[data-d]')];
+        if (mi !== st.view && mi !== st.view + 1) focusD = (vd.find(x => !dayState(x.dataset.d, today, st.sel).off) || vd[0]).dataset.d;
+      }
       else if (b.classList.contains('kdy-done')) {
         const r = result(st, today);
         // Hotovo bez disabled (fokus nezmizí) – jen řekne, co chybí (aria-live)
@@ -241,15 +251,17 @@
     if (!pop) return;
     const p = pop;
     pop = null; p.off(); p.el.remove();
+    p.anchor.setAttribute('aria-expanded', 'false');
     if (focus) p.anchor.focus();
   }
   /**
    * Otevře výběr: when = stav formuláře (getForm nebo hlavička), anchor = pole (panel pod ním, fokus po zavření), today,
-   * onDone(w) jen po Hotovo. Bez změny zavře ✕, Escape, klepnutí vedle a Zpět (telefon); druhé klepnutí na pole panel zavře.
+   * onDone(w) jen po Hotovo, tripFlex = Tam i zpět | Jen tam i u Flexibilně (Lety). Bez změny zavře ✕, Escape, klepnutí
+   * vedle a Zpět (telefon); druhé klepnutí na pole panel zavře.
    */
-  function open({ when, anchor, today, onDone }) {
+  function open({ when, anchor, today, onDone, tripFlex = false }) {
     if (pop) { const same = pop.anchor === anchor; close(); if (same) return; }
-    const st = initial(when, today);
+    const st = { ...initial(when, today), tripFlex };
     if (!matchMedia('(min-width:1024px)').matches) {
       modalOpen(html(today));
       wire(document.querySelector('#modal .kdy'), st, today, when, r => { modalClose(); onDone(r); });
@@ -258,15 +270,25 @@
     // počítač: nemodální panel v buňce pole (position:relative v desktop-web.css / desktop-flights.css)
     const el = document.createElement('div');
     el.className = 'kdy-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Kdy');
+    // klik mimo tlačítko (název měsíce, mezera mezi dny, okraj) zaměří panel, ne <main> – focusout by ho jinak zavřel; Safari
+    // a Firefox na Macu dávají fokus nejbližšímu zaměřitelnému předkovi i po kliku na tlačítko
+    el.tabIndex = -1;
     el.innerHTML = html(today);
     anchor.closest('.hs-field,.field').append(el);
-    const outside = e => { if (!el.contains(e.target) && !anchor.contains(e.target)) close(); };
+    // štítek pole (<label for>) klikem pole sám otevře/zavře – tady by ho zavřel a hned znovu otevřel bez rozdělaného výběru
+    const outside = e => { if (!el.contains(e.target) && !anchor.contains(e.target) && ![...anchor.labels].some(l => l.contains(e.target))) close(); };
+    // Escape i s fokusem zpátky na poli (Shift+Tab z panelu ho nezavře)
+    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } };
     document.addEventListener('pointerdown', outside, true);
-    pop = { el, anchor, off: () => document.removeEventListener('pointerdown', outside, true) };
-    el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } });
-    el.addEventListener('focusout', e => { const t = e.relatedTarget; if (t && !el.contains(t) && t !== anchor) close(); }); // Tab ven
-    // pole ve 3. sloupci (Lety): panel by přetekl okno vpravo – posunout doleva
-    const r = el.getBoundingClientRect(), right = document.documentElement.clientWidth - 16;
+    document.addEventListener('keydown', esc, true);
+    pop = { el, anchor, off: () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', esc, true); } };
+    anchor.setAttribute('aria-expanded', 'true');
+    // Tab ven: jen na prvek v pořadí Tab – klik na štítek nebo do textu stránky dá fokus <main tabindex="-1"> (a klik vedle
+    // panel zavře sám, outside)
+    el.addEventListener('focusout', e => { const t = e.relatedTarget; if (t && t.tabIndex >= 0 && !el.contains(t) && t !== anchor) close(); });
+    // panel by přetekl kartu formuláře / lištu hlavičky (nebo okno) vpravo – posunout doleva, nejvýš k levému okraji okna
+    const box = anchor.closest('.search-card,.hero-search2'), r = el.getBoundingClientRect();
+    const right = Math.min(document.documentElement.clientWidth - 16, box ? box.getBoundingClientRect().right : Infinity);
     if (r.right > right) el.style.left = `${Math.max(16 - (r.left - el.offsetLeft), el.offsetLeft - (r.right - right))}px`;
     el.scrollIntoView({ block: 'nearest' });
     wire(el.firstElementChild, st, today, when, w => { close(true); onDone(w); });

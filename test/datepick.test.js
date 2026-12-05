@@ -118,11 +118,13 @@ test('flexOf, label a code: souhrn pole Kdy a hodnota v hlavičce Přehledu (tam
   assert.equal(l.sub, '7 nocí · ± 1 den');
   assert.equal(l.out, 'so 12. 12.');
   assert.equal(l.back, 'so 19. 12.');
-  assert.match(l.aria, /^tam sobota 12\. prosince, zpět sobota 19\. prosince, 7 nocí, ± 1 den$/);
+  // jméno pole s daty, jak je pole ukazuje – hlasové ovládání zná jen viditelný text (WCAG 2.5.3)
+  assert.equal(l.aria, 'tam so 12. 12., zpět so 19. 12., 7 nocí, ± 1 den');
   assert.equal(D.code(ex, T), '2026-12-12-2026-12-19~1');
   assert.deepEqual(plain(H.heroWhen(D.code(ex, T), T)), { dateMode: 'exact', trip: 'return', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 1 });
   const ow = form({ dateMode: 'exact', trip: 'oneway', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 2 });
-  assert.deepEqual([D.label(ow, T).txt, D.label(ow, T).sub], ['12. 12.', 'jen tam · ± 2 dny']);
+  assert.deepEqual([D.label(ow, T).txt, D.label(ow, T).sub, D.label(ow, T).out], ['12. 12.', 'jen tam · ± 2 dny', 'so 12. 12.']);
+  assert.equal(D.label(ow, T).aria, 'jen tam so 12. 12., ± 2 dny');
   assert.equal(D.code(ow, T), '2026-12-12~2');
   assert.equal(D.label(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-12' }), T).sub, 'týž den');
 });
@@ -132,17 +134,24 @@ test('initial, result a summary: výběr z formuláře a zpět do formuláře (J
   assert.equal(st.tab, 'flex');
   assert.equal(st.flex, '2m');
   assert.deepEqual(plain(st.sel), { out: null, back: null, oneway: false }, 'výchozí odlet za 14 dní uživatel nevybral');
-  assert.deepEqual(plain(D.result(st, T)), { dateMode: 'flex', dFrom: '2026-12-12', dTo: '2027-02-03' });
+  assert.deepEqual(plain(D.result(st, T)), { dateMode: 'flex', dFrom: '2026-12-12', dTo: '2027-02-03', trip: 'return' });
   assert.deepEqual(plain(D.summary(st, T, form())), ['Příští 2 měsíce', 'odlet 12. 12. – 3. 2. · 5–9 nocí']);
-  assert.deepEqual(plain(D.result({ ...st, flex: '2027-02' }, T)), { dateMode: 'flex', dFrom: '2027-02-01', dTo: '2027-02-28' });
-  assert.deepEqual(plain(D.result({ ...st, flex: null }, T)), { dateMode: 'flex' }, 'jiný rozsah zůstane');
+  assert.deepEqual(plain(D.result({ ...st, flex: '2027-02' }, T)), { dateMode: 'flex', dFrom: '2027-02-01', dTo: '2027-02-28', trip: 'return' });
+  assert.deepEqual(plain(D.result({ ...st, flex: null }, T)), { dateMode: 'flex', trip: 'return' }, 'jiný rozsah zůstane');
+  // Jen tam u Flexibilně jen s tripFlex (Lety); hlavička Přehledu ho s volným termínem neuloží – tam zpáteční, i když
+  // z Přesných dat zůstal přepínač na Jen tam (a souhrn pak neslibuje „jen tam“)
+  const ow1 = { ...st, sel: { out: null, back: null, oneway: true } };
+  assert.equal(D.result({ ...ow1, tripFlex: true }, T).trip, 'oneway');
+  assert.equal(D.result(ow1, T).trip, 'return');
+  assert.deepEqual(plain(D.summary(ow1, T, form({ trip: 'oneway' }))), ['Příští 2 měsíce', 'odlet 12. 12. – 3. 2. · 5–9 nocí']);
+  assert.equal(D.summary({ ...ow1, tripFlex: true }, T, form()).at(1), 'odlet 12. 12. – 3. 2. · jen tam');
 
   st = { ...st, tab: 'exact' };
   assert.equal(D.result(st, T), null);
   assert.deepEqual(plain(D.summary(st, T, form())), ['Vyber den odletu', 'potom den návratu']);
   st.sel = D.tap(st.sel, '2026-12-12', T);
   assert.equal(D.result(st, T), null, 'chybí návrat');
-  assert.deepEqual(plain(D.summary(st, T, form())), ['so 12. 12. – ?', 'vyber den návratu (nejvýš 45 nocí)']);
+  assert.deepEqual(plain(D.summary(st, T, form())), ['so 12. 12. – …', 'vyber den návratu (nejvýš 45 nocí)']);
   st.sel = D.tap(st.sel, '2026-12-19', T);
   st.xFlex = 2;
   assert.deepEqual(plain(D.result(st, T)), { dateMode: 'exact', trip: 'return', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 2 });
@@ -168,7 +177,9 @@ test('napojení: formulář Lety a hlavička Přehledu čtou a píšou stav jen 
   assert.match(fl, /\$\('#heroWhen'\)\.value = DatePick\.code\(w, today\(\)\)/);
   assert.match(fl, /SearchHelp\.heroWhen\(\$\('#heroWhen'\)\.value, today\(\)\)/);
   for (const id of ['dateMode', 'xOut', 'xBack', 'xFlex', 'dFrom', 'dTo']) assert.match(html, new RegExp(`<input type="hidden" id="${id}"`), id);
-  assert.match(html, /<button type="button" class="input when-btn" id="whenBtn" aria-haspopup="dialog">/);
+  assert.match(html, /<button type="button" class="input when-btn" id="whenBtn" aria-haspopup="dialog" aria-expanded="false">/);
+  assert.match(html, /<button type="button" id="heroWhen" value="" aria-haspopup="dialog" aria-expanded="false"/);
+  assert.match(fl, /onDone: whenSet, tripFlex: true \}/, 'Lety: Tam i zpět | Jen tam i u Flexibilně');
   assert.ok(html.indexOf('js/datepick.js') > html.indexOf('js/searchhelp.js') && html.indexOf('js/datepick.js') < html.indexOf('js/flights.js'));
   assert.doesNotMatch(html, /id="(quickRange|exactField|flexField|dateModeLbl)"/);
   // přístupnost okna: skupiny se jménem, živý souhrn, neaktivní dny a Hotovo aria-disabled (fokus nezmizí)
@@ -178,4 +189,46 @@ test('napojení: formulář Lety a hlavička Přehledu čtou a píšou stav jen 
   assert.match(dp, /b\.setAttribute\('aria-disabled', String\(s\.off\)\)/);
   assert.match(dp, /\$r\('\.kdy-done'\)\.setAttribute\('aria-disabled'/);
   assert.match(dp, /e\.key === 'Escape'/);
+});
+
+test('Celý měsíc a Recs.monthRange: konec nikdy za hranicí hledání (dnes + 359) – každý den přestupného i nepřestupného roku', () => {
+  // v prvních 5 dnech měsíce (přes 29. 2. šesti) končil měsíc za 11 měsíců za hranicí: Hotovo a Najít lety pak skončily
+  // toastem „Konec rozsahu je příliš daleko“ (flights.js) – výběr nabízel volbu, kterou hledání vzápětí odmítlo
+  const R = c.window.Recs;
+  for (let t = '2027-01-01'; t <= '2028-12-31'; t = H.addDays(t, 1)) {
+    const max = H.addDays(t, 359), ms = D.months(t);
+    assert.ok(ms.length >= 11 && ms.length <= 12, t);
+    for (const k of ms) {
+      const r = H.heroWhen(k, t);
+      assert.ok(r.dFrom <= r.dTo && r.dTo <= max && r.dTo.slice(0, 7) === k, `${t} ${k} ${r.dTo}`);
+      // pole i hlavička termín poznají (zbytek měsíce se může krýt s Příští 2 týdny – pak se jmenuje tak, rozsah je týž)
+      assert.deepEqual(plain(H.heroWhen(D.flexOf(form(r), t), t)), plain(r), `${t} ${k}`);
+    }
+    for (let m = 1; m <= 12; m++) { const r = R.monthRange(m, t); if (r) assert.ok(r.dTo <= max, `${t} ${m}`); }
+  }
+  assert.deepEqual(plain(H.heroWhen('2027-11', T)), { dateMode: 'flex', dFrom: '2027-11-01', dTo: '2027-11-29' });
+  assert.equal(D.label(form(H.heroWhen('2027-11', T)), T).txt, 'Listopad 2027');
+});
+
+test('panel na počítači: klik do prázdna ho nezavře, Escape i z pole, aria-expanded, štítek pole, Tab po listování', () => {
+  const dp = src('js/datepick.js'), css = src('css/desktop-flights.css');
+  // klik mimo tlačítko (a v Safari / Firefoxu na Macu i na tlačítko) dá fokus nejbližšímu zaměřitelnému předkovi – musí to
+  // být panel, ne <main>, jinak focusout panel zavře a rozdělaný výběr zahodí
+  assert.match(dp, /el\.className = 'kdy-pop';[^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*el\.tabIndex = -1;/);
+  // Tab ven = fokus na prvek v pořadí Tab; klik na štítek pole / text stránky dá fokus <main tabindex="-1"> – to ne
+  assert.match(dp, /el\.addEventListener\('focusout', e => \{ const t = e\.relatedTarget; if \(t && t\.tabIndex >= 0 && !el\.contains\(t\) && t !== anchor\) close\(\); \}\)/);
+  assert.match(css, /@media \(min-width:1024px\)\{[\s\S]*\.kdy-pop:focus\{outline:none\}/);
+  // Escape na dokumentu jen po dobu otevření (i s fokusem zpátky na poli), aria-expanded v open i close
+  assert.match(dp, /document\.addEventListener\('keydown', esc, true\);/);
+  assert.match(dp, /document\.removeEventListener\('keydown', esc, true\)/);
+  assert.match(dp, /anchor\.setAttribute\('aria-expanded', 'true'\)/);
+  assert.match(dp, /p\.anchor\.setAttribute\('aria-expanded', 'false'\)/);
+  // klik na <label for> pole: ne zavřít a hned znovu otevřít (bez rozdělaného výběru)
+  assert.match(dp, /!\[\.\.\.anchor\.labels\]\.some\(l => l\.contains\(e\.target\)\)/);
+  // šipky ‹ ›: den v pořadí Tab musí zůstat ve viditelném měsíci, šipky v HTML před dny
+  assert.match(dp, /if \(mi !== st\.view && mi !== st\.view \+ 1\) focusD = /);
+  assert.ok(dp.indexOf('data-nav="-1"') < dp.indexOf('<div class="kdy-ms">'));
+  // kořen data-mode (data-tab mají tlačítka záložek)
+  assert.match(dp, /root\.dataset\.mode = st\.tab;/);
+  assert.doesNotMatch(src('css/flights.css'), /\.kdy\[data-tab=/);
 });

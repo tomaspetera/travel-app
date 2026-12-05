@@ -338,7 +338,6 @@
   :root[data-brand="letsi"] .fl-hero:first-child{margin-top:-24px}
   :root[data-brand="letsi"] .fl-hero-in{padding-inline:0}
   :root[data-brand="letsi"] :is(#view-flights .search-card,.search-card.on-hero){margin-inline:0}
-  /* Odlet mezi: rozsahy v přirozené šířce – s flex:1 (desktop.css) se osamělý „příští měsíc“ natáhl přes celý řádek */
   /* rozbalovací „Cestující, zavazadla a další“ a další seznamy: ikona Letsi místo emoji ⚙️ z flights.css (summary je
      ovládací prvek – CLAUDE.md); Místa v okolí v Objevuj ikonu nemají (trip.css, content:none má přednost) */
   details.more>summary::before{content:"";display:inline-block;width:15px;height:15px;margin-right:6px;vertical-align:-2px;background:currentColor;

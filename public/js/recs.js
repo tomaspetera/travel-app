@@ -62,15 +62,18 @@
   }
   /**
    * Termín hledání letů pro měsíc m (1–12) od dneška today ('YYYY-MM-DD'): nejbližší takový měsíc, začátek nejdřív
-   * zítra → { dFrom, dTo } | null (z měsíce zbývá míň než 3 dny – pak až za rok by bylo moc daleko).
+   * zítra, konec nejvýš dnes + 359 → { dFrom, dTo } | null (z měsíce zbývá míň než 3 dny – pak až za rok by bylo moc daleko).
    */
   function monthRange(m, today) {
     const y0 = +today.slice(0, 4), m0 = +today.slice(5, 7);
     const y = m >= m0 ? y0 : y0 + 1;
     const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const pad = n => String(n).padStart(2, '0');
-    const dTo = `${y}-${pad(m)}-${pad(last)}`;
-    const tomorrow = new Date(Date.parse(today + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+    const day = n => new Date(Date.parse(today + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+    // v prvních 5 dnech měsíce (přes 29. 2. šesti) končí měsíc za 11 měsíců až za hranicí hledání (flights.js: dTo nejvýš
+    // dnes + 359 – „Konec rozsahu je příliš daleko“); server by ho stejně uřízl
+    const end = `${y}-${pad(m)}-${pad(last)}`, max = day(359), dTo = end < max ? end : max;
+    const tomorrow = day(1);
     const first = `${y}-${pad(m)}-01`;
     const dFrom = first > tomorrow ? first : tomorrow;
     return (Date.parse(dTo) - Date.parse(dFrom)) / 864e5 >= 2 ? { dFrom, dTo } : null;

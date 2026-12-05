@@ -186,6 +186,7 @@
   #whenField{position:relative}
   .kdy-pop{position:absolute;z-index:30;top:calc(100% + 10px);left:0;width:720px;max-width:calc(100vw - 32px);padding:18px 20px 16px;
     border:1px solid var(--border-2);border-radius:22px;background:var(--surface-solid);box-shadow:var(--shadow-lg);color:var(--text);text-align:left;cursor:default}
+  .kdy-pop:focus{outline:none} /* tabindex -1 kvůli kliku do prázdna (datepick.js), obrys jen u prvků uvnitř */
   .kdy-pop .kdy-top{padding:0}
   .kdy-pop .kdy-head{display:none}
   .kdy-pop .kdy-sw{flex-direction:row;align-items:center;justify-content:space-between}
