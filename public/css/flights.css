@@ -34,7 +34,7 @@
 @media (max-width:1023px) and (display-mode: standalone){
   .hero-search2>.hs-when{display:contents}
   .hs-when .hs-field{position:relative}
-  #heroWhen{display:flex;align-items:baseline;gap:8px;width:100%;min-height:38px;padding:2px 4px;border:0;background:none;color:var(--text);
+  #heroWhen{display:flex;align-items:baseline;gap:8px;width:100%;min-height:38px;padding:7px 4px;border:0;background:none;color:var(--text);
     font:inherit;font-size:15.5px;text-align:left;cursor:pointer}
   #heroWhen::after{content:"";position:absolute;inset:0} /* klepnutí kamkoliv do buňky Kdy otevře výběr termínu */
   #heroWhenTxt{flex:none;font-weight:600}
