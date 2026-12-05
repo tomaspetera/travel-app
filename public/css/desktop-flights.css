@@ -14,7 +14,7 @@
   /* náhled věty pod Kam: na menším notebooku je sloupec jen ~260 px – náhled se lámal do 10 řádků přes „Zkus napsat“ */
   .hero-search2 .hs-field:nth-child(2) .pi-dd{right:auto;width:max(100%,400px)}
   /* čipy měst pod Odkud (bez domova): tlačítko ve výšce polí, ne natažené přes oba řádky čipů */
-  .hero-search2:has(.hs-home:not([hidden])) .btn{align-self:start;min-height:64px}
+  .hero-search2:has(.hs-home:not([hidden]))>.btn{align-self:start;min-height:64px}
   /* „Naposledy“ a „Od minula“ s odstupem pod fotkou (ne nalepené na její spodní hranu) */
   .resume{margin:18px 0 0}
   .news-line{margin:14px 2px 0}
@@ -180,6 +180,41 @@
   .modal:has(.pin-modal .pin-cards>:nth-child(3):last-child){width:min(1100px,100%)}
   /* 👥 Cestující: tři řádky se stepery – úzké okno, ne 720 px prázdna mezi popiskem a tlačítky */
   .modal:has(.pax-sheet){width:min(440px,100%)}
+
+  /* ---------- Kdy: výběr termínu jako panel pod polem (datepick.js) – nemodální, dva měsíce vedle sebe se šipkami;
+     hlavička Přehledu i Lety. Buňka pole je position:relative (hlavička desktop-web.css, Lety #whenField tady). ---------- */
+  #whenField{position:relative}
+  .kdy-pop{position:absolute;z-index:30;top:calc(100% + 10px);left:0;width:720px;max-width:calc(100vw - 32px);padding:18px 20px 16px;
+    border:1px solid var(--border-2);border-radius:22px;background:var(--surface-solid);box-shadow:var(--shadow-lg);color:var(--text);text-align:left;cursor:default}
+  .kdy-pop .kdy-top{padding:0}
+  .kdy-pop .kdy-head{display:none}
+  .kdy-pop .kdy-sw{flex-direction:row;align-items:center;justify-content:space-between}
+  .kdy-pop .kdy-tabs{width:320px}
+  .kdy-pop .kdy-trip{align-self:auto}
+  .kdy-pop :is(.kdy-cal,.kdy-flex){overflow:visible;padding:0;border:0}
+  .kdy-pop .kdy-cal{position:relative;margin-top:6px}
+  .kdy-pop .kdy-cal>.kdy-wd{display:none}
+  .kdy-pop .kdy-ms{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .kdy-pop .kdy-m{display:none}
+  .kdy-pop .kdy-m.vis{display:block}
+  .kdy-pop .kdy-m .kdy-wd{display:grid}
+  .kdy-pop .kdy-mt{margin:14px 0 6px;text-align:center}
+  .kdy-pop .kdy-d{height:38px;font-size:15px}
+  .kdy-pop .kdy-d>span{width:32px;height:32px}
+  .kdy-pop .kdy-d:is(.out,.back)>span{inset:0 4px;width:auto;height:auto;border-radius:12px}
+  .kdy-pop .kdy-nav{position:absolute;top:8px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--border-2);border-radius:11px;
+    background:var(--btn-bg,var(--surface));color:var(--text);font-family:inherit;font-size:18px;font-weight:600;line-height:1;cursor:pointer}
+  .kdy-pop .kdy-nav[data-nav="-1"]{left:0}
+  .kdy-pop .kdy-nav[data-nav="1"]{right:0}
+  .kdy-pop .kdy-nav[aria-disabled="true"]{opacity:.35;cursor:default}
+  .kdy-pop .kdy-pres{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kdy-pop .kdy-mos{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kdy-pop .kdy-foot{flex-direction:row;align-items:flex-end;gap:16px;margin-top:14px;padding:14px 0 0;background:none}
+  .kdy-pop .kdy-near{display:flex;flex-direction:column;gap:6px}
+  .kdy-pop .kdy-near .kdy-h{display:block;margin:0}
+  .kdy-pop .kdy-near .seg{width:auto}
+  .kdy-pop .kdy-sum{order:0;flex-direction:column;align-items:flex-end;flex-wrap:nowrap;gap:2px;margin-left:auto;text-align:right}
+  .kdy-pop .kdy-done{width:auto;min-height:46px;padding:0 26px}
 
   /* ---------- 📅 Kalendář Kamkoliv: měsíc zabere tolik řádků mřížky, kolik má týdnů (+ nadpis) – pod ořezaným
      krátkým měsícem (hledání od 28. 10. → říjen jen jeden týden) začne další měsíc, ne prázdná plocha vedle listopadu */

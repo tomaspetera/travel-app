@@ -159,15 +159,14 @@
   #heroBox .hs-sub{display:block;overflow:hidden;font-size:13px;line-height:1.5;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
   #heroBox .hero-search2 .pi{position:static;flex-wrap:nowrap;min-height:0;margin-top:2px;padding:0;overflow-x:auto;scrollbar-width:none}
   #heroBox .hero-search2 .pi::-webkit-scrollbar{display:none}
-  #heroBox .hero-search2 :is(.pi-input,.pi-chip),#heroWhen,#heroPaxTxt{font:600 17px/1.5 var(--letsi-pismo-text,Inter,sans-serif);color:var(--text)}
+  #heroBox .hero-search2 :is(.pi-input,.pi-chip),#heroWhenTxt,#heroPaxTxt{font:600 17px/1.5 var(--letsi-pismo-text,Inter,sans-serif);color:var(--text)}
   #heroBox .hero-search2 .pi-input{min-width:48px;padding:0}
   #heroBox .hero-search2 .pi-chip{gap:4px;padding:0;border:0;background:none}
   #heroBox #heroTo .pi-input::placeholder{color:var(--text)}
   #heroBox #heroFrom .pi-input::placeholder{color:var(--muted);font-weight:400}
-  #heroWhen{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:ellipsis}
-  #heroPax{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-  #heroPax::after{content:"";position:absolute;inset:0} /* celá buňka Kdo otevře Cestující */
-  #heroPaxTxt{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #heroWhen,#heroPax{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  #heroWhen::after,#heroPax::after{content:"";position:absolute;inset:0} /* celá buňka Kdy otevře výběr termínu, Kdo Cestující */
+  #heroWhenTxt,#heroPaxTxt{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   #heroBox .hero-search2 .btn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;margin:10px;min-height:54px;padding:0 22px;
     border-radius:14px;font-size:17px;font-weight:600}
   #heroBox .hero-search2 .btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}

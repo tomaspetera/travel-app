@@ -384,7 +384,7 @@ test('16: závěrečná kontrola – hledání bez přetékání, logo s obrysem
   // natažené (desktop-flights.css ho přiráží nahoru kvůli čipům v mřížce aplikace)
   assert.match(c, /#heroBox \.hero-search2 \.pi\{[^}]*flex-wrap:nowrap;[^}]*overflow-x:auto;scrollbar-width:none\}/);
   assert.match(c, /#heroBox \.hero-search2 \.pi::-webkit-scrollbar\{display:none\}/);
-  assert.match(c, /#heroBox \.hero-search2 \.btn\{align-self:stretch;/);
+  assert.match(c, /#heroBox \.hero-search2>\.btn\{align-self:stretch;/);
   // logo: maska jen na ::before – na odkazu by ořízla i obrys :focus-visible
   const logo = /\.web-logo\{([^}]*)\}/.exec(c)[1];
   assert.doesNotMatch(logo, /mask/);

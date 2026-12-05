@@ -204,7 +204,7 @@
   #heroBox .hero-search2>.web-only{display:contents}
   #heroBox .hero-search2 .hs-field{position:relative;justify-content:flex-start;padding:15px 22px;border-right:1px solid var(--border);cursor:text}
   #heroBox .hero-search2 .hs-field:has(#heroPax){border-right:0}
-  /* klik kamkoliv do buňky zaměří pole (flights.js heroInit); Kdy otevře výběr měsíce */
+  /* klik kamkoliv do buňky zaměří pole (flights.js heroInit); Kdy otevře výběr termínu (datepick.js) */
   #heroBox .hero-search2 .hs-field:has(#heroWhen){cursor:pointer}
   /* aktivní pole jednou značkou jako maketa – linka Noc u spodního okraje buňky – místo tří různých obrysů (prstenec
      kolem místa, obdélník u Kdy, rámeček u Kdo); Odkud zaoblené jako pruh, ať linka nevyčnívá z rohu (>: Kdy a Kdo
@@ -220,22 +220,21 @@
      by šlo pod ním netrefit; při psaní prohlížeč sám odroluje k poli. Našeptávač ořez nezasáhne, visí z .hs-field */
   #heroBox .hero-search2 .pi{position:static;flex-wrap:nowrap;min-height:0;margin-top:2px;padding:0;overflow-x:auto;scrollbar-width:none}
   #heroBox .hero-search2 .pi::-webkit-scrollbar{display:none}
-  #heroBox .hero-search2 :is(.pi-input,.pi-chip),#heroWhen,#heroPaxTxt{font:600 17.5px/1.5 var(--letsi-pismo-text,Inter,sans-serif);color:var(--text)}
+  #heroBox .hero-search2 :is(.pi-input,.pi-chip),#heroWhenTxt,#heroPaxTxt{font:600 17.5px/1.5 var(--letsi-pismo-text,Inter,sans-serif);color:var(--text)}
   #heroBox .hero-search2 .pi-input{min-width:48px;padding:0}
   /* našeptávač i u Odkud široký jako u Kam (desktop-flights.css): pole je ve čtyřech sloupcích užší než dřív ve dvou */
   #heroBox .hero-search2 .pi-dd{right:auto;width:max(100%,400px)}
   #heroBox .hero-search2 .pi-chip{gap:4px;padding:0;border:0;background:none}
   #heroBox #heroTo .pi-input::placeholder{color:var(--text)}
   #heroBox #heroFrom .pi-input::placeholder{color:var(--muted);font-weight:400}
-  #heroWhen{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:ellipsis}
-  #heroPax{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-  #heroPax::after{content:"";position:absolute;inset:0} /* celá buňka Kdo otevře Cestující */
-  #heroPaxTxt{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  /* stretch: bez domova by desktop-flights.css tlačítko přirazilo nahoru (čipy měst jsou tu pod pruhem, v mřížce nejsou) */
-  #heroBox .hero-search2 .btn{align-self:stretch;margin:9px;min-height:60px;padding:0 30px;border-radius:15px;font-size:17px;font-weight:600;gap:10px}
+  #heroWhen,#heroPax{display:block;width:100%;margin:2px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  #heroWhen::after,#heroPax::after{content:"";position:absolute;inset:0} /* celá buňka Kdy otevře výběr termínu, Kdo Cestující */
+  #heroWhenTxt,#heroPaxTxt{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  /* >.btn: jen Najít lety, ne Hotovo v panelu Kdy (datepick.js, leží v buňce formuláře). stretch: bez domova by desktop-flights.css tlačítko přirazilo nahoru (čipy měst jsou tu pod pruhem, v mřížce nejsou) */
+  #heroBox .hero-search2>.btn{align-self:stretch;margin:9px;min-height:60px;padding:0 30px;border-radius:15px;font-size:17px;font-weight:600;gap:10px}
   /* zaměření z klávesnice: výchozí tenký tmavý obrys na černém tlačítku v bílém pruhu nebyl vidět */
-  #heroBox .hero-search2 .btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
-  #heroBox .hero-search2 .btn::before{content:"";width:20px;height:20px;background:currentColor;
+  #heroBox .hero-search2>.btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  #heroBox .hero-search2>.btn::before{content:"";width:20px;height:20px;background:currentColor;
     -webkit-mask:url(../vendor/letsi/ikony/lupa.svg) center/contain no-repeat;mask:url(../vendor/letsi/ikony/lupa.svg) center/contain no-repeat}
   /* bez domova (první návštěva): čipy měst pod Odkud (flights.js paintHomeAsk) v jedné řadě pod pruhem (max-content –
      v úzkém poli by se zalomily do tří řádků a natáhly celý pruh do prázdna); místo jim drží dolní okraj formuláře */
@@ -340,7 +339,6 @@
   :root[data-brand="letsi"] .fl-hero-in{padding-inline:0}
   :root[data-brand="letsi"] :is(#view-flights .search-card,.search-card.on-hero){margin-inline:0}
   /* Odlet mezi: rozsahy v přirozené šířce – s flex:1 (desktop.css) se osamělý „příští měsíc“ natáhl přes celý řádek */
-  .sf-when .quick-range button{flex:0 1 auto}
   /* rozbalovací „Cestující, zavazadla a další“ a další seznamy: ikona Letsi místo emoji ⚙️ z flights.css (summary je
      ovládací prvek – CLAUDE.md); Místa v okolí v Objevuj ikonu nemají (trip.css, content:none má přednost) */
   details.more>summary::before{content:"";display:inline-block;width:15px;height:15px;margin-right:6px;vertical-align:-2px;background:currentColor;
@@ -417,8 +415,8 @@
   #heroBox #heroGreet+p{font-size:16.5px}
   #heroBox .hero-search2{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 188px 150px auto}
   #heroBox .hero-search2 .hs-field{padding:14px 16px}
-  #heroBox .hero-search2 :is(.pi-input,.pi-chip),#heroWhen,#heroPaxTxt{font-size:16px}
-  #heroBox .hero-search2 .btn{padding:0 22px}
+  #heroBox .hero-search2 :is(.pi-input,.pi-chip),#heroWhenTxt,#heroPaxTxt{font-size:16px}
+  #heroBox .hero-search2>.btn{padding:0 22px}
   #smartTry>.st-chip:nth-of-type(3){display:none}
   /* konec Přehledu: užší pravé sloupce a menší názvy svátků – „Československa“ se do pětiny řádku jinak nevejde */
   .wh-op{grid-template-columns:minmax(0,1fr) 280px;gap:14px 40px}

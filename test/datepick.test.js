@@ -1,0 +1,181 @@
+// Výběr termínu Kdy (public/js/datepick.js): čistá logika kalendáře a převod na stav formuláře Letů.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// pořadí jako v index.html: recs.js (Recs.monthRange) → searchhelp.js → datepick.js
+const c = { window: {} };
+vm.createContext(c);
+for (const f of ['recs.js', 'searchhelp.js', 'datepick.js']) vm.runInContext(readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8'), c);
+const D = c.window.DatePick, H = c.window.SearchHelp;
+const plain = (v) => JSON.parse(JSON.stringify(v));
+const src = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
+const T = '2026-12-05'; // sobota
+
+test('grid: týden od pondělí, víkendy, svátky ČR, minulost a odlet nejvýš dnes + 359', () => {
+  const g = D.grid('2026-12', T, {}, 0);
+  assert.equal(g.name, 'Prosinec 2026');
+  assert.equal(g.lead, 1, '1. 12. 2026 je úterý – jedno prázdné místo za pondělí');
+  assert.equal(g.cells.length, 31);
+  const at = (d) => g.cells[d - 1];
+  assert.deepEqual([5, 6, 7].map((d) => at(d).wknd), [true, true, false]);
+  assert.deepEqual([24, 25, 26].map((d) => Boolean(at(d).hol)), [true, true, true]);
+  assert.equal(at(23).hol, '');
+  assert.deepEqual([1, 4, 5].map((d) => at(d).off), [true, true, false], 'minulost neaktivní, dnešek jde');
+  assert.equal(at(5).today, true);
+  const last = H.addDays(T, 359);
+  assert.equal(last, '2027-11-29');
+  assert.equal(D.dayState(last, T).off, false);
+  assert.equal(D.dayState(H.addDays(T, 360), T).off, true);
+  assert.equal(D.grid('2027-03', T).lead, 0, 'březen 2027 začíná pondělím');
+});
+
+test('dayState: při výběru návratu nejvýš 45 nocí (i za hranicí odletu), role tam/zpět/noci/okolní dny', () => {
+  const out = '2027-11-20', sel = { out, back: null, oneway: false };
+  assert.equal(D.dayState(H.addDays(out, 45), T, sel).off, false, 'návrat 45 nocí po odletu jde i za dnes + 359');
+  assert.equal(D.dayState(H.addDays(out, 46), T, sel).off, true);
+  assert.equal(D.dayState('2026-12-10', T, sel).off, false, 'den před odletem jde – začne nový výběr');
+  const s = { out: '2026-12-12', back: '2026-12-19', oneway: false };
+  assert.equal(D.dayState('2026-12-12', T, s).role, 'out');
+  assert.equal(D.dayState('2026-12-19', T, s).role, 'back');
+  assert.equal(D.dayState('2026-12-15', T, s).role, 'in');
+  assert.equal(D.dayState('2026-12-11', T, s, 1).role, 'near');
+  assert.equal(D.dayState('2026-12-21', T, s, 2).role, 'near');
+  assert.equal(D.dayState('2026-12-22', T, s, 2).role, null);
+  assert.equal(D.dayState('2026-12-11', T, s, 0).role, null);
+});
+
+test('tap: první klepnutí odlet, druhé návrat, pak znovu; den před odletem = nový odlet; Jen tam jen odlet; neaktivní den nic', () => {
+  let s = { out: null, back: null, oneway: false };
+  s = D.tap(s, '2026-12-12', T);
+  assert.deepEqual(plain(s), { out: '2026-12-12', back: null, oneway: false });
+  assert.deepEqual(plain(D.tap(s, '2026-12-10', T)), { out: '2026-12-10', back: null, oneway: false });
+  assert.deepEqual(plain(D.tap(s, '2026-12-12', T)), { out: '2026-12-12', back: '2026-12-12', oneway: false }, 'týž den');
+  s = D.tap(s, '2026-12-19', T);
+  assert.deepEqual(plain(s), { out: '2026-12-12', back: '2026-12-19', oneway: false });
+  assert.deepEqual(plain(D.tap(s, '2026-12-22', T)), { out: '2026-12-22', back: null, oneway: false }, 'po návratu nový výběr');
+  assert.equal(D.tap(s, '2026-12-01', T), s, 'minulost');
+  const half = { out: '2026-12-12', back: null, oneway: false };
+  assert.equal(D.tap(half, H.addDays('2026-12-12', 46), T), half, 'víc než 45 nocí');
+  const ow = { out: '2026-12-12', back: null, oneway: true };
+  assert.deepEqual(plain(D.tap(ow, '2026-12-20', T)), { out: '2026-12-20', back: null, oneway: true });
+});
+
+test('months a calMonths: 12 celých měsíců (běžný jen když z něj zbývají aspoň 3 dny), kalendář do odletu + 359 + 45 nocí', () => {
+  assert.deepEqual(plain(D.months(T)), ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09', '2027-10', '2027-11']);
+  // z listopadu zbývají 2 dny; listopad za rok heroWhen (Recs.monthRange) nezná – nabídka končí říjnem
+  assert.deepEqual(plain(D.months('2026-11-28')).slice(0, 1).concat(D.months('2026-11-28').slice(-1)), ['2026-12', '2027-10']);
+  const cm = D.calMonths(T);
+  assert.equal(cm[0], '2026-12');
+  assert.equal(cm.at(-1), H.addDays(T, 404).slice(0, 7));
+});
+
+test('WHEN_PRESETS: výchozí „Příští 2 měsíce“ je přesně výchozí rozsah formuláře (defaultForm: +7 až +60)', () => {
+  assert.deepEqual(plain(H.WHEN_PRESETS['2m']), { label: 'Příští 2 měsíce', from: 7, to: 60 });
+  assert.match(src('js/flights.js'), /dFrom: addDays\(today\(\), 7\), dTo: addDays\(today\(\), 60\)/);
+  assert.deepEqual(Object.keys(H.WHEN_PRESETS), ['2w', '2m', '3m']);
+  assert.equal(H.WHEN_PRESETS['2w'].label, 'Příští 2 týdny');
+});
+
+test('heroWhen: rychlé volby, měsíc a přesná data (s hranicemi 359 dní a 45 nocí)', () => {
+  const W = (v) => plain(H.heroWhen(v, T));
+  assert.deepEqual(W(''), {});
+  assert.deepEqual(W('2w'), { dateMode: 'flex', dFrom: '2026-12-06', dTo: '2026-12-19' });
+  assert.deepEqual(W('2m'), { dateMode: 'flex', dFrom: '2026-12-12', dTo: '2027-02-03' });
+  assert.deepEqual(W('3m'), { dateMode: 'flex', dFrom: '2026-12-12', dTo: '2027-03-05' });
+  assert.deepEqual(W('2026-12-12-2026-12-19~1'), { dateMode: 'exact', trip: 'return', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 1 });
+  assert.deepEqual(W('2026-12-12'), { dateMode: 'exact', trip: 'oneway', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 0 });
+  assert.deepEqual(W('2026-12-05-2026-12-05'), { dateMode: 'exact', trip: 'return', xOut: '2026-12-05', xBack: '2026-12-05', xFlex: 0 });
+  assert.equal(W('2027-11-29').xOut, '2027-11-29');
+  for (const v of ['2027-11-30', '2026-12-04', '2026-12-12-2027-01-27', '2026-12-12-2026-12-11', '2026-02-30', '2026-12-12~4', 'toString', '__proto__', '2026-12-12-x'])
+    assert.deepEqual(W(v), {}, v);
+  assert.equal(W('2026-12-12-2027-01-26').xBack, '2027-01-26', '45 nocí jde');
+});
+
+const form = (o) => ({ trip: 'return', dateMode: 'flex', nMin: 5, nMax: 9, xFlex: 0, dFrom: H.addDays(T, 7), dTo: H.addDays(T, 60), ...o });
+
+test('flexOf, label a code: souhrn pole Kdy a hodnota v hlavičce Přehledu (tam a zpět přes heroWhen)', () => {
+  assert.equal(D.flexOf(form(), T), '2m');
+  assert.equal(D.code(form(), T), '', 'výchozí = prázdná hodnota');
+  assert.deepEqual(plain(D.label(form(), T)), { txt: 'Příští 2 měsíce', sub: '5–9 nocí', aria: 'Příští 2 měsíce, 5–9 nocí' });
+  const w2 = form(H.heroWhen('2w', T));
+  assert.equal(D.code(w2, T), '2w');
+  assert.equal(D.label(w2, T).txt, 'Příští 2 týdny');
+  const jan = form(H.heroWhen('2027-01', T));
+  assert.equal(D.flexOf(jan, T), '2027-01');
+  assert.equal(D.code(jan, T), '2027-01');
+  assert.equal(D.label(jan, T).txt, 'Leden 2027');
+  assert.equal(D.label(form({ trip: 'oneway' }), T).sub, 'jen tam');
+  const odd = form({ dFrom: '2026-12-08', dTo: '2027-02-03' });
+  assert.equal(D.flexOf(odd, T), null);
+  assert.equal(D.code(odd, T), '');
+  assert.equal(D.label(odd, T).txt, 'odlet 8. 12. – 3. 2.');
+
+  const ex = form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 1 });
+  const l = D.label(ex, T);
+  assert.equal(l.txt, '12. 12. – 19. 12.');
+  assert.equal(l.sub, '7 nocí · ± 1 den');
+  assert.equal(l.out, 'so 12. 12.');
+  assert.equal(l.back, 'so 19. 12.');
+  assert.match(l.aria, /^tam sobota 12\. prosince, zpět sobota 19\. prosince, 7 nocí, ± 1 den$/);
+  assert.equal(D.code(ex, T), '2026-12-12-2026-12-19~1');
+  assert.deepEqual(plain(H.heroWhen(D.code(ex, T), T)), { dateMode: 'exact', trip: 'return', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 1 });
+  const ow = form({ dateMode: 'exact', trip: 'oneway', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 2 });
+  assert.deepEqual([D.label(ow, T).txt, D.label(ow, T).sub], ['12. 12.', 'jen tam · ± 2 dny']);
+  assert.equal(D.code(ow, T), '2026-12-12~2');
+  assert.equal(D.label(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-12' }), T).sub, 'týž den');
+});
+
+test('initial, result a summary: výběr z formuláře a zpět do formuláře (Jen tam: návrat = odlet + 7)', () => {
+  let st = D.initial(form(), T);
+  assert.equal(st.tab, 'flex');
+  assert.equal(st.flex, '2m');
+  assert.deepEqual(plain(st.sel), { out: null, back: null, oneway: false }, 'výchozí odlet za 14 dní uživatel nevybral');
+  assert.deepEqual(plain(D.result(st, T)), { dateMode: 'flex', dFrom: '2026-12-12', dTo: '2027-02-03' });
+  assert.deepEqual(plain(D.summary(st, T, form())), ['Příští 2 měsíce', 'odlet 12. 12. – 3. 2. · 5–9 nocí']);
+  assert.deepEqual(plain(D.result({ ...st, flex: '2027-02' }, T)), { dateMode: 'flex', dFrom: '2027-02-01', dTo: '2027-02-28' });
+  assert.deepEqual(plain(D.result({ ...st, flex: null }, T)), { dateMode: 'flex' }, 'jiný rozsah zůstane');
+
+  st = { ...st, tab: 'exact' };
+  assert.equal(D.result(st, T), null);
+  assert.deepEqual(plain(D.summary(st, T, form())), ['Vyber den odletu', 'potom den návratu']);
+  st.sel = D.tap(st.sel, '2026-12-12', T);
+  assert.equal(D.result(st, T), null, 'chybí návrat');
+  assert.deepEqual(plain(D.summary(st, T, form())), ['so 12. 12. – ?', 'vyber den návratu (nejvýš 45 nocí)']);
+  st.sel = D.tap(st.sel, '2026-12-19', T);
+  st.xFlex = 2;
+  assert.deepEqual(plain(D.result(st, T)), { dateMode: 'exact', trip: 'return', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 2 });
+  assert.deepEqual(plain(D.summary(st, T, form())), ['so 12. 12. – so 19. 12.', '7 nocí · ± 2 dny']);
+  st.sel = { out: '2026-12-12', back: null, oneway: true };
+  assert.deepEqual(plain(D.result(st, T)), { dateMode: 'exact', trip: 'oneway', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 2 });
+
+  const back = D.initial(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 9 }), T);
+  assert.deepEqual(plain(back.sel), { out: '2026-12-12', back: '2026-12-19', oneway: false });
+  assert.equal(back.xFlex, 3, '± nejvýš 3 dny');
+  const stale = D.initial(form({ dateMode: 'exact', xOut: '2026-11-20', xBack: '2026-11-27' }), T);
+  assert.deepEqual(plain(stale.sel), { out: null, back: null, oneway: false }, 'propadlý odlet zahodí');
+  const far = D.initial(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2027-02-12' }), T);
+  assert.deepEqual(plain(far.sel), { out: '2026-12-12', back: null, oneway: false }, 'návrat za 45 nocí zahodí');
+});
+
+test('napojení: formulář Lety a hlavička Přehledu čtou a píšou stav jen přes pole Kdy', () => {
+  const fl = src('js/flights.js'), html = src('index.html'), dp = src('js/datepick.js');
+  assert.match(fl, /dateMode: \$\('#dateMode'\)\.value === 'exact' \? 'exact' : 'flex'/);
+  assert.match(fl, /xFlex: \+\$\('#xFlex'\)\.value \|\| 0/);
+  assert.match(fl, /\$\('#whenBtn'\)\.onclick = whenOpen;/);
+  assert.match(fl, /function whenSet\(w\)/);
+  assert.match(fl, /\$\('#heroWhen'\)\.value = DatePick\.code\(w, today\(\)\)/);
+  assert.match(fl, /SearchHelp\.heroWhen\(\$\('#heroWhen'\)\.value, today\(\)\)/);
+  for (const id of ['dateMode', 'xOut', 'xBack', 'xFlex', 'dFrom', 'dTo']) assert.match(html, new RegExp(`<input type="hidden" id="${id}"`), id);
+  assert.match(html, /<button type="button" class="input when-btn" id="whenBtn" aria-haspopup="dialog">/);
+  assert.ok(html.indexOf('js/datepick.js') > html.indexOf('js/searchhelp.js') && html.indexOf('js/datepick.js') < html.indexOf('js/flights.js'));
+  assert.doesNotMatch(html, /id="(quickRange|exactField|flexField|dateModeLbl)"/);
+  // přístupnost okna: skupiny se jménem, živý souhrn, neaktivní dny a Hotovo aria-disabled (fokus nezmizí)
+  assert.match(dp, /role="group" aria-label="Okolní dny"/);
+  assert.match(dp, /role="group" aria-label="Termín"/);
+  assert.match(dp, /class="kdy-sum" aria-live="polite"/);
+  assert.match(dp, /b\.setAttribute\('aria-disabled', String\(s\.off\)\)/);
+  assert.match(dp, /\$r\('\.kdy-done'\)\.setAttribute\('aria-disabled'/);
+  assert.match(dp, /e\.key === 'Escape'/);
+});

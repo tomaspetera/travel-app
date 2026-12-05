@@ -681,7 +681,8 @@
       // náhled letišť se po setForm načítá se zpožděním – do té doby platí vyřazená letiště z formuláře
       exclude: originPreview.length ? originPreview.filter(a => a.off).map(a => a.iata) : [...pendingExclude], minTemp: +($('#minTemp .on')?.dataset.t || 0),
       bags: $('#bags .on')?.dataset.b || 'none',
-      dateMode: $('#dateMode .on').dataset.v, xOut: $('#xOut').value, xBack: $('#xBack').value, xFlex: +($('#xFlex .on')?.dataset.f || 0),
+      // termín v hidden polích (index.html #whenField) – mění je jen výběr Kdy (datepick.js, whenSet) a setForm
+      dateMode: $('#dateMode').value === 'exact' ? 'exact' : 'flex', xOut: $('#xOut').value, xBack: $('#xBack').value, xFlex: +$('#xFlex').value || 0,
       // lety jen u Víc měst nebo když je uživatel upravil (výchozí se při přepnutí předvyplní z formuláře)
       legs: mlTouched || $('#tripType .on').dataset.v === 'multi' ? mlRead() : [],
     };
@@ -697,9 +698,8 @@
       f.dFrom = r ? r.dFrom : addDays(today(), 3); f.dTo = r ? r.dTo : addDays(f.dFrom, span);
     }
     if (!f.xOut || f.xOut < today()) { const n = f.xOut && f.xBack ? Math.max(0, (new Date(f.xBack) - new Date(f.xOut)) / 864e5 | 0) : 7; f.xOut = addDays(today(), 14); f.xBack = addDays(f.xOut, n); }
-    $$('#dateMode button').forEach(b => b.classList.toggle('on', b.dataset.v === f.dateMode));
-    $('#xOut').value = f.xOut; $('#xBack').value = f.xBack || addDays(f.xOut, 7);
-    $$('#xFlex button').forEach(b => b.classList.toggle('on', +b.dataset.f === (f.xFlex || 0)));
+    $('#dateMode').value = f.dateMode === 'exact' ? 'exact' : 'flex';
+    $('#xOut').value = f.xOut; $('#xBack').value = f.xBack || addDays(f.xOut, 7); $('#xFlex').value = String(f.xFlex || 0);
     fromInput.set(f.from, true); toInput.set(f.to, true);
     $('#radius').value = f.radius; $('#radiusVal').textContent = f.radius + ' km';
     $$('#tripType button').forEach(b => b.classList.toggle('on', b.dataset.v === f.trip));
@@ -728,7 +728,7 @@
   let depAfterVal = null;
   // jen v termínu z karty (odlet v předvečer nebo první volný den) – roztažený termín („3 měsíce“) už je jiné hledání
   const depAfterWin = d => Boolean(d) && $('#dFrom').value === d.date && $('#dTo').value >= d.date && $('#dTo').value <= addDays(d.date, 1)
-    && $('#tripType .on').dataset.v !== 'multi' && $('#dateMode .on').dataset.v !== 'exact';
+    && $('#tripType .on').dataset.v !== 'multi' && $('#dateMode').value !== 'exact';
   function depAfterOn() {
     return depAfterWin(depAfterVal) && $('#depAfterOn').checked;
   }
@@ -770,6 +770,27 @@
       $('#adults').dispatchEvent(new Event('change', { bubbles: true }));
     });
     paint();
+  }
+  /* Kdy: výběr termínu (datepick.js) – kalendář přesných dat nebo rychlé volby a měsíce; termín zůstává v hidden polích
+     #dateMode #xOut #xBack #xFlex #dFrom #dTo, takže hledání, koncept, Nedávno i hlídání ho čtou jako dřív */
+  function whenOpen() { DatePick.open({ when: getForm(), anchor: $('#whenBtn'), today: today(), onDone: whenSet }); }
+  // Hotovo: jen pole termínu (+ Cesta u přesných dat – Jen tam), zbytek formuláře zůstane; setForm by znovu načítal
+  // náhled letišť a zapomněl vyřazená
+  function whenSet(w) {
+    if (w.trip && $('#tripType .on').dataset.v !== 'multi') $$('#tripType button').forEach(b => b.classList.toggle('on', b.dataset.v === w.trip));
+    $('#dateMode').value = w.dateMode;
+    if (w.dateMode === 'exact') { $('#xOut').value = w.xOut; $('#xBack').value = w.xBack; $('#xFlex').value = String(w.xFlex); }
+    else if (w.dFrom) { leaveHolidayDays(); $('#dFrom').value = w.dFrom; $('#dTo').value = w.dTo; }
+    syncFormUI(); formEdited();
+    if (carMode()) refreshOrigins(); // parkování podle počtu nocí
+  }
+  // souhrn v poli Kdy; přesná data tam i zpět jako dvě poloviny Tam | Zpět (jako Skyscanner)
+  function paintWhen(f) {
+    const b = $('#whenBtn'); if (!b) return;
+    const l = DatePick.label(f, today());
+    const half = (lab, txt, sub) => `<span class="wb-h">${ikona('kalendar')}<span class="wb-t">${lab ? `<small class="wb-l">${lab}</small>` : ''}<b>${esc(txt)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></span>`;
+    b.innerHTML = l.back ? half('Tam', l.out, f.xFlex ? `± ${f.xFlex} ${f.xFlex === 1 ? 'den' : 'dny'}` : '') + half('Zpět', l.back, l.sub.split(' · ')[0]) : half('', l.txt, l.sub);
+    b.setAttribute('aria-label', `Kdy: ${l.aria}`);
   }
   // Zavazadla: none = jen malé pod sedadlo (starší uložená hledání a hlídané ceny pole nemají).
   const BAG_LBL = { cabin: 'kabinový kufr', checked: 'kufr k odbavení' };
@@ -974,36 +995,25 @@
     updateWatchBtn();
     const multi = $('#tripType .on').dataset.v === 'multi';
     const ret = $('#tripType .on').dataset.v === 'return';
-    const exact = $('#dateMode .on').dataset.v === 'exact' && !multi;
+    const exact = $('#dateMode').value === 'exact' && !multi;
     // Víc měst: místo Kam a termínu seznam letů; Odkud = začátek cesty (okruh letišť a doprava pro 1. let a návrat).
     $('#multiField').hidden = !multi;
     $('.sf-to').style.display = multi ? 'none' : '';
     $('#multiHint').hidden = !multi;
-    $('#dateMode').style.display = $('#dateModeLbl').style.display = multi ? 'none' : '';
+    $('#whenField').hidden = multi; // víc měst: každý let má vlastní datum
     $('#fromHint').textContent = multi ? 'začátek cesty – okruh letišť a doprava platí pro 1. let a návrat domů' : 'město, letiště, země nebo tvoje poloha';
     $('#lenField').style.display = ret && !exact ? '' : 'none';
     // schovaná délka pobytu (jen tam, přesná data, víc měst) mimo kontrolu formuláře – neplatné „nocí“ by jinak potichu
     // zablokovalo hledání, kde noci ani nejsou vidět
     $('#nMin').disabled = $('#nMax').disabled = !(ret && !exact);
     syncHoliday();
-    $('#flexField').style.display = exact || multi ? 'none' : '';
-    $('#exactField').hidden = !exact;
-    $('#xBackWrap').style.display = ret ? '' : 'none';
-    $('#xBackLbl').style.display = ret ? '' : 'none';
     // Dny v týdnu při přesných datech nedávají smysl.
     $('#backDaysField').style.display = ret && !exact ? '' : 'none';
     $('#outDays').closest('.field').style.display = exact || multi ? 'none' : '';
-    if (exact) {
-      const out = $('#xOut').value, back = $('#xBack').value, fl = +($('#xFlex .on')?.dataset.f || 0);
-      const n = out && back ? Math.round((new Date(back) - new Date(out)) / 864e5) : null;
-      $('#xInfo').textContent = !out ? 'Vyber datum odletu.'
-        : ret && (!back || n < 0) ? '⚠️ Návrat musí být stejný den nebo po odletu.'
-        : ret ? `${fmtDate(out)} → ${fmtDate(back)} · ${n === 0 ? 'týž den' : n === 1 ? '1 noc' : n <= 4 ? n + ' noci' : n + ' nocí'}${fl ? ` · každé datum ± ${fl} ${fl === 1 ? 'den' : 'dny'}` : ' · jen tyto dva dny'}`
-        : `odlet ${fmtDate(out)}${fl ? ` ± ${fl} ${fl === 1 ? 'den' : 'dny'}` : ' · jen tento den'}`;
-    }
     refineUi(multi);
     paintFlHero();
     const f = getForm();
+    paintWhen(f);
     // souhrn pod „Cestující, zavazadla a další“: kdo letí a s čím vždy (cena letenky na tom stojí – i výchozí
     // „1 dospělý · jen malé zavazadlo“ je dobré vidět bez rozbalení), ostatní jen když se liší od výchozího
     const bits = [!f.children && !f.infants ? SearchHelp.paxTxt(f) : SearchHelp.paxShort(f), BAG_SUM[f.bags] || BAG_SUM.none];
@@ -1390,19 +1400,8 @@
     });
     $('#mlAdd').onclick = mlAdd;
     $('#mlOpenJaw').onclick = mlOpenJaw;
-    $$('#dateMode button').forEach(b => b.onclick = () => { $$('#dateMode button').forEach(x => x.classList.toggle('on', x === b)); syncFormUI(); });
-    $$('#xFlex button').forEach(b => b.onclick = () => { $$('#xFlex button').forEach(x => x.classList.toggle('on', x === b)); syncFormUI(); });
     $$('#minTemp button').forEach(b => b.onclick = () => { setMinTemp(b.dataset.t); formEdited(); });
     $$('#bags button').forEach(b => b.onclick = () => { setBags(b.dataset.b); syncFormUI(); });
-    $('#xOut').min = today(); $('#xBack').min = today();
-    $('#xOut').onchange = () => {
-      // Posun odletu posune i návrat (zachová počet nocí), ať návrat není před odletem.
-      const prev = $('#xOut').dataset.prev, back = $('#xBack').value, out = $('#xOut').value;
-      if (prev && back && out) { const n = Math.round((new Date(back) - new Date(prev)) / 864e5); if (n >= 0) $('#xBack').value = addDays(out, n); }
-      $('#xOut').dataset.prev = out; syncFormUI();
-    };
-    $('#xOut').onfocus = () => { $('#xOut').dataset.prev = $('#xOut').value; };
-    $('#xBack').onchange = syncFormUI;
     $$('#lenPreset button').forEach(b => b.onclick = () => applyPreset(b.dataset.v));
     $('#leavePlan').onclick = openLeavePlan;
     ['#nMin', '#nMax'].forEach(s => $(s).oninput = () => { $$('#lenPreset button').forEach(x => x.classList.toggle('on', x.dataset.v === 'custom')); syncHoliday(); });
@@ -1420,25 +1419,13 @@
     });
     ['#maxPrice', '#arrivalOn', '#depAfterOn'].forEach(s => $(s).onchange = syncFormUI);
     $('#directOnly').onchange = () => { S.directSmart = false; syncFormUI(); }; // zaškrtnuté ručně – další věta ho nechá
-    ['#dFrom', '#dTo'].forEach(s => $(s).onchange = () => { leaveHolidayDays(); syncFormUI(); });
     $('#openJaw').onchange = () => { if (!carOn()) ojPref = $('#openJaw').checked; syncFormUI(); };
     // autem: cena na osobu a parkování závisí na počtu cestujících a délce cesty (okno Cestující posílá 'change' na #adults)
     $('#adults').onchange = () => { syncFormUI(); if (carMode()) refreshOrigins(); };
     $('#paxBtn').onclick = paxSheet;
-    ['#nMin', '#nMax', '#xOut', '#xBack'].forEach(s => $(s).addEventListener('change', () => { if (carMode()) refreshOrigins(); }));
-    $$('#tripType button, #dateMode button, #lenPreset button').forEach(b => b.addEventListener('click', () => { if (carMode()) refreshOrigins(); }));
-    $$('#quickRange button').forEach(b => b.onclick = () => {
-      leaveHolidayDays();
-      if (b.dataset.m) {
-        const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1);
-        const e = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-        $('#dFrom').value = fmtYMD(d); $('#dTo').value = fmtYMD(e);
-      } else {
-        const from = $('#dFrom').value && $('#dFrom').value >= today() ? $('#dFrom').value : addDays(today(), 3);
-        $('#dFrom').value = from; $('#dTo').value = addDays(from, +b.dataset.d);
-      }
-      syncFormUI();
-    });
+    $('#whenBtn').onclick = whenOpen;
+    ['#nMin', '#nMax'].forEach(s => $(s).addEventListener('change', () => { if (carMode()) refreshOrigins(); }));
+    $$('#tripType button, #lenPreset button').forEach(b => b.addEventListener('click', () => { if (carMode()) refreshOrigins(); }));
     // „Za teplem“ už není pevný seznam zemí – je to filtr podle podnebí pod tímto řádkem.
     $('#quickDest').innerHTML = [
       ['Kamkoliv', 'any'],
@@ -1596,13 +1583,13 @@
     if (f.trip === 'multi') {
       const bad = mlProblem(f.legs);
       if (bad) { toast(bad.msg, 'err'); bad.el.focus(); return; }
-    } else if (f.dateMode !== 'exact' && f.dTo < f.dFrom) { toast('Konec rozsahu je před začátkem', 'err'); return; }
+    } else if (f.dateMode !== 'exact' && f.dTo < f.dFrom) { toast('Konec rozsahu je před začátkem', 'err'); $('#whenBtn').focus(); return; }
     // server hledá nejvýš 360 dní dopředu (dates.js clampRange) – delší rozsah by potichu zkrátil a hlavička by ukázala
     // „26.11.–11.11.“ (359: server v UTC má po půlnoci našeho času ještě včerejšek)
-    else if (f.dateMode !== 'exact' && f.dTo > addDays(today(), 359)) { toast('Konec rozsahu je příliš daleko (nejvýš rok dopředu)', 'err'); $('#dTo').focus(); return; }
+    else if (f.dateMode !== 'exact' && f.dTo > addDays(today(), 359)) { toast('Konec rozsahu je příliš daleko (nejvýš rok dopředu)', 'err'); $('#whenBtn').focus(); return; }
     else if (f.dateMode === 'exact') {
-      if (!f.xOut || f.xOut < today()) { toast('Zadej datum odletu (dnes nebo později)', 'err'); $('#xOut').focus(); return; }
-      if (f.trip === 'return' && (!f.xBack || f.xBack < f.xOut)) { toast('Návrat musí být stejný den nebo po odletu', 'err'); $('#xBack').focus(); return; }
+      if (!f.xOut || f.xOut < today()) { toast('Zadej datum odletu (dnes nebo později)', 'err'); $('#whenBtn').focus(); return; }
+      if (f.trip === 'return' && (!f.xBack || f.xBack < f.xOut)) { toast('Návrat musí být stejný den nebo po odletu', 'err'); $('#whenBtn').focus(); return; }
     }
     const payload = payloadOf(f);
     const pkey = JSON.stringify(payload);
@@ -5844,22 +5831,18 @@
     if (webNow()) {
       heroTo.ph = 'Kamkoliv'; heroTo.render();
       // celá buňka jako pole (ve vysokém pruhu by jinak reagoval jen řádek s hodnotou): klik na popisek, podřádek nebo
-      // okraj zaměří pole, u Kdy rovnou otevře výběr měsíce; Kdo má tlačítko přes celou buňku (desktop-web.css)
+      // okraj zaměří pole; Kdy a Kdo mají tlačítko přes celou buňku (desktop-web.css)
       $$('#heroSearch .hs-field').forEach(c => c.addEventListener('click', e => {
         if (e.target.closest('input,select,button,.pi-dd')) return;
-        const f = c.querySelector('.pi-input,#heroWhen'); if (!f) return;
-        f.focus();
-        if (f.tagName === 'SELECT') try { f.showPicker?.(); } catch (er) { /* bez showPicker zůstane výběr jen zaměřený */ }
+        const f = c.querySelector('.pi-input'); if (f) f.focus();
       }));
     }
     // jiné Odkud než domov: kódy letišť v podřádku (radar z domova) přestanou platit
     const onFrom = heroFrom.onChange;
     heroFrom.onChange = items => { onFrom(items); heroSubs(); };
-    // Kdy: výchozí termín (příští 2 měsíce, defaultForm) nebo až 12 dalších měsíců; měsíc, ze kterého zbývají < 3 dny,
-    // se nenabízí (SearchHelp.heroWhen)
-    const t = today(), m0 = +t.slice(5, 7) - 1, y0 = +t.slice(0, 4);
-    const ms = Array.from({ length: 13 }, (_, i) => `${y0 + Math.floor((m0 + i) / 12)}-${pad((m0 + i) % 12 + 1)}`).filter(v => SearchHelp.heroWhen(v, t).dFrom).slice(0, 12);
-    $('#heroWhen').insertAdjacentHTML('beforeend', ms.map(v => `<option value="${v}">${MNS_FULL[+v.slice(5) - 1].replace(/^./, c => c.toUpperCase())} ${v.slice(0, 4)}</option>`).join(''));
+    // Kdy: výběr termínu jako v Letech (datepick.js); hodnota tlačítka = krátký kód (DatePick.code) – heroExtra ho čte
+    // stejně jako dřív hodnotu výběru měsíce. Po obnovení stránky zase výchozí příští 2 měsíce.
+    $('#heroWhen').onclick = () => DatePick.open({ when: heroWhenForm(), anchor: $('#heroWhen'), today: today(), onDone: w => { $('#heroWhen').value = DatePick.code(w, today()); heroSubs(); } });
     // Kdo: stejné okno Cestující jako v Letech (zapisuje do #adults…, po každé změně change)
     $('#heroPax').onclick = paxSheet;
     $('#adults').addEventListener('change', () => heroSubs());
@@ -5879,13 +5862,16 @@
     const same = h && heroAp?.length && heroFrom.items.map(x => x.id).join() === h.from.map(x => x.id).join();
     // prázdné Odkud (první návštěva): bez podřádku – „+ letiště do 200 km“ by nemělo k čemu
     sub.textContent = !heroFrom.items.length ? '' : `${same ? '' : '+ letiště '}do ${f.radius} km${same ? ' · ' + heroAp.slice(0, 5).join(' · ') : ''}`;
-    $('#heroWhenSub').textContent = `${f.nMin}–${f.nMax} nocí`;
+    const wl = DatePick.label(heroWhenForm(), today());
+    $('#heroWhenTxt').textContent = wl.txt; $('#heroWhenSub').textContent = wl.sub; $('#heroWhen').setAttribute('aria-label', `Kdy: ${wl.aria}`);
     $('#heroPaxTxt').textContent = SearchHelp.paxTxt(paxNow());
     $('#heroPaxSub').textContent = BAG_SUM[f.bags] || BAG_SUM.none;
     // čip „Kamkoliv z …“ hledá z Odkud (paintSmartTry) – jméno jen u jediného místa, u víc míst by slibovalo jen jedno
     const any = $('#heroAny'), one = heroFrom.items.length === 1 && homeWord(heroFrom.items[0]), g = one && doGen(one);
     if (any) any.textContent = g ? `Kamkoliv ${/^[szšž]/i.test(g) ? 'ze' : 'z'} ${g}` : 'Kamkoliv';
   }
+  // termín z pole Kdy v hlavičce jako formulář (noci a cesta jako hledání z hlavičky – defaultForm, prefsOf)
+  function heroWhenForm() { return { ...defaultForm(), ...prefsOf(S.form), ...SearchHelp.heroWhen($('#heroWhen').value, today()) }; }
   /** Kdy, Kdo a zaškrtávátka z hlavičky do hledání – jen když jsou vidět (web na počítači); na telefonu a v aplikaci {}
    *  a hledání z Přehledu je stejné jako dřív. Cestující až za prefsOf, ten by je přepsal minulým hledáním. */
   function heroExtra() {

@@ -664,7 +664,7 @@ function comboAria(input, dd, name) {
 /* Přepínače (.seg – Tam i zpět / Jen tam, Flexibilně, Týden, Kdykoliv / Víkendy…, dny v týdnu, ± dny): vybraná
    možnost se pozná jen barvou (třída on, nastavují ji desítky míst ve všech modulech). Pro čtečku obrazovky stav
    aria-pressed podle třídy – jedno hlídání tříd a nově vykreslených přepínačů místo úprav u každého z nich. */
-const SEG_BTN = '.seg>button,.dow>button,#xFlex>button,.ex-cats>button';
+const SEG_BTN = '.seg>button,.dow>button,.ex-cats>button';
 function segPressed(b) { const on = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); }
 /* Název sekce v horní liště (Cesta, Země, Plánovač…) je pro čtečku nadpis stránky 1. úrovně – navigace po nadpisech
    začínala až nadpisy 2. úrovně v obsahu. Sekce s vlastním h1 ve fotce (Přehled, Lety, Objevuj bez místa) ho nemají
@@ -1168,8 +1168,9 @@ function showNow() {
    (podle něj se pozná, co uživatel už viděl). Po aktualizaci je ukáže lišta dole a okno Co je nového (Další /
    postranní panel) – jen ty od posledního otevření. Archiv se nevede: novinky starší než ~6 týdnů z pole mažeme.
    WN_ID = verze sady (O aplikaci ji ukazuje, uvítání nováčka se k ní váže). První prvek = ikona Letsi (ikona()), ne emoji. */
-const WN_ID = '2026-11-30b';
+const WN_ID = '2026-12-05a';
 const WHATS_NEW = [
+  ['kalendar', 'Termín v kalendáři', 'pole <b>Kdy</b> teď otevře kalendář – klepni na den odletu a pak na den návratu, nebo přepni na <b>Flexibilně</b> a vyber příští 2 týdny, 2 měsíce či celý měsíc. V <b>Letech</b> a na webu i v hledání na <b>Přehledu</b>.', '2026-12-05a'],
   ['kompas', 'Odvoz z letiště, eSIM a vstupenky', 'v průvodci cestou najdeš u letu odvoz z letiště, u auta další půjčovny a ve <b>Shrnutí</b> datovou eSIM pro země, kde neplatí roaming jako doma, a pomoc s náhradou za zpožděný let, v <b>Objevuj</b> vstupenky a výlety ve městě.', '2026-11-30b'],
   ['stahnout', 'Letsi na telefonu jako web', 'v prohlížeči teď sekce najdeš v menu <b>☰</b> vpravo nahoře a tlačítkem <b>Nainstalovat</b> si přidáš aplikaci na plochu, otevře se přes celou obrazovku. Máš-li Letsi na ploše, nic se pro tebe nemění.', '2026-11-30a'],
   ['kalendar', 'Prodloužené víkendy a kam za teplem', 'na počítači v prohlížeči najdeš na konci <b>Přehledu</b> nejbližší prodloužené víkendy – klikni na <b>Kam?</b> a najdu lety na ty dny –, kam letět tenhle měsíc za teplem a časté otázky. Místo levého panelu je tam nahoře lišta s hlavními sekcemi.', '2026-11-29a'],

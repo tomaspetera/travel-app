@@ -61,7 +61,7 @@
   .sf-route{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   /* Cesta a Termín (sloupec na šířku přepínače) | Délka pobytu | Odlet mezi; na užším displeji Odlet mezi pod nimi */
   .sf-when{grid-template-columns:max-content minmax(0,1fr) minmax(0,.9fr);align-items:start}
-  #exactField,#multiField{grid-column:span 2}
+  #multiField{grid-column:span 2}
   .search-card .field>label{margin-bottom:8px}
   .search-card>.divider{margin:22px 0}
   /* skupiny tlačítek v mřížce: přes celou šířku sloupce, Délka pobytu jako mřížka 3 × 2 (ne zubaté zalomení) */
@@ -69,10 +69,6 @@
   .sf-when .seg button{flex:1 1 0;border-radius:12px;padding:8px 12px;white-space:nowrap}
   .sf-when #lenPreset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .sf-when #lenPreset button{padding:8px 6px}
-  /* rychlé volby termínu: řádky vyplní šířku sloupce (zarovnané okraje), text se neláme */
-  .sf-when .quick-range{gap:6px}
-  .sf-when .quick-range button{flex:1 1 auto;padding:6px 10px;text-align:center;white-space:nowrap}
-  #flexField .row>.input{flex:1 1 0;min-width:0;width:100%}
   .sf-when .nights-row{margin-top:10px}
   .origin-pills>.faint{font-size:13px;line-height:1.45}
   .sf-actions{align-items:center;gap:12px !important;margin-top:22px !important}
@@ -128,8 +124,8 @@
    „Jak hledat chytře“ vlastní řádek vpravo */
 @media (min-width:1024px) and (max-width:1439px){
   .sf-when{grid-template-columns:max-content minmax(0,1fr)}
-  #exactField{grid-column:2}
-  #flexField,#multiField{grid-column:1/-1}
+  #whenField{grid-column:2}
+  #multiField{grid-column:1/-1}
   .sf-actions .guide-link{flex-basis:100%;text-align:right}
 }
 /* menší notebook: užší postranní panel a okraje – víc místa pro obsah */
