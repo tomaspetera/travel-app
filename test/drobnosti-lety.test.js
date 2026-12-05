@@ -24,7 +24,7 @@ test('noci „od“ větší než „do“ se prohodí už ve formuláři – p�
 });
 
 test('rozsah odletu delší než rok: hláška jako u přesných dat, ne potichu zkrácené „26.11.–11.11.“', () => {
-  const m = fl.match(/else if \((f\.dateMode !== 'exact' && f\.dTo > addDays\(today\(\), 359\))\) \{ toast\('Konec rozsahu je příliš daleko \(nejvýš rok dopředu\)', 'err'\); \$\('#dTo'\)\.focus\(\); return; \}/);
+  const m = fl.match(/else if \((f\.dateMode !== 'exact' && f\.dTo > addDays\(today\(\), 359\))\) \{ toast\('Konec rozsahu je příliš daleko \(nejvýš rok dopředu\)', 'err'\); \$\('#whenBtn'\)\.focus\(\); return; \}/);
   assert.ok(m, 'kontrola v startSearch');
   const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
   const bad = new Function('f', 'addDays', 'today', `return ${m[1]};`);

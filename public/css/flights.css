@@ -28,7 +28,7 @@
 .hs-lab{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:800;color:rgba(255,255,255,.7)}
 .hs-key{display:none} /* zkratka „/“ jen na počítači (desktop-flights.css) – na telefonu není klávesnice */
 .hs-home{margin:6px 0 4px}
-.hero-search2 .btn{align-self:stretch;padding:0 22px}
+.hero-search2>.btn{align-self:stretch;padding:0 22px}
 
 /* ---------- PlaceInput ---------- */
 .pi{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:46px;padding:6px 8px;border-radius:12px;border:1px solid var(--input-line,var(--border));background:var(--input-bg,var(--surface));cursor:text;transition:.15s}
@@ -101,13 +101,6 @@
 .search-card{padding:22px;margin-bottom:18px;position:relative;z-index:5}
 .sf-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .sf-when{grid-template-columns:auto 1.3fr 1.2fr}
-#exactField{grid-column:span 2}
-#exactField{min-width:0}
-.exact-dates{flex-wrap:wrap}
-.exact-dates .xd{display:flex;align-items:center;gap:6px;flex:1 1 190px;min-width:0}
-#xFlex button.on{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
-.exact-dates input{min-width:0;width:100%}
-.exact-dates .xd .faint{font-size:12px;min-width:28px}
 .exact-on .dow-field{opacity:.45;pointer-events:none}
 .lab-hint{text-transform:none;letter-spacing:0;font-weight:500;color:var(--faint);margin-left:6px}
 /* upozornění na kabinový kufr od 10/2027 (nařízení EU) – drobná poznámka pod volbou, ne odstavec */
@@ -128,15 +121,12 @@
 .opill.off{opacity:.42;text-decoration:line-through}
 .opill.over{border-style:dashed;opacity:.6}
 .quick-dest{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.qd,.quick-range button{border:1px solid var(--border);background:var(--btn-bg,var(--surface));color:var(--muted);border-radius:9px;padding:6px 11px;font:600 12.5px Inter,sans-serif;cursor:pointer}
-.qd:hover,.quick-range button:hover{color:var(--text);border-color:var(--border-2)}
+.qd{border:1px solid var(--border);background:var(--btn-bg,var(--surface));color:var(--muted);border-radius:9px;padding:6px 11px;font:600 12.5px Inter,sans-serif;cursor:pointer}
+.qd:hover{color:var(--text);border-color:var(--border-2)}
 .qd.on{background:rgba(91,140,255,.16);border-color:rgba(91,140,255,.35);color:var(--text)}
-.quick-range{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.qr-l{align-self:center;font-size:12px;color:var(--muted);margin-right:2px;white-space:nowrap}
 .op-hint{flex-basis:100%;font-size:12px}
 .warm-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:10px;font-size:13px}
 .warm-row .seg button{padding:6px 10px;font-size:12.5px;white-space:nowrap}
-.quick-range button{padding:4px 9px;font-size:12px}
 .seg.wrap{flex-wrap:wrap;border-radius:20px}
 /* zalomený přepínač (2 řádky) s poloměrem pilulky vypadal rozbitě: rámeček i tlačítka se zaoblují jako obdélník,
    na jednom řádku (výška ~42 px) to vypadá pořád jako pilulka */
@@ -850,10 +840,7 @@ button.b:hover{filter:brightness(1.18);text-decoration:underline}
   .demo-banner{padding:8px 16px}
   /* minmax(0,…): sloupec se smí zúžit pod nejširší obsah (dvě pole data vedle sebe), jinak formulář přetéká */
   .sf-grid,.sf-when{grid-template-columns:minmax(0,1fr)}
-  #flexField .row{flex-wrap:wrap}
-  #flexField .row .input{flex:1 1 130px;min-width:0}
   .warm-row .seg{flex-wrap:wrap;max-width:100%}
-  #exactField{grid-column:auto}
   .hero-search2{grid-template-columns:1fr}
   .hero-search2 .btn{padding:12px}
   .home-chip{max-width:160px}
@@ -1194,6 +1181,144 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
 .pax-foot{font-size:12px;margin:12px 0 14px}
 .pax-done{width:100%}
 .pd.pax-note{color:var(--muted)}
+/* ---------- Kdy: výběr termínu (datepick.js) ----------
+   Pole v Letech (#whenBtn) se souhrnem, u přesných dat tam i zpět dvě poloviny Tam | Zpět jako Skyscanner. Výběr: pod
+   1024 px list zespodu (#modal), od 1024 px panel pod polem (desktop-flights.css). Krajní dny plnou dlaždicí barvy
+   tlačítka (Noc, v tmavém Pistácie), noci mezi pásem --kdy-pas (letsi.css; ve vzhledu ATLASu tón akcentu), okolní dny
+   tónem (--kdy-near), víkendy jemně podbarvené, svátky tečkou, dnešek kroužkem – žádná červená, přechody ani stíny navíc. */
+.when-btn{display:flex;align-items:stretch;min-height:58px;padding:0;text-align:left;cursor:pointer;overflow:hidden}
+/* texty polovin nahoře: Zpět má o řádek (noci) víc a při centrování by datum Tam stálo o 8 px níž než Zpět; ikona na středu */
+.when-btn .wb-h{flex:1 1 0;min-width:0;display:flex;align-items:flex-start;gap:10px;padding:8px 14px}
+.when-btn .wb-h>.ico{align-self:center}
+.when-btn .wb-h+.wb-h{border-left:1px solid var(--border)}
+.when-btn .ico{width:20px;height:20px;flex:none;color:var(--muted)}
+.when-btn .wb-t{min-width:0}
+.when-btn b,.when-btn small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.when-btn b{font-size:15.5px;font-weight:600;color:var(--text)}
+.when-btn small{margin-top:1px;font-size:12.5px;color:var(--muted)}
+.when-btn small.wb-l{margin:0 0 1px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+/* telefon: Cesta je pod Upřesnit – prázdná první buňka mřížky by nechala mezeru nad Kdy */
+.sf-when>.field:not(:has(*)){display:none}
+.modal:has(>.kdy){display:flex;flex-direction:column;height:min(860px,90vh);padding:0;overflow:hidden}
+@media(max-width:560px){.modal:has(>.kdy){height:92vh;height:92dvh;max-height:92dvh}}
+.kdy{display:flex;flex-direction:column;flex:1;min-height:0}
+.kdy-top{padding:22px 16px 12px}
+.kdy-head{justify-content:space-between;margin-bottom:12px}
+.kdy-head h3{margin:0;font-size:20px}
+/* list (telefon a tablet): přepínače a ✕ aspoň 44 px na prst – domácí .seg má 33 px; panel na počítači zůstane menší */
+.modal>.kdy .seg button{min-height:44px}
+.modal>.kdy .kdy-head .icon-btn{width:44px;height:44px}
+.kdy-sw{display:flex;flex-direction:column;gap:10px}
+.kdy-sw .seg{display:flex}
+.kdy-tabs button{flex:1 1 0}
+.kdy-trip{align-self:flex-start}
+/* hlavička Přehledu jen tam s volným termínem neuloží (SearchHelp.heroWhen) – přepínač cesty ve Flexibilně jen v Letech (kdy-tf) */
+.kdy[data-mode="flex"] :is(.kdy-cal,.kdy-near),.kdy[data-mode="flex"]:not(.kdy-tf) .kdy-trip,.kdy[data-mode="exact"] .kdy-flex{display:none}
+.kdy-cal,.kdy-flex{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--border)}
+.kdy-cal{padding:0 12px 12px}
+.kdy-flex{padding:0 16px 16px}
+.kdy-wd{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;font-weight:600;color:var(--faint);text-align:center}
+.kdy-wd span{padding:7px 0}
+.kdy-wd span:nth-child(n+6){color:var(--text)}
+/* telefon: dny v týdnu přilepené nad seznamem měsíců; počítač je má u každého měsíce */
+.kdy-cal>.kdy-wd{position:sticky;top:0;z-index:4;margin:0 -12px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--surface-solid)}
+.kdy-m .kdy-wd,.kdy-nav{display:none}
+.kdy-m{scroll-margin-top:34px}
+.kdy-mt{margin:18px 4px 8px;font-size:15px;font-weight:700}
+/* list: název měsíce přilepený pod řádkem dnů (33 px) – při posouvání nejsou vidět týdny bez měsíce; nad dny (z-index 3) */
+.modal>.kdy .kdy-mt{position:sticky;top:33px;z-index:3;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:12px -12px 2px;padding:6px 16px;background:var(--surface-solid)}
+/* vysvětlivka teček svátků: v listu vpravo v nadpisu prvního měsíce (místo navíc nezabere), na počítači pod měsíci */
+.kdy-leg{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.kdy-leg::before{content:"";display:inline-block;width:4px;height:4px;margin:0 6px 2px 0;border-radius:50%;background:var(--text);vertical-align:middle}
+.kdy-cal>.kdy-leg{display:none}
+/* řádky bez mezery: víkendový sloupec a pás nocí souvislé (s row-gap byly pruhované), krajní dlaždice odsazené o 2 px */
+.kdy-g{display:grid;grid-template-columns:repeat(7,1fr)}
+.kdy-d{position:relative;height:50px;padding:0;border:0;background:none;color:var(--text);font-family:inherit;font-size:16px;font-weight:500;cursor:pointer}
+.kdy-d>span{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:36px;height:36px;margin:auto;border-radius:50%}
+.kdy-d small{font-size:11px;font-weight:600;line-height:1;margin-top:2px}
+.kdy-d small:empty{display:none}
+.kdy-d.wk{background:var(--surface)}
+/* ve vzhledu ATLAS pás tónem akcentu – se --surface-2 by splynul s okolními dny */
+.kdy-d.near{background:var(--kdy-near,var(--surface-2))}
+.kdy-d.in{background:var(--kdy-pas,color-mix(in srgb,var(--accent) 18%,transparent))}
+/* pás nocí začíná a končí uprostřed dne odletu a návratu */
+.kdy-d.pair::before{content:"";position:absolute;inset:0 0 0 50%;background:var(--kdy-pas,color-mix(in srgb,var(--accent) 18%,transparent))}
+.kdy-d.back.pair::before{inset:0 50% 0 0}
+.kdy-d.now>span{box-shadow:inset 0 0 0 1.5px currentColor}
+.kdy-d:is(.out,.back)>span{position:absolute;inset:2px;width:auto;height:auto;border-radius:14px;background:var(--letsi-tlacitko,var(--text));color:var(--letsi-tlacitko-text,var(--bg));font-weight:700;box-shadow:none}
+/* list na tabletu (okno 720 px): dlaždice nejvýš 56 px široká – přes celou buňku vypadala jako pruh, ne jako den */
+.modal>.kdy .kdy-d:is(.out,.back)>span{inset:2px max(2px,calc(50% - 28px))}
+.kdy-d.hol::after{content:"";position:absolute;z-index:2;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor}
+.kdy-d.hol:is(.out,.back)::after{display:none}
+.kdy-d.off{opacity:.38;cursor:default}
+.kdy-d:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:12px}
+.kdy-h{margin:16px 2px 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.kdy-pres{display:grid;gap:8px}
+.kdy-pre{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1px solid var(--border);border-radius:16px;background:var(--btn-bg,var(--surface));color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.kdy-pre b{display:block;font-size:15.5px;font-weight:600}
+.kdy-pre small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+.kdy-r{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--border-2)}
+/* vybraná volba obrysem a podbarvením (jako vybraný den v kalendáři Kamkoliv, letsi.css .cd.sel) – rychlé volby i měsíce
+   stejně, je to jedna volba; fokus z klávesnice jen obrysem s mezerou, bez podbarvení */
+.kdy-pre.on,.kdy-mo.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text);background:var(--surface-2)}
+.kdy-pre.on .kdy-r{box-shadow:inset 0 0 0 6px var(--text)}
+/* fokus z klávesnice obrysem s mezerou – výchozí obrys vypadal jako vybraná volba a u měsíců nešlo poznat, která je vybraná */
+.kdy-pre:focus-visible,.kdy-mo:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.kdy-mos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kdy-mo{padding:11px 6px;border:1px solid var(--border);border-radius:14px;background:var(--btn-bg,var(--surface));color:var(--text);font:inherit;cursor:pointer}
+.kdy-mo b{display:block;font-size:15px;font-weight:600}
+.kdy-mo small{display:block;font-size:12px;color:var(--muted)}
+.kdy-foot{display:flex;flex-direction:column;gap:10px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface-solid)}
+.kdy-near .seg{display:flex;width:100%}
+/* list: popisek Okolní dny vedle přepínače (samotné „± 1 den“ nic neříká), na úzkém displeji nad ním. Jen u přesných dat:
+   bez [data-mode] má pravidlo stejnou váhu jako skrytí ve Flexibilně výš a stojí za ním – řádek by ukázalo i tam */
+.modal>.kdy[data-mode="exact"] .kdy-near{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.modal>.kdy .kdy-near .kdy-h{margin:0}
+.modal>.kdy .kdy-near .seg{flex:1 1 250px;width:auto}
+/* šířka podle textu a zbytek všem stejně – se základem 0 by nejdelší „jen tyto dny“ zůstalo u okraje své pilulky */
+.kdy-near .seg button{flex:1 1 auto;padding:8px 4px;white-space:nowrap}
+.kdy-sum{order:-1;display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;min-height:22px}
+.kdy-sum b{font-size:16px;font-weight:700}
+.kdy-sum span{font-size:13px;color:var(--muted)}
+.kdy-done{width:100%;min-height:50px;justify-content:center}
+/* nízký displej (320 × 640): po 44px přepínačích zbyly kalendáři dva týdny – menší okraje; popisek Okolní dny jen tam,
+   kde se vejde vedle přepínače (skupina ho má v aria-label); plochy na prst zůstanou 44 px */
+@media (max-height:700px){
+  .modal>.kdy .kdy-top{padding:12px 16px 8px}
+  .modal>.kdy .kdy-head{margin-bottom:8px}
+  .modal>.kdy .kdy-sw{gap:8px}
+  .modal>.kdy .kdy-mt{margin-top:6px}
+  .modal>.kdy .kdy-foot{gap:8px;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .modal>.kdy .kdy-done{min-height:44px}
+}
+/* telefon na šířku (i nainstalovaná aplikace – manifest otočení nezamyká): v listu vysokém ~370 px zbylo kalendáři mezi
+   pevnou hlavičkou a patičkou méně než přilepený řádek dnů, který dny zakryl – žádný nešel ťuknout. Roluje celý list,
+   patička s Hotovo zůstane dole. Úsporně jako panel na počítači: záložky s cestou v řádku, patička v řádku (popisek Okolní
+   dny má skupina v aria-label) – jinak by po otevření nebyl vidět ani jeden týden */
+@media (max-height:500px){
+  .modal:has(>.kdy){overflow-y:auto}
+  .modal>.kdy{flex:none}
+  .modal>.kdy :is(.kdy-cal,.kdy-flex){flex:none;overflow:visible}
+  .modal>.kdy .kdy-foot{position:sticky;bottom:0;z-index:4}
+  .modal>.kdy .kdy-sw{flex-direction:row;align-items:center;flex:1}
+  /* bez řádku s nadpisem: ✕ vpravo v řádku se záložkami (nadpis zůstane jménem okna – modalName v app.js) */
+  .modal>.kdy .kdy-top{display:flex;align-items:center;gap:12px}
+  .modal>.kdy .kdy-head{order:1;margin:0}
+  .modal>.kdy .kdy-head h3{display:none}
+  /* dorolování k vybranému dni (datepick.js wire) mimo přilepený řádek dnů s názvem měsíce a patičku */
+  .modal>.kdy .kdy-d{scroll-margin:72px 0 80px}
+  .modal>.kdy .kdy-tabs{flex:1}
+  .modal>.kdy .kdy-trip{align-self:auto}
+  .modal>.kdy .kdy-foot{flex-direction:row;align-items:center;gap:12px}
+  .modal>.kdy .kdy-near .kdy-h{display:none}
+  .modal>.kdy .kdy-near .seg button{padding:8px 12px} /* přepínač podle obsahu, ne přes celou šířku – jinak by text sahal k okraji */
+  .modal>.kdy .kdy-sum{order:0;flex-direction:column;align-items:flex-end;flex-wrap:nowrap;gap:0;margin-left:auto;text-align:right}
+  .modal>.kdy .kdy-done{width:auto;padding:0 24px}
+}
+/* vedle přepínače se popisek vejde až od ~400 px; na nízkém telefonu (375 × 667) by nad ním vzal kalendáři půl týdne */
+@media (max-width:399px) and (max-height:700px){.modal>.kdy .kdy-near .kdy-h{display:none}}
+/* .btn.primary: přebije barvu tlačítka (letsi.css :root[data-brand] .btn.primary) */
+.kdy .btn.primary.kdy-done[aria-disabled="true"]{background:var(--border);color:var(--muted)} /* neutrální – bledá Pistácie se četla jako aktivní */
 
 /* ⭐ Moje cíle a 🙈 Nezajímá mě: ⋯ u cíle (radar, Kamkoliv), štítky, pruh na Přehledu, okna s volbou a úpravou */
 .dm-btn{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border-radius:9px;border:1px solid var(--border);background:var(--btn-bg,var(--surface-2));color:var(--muted);font:800 15px/1 Inter,sans-serif;cursor:pointer}
@@ -1434,7 +1559,7 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
 #view-flights:has(#searchForm.collapsed) .fl-hero{display:none}
 #view-flights .search-card,.search-card.on-hero{position:relative;z-index:5;margin-left:14px;margin-right:14px;border-radius:26px;background:var(--surface-solid);box-shadow:0 26px 50px -28px rgba(0,0,0,.6)}
 .sf-ico,.sf-swap,.ap-sum{display:none}
-.qd,.quick-range button{border-radius:999px}
+.qd{border-radius:999px}
 .tip{border-radius:20px}
 .fl-ideas-h{margin-top:22px}
 @media(max-width:560px){
@@ -1479,16 +1604,12 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
   .sf-route .radius-row .muted{white-space:nowrap}
   .opill{border-radius:999px;padding:6px 11px}
   .quick-dest{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}
-  .quick-dest::-webkit-scrollbar,.quick-range::-webkit-scrollbar{display:none}
+  .quick-dest::-webkit-scrollbar{display:none}
   .qd{flex:none;padding:7px 13px;font-size:13px}
   .search-card>.divider{display:none}
   /* Kdy */
   .sf-when{margin-top:16px;gap:14px !important}
-  #dateMode{display:flex;width:100%}
-  #dateMode button{flex:1 1 0;justify-content:center}
-  .quick-range{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}
-  .quick-range button{flex:none;padding:7px 13px;font-size:12.5px}
-  #flexField .row .input,#exactField .input{border-radius:14px}
+  .when-btn{border-radius:14px}
   /* Upřesnit a Cestující, zavazadla a další jako dva řádky seznamu */
   .refine-btn{margin:16px 0 0;border-radius:16px}
   details.more{margin-top:8px;border:1px solid var(--border);border-radius:16px;padding:0;background:var(--surface)}

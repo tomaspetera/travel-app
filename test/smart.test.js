@@ -189,6 +189,13 @@ test('přirozené věty: „s dětmi“, „něco teplého“, „v Alpách“, 
   assert.deepEqual([P('Praha -> Řím -> Barcelona').from, P('Praha -> Řím -> Barcelona').to], [['Praha'], ['Řím', 'Barcelona']]);
 });
 
+test('měsíc slovy končí nejvýš dnes + 359 (jako Recs.monthRange) – „v listopadu“ zadané 1.–5. 12.', () => {
+  // dřív 2027-11-30: hledání pak skončilo hláškou „Konec rozsahu je příliš daleko“
+  const r = P('Řím v listopadu', '2026-12-03');
+  assert.deepEqual([r.patch.dFrom, r.patch.dTo], ['2027-11-01', H.addDays('2026-12-03', 359)]);
+  assert.equal(P('Řím v listopadu', '2026-12-20').patch.dTo, '2027-11-30');
+});
+
 test('termín slovy: „20. listopadu“, „od 3. do 7. prosince“, začátek/polovina/konec měsíce, „v pátek“', () => {
   const a = P('do Neapole 20. listopadu');
   assert.deepEqual([a.to, a.patch.dateMode, a.patch.xOut], [['Neapole'], 'exact', '2026-11-20']);

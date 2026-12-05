@@ -339,8 +339,9 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
                 <small class="hs-sub web-only" hidden>nebo napiš „k moři v květnu“</small></div>
               <!-- web na počítači: Kdy a Kdo v jednom řádku s Odkud a Kam. Až za Kam – na druhé pole se váže našeptávač
                    (desktop-flights.css .hs-field:nth-child(2)); odeslání bere jejich hodnoty jen, když jsou vidět (flights.js heroExtra) -->
-              <div class="web-only" hidden><div class="hs-field"><label class="hs-lab" for="heroWhen">Kdy</label>
-                <select id="heroWhen" aria-describedby="heroWhenSub"><option value="">Příští 2 měsíce</option></select><small class="hs-sub" id="heroWhenSub"></small></div></div>
+              <!-- Kdy: výběr termínu (datepick.js); value = krátký kód termínu ('' = příští 2 měsíce, SearchHelp.heroWhen) -->
+              <div class="web-only" hidden><div class="hs-field"><span class="hs-lab" aria-hidden="true">Kdy</span>
+                <button type="button" id="heroWhen" value="" aria-haspopup="dialog" aria-expanded="false" aria-label="Kdy: Příští 2 měsíce"><b id="heroWhenTxt">Příští 2 měsíce</b><small class="hs-sub" id="heroWhenSub"></small></button></div></div>
               <div class="web-only" hidden><div class="hs-field"><span class="hs-lab" id="heroPaxLab">Kdo</span>
                 <button type="button" id="heroPax" aria-labelledby="heroPaxLab heroPax" aria-haspopup="dialog"><b id="heroPaxTxt"></b><small class="hs-sub" id="heroPaxSub"></small></button></div></div>
               <button class="btn primary" type="submit">Najít lety</button>
@@ -492,8 +493,6 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
             <div class="field">
               <label class="sf-ref">Cesta</label>
               <div class="seg wrap sf-ref" id="tripType" role="group" aria-label="Cesta"><button type="button" class="on" data-v="return">Tam i zpět</button><button type="button" data-v="oneway">Jen tam</button><button type="button" data-v="multi" title="Víc měst v jedné cestě, návrat z jiného místa">Víc měst</button></div>
-              <label style="margin-top:12px" id="dateModeLbl">Termín</label>
-              <div class="seg" id="dateMode" role="group" aria-label="Termín"><button type="button" data-v="exact">Přesná data</button><button type="button" class="on" data-v="flex">Flexibilně</button></div>
             </div>
             <div class="field" id="multiField" hidden>
               <label>Lety <span class="lab-hint">2–4 lety jedním směrem · každý je samostatná letenka</span></label>
@@ -504,16 +503,13 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
               </div>
               <div class="faint" id="mlInfo" style="font-size:12px;margin-top:6px"></div>
             </div>
-            <div class="field" id="exactField" hidden>
-              <label>Odlet tam<span id="xBackLbl"> a návrat zpět</span> <span class="lab-hint">hledá jen tyto dny</span></label>
-              <div class="row exact-dates" style="gap:8px">
-                <div class="xd"><span class="faint" aria-hidden="true">tam</span><input class="input" type="date" id="xOut" aria-label="Odlet tam"></div>
-                <div class="xd" id="xBackWrap"><span class="faint" aria-hidden="true">zpět</span><input class="input" type="date" id="xBack" aria-label="Návrat zpět"></div>
-              </div>
-              <div class="quick-range" id="xFlex" role="group" aria-label="Okolní dny">
-                <button type="button" data-f="0" class="on">přesně tyto dny</button><button type="button" data-f="1">± 1 den</button><button type="button" data-f="2">± 2 dny</button><button type="button" data-f="3">± 3 dny</button>
-              </div>
-              <div class="faint" id="xInfo" style="font-size:12px;margin-top:6px"></div>
+            <!-- Kdy: souhrn termínu, klepnutí otevře výběr (datepick.js) – kalendář přesných dat, nebo rychlé volby a měsíce -->
+            <div class="field" id="whenField">
+              <label id="whenLab" for="whenBtn">Kdy</label>
+              <button type="button" class="input when-btn" id="whenBtn" aria-haspopup="dialog" aria-expanded="false">Příští 2 měsíce</button>
+              <!-- termín pro getForm/setForm (jako #adults u Cestujících); mění ho jen výběr Kdy (flights.js whenSet) a setForm.
+                   hidden, ne skryté pole data: neplatné datum s min by potichu zablokovalo odeslání bez viditelné chyby -->
+              <input type="hidden" id="dateMode" value="flex"><input type="hidden" id="xOut"><input type="hidden" id="xBack"><input type="hidden" id="xFlex" value="0"><input type="hidden" id="dFrom"><input type="hidden" id="dTo">
             </div>
             <div class="field sf-ref" id="lenField">
               <label>Délka pobytu</label>
@@ -531,17 +527,6 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
                 <input class="input sm" type="number" id="nMin" min="0" max="45" value="5" aria-label="Nejméně nocí"> – <input class="input sm" type="number" id="nMax" min="0" max="45" value="9" aria-label="Nejvíc nocí"> nocí
               </div>
               <button type="button" class="linkbtn len-leave" id="leavePlan"><span class="ico i-kalendar" aria-hidden="true"></span> Kdy si vzít dovolenou – nejvíc volna za nejmíň dní</button>
-            </div>
-            <div class="field" id="flexField">
-              <label>Odlet mezi</label>
-              <div class="row" style="gap:8px">
-                <input class="input" type="date" id="dFrom" aria-label="Odlet nejdřív">
-                <input class="input" type="date" id="dTo" aria-label="Odlet nejpozději">
-              </div>
-              <div class="quick-range" id="quickRange" role="group" aria-label="Rozmezí odletu">
-                <!-- „2 týdny“ bez popisku splývalo s délkou pobytu „2 týdny“ v Upřesnit – tady je to rozmezí dnů odletu -->
-                <span class="qr-l" aria-hidden="true">rozmezí</span><button type="button" data-d="14">2 týdny</button><button type="button" data-d="30">měsíc</button><button type="button" data-d="60">2 měsíce</button><button type="button" data-d="90">3 měsíce</button><button type="button" data-m="1">příští měsíc</button>
-              </div>
             </div>
           </div>
 
@@ -821,6 +806,7 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
 <script src="js/smart.js"></script>
 <script src="js/pins.js"></script>
 <script src="js/pricecheck.js"></script>
+<script src="js/datepick.js"></script>
 <script src="js/flights.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/about.js"></script>

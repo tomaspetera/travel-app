@@ -64,7 +64,7 @@
 /* ============ PÍSMA ============ */
 :root[data-brand="letsi"] body{font-family:var(--letsi-pismo-text)}
 /* místa, která měla natvrdo Inter (zkratka font: … Inter) → Onest */
-:root[data-brand="letsi"] :is(.nw-h .faint,.nw-copy,.trip-live .live-h,.ph-cr,.vc-list .pill,.map-trips .pill,.map-add-hits .pill,.trip-edit,.sc-h .faint,.sc-row,.home-chip,.pi-input,.opill,.qd,.quick-range button,.dow button,.fchip,.oc-row,.linkbtn,.more-btn,.nb-d,.rm-lbl,.dg-sum,.dg-c,.w-p span,.radar-card .rc-info,.rc-go,#radarSub,.ml-home,.ml-flex,.gnd-chip,.pax-step button,.dm-btn,.pin-x,.op-more,.drop-chip,.drop-price s,.drop-tg,.ap-sum,.scal-btn,.scal-mt,.radar-card .rc-price .cache-mark,.ex-cats button,.pm-label,.toast-act,.ex-ccats-l,.ex-cc-tile,.dp-links,.ex-back,.mk.num,.ex-map .maplibregl-popup-content,.mapy-c,.hk-diff,.wx,.rb-n,.bt-n,.rb-nights button,.rb-acts button,.stepbar .st,.pt-prog,.pt-grp h5,.ex-plan-hint){font-family:var(--letsi-pismo-text)}
+:root[data-brand="letsi"] :is(.nw-h .faint,.nw-copy,.trip-live .live-h,.ph-cr,.vc-list .pill,.map-trips .pill,.map-add-hits .pill,.trip-edit,.sc-h .faint,.sc-row,.home-chip,.pi-input,.opill,.qd,.dow button,.fchip,.oc-row,.linkbtn,.more-btn,.nb-d,.rm-lbl,.dg-sum,.dg-c,.w-p span,.radar-card .rc-info,.rc-go,#radarSub,.ml-home,.ml-flex,.gnd-chip,.pax-step button,.dm-btn,.pin-x,.op-more,.drop-chip,.drop-price s,.drop-tg,.ap-sum,.scal-btn,.scal-mt,.radar-card .rc-price .cache-mark,.ex-cats button,.pm-label,.toast-act,.ex-ccats-l,.ex-cc-tile,.dp-links,.ex-back,.mk.num,.ex-map .maplibregl-popup-content,.mapy-c,.hk-diff,.wx,.rb-n,.bt-n,.rb-nights button,.rb-acts button,.stepbar .st,.pt-prog,.pt-grp h5,.ex-plan-hint){font-family:var(--letsi-pismo-text)}
 /* nadpisy a ceny (dřív Sora) → Unbounded; je široké, proto o kousek užší prostrkání a menší stupeň níž */
 :root[data-brand="letsi"] :is(h1,h2,h3,.brand-name,.stat .val,.nw-h,.dest[data-photo] .cname,.map-chip b,.weather-now .temp,.mh-name,.sc-h,.pp,.lr-p b,.w-p,.cmp-price b,.radar-card .rc-city,.radar-card .rc-price,.ml-n,.mc-cp b,.gb-col b,.fav-p b,.drop-price,.fl-hero h1,.res-top-c .rt-price,.jed-top h3,.jed-hero h2,.st-rate-inline b,.st-rating .rt,.st-price .pp,table.cost tr.tot td,.alt-p,.ov-sum b,.th-total .tt,.th-dest h2,.tl-route b,.pp-guess,.pt-sec h4){font-family:var(--letsi-pismo-titulky);letter-spacing:-.03em}
 /* h3 a nadpisy karet v Unbounded 600 (800 by se vysázelo jako 700 a v kartách těžklo) */
@@ -410,3 +410,10 @@
 :root[data-brand="letsi"] .radar-card .rc-badges .b.hot{background:#EDEFD6;color:#14161F}
 /* Shrnutí a Před cestou („stačí OP“, „✔ 0/23“, splněno): pěna s textem místo smaragdové #047857, kterou paleta nezná */
 :root[data-brand="letsi"] :is(.ec-ok,.b.ec-ok,.pt-prog,.pt-v-ok){background:var(--surface-2);color:var(--text)}
+/* výběr termínu Kdy (flights.css .kdy-*): noci mezi odletem a návratem pásem Pistácie s textem Noc jako zvýraznění
+   v identitě; v tmavém režimu tlumený pás a okolní dny slabším tónem Pistácie – plná Pistácie patří krajním dnům (barva
+   tlačítka); šedé #343A48 a --surface-2 s plochou listu a víkendy skoro splývaly (1,4 a 1,2 : 1) */
+:root[data-brand="letsi"][data-theme="light"]{--kdy-pas:var(--letsi-pistacie)}
+:root[data-brand="letsi"][data-theme="dark"]{--kdy-pas:color-mix(in srgb,var(--letsi-pistacie) 26%,transparent);--kdy-near:color-mix(in srgb,var(--letsi-pistacie) 13%,transparent)}
+/* pole Kdy po zavření listu dotykem: fokus se vrací (správně), rámeček jen u klávesnice */
+:root[data-brand="letsi"] .when-btn:focus:not(:focus-visible){border-color:var(--input-line);box-shadow:none}

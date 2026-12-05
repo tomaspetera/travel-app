@@ -1415,14 +1415,37 @@
     };
   }
   /**
-   * Výběr měsíce v hledání (value 'YYYY-MM' nebo '' = kdykoliv) ke dni today → termín pro Flights.searchTo: stejný
-   * rozsah jako ✈️ Najít lety v Doporučení (Recs.monthRange, recFly) – { dateMode: 'flex', dFrom, dTo }. Prázdné, měsíc,
-   * ze kterého zbývá míň než 3 dny, i měsíc mimo nejbližší rok (monthRange by dal jiný rok) → {} (výchozí termín).
+   * Rychlé volby termínu ve výběru Kdy (datepick.js, Flexibilně): odlet kdykoliv od dneška + from do dneška + to.
+   * 2m = výchozí termín formuláře (Flights defaultForm), proto ho hlavička Přehledu kóduje jako ''.
+   */
+  const WHEN_PRESETS = {
+    '2w': { label: 'Příští 2 týdny', from: 1, to: 14 },
+    '2m': { label: 'Příští 2 měsíce', from: 7, to: 60 },
+    '3m': { label: 'Příští 3 měsíce', from: 7, to: 90 },
+  };
+  // ne 2027-02-30 ani 2027-13-01 (neplatné datum → NaN, toISOString by vyhodil chybu)
+  const realDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(ms(d)) && new Date(ms(d)).toISOString().slice(0, 10) === d;
+  /**
+   * Hodnota pole Kdy v hlavičce Přehledu (tlačítko #heroWhen, kód z DatePick.code) ke dni today → termín pro hledání:
+   * '' = výchozí termín → {}; rychlá volba '2w' | '2m' | '3m' → { dateMode: 'flex', dFrom, dTo }; měsíc 'YYYY-MM' → stejný
+   * rozsah jako ✈️ Najít lety v Doporučení (Recs.monthRange, recFly); přesná data 'YYYY-MM-DD[-YYYY-MM-DD][~N]' (formát jako
+   * #hledat=, ~N = okolní dny ± N) → { dateMode: 'exact', trip, xOut, xBack, xFlex } – u jen tam xBack = odlet + 7, ať
+   * pozdější přepnutí na Tam i zpět nedá návrat před odletem. Měsíc, ze kterého zbývá míň než 3 dny, měsíc mimo nejbližší
+   * rok i přesná data mimo meze serveru (odlet dnes až +359, pobyt nejvýš 45 nocí) → {} (výchozí termín).
    */
   function heroWhen(value, today) {
-    const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(value || ''));
-    const r = m && window.Recs ? window.Recs.monthRange(+m[2], today) : null;
-    return r && r.dTo.slice(0, 7) === value ? { dateMode: 'flex', dFrom: r.dFrom, dTo: r.dTo } : {};
+    const v = String(value || ''), p = Object.hasOwn(WHEN_PRESETS, v) && WHEN_PRESETS[v];
+    if (p) return { dateMode: 'flex', dFrom: addDays(today, p.from), dTo: addDays(today, p.to) };
+    const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(v);
+    if (m) {
+      const r = window.Recs ? window.Recs.monthRange(+m[2], today) : null;
+      return r && r.dTo.slice(0, 7) === v ? { dateMode: 'flex', dFrom: r.dFrom, dTo: r.dTo } : {};
+    }
+    const x = /^(\d{4}-\d{2}-\d{2})(?:-(\d{4}-\d{2}-\d{2}))?(?:~([0-3]))?$/.exec(v);
+    const [, out, back] = x || [];
+    if (!x || !realDay(out) || out < today || out > addDays(today, 359)) return {};
+    if (back && (!realDay(back) || back < out || diffDays(out, back) > 45)) return {};
+    return { dateMode: 'exact', trip: back ? 'return' : 'oneway', xOut: out, xBack: back || addDays(out, 7), xFlex: +(x[3] || 0) };
   }
   /**
    * Odkaz /#hledat=[ODKUD]-[KAM][-KDY] (budoucí veřejné stránky zemí a měsíců) ke dni today → { from, to, dates } | null.
@@ -1435,8 +1458,6 @@
   function hledatFromHash(hash, today) {
     const m = /^#hledat=([A-Z]{3})?-([A-Z]{2,3})?(?:-(\d{2}|\d{4}-\d{2}-\d{2}(?:-\d{4}-\d{2}-\d{2})?))?$/.exec(String(hash || ''));
     if (!m) return null;
-    // ne 2027-02-30 ani 2027-13-01 (neplatné datum → NaN, toISOString by vyhodil chybu)
-    const real = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(ms(d)) && new Date(ms(d)).toISOString().slice(0, 10) === d;
     const w = m[3] || '';
     let dates = {};
     if (w.length === 2) {
@@ -1446,7 +1467,7 @@
       if (r) dates = { dFrom: r.dFrom, dTo: r.dTo };
     } else if (w) {
       const x = w.slice(0, 10), y = w.slice(11);
-      if (!real(x) || (y && !real(y))) return null;
+      if (!realDay(x) || (y && !realDay(y))) return null;
       // (359: server v UTC má po půlnoci našeho času ještě včerejšek – viz searchTo)
       if (x >= today && x <= addDays(today, 359)) dates = y && y >= x && diffDays(x, y) <= 45 ? { xOut: x, xBack: y } : { xOut: x };
     }
@@ -2420,7 +2441,7 @@
     DAYPARTS, freshTime, dayPart, legMinutes, maxLayover, timeActive, timeFails, timeOk, fillLegs, fastPair, directHint, directNear, timeHidden, timeStats, timeChips, hm, multiPlan, multiWhy,
     REACH, reach, reachCtx, clockTxt, ve,
     radarQuery, radarStale, radarSame, radarDiff, radarEntry, radarOwnOk,
-    easter, czHolidays, longWeekend, longWeekends, radarPick, radarRes, radarFacts, radarFoundAt, radarRoute, placeGuess, isCached, liveKey, liveVerdict, livePick, holidayList, holidayDates, heroWhen, hledatFromHash, holidayOf, holidayHint, dmRange, dowList, dowBits, lwPrices, lwKeep,
+    easter, czHolidays, longWeekend, longWeekends, radarPick, radarRes, radarFacts, radarFoundAt, radarRoute, placeGuess, isCached, liveKey, liveVerdict, livePick, holidayList, holidayDates, WHEN_PRESETS, heroWhen, hledatFromHash, holidayOf, holidayHint, dmRange, dowList, dowBits, lwPrices, lwKeep,
     leaveDays, leaveTxt, leaveWindows, spanCal, SPAN_DOW,
     lastPack, lastLoad, savedWhen, resultAge, shownAt, ageNote, recentAdd, viewedAdd, viewedPick, weekendHabit, recentForm, DRAFT_MAX_AGE, formSig, formKey, draftPack, draftLoad, dataAge, tripMinutes, fastKey, nightsTxt, gridModel, gridSummary, gridTrips, cellTrips, dayCal,
     partialHead, reusable, partialFail, keptNote, ideaClickOk, recentNotes, miniTwins, miniTimes,

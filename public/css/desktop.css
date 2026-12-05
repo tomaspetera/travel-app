@@ -59,20 +59,20 @@
   /* ---------- Lety: formulář v pravidelné mřížce ---------- */
   .sf-grid{gap:20px 28px}
   .sf-route{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  /* Cesta a Termín (sloupec na šířku přepínače) | Délka pobytu | Odlet mezi; na užším displeji Odlet mezi pod nimi */
+  /* Cesta (sloupec na šířku přepínače) | Kdy | Délka pobytu. Kdy na pevném místě: Délka pobytu se u přesných dat a Jen tam
+     skryje a pole, na které uživatel právě klikl, by mu jinak uskočilo o sloupec (pod myší) */
   .sf-when{grid-template-columns:max-content minmax(0,1fr) minmax(0,.9fr);align-items:start}
-  #exactField,#multiField{grid-column:span 2}
+  .sf-when>#whenField{grid-column:2;grid-row:1}
+  .sf-when>#lenField{grid-column:3;grid-row:1}
+  #multiField{grid-column:span 2}
   .search-card .field>label{margin-bottom:8px}
   .search-card>.divider{margin:22px 0}
-  /* skupiny tlačítek v mřížce: přes celou šířku sloupce, Délka pobytu jako mřížka 3 × 2 (ne zubaté zalomení) */
-  .sf-when .seg{display:flex;width:100%;border-radius:16px}
-  .sf-when .seg button{flex:1 1 0;border-radius:12px;padding:8px 12px;white-space:nowrap}
+  /* skupiny tlačítek v mřížce (Cesta, Délka pobytu): přes celou šířku sloupce, Délka pobytu jako mřížka 3 × 2 (ne zubaté
+     zalomení); >.field>: ne přepínače v panelu Kdy (datepick.js), ten leží v #whenField */
+  .sf-when>.field>.seg{display:flex;width:100%;border-radius:16px}
+  .sf-when>.field>.seg button{flex:1 1 0;border-radius:12px;padding:8px 12px;white-space:nowrap}
   .sf-when #lenPreset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .sf-when #lenPreset button{padding:8px 6px}
-  /* rychlé volby termínu: řádky vyplní šířku sloupce (zarovnané okraje), text se neláme */
-  .sf-when .quick-range{gap:6px}
-  .sf-when .quick-range button{flex:1 1 auto;padding:6px 10px;text-align:center;white-space:nowrap}
-  #flexField .row>.input{flex:1 1 0;min-width:0;width:100%}
   .sf-when .nights-row{margin-top:10px}
   .origin-pills>.faint{font-size:13px;line-height:1.45}
   .sf-actions{align-items:center;gap:12px !important;margin-top:22px !important}
@@ -124,12 +124,13 @@
   /* poznámka pod výsledky: řádek nejvýš ~110 znaků (na širokém monitoru jich měl 160; ch = šířka číslice, text je užší) */
   #results .res-foot{max-width:min(100%,90ch)}
 }
-/* notebook do 1440 px: Odlet mezi pod Cestou a Délkou pobytu přes celou šířku (tři sloupce by byly moc úzké),
-   „Jak hledat chytře“ vlastní řádek vpravo */
+/* notebook do 1440 px: dva sloupce (tři by byly moc úzké) – Cesta | Kdy, Délka pobytu pod Kdy (Kdy pevně v 1. řádku, ať
+   po skrytí Délky pobytu neposkočí); „Jak hledat chytře“ vlastní řádek vpravo */
 @media (min-width:1024px) and (max-width:1439px){
   .sf-when{grid-template-columns:max-content minmax(0,1fr)}
-  #exactField{grid-column:2}
-  #flexField,#multiField{grid-column:1/-1}
+  .sf-when>#whenField{grid-column:2;grid-row:1}
+  .sf-when>#lenField{grid-column:2;grid-row:2}
+  #multiField{grid-column:1/-1}
   .sf-actions .guide-link{flex-basis:100%;text-align:right}
 }
 /* menší notebook: užší postranní panel a okraje – víc místa pro obsah */
