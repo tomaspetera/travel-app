@@ -108,7 +108,9 @@
     return k && k !== '2m' ? k : '';
   }
   /** Výchozí stav výběru z formuláře w. Přesná data předvyplní jen u dateMode 'exact' (výchozí odlet za 14 dní uživatel
-   *  nevybral); den, který už nejde vybrat (minulost, za hranicí, návrat před odletem), zahodí. */
+   *  nevybral); den, který už nejde vybrat (minulost, za hranicí, návrat před odletem), zahodí. Výchozí termín (příští
+   *  2 měsíce) uživatel nevybral → otevře kalendář jako Skyscanner (hlavně „od kdy do kdy“). U přesných dat Flexibilně
+   *  nic nepředvybere – jen nahlédnutí na záložku (a klik vedle panelu) by data přepsalo výchozím rozsahem. */
   function initial(w, today) {
     const oneway = w.trip === 'oneway';
     let sel = { out: null, back: null, oneway };
@@ -116,7 +118,8 @@
       sel = { out: w.xOut, back: null, oneway };
       if (!oneway && w.xBack && w.xBack >= w.xOut && !dayState(w.xBack, today, sel).off) sel.back = w.xBack;
     }
-    return { tab: w.dateMode === 'exact' ? 'exact' : 'flex', sel, xFlex: Math.min(3, Math.max(0, +w.xFlex || 0)), flex: flexOf(w, today), view: 0 };
+    const ex = w.dateMode === 'exact', flex = ex ? null : flexOf(w, today);
+    return { tab: ex || flex === '2m' ? 'exact' : 'flex', from: w.dateMode, sel, xFlex: Math.min(3, Math.max(0, +w.xFlex || 0)), flex, view: 0 };
   }
   /**
    * Stav výběru st → výsledek pro formulář (onDone), nebo null, dokud u přesných dat chybí den (Hotovo neaktivní). Jen tam:
@@ -125,7 +128,10 @@
    * s st.tripFlex (Lety); hlavička Přehledu jen tam s volným termínem uložit neumí (SearchHelp.heroWhen), tam vždy zpáteční.
    */
   function result(st, today) {
-    if (st.tab === 'flex') return { ...H().heroWhen(st.flex, today), dateMode: 'flex', trip: st.tripFlex && st.sel.oneway ? 'oneway' : 'return' };
+    if (st.tab === 'flex') {
+      if (!st.flex && st.from === 'exact') return null; // přesná data a ve Flexibilně nic nevybráno
+      return { ...H().heroWhen(st.flex, today), dateMode: 'flex', trip: st.tripFlex && st.sel.oneway ? 'oneway' : 'return' };
+    }
     const { out, back, oneway } = st.sel;
     if (!out || (!oneway && !back)) return null;
     return { dateMode: 'exact', trip: oneway ? 'oneway' : 'return', xOut: out, xBack: oneway ? add(out, 7) : back, xFlex: st.xFlex };
@@ -133,6 +139,7 @@
   /** Řádek nad Hotovo [tučně, podřádek]: co výběr znamená, nebo co ještě chybí. when = formulář (noci, cesta, rozsah). */
   function summary(st, today, when) {
     const r = result(st, today);
+    if (!r && st.tab === 'flex') return ['Vyber termín', 'příští 2 týdny, 2 měsíce nebo celý měsíc'];
     if (!r) return st.sel.out ? [`${dDm(st.sel.out)} – …`, `vyber den návratu (nejvýš ${MAX_NIGHTS} nocí)`] : ['Vyber den odletu', st.sel.oneway ? 'jen tam' : 'potom den návratu'];
     const w = { ...when, ...r }, l = label(w, today);
     // otevřeno z poloviny Zpět v Letech (edit): další klepnutí změní jen návrat – říct to, jako Skyscanner u pole Návrat
@@ -229,7 +236,7 @@
       else if (b.classList.contains('kdy-done')) {
         const r = result(st, today);
         // Hotovo bez disabled (fokus nezmizí) – jen řekne, co chybí (aria-live)
-        if (r) finish(r); else $r('.kdy-sum span').textContent = st.sel.out ? 'Vyber den návratu, nebo Jen tam' : 'Vyber den odletu';
+        if (r) finish(r); else $r('.kdy-sum span').textContent = st.tab === 'flex' ? 'Vyber 2 týdny, 2 měsíce nebo měsíc' : st.sel.out ? 'Vyber den návratu, nebo Jen tam' : 'Vyber den odletu';
         return;
       } else return;
       paint();
@@ -314,7 +321,9 @@
     // fokus jinam panel zavře – i další Shift+Tab z pole, kam se z panelu vrátil (focusout panelu ten už nepozná a panel by
     // zakryl zaměřený prvek pod sebou). Jen prvek v pořadí Tab: klik do textu stránky dá fokus <main tabindex="-1"> (klik
     // vedle panel zavře sám, outside), klik na štítek pole fokus poli
-    const fin = e => { const t = e.target; if (!el.contains(t) && t !== anchor && t.tabIndex >= 0) keep(); };
+    // Lety po uložení přestaví formulář: Tab z panelu na Délku pobytu, kterou přesná data skryjí, by fokus shodil na <body>
+    // (čtečka nic neohlásí, Safari začne od začátku stránky) – pak zůstane na poli Kdy
+    const fin = e => { const t = e.target; if (!el.contains(t) && t !== anchor && t.tabIndex >= 0) { keep(); if (!t.getClientRects().length) anchor.focus(); } };
     // okno zúžené pod 1024 px: styly panelu platí jen od 1024 px (desktop-flights.css), bez nich by se kreslil v poli
     const narrow = () => close(el.contains(document.activeElement));
     document.addEventListener('pointerdown', outside, true);

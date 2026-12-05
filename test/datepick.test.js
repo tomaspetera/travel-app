@@ -148,8 +148,10 @@ test('flexOf, label a code: souhrn pole Kdy a hodnota v hlavičce Přehledu (tam
 
 test('initial, result a summary: výběr z formuláře a zpět do formuláře (Jen tam: návrat = odlet + 7)', () => {
   let st = D.initial(form(), T);
-  assert.equal(st.tab, 'flex');
+  assert.equal(st.tab, 'exact', 'výchozí termín uživatel nevybral – otevře kalendář');
   assert.equal(st.flex, '2m');
+  assert.equal(D.initial(form({ dFrom: '2026-12-06', dTo: '2026-12-19' }), T).tab, 'flex', 'vybrané příští 2 týdny');
+  st = { ...st, tab: 'flex' };
   assert.deepEqual(plain(st.sel), { out: null, back: null, oneway: false }, 'výchozí odlet za 14 dní uživatel nevybral');
   assert.deepEqual(plain(D.result(st, T)), { dateMode: 'flex', dFrom: '2026-12-12', dTo: '2027-02-03', trip: 'return' });
   assert.deepEqual(plain(D.summary(st, T, form())), ['Příští 2 měsíce', 'odlet 12. 12. – 3. 2. · 5–9 nocí']);
@@ -182,6 +184,12 @@ test('initial, result a summary: výběr z formuláře a zpět do formuláře (J
   assert.deepEqual(plain(D.summary({ ...ed, sel: D.tap(ed.sel, '2026-12-22', T) }, T, form())), ['so 12. 12. – út 22. 12.', '10 nocí']);
   assert.deepEqual(plain(D.summary({ ...ed, sel: { ...ed.sel, oneway: true, back: null } }, T, form())), ['so 12. 12.', 'jen tam']);
 
+  // přesná data: Flexibilně nic nepředvybere, nahlédnutí na záložku (a klik vedle panelu) data nepřepíše
+  const ex = D.initial(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-19' }), T);
+  assert.deepEqual([ex.tab, ex.flex], ['exact', null]);
+  assert.equal(D.result({ ...ex, tab: 'flex' }, T), null);
+  assert.deepEqual(plain(D.summary({ ...ex, tab: 'flex' }, T, form())), ['Vyber termín', 'příští 2 týdny, 2 měsíce nebo celý měsíc']);
+  assert.equal(D.result({ ...ex, tab: 'flex', flex: '2w' }, T).dFrom, '2026-12-06');
   const back = D.initial(form({ dateMode: 'exact', xOut: '2026-12-12', xBack: '2026-12-19', xFlex: 9 }), T);
   assert.deepEqual(plain(back.sel), { out: '2026-12-12', back: '2026-12-19', oneway: false });
   assert.equal(back.xFlex, 3, '± nejvýš 3 dny');
@@ -246,7 +254,7 @@ test('panel na počítači: klik do prázdna ho nezavře, fokus jinam a Escape, 
   // fokus jinam zavře panel na dokumentu (focusin), ne focusout panelu: Shift+Tab z panelu skončí na poli, kde panel zůstane,
   // a další Shift+Tab z pole už focusout panelu nedá – panel by zakryl zaměřený prvek pod sebou (WCAG 2.4.11). Jen prvek
   // v pořadí Tab: klik na štítek pole / text stránky dá fokus poli nebo <main tabindex="-1"> – to ne
-  assert.match(dp, /const fin = e => \{ const t = e\.target; if \(!el\.contains\(t\) && t !== anchor && t\.tabIndex >= 0\) keep\(\); \};/);
+  assert.match(dp, /const fin = e => \{ const t = e\.target; if \(!el\.contains\(t\) && t !== anchor && t\.tabIndex >= 0\) \{ keep\(\);/);
   assert.match(dp, /document\.addEventListener\('focusin', fin, true\);/);
   assert.match(dp, /document\.removeEventListener\('focusin', fin, true\)/);
   assert.doesNotMatch(dp, /addEventListener\('focusout'/);
@@ -281,6 +289,8 @@ test('panel na počítači: klik do prázdna ho nezavře, fokus jinam a Escape, 
   assert.ok(dp.indexOf('data-nav="-1"') < dp.indexOf('<div class="kdy-ms">'));
   // kořen data-mode (data-tab mají tlačítka záložek)
   assert.match(dp, /root\.dataset\.mode = st\.tab;/);
+  // Tab z panelu na prvek, který uložení skryje (Délka pobytu u přesných dat) – fokus zůstane na poli, ne na <body>
+  assert.match(dp, /keep\(\); if \(!t\.getClientRects\(\)\.length\) anchor\.focus\(\);/);
   assert.doesNotMatch(src('css/flights.css'), /\.kdy\[data-tab=/);
 });
 
