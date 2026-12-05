@@ -136,19 +136,28 @@ test('10: heroExtra – Kdy, Kdo a zaškrtávátka z hlavičky jdou do hledání
     Object.assign(c, { SearchHelp: c.window.SearchHelp, $: (s) => els[s] ?? null, today: () => '2026-11-28', paxNow: () => ({ adults: 3, children: 1, infants: 0 }) });
     return JSON.parse(JSON.stringify(vm.runInContext(`${fn[0]}\nheroExtra()`, c)));
   };
-  const box = { '#heroGround': { checked: false }, '#heroDirect': { checked: true } };
-  // telefon a nainstalovaná aplikace: obal web-only skrytý (offsetParent null) → hledání z Přehledu beze změny
+  const box = { '#heroGround': { checked: false }, '#heroDirect': { checked: true } }, web = { ...box, '#heroPax': { offsetParent: {} } };
+  // Kdy skryté (aplikace na počítači) → hledání z Přehledu beze změny
   assert.deepEqual(run({ ...box, '#heroWhen': { offsetParent: null, value: '2027-01' } }), {});
   assert.deepEqual(run(box), {});
-  assert.deepEqual(run({ ...box, '#heroWhen': { offsetParent: {}, value: '2027-01' } }),
+  assert.deepEqual(run({ ...web, '#heroWhen': { offsetParent: {}, value: '2027-01' } }),
     { dateMode: 'flex', dFrom: '2027-01-01', dTo: '2027-01-31', adults: 3, children: 1, infants: 0, ground: false, directOnly: true });
   // Kdykoliv: termín výchozí (defaultForm), jen cestující a zaškrtávátka
-  assert.deepEqual(run({ ...box, '#heroWhen': { offsetParent: {}, value: '' } }), { adults: 3, children: 1, infants: 0, ground: false, directOnly: true });
+  assert.deepEqual(run({ ...web, '#heroWhen': { offsetParent: {}, value: '' } }), { adults: 3, children: 1, infants: 0, ground: false, directOnly: true });
+  // aplikace na telefonu: vidět jen Kdy – skryté Kdo a zaškrtávátka nepřepíšou cestující ani volby z Letů
+  assert.deepEqual(run({ ...box, '#heroPax': { offsetParent: null }, '#heroWhen': { offsetParent: {}, value: '2027-01' } }),
+    { dateMode: 'flex', dFrom: '2027-01-01', dTo: '2027-01-31' });
+  assert.deepEqual(run({ ...box, '#heroPax': { offsetParent: null }, '#heroWhen': { offsetParent: {}, value: '' } }), {});
   // odeslání: přečíst ještě na Přehledu (po go('flights') pole vidět nejsou) a až za prefsOf (ten by vrátil minulé cestující)
   assert.match(fl, /const ex = heroExtra\(\);[^\n]*\n\s*go\('flights'\);\n\s*setForm\(\{ \.\.\.defaultForm\(\), \.\.\.prefsOf\(S\.form\), from: heroFrom\.items, to: heroTo\.items, \.\.\.ex \}\);/);
   // pole jen pro web až za Kam: na druhé pole formuláře se váže šířka našeptávače (desktop-flights.css .hs-field:nth-child(2))
   const form = html.slice(html.indexOf('id="heroSearch"'), html.indexOf('</form>', html.indexOf('id="heroSearch"')));
+  assert.ok(form.indexOf('id="heroTo"') < form.indexOf('<div class="hs-when" hidden><div class="hs-field">'));
   assert.ok(form.indexOf('id="heroTo"') < form.indexOf('<div class="web-only" hidden><div class="hs-field">'));
+  // Kdy i v aplikaci na telefonu: obal hs-when ukáže flights.css jen v nainstalované aplikaci (web kreslí mobile-web.css), Kdo zůstává web-only
+  assert.match(form, /<div class="hs-when" hidden><div class="hs-field"><span class="hs-lab" aria-hidden="true">Kdy<\/span>/);
+  assert.match(read('public/css/flights.css'), /@media \(max-width:1023px\) and \(display-mode: standalone\)\{\n {2}\.hero-search2>\.hs-when\{display:contents\}/);
+  assert.match(read('public/css/desktop-web.css'), /#heroBox \.hero-search2>:is\(\.web-only,\.hs-when\)\{display:contents\}/);
 });
 
 test('11: hledání z hlavičky větou, tipem i čipem Kamkoliv bere Kdy, Kdo a zaškrtávátka (heroExtra), věta má přednost', () => {

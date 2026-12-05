@@ -5825,8 +5825,9 @@
     $$('[data-try]', host).forEach(b => b.onclick = () => trySentence(TRY[+b.dataset.try], b));
   }
   /* ---------- web na počítači: hledání v hlavičce Přehledu v jednom řádku Odkud | Kam | Kdy | Kdo ----------
-     Pole Kdy a Kdo, podřádky a zaškrtávátka jsou v obalech web-only (index.html) – na telefonu a v nainstalované aplikaci
-     skryté. Kreslí se vždy (pár řádků textu bez dotazu), do hledání jdou jen, když jsou vidět (heroExtra). */
+     Pole Kdo, podřádky a zaškrtávátka jsou v obalech web-only (index.html) – v nainstalované aplikaci skryté; Kdy (obal
+     hs-when) ukáže i aplikace na telefonu (flights.css). Kreslí se vždy (pár řádků textu bez dotazu), do hledání jdou jen,
+     když jsou vidět (heroExtra). */
   let heroAp = null; // letiště posledního radaru z domova (paintRadar) – podřádek Odkud
   function heroInit() {
     // web: příklad věty má Kam v podřádku pod polem (index.html), v poli jen „Kamkoliv“ jako hodnota ostatních polí
@@ -5875,12 +5876,15 @@
   }
   // termín z pole Kdy v hlavičce jako formulář (noci a cesta jako hledání z hlavičky – defaultForm, prefsOf)
   function heroWhenForm() { return { ...defaultForm(), ...prefsOf(S.form), ...SearchHelp.heroWhen($('#heroWhen').value, today()) }; }
-  /** Kdy, Kdo a zaškrtávátka z hlavičky do hledání – jen když jsou vidět (web na počítači); na telefonu a v aplikaci {}
-   *  a hledání z Přehledu je stejné jako dřív. Cestující až za prefsOf, ten by je přepsal minulým hledáním. */
+  /** Kdy, Kdo a zaškrtávátka z hlavičky do hledání – jen když jsou vidět; bez nich {} a hledání z Přehledu je stejné jako
+   *  dřív. Cestující až za prefsOf, ten by je přepsal minulým hledáním. */
   function heroExtra() {
-    const w = $('#heroWhen');
+    const w = $('#heroWhen'), p = $('#heroPax');
     if (!w || !w.offsetParent) return {};
-    return { ...SearchHelp.heroWhen(w.value, today()), ...paxNow(), ground: $('#heroGround').checked, directOnly: $('#heroDirect').checked };
+    const when = SearchHelp.heroWhen(w.value, today());
+    // aplikace na telefonu má jen Kdy – skrytá zaškrtávátka drží stav ze startu a přepsala by novější volbu z Letů
+    if (!p || !p.offsetParent) return when;
+    return { ...when, ...paxNow(), ground: $('#heroGround').checked, directOnly: $('#heroDirect').checked };
   }
 
   /* ---------- ⭐ Moje cíle a 🙈 Nezajímá mě (S.fav, S.mute; SearchHelp.destPref…) ---------- */
