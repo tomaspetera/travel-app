@@ -1645,11 +1645,12 @@ function costDots(n) { return `<span class="dots warm" role="img" title="Ceny na
    na jeho profil a na zdroj (podmínky Unsplash API), u fotky z Wikimedia Commons autor a licence (CC BY a CC BY-SA to
    vyžadují) s odkazem na stránku souboru – odkaz otevře nové okno, karta pod ním se neotevře. */
 const Photos = (() => {
-  const KEY = 'atlas_ph9', TTL = { pexels: 30 * 864e5, unsplash: 30 * 864e5, wiki: 6 * 36e5 };
+  // atlas_ph10: Unsplash už nepoužíváme (jejich API naše použití nedovoluje) – jeho fotky uložené v prohlížeči zahodit hned, ne až za 30 dní
+  const KEY = 'atlas_ph10', TTL = { pexels: 30 * 864e5, unsplash: 30 * 864e5, wiki: 6 * 36e5 };
   // zdroj fotky podle serveru, odkud se načítá: název a odkaz zpět (Unsplash s utm)
   const SRC = { 'images.pexels.com': ['Pexels', 'https://www.pexels.com/'], 'images.unsplash.com': ['Unsplash', 'https://unsplash.com/?utm_source=letsi&utm_medium=referral'] };
   const srcOf = u => SRC[(/^https:\/\/([^/]+)\//.exec(u) || [])[1]] || null;
-  try { ['atlas_ph', 'atlas_ph2', 'atlas_ph3', 'atlas_ph4', 'atlas_ph5', 'atlas_ph6', 'atlas_ph7', 'atlas_ph8'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nevadí */ }
+  try { ['atlas_ph', 'atlas_ph2', 'atlas_ph3', 'atlas_ph4', 'atlas_ph5', 'atlas_ph6', 'atlas_ph7', 'atlas_ph8', 'atlas_ph9'].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nevadí */ }
   let mem = null, timer = null, io = null;
   const queue = new Set();
   // rozběhnutý dotaz podle názvu: karty překreslené, než odpověď přijde (radar, hlídané ceny po kontrole), se neptají

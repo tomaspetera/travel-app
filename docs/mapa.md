@@ -504,7 +504,7 @@ Skripty (vše `node scripts/…`; README ## Data a licence má příkazy pro akt
 - Pořadí `<script>` v `public/index.html` je závazné (z `public/js/` searchhelp, alerts, rank, smart, pins a pricecheck před `public/js/flights.js`); nový soubor stačí přidat do `public/index.html`, precache a ?v= udělá `server/lib/pwa.js`.
 - Líné moduly sharecard, pretrip, places, trip (data-later v `public/js/lazy.js`) nesmí mít vlastní `<script>`; volat přes `withMod()`, `lazyView()` (`public/js/app.js`), `Lazy.need()` nebo `Lazy.run()`, jinak je Trip/Places undefined. `public/js/pwa.js` je defer → `window.Pwa && …`.
 - CSP: žádné onclick=, onload= ani javascript: (obsluha přes data-* v JS); vložené `<script>` se povolí samy přes sha256; nový cizí host pro fetch z prohlížeče do `CONNECT` (`server/lib/security.js`, teď jen dlaždice OpenFreeMap a OSM; kurzy jdou přes `/api/fx`); obrázky z libovolného https; písma jen z vlastního serveru (font-src 'self').
-- Klíče localStorage nepřejmenovávat: atlas_v1 (stav S), atlas_last, atlas_draft, atlas_prices_v1, atlas_explore_v1, atlas_pretrip_v1, atlas_budget, atlas_wn, atlas_wn_top, atlas_since, atlas_tip, atlas_plancard, atlas_nowwx, atlas_ph9, atlas_flags, atlas_ask. Změna atlas_v1 → migrace v `load()`/`migratePrices()` (pv).
+- Klíče localStorage nepřejmenovávat: atlas_v1 (stav S), atlas_last, atlas_draft, atlas_prices_v1, atlas_explore_v1, atlas_pretrip_v1, atlas_budget, atlas_wn, atlas_wn_top, atlas_since, atlas_tip, atlas_plancard, atlas_nowwx, atlas_ph10, atlas_flags, atlas_ask. Změna atlas_v1 → migrace v `load()`/`migratePrices()` (pv).
 - `save()` při plném úložišti smaže atlas_last a zkusí znovu (false až když ani to nejde); událost storage (`wireEvents()`) přebírá změny z jiného panelu kromě watch (slučuje `Alerts.mergeWatches()`) – S.watch nepřepisovat naslepo.
 - Cizí vstup jen přes sanitizéry: #trip= `sanitizeTrip()`, #plan= `PlanShare.sanitize()`, #offer= `OfferShare.sanitize()`, #jed= `ShareCard.sanitize()`, záloha a #sync= `Backup.parse()`, `Pins.clean()`, `PreTrip.mergeDone()`; nové pole přidat i tam. Odkazy (`…url`) z cizích dat jen přes `OfferShare.safeLink()` – nový web pro odkazy připsat do `LINK_SITES`.
 - Kódy rezervací (refs) ani kód jízdenky (rides[].kod) nikdy do odkazu, `/api/share`, #jed= ani .ics (`test/share-codes.test.js`).
@@ -518,7 +518,7 @@ Skripty (vše `node scripts/…`; README ## Data a licence má příkazy pro akt
 - Nezlomitelné mezery (U+00A0) mezi číslem a jednotkou a v datech zachovat.
 - `Smart.parse()`: max 200 znaků, pořadí pravidel rozhoduje, bez lookbehind (staré Safari); nový obrat = test v `test/smart.test.js`.
 - Safari dovolí schránku a navigator.share jen přímo v obsluze klepnutí → odkazy připravit předem (`ShareLink.prepare()`, karty `render()` hned po otevření okna).
-- Fotky: změna výběru = nová verze klíče na serveru (teď ph7 v `server/lib/photos.js`) i v klientu (atlas_ph9 a `api/photos?v=4` v `public/js/app.js` a `public/js/sharecard.js`).
+- Fotky: změna výběru = nová verze klíče na serveru (teď ph7 v `server/lib/photos.js`) i v klientu (atlas_ph10 a `api/photos?v=4` v `public/js/app.js` a `public/js/sharecard.js`).
 
 ### PWA, statika, sdílení
 - `public/sw.js` musí mít na jednom řádku `const BUILD = '…';` a `const PRECACHE = […];` (jinak `/sw.js` vrátí 500); `public/index.html` blok `<!-- brand: …`…`<!-- /brand -->` a meta atlas-build. Bloky brand a ios-splash ručně needitovat.
