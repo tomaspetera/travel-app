@@ -1,8 +1,12 @@
-# Letsi – nejlevnější letenky odkudkoliv kamkoliv
+# Letsi – levné letenky ze všech letišť v okolí i s cestou na letiště
 
-Cestovní aplikace, která **skutečně hledá letenky**: napíšeš „Brno“, „Vídeň“, „Česko“, „Jihlava“ nebo použiješ polohu,
-Letsi najde všechna letiště v okolí, prohledá je najednou u více aerolinek a ukáže nejlevnější lety **kamkoliv na světě**
-(nebo do konkrétního cíle) – včetně ceny cesty na letiště.
+Cestovní aplikace na levné letenky a celou cestu: napíšeš „Brno“, „Vídeň“, „Česko“, „Jihlava“ nebo použiješ polohu,
+Letsi najde všechna letiště v okolí, projde je najednou a ukáže levné lety **kamkoliv na světě** (nebo do konkrétního
+cíle) – včetně ceny cesty na letiště. Na letsi.cz běží od 30. 11. 2026 [čistý režim](#čistý-režim-veřejné-spuštění):
+ceny letenek jsou **orientační** z mezipaměti Aviasales (Travelpayouts), tedy co jiní cestující našli zhruba
+za posledních 48 h, a před nákupem je potřeba je ověřit u prodejce. Přímé dotazy na aerolinky (Ryanair, Wizz Air)
+i na Kiwi.com v kódu zůstaly (`server/providers/`) a lokálně jsou ve výchozím stavu zapnuté; na letsi.cz je vypíná
+`render.yaml` (`RYANAIR_ENABLED=0`, `WIZZ_ENABLED=0`, `KIWI_ENABLED=0`).
 
 Z vybraného letu pak průvodce **Cesta** poskládá celou dovolenou: **let → trasa → ubytování → auto → program → shrnutí**
 s celkovou cenou, seznamem, co v jakém pořadí zarezervovat, a časovou osou (prázdná Cesta má nahoře pole
@@ -49,12 +53,14 @@ země i **vstupní podmínky pro občany ČR** (vízum, ESTA a podobné registra
 ## Celá cesta krok za krokem
 
 1. **Let** – v hledání klikneš u letu na *Naplánovat celou cestu*. Let ukáže i přestupy a štítek ceny s odkazem
-   *Je to dobrá cena?*. Tlačítkem *Ověřit živou cenu* se dotáže Kiwi.com
-   na přesnou cenu a nabídne i jiné aerolinky na stejný termín (low-cost i klasické, přestupy, kombinace).
-   Pod cenou letenek (i v řádku *Letenky* ve Shrnutí) je i její stáří – *cena z 3. 10. 14:12 (před 8 dny)* podle času
-   výsledků hledání (u letu z průběžných výsledků podle toho, kdy přišly), po *Použít* u živé nabídky od té chvíle;
-   u nezakoupeného letu, který ještě neodletěl, s cenou starší než den přibude *↻ Ověř cenu* (totéž ruční ověření – samo
-   se nic neověřuje a cena letu se nepřepíše).
+   *Je to dobrá cena?*. Pod cenou letenek (i v řádku *Letenky* ve Shrnutí) je i její stáří – *hledáno 3. 10. 14:12
+   (před 8 dny)* podle času výsledků hledání (u letu z průběžných výsledků podle toho, kdy přišly). Na letsi.cz
+   (čistý režim) je cena orientační z mezipaměti Aviasales a živé ověření tam není – pod cenou je místo něj věta
+   *Aktuální cenu a volná místa uvidíš až u prodejce.* Jen se zapnutým Kiwi.com (lokálně výchozí stav, na letsi.cz
+   `KIWI_ENABLED=0`) přibude tlačítko *Ověřit živou cenu*: dotáže se Kiwi.com na přesnou cenu a nabídne i jiné
+   aerolinky na stejný termín (low-cost i klasické, přestupy, kombinace). Stáří ceny se pak po *Použít* u živé nabídky
+   počítá od té chvíle a u nezakoupeného letu, který ještě neodletěl, s cenou starší než den přibude *↻ Ověř cenu*
+   (totéž ruční ověření – samo se nic neověřuje a cena letu se nepřepíše).
    U blízkého cíle můžeš místo letu zvolit *🚆 Pojedu vlakem / busem* (viz [Vlak nebo bus místo letadla](#vlak-nebo-bus-místo-letadla)).
 2. **Trasa** – celý pobyt na jednom místě, nebo trasa přes 2–4 zajímavá města: Letsi je navrhne v okolí (autem nebo
    veřejnou dopravou) a rozdělí noci; místa přidáš, odebereš nebo přesuneš a noci upravíš. U každého přejezdu je
@@ -89,10 +95,12 @@ země i **vstupní podmínky pro občany ČR** (vízum, ESTA a podobné registra
 
 ### Je to umělá inteligence?
 
-Ne. Ceny letenek jsou **skutečné odpovědi API aerolinek a vyhledávačů** (Ryanair, Wizz Air, Kiwi.com, Aviasales).
-Nejlevnější kombinace, pořadí hotelů i program dnů počítají **deterministické algoritmy** (optimalizátor kombinací,
-bayesovské hodnocení, shlukování míst k-means + trasa nejbližší soused / 2-opt). Místa k vidění a jejich popisy jsou
-z Wikidat a Wikipedie. Stejný dotaz tedy dá stejný výsledek a nic si nevymýšlí.
+Ne. Ceny letenek jsou **skutečná data z API**, ne odhad umělé inteligence: na letsi.cz (čistý režim) orientační ceny
+z mezipaměti Aviasales (Travelpayouts) – co jiní cestující našli zhruba za posledních 48 h, před nákupem je ověř
+u prodejce. Dotazy přímo na Ryanair, Wizz Air a Kiwi.com jsou v kódu, ale v čistém režimu vypnuté. Kombinace letů,
+pořadí hotelů i program dnů počítají **deterministické algoritmy** (optimalizátor kombinací, bayesovské hodnocení,
+shlukování míst k-means + trasa nejbližší soused / 2-opt). Místa k vidění a jejich popisy jsou z Wikidat a Wikipedie.
+Stejný dotaz nad stejnými daty tedy dá stejný výsledek a nic si nevymýšlí.
 
 ## 🔎 Co tam je – náhled cíle
 

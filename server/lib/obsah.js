@@ -673,7 +673,8 @@ function priceBar(price, main) {
 <p class="stamp">${ICO.info}<span>${PRICE_STAMP(pragueTime(price.fetchedAt))}${affiliateOn('aviasales') ? ' Odkazy na prodejce v aplikaci jsou partnerské.' : ''}</span></p>`;
 }
 
-/** Rozcestník /zeme → HTML: tabulka všech zemí (nejhezčí měsíce, doklad, odhad letu k nejbližšímu letišti). */
+/** Rozcestník /zeme → HTML: tabulka všech zemí (nejhezčí měsíce, doklad, odhad letu k nejbližšímu letišti) a pod ní
+    Kam v měsíci – odkazy na všech 12 stránek měsíců, jinak by na ně vyhledávač z rozcestníku nedošel. */
 export function indexHtml(base) {
   const rel = '/zeme', n = esc(BRAND.name);
   const all = Object.keys(OBSAH.zeme).map((cc) => {
@@ -714,6 +715,11 @@ ${searchBar('-', `Najít lety kamkoliv v aplikaci ${n}`, 'Kamkoliv', 'cíl vyber
 ${tr}
 </tbody></table>
 <p class="src">${vlna(`Doklad pro občany Česka: MZV ČR, stav ${+m}/${y}. Let je odhad pro přímý let podle vzdálenosti z Prahy k nejbližšímu letišti, ne jízdní řád. Na stránce každé země je podnebí po měsících, letiště a cesta do centra.`)}</p>
+</div></section>
+
+<section class="sec b"><div class="wrap">
+<nav class="rel" aria-labelledby="h-mesice"><div class="op b"><h2 id="h-mesice">Kam v měsíci</h2></div>
+<div><ul class="txt">${MON_LOC.map((v, i) => `<li><a href="${monthPath(i + 1)}">Kam v${NB}${v}</a></li>`).join('')}</ul></div></nav>
 </div></section>`;
 
   return pageShell({ rel, title, desc, base, main, ld, on: ['Země', 'page'] });
