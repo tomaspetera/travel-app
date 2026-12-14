@@ -7,9 +7,10 @@
 //   spojů přes hranici už je cena mezinárodního spoje – příplatek za mezinárodní spoj (vázaný spoj v daný čas, méně
 //   levných jízdenek přes hranici) se přičítá jen k nejnižší ceně přímého busu (DIRECT) a k regionálnímu spoji.
 //   Letiště ve městě domova = jen jízdenka MHD, letiště do 50 km za humny (blíž než jeho město) = regionální bus/vlak
-//   rovnou na letiště; jede-li z města domova přímý bus až na letiště (Praha → Mnichov, Vídeň, Berlín; Brno → Vídeň –
-//   tabulka DIRECT), počítá se levnější. Vlastní cena na letiště (accessOverride, 🏠 Moje cena na letiště ve formuláři)
-//   nahradí odhad u daného letiště: na osobu a jeden směr, bez násobku jízdného, čas zůstává odhad.
+//   rovnou na letiště; jede-li z města domova přímý bus až na letiště (Praha → Mnichov, Vídeň, Berlín; Brno → Vídeň;
+//   Ostrava → Katovice – tabulka DIRECT), počítá se levnější. Vlastní cena na letiště (accessOverride, 🏠 Moje cena
+//   na letiště ve formuláři) nahradí odhad u daného letiště: na osobu a jeden směr, bez násobku jízdného, čas zůstává
+//   odhad.
 // 🚗 Autem: palivo tam i zpět (silniční km × spotřeba / 100 × cena – nafta 6 l/100 km nebo benzín 7 l/100 km za
 //   aktuální cenu v zemi domova z fuel.js, elektroauto 19 kWh/100 km za nabíjení DC ~16 Kč/kWh, nebo vlastní cena)
 //   + parkování u letiště podle délky cesty + dálniční známka / mýtné v cizině, vše děleno počtem cestujících. Jen tam
@@ -106,11 +107,16 @@ export const ACCESS = {
 // 1× denně 299–499 Kč, FlixBus 2–3× 449–479 Kč (počítá se 399); Praha → Vídeň-Schwechat RegioJet 4× denně od 369 Kč,
 // FlixBus 7× od 439 Kč; Praha → Berlín BER FlixBus 9–12× od 419 Kč; Brno → Vídeň-Schwechat RegioJet i FlixBus
 // 10–14× denně od 249 Kč. Přes město + S-Bahn by Mnichov vyšel na ~710 Kč. Klíč: město z ground.json > letiště.
+// Ostrava → letiště Katovice: RegioJet ze Svinova od 199 Kč (akční SPECIAL, běžná FLEXI od 400 Kč), 90 min, od 13. 12.
+// 2026 jen 1× denně ve 4:05 (dřív 6×; regiojet.cz, Zdopravy.cz 6. 12. 2026, jízdní řád linky 000202 v CIS JŘ); FlixBus
+// z Náměstí Republiky podle IDOS v 0:30 (2 h 10 min), v prosinci i ve 13:25 (2 h 25 min), cena se nezjišťuje. Ověřeno
+// 14. 12. 2026 bez API; přes Katovice vlakem a letištním busem by to bylo 350 Kč.
 const DIRECT = {
   'Praha>MUC': [399, 300, 'přímým busem (RegioJet, FlixBus)'],
   'Praha>VIE': [369, 295, 'přímým busem (RegioJet, FlixBus)'],
   'Praha>BER': [419, 250, 'přímým busem (FlixBus)'],
   'Brno>VIE': [249, 110, 'přímým busem (RegioJet, FlixBus)'],
+  'Ostrava>KTW': [199, 90, 'přímým busem (RegioJet, FlixBus)'],
 };
 // Změřená cena spoje z města domova do města letiště (dál MHD / S-Bahn z tabulky ACCESS): [Kč/os., minuty jízdy, čím].
 // Je to běžná cena konkrétních spojů, ne „od“ – příplatek za mezinárodní spoj se k ní nepřičítá. Změřeno 6. 10. 2026:
