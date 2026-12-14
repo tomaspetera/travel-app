@@ -144,7 +144,7 @@ test('arrivalTransfer: ověřená tabulka, tabulka cesty na letiště, odhad pod
   assert.deepEqual([vie.city, vie.czk, vie.min, vie.basis, vie.est, vie.mode], ['Vídeň', ACCESS.VIE[3], ACCESS.VIE[4], 'access', undefined, 'train']);
   // text tabulky cesty na letiště je psaný směrem na letiště: „z centra“ → „do centra“, jiné místo se vynechá
   assert.equal(vie.how, 'vlak REX7 / S7 do centra (5,50 €; S7 kvůli výluce končí v St. Marx, CAT jezdí jako bus)');
-  assert.equal(A.accessHow('bus E76 z hlavního nádraží (IDS JMK)'), 'bus E76 (IDS JMK)');
+  assert.equal(A.accessHow(ACCESS.BRQ[5]), 'trolejbus 21 (IDS JMK)');
   assert.equal(A.accessHow('vlak do Mošnova (ODIS)'), 'vlak (ODIS)');
   assert.equal(A.accessHow('MHD bus 61 (60 min)'), 'MHD bus 61 (60 min)');
   for (const k of Object.keys(ACCESS).filter((x) => !A.ARRIVAL[x])) assert.doesNotMatch(A.arrivalTransfer(k).how, / z (?!centra)| do (?!centra)/, k);
