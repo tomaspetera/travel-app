@@ -2,7 +2,7 @@
 // 404 pro neznámé adresy, žádné ceny letenek v titulku ani náhledu, odkazy jen tam, kde stránka existuje, odkaz do
 // aplikace (#hledat=) s rel="nofollow", deterministický výstup (stejný ETag po probuzení serveru), země v data/obsah.json
 // s úplnými daty, čísla na stránce shodná s daty, štítek dokladu shodný s aplikací, drobečky = BreadcrumbList,
-// rozcestník se všemi zeměmi, Podobné země podle pravidla, stránky měsíců podle pravidla teplých zemí (čísla jako na
+// rozcestník se všemi zeměmi a odkazy na všech 12 měsíců, Podobné země podle pravidla, stránky měsíců podle pravidla teplých zemí (čísla jako na
 // stránce země), trasy z Prahy (data, čísla shodná se stránkou země a s daty, cesta z centra do centra, žádné ceny
 // letenek ani tvrzení o přímém letu), krajní případy rozvržení, stáří zdrojových dat a odkazy z aplikace na stránky.
 import { test, before, after } from 'node:test';
@@ -318,7 +318,7 @@ test('konzistence: vzdálenosti v popisu a pásu = řádky letišť, měsíce v 
   assert.doesNotMatch(pages['/zeme/island'], /<p class="odp">Nejhezčí je [^<]*<a /, 'Island v létě v žádné tabulce měsíce není');
 });
 
-test('rozcestník /zeme: stránek = země v obsah.json + rozcestník + 12 měsíců + trasy, každá země jednou, abecedně, čísla jako na stránce země', () => {
+test('rozcestník /zeme: stránek = země v obsah.json + rozcestník + 12 měsíců + trasy, každá země jednou, abecedně, čísla jako na stránce země, odkazy na 12 měsíců', () => {
   assert.equal(PATHS.length, CCS.length + 1 + 12 + ROUTE_KEYS.length);
   assert.equal(new Set(COUNTRY_PATHS).size, CCS.length);
   const html = sp(pages['/zeme']);
@@ -344,6 +344,10 @@ test('rozcestník /zeme: stránek = země v obsah.json + rozcestník + 12 měsí
   const band = [...html.matchAll(/<dd class="num">([^<]+)<\/dd>/g)].map((m) => m[1]);
   const byMin = [...flies].sort((a, b) => mins(a) - mins(b));
   assert.deepEqual(band, [String(CCS.length), String(op), `~${byMin[0]}`, `~${byMin.at(-1)}`]);
+  // Kam v měsíci: z rozcestníku vede odkaz na všech 12 stránek měsíců, od ledna (jinak by na ně vyhledávač z /zeme nedošel)
+  const mes = /<nav class="rel" aria-labelledby="h-mesice">([\s\S]*?)<\/nav>/.exec(html)?.[1] || '';
+  const loc = ['lednu', 'únoru', 'březnu', 'dubnu', 'květnu', 'červnu', 'červenci', 'srpnu', 'září', 'říjnu', 'listopadu', 'prosinci'];
+  assert.deepEqual([...mes.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => `${m[1]} ${m[2]}`), MON_PATHS.map((p, i) => `${p} Kam v ${loc[i]}`));
   assert.equal(O.monthRanges([5, 6, 9, 10]), 'květen–červen, září–říjen');
   assert.equal(O.monthRanges([10, 11, 12, 1, 2, 3, 4]), 'říjen–duben', 'úsek přes Nový rok');
   assert.equal(O.monthRanges([6, 7, 8, 12]), 'červen–srpen, prosinec');
