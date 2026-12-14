@@ -625,6 +625,11 @@ ceník parkoviště; hledání se kvůli němu na síť neptá (jen ceny paliva 
   když vyjde levněji (ceny změřené 6. 10. 2026: Praha → letiště Mnichov RegioJet 1× denně 299–499 Kč, FlixBus
   449–479 Kč; Vídeň od 369 Kč, Berlín BER od 419 Kč, Brno → Vídeň od 249 Kč; Mnichov přes město a S-Bahn ~650 Kč).
   Z Prahy do Vídně a Berlína teď vychází levněji vlak do města a S-Bahn (běžně 249 + 110 Kč, 379 + 120 Kč).
+  Z Ostravy na letiště Katovice jezdí přímé busy: RegioJet ze Svinova (od 13. 12. 2026 jen ve 4:05 → letiště 5:35,
+  dřív 6× denně; od 199 Kč, běžně od 400 Kč; regiojet.cz a Zdopravy.cz) a FlixBus z Náměstí Republiky (podle IDOS
+  v 0:30, v prosinci i ve 13:25; cenu Letsi nezjišťuje), ověřeno 14. 12. 2026. Vychází to na 260 Kč a ~1 h 50 min
+  místo 350 Kč a ~2 h 25 min přes Katovice. Odhad čas odletu nezná, proto štítek „přímým busem (RegioJet, FlixBus)“
+  říká, kdo jezdí, a spoj si člověk vybere sám.
 - **Změřená cesta do města letiště**: Praha → Drážďany busem FlixBus 319–339 Kč, RegioJet 369 Kč (vlak ČD / DB
   623–647 Kč; 6. 10. 2026) → počítá se 340 Kč + S-Bahn ~90 Kč, bez příplatku za mezinárodní spoj (je to cena
   konkrétních spojů, ne „od“); model podle vzdálenosti tu dával jen ~240 Kč.

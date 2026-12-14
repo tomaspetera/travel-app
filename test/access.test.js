@@ -117,12 +117,18 @@ test('příplatek za mezinárodní spoj: jen k „od“ přímého busu a k regi
 test('krátký spoj přes hranici: regionální jízdné s příplatkem, mezinárodní spoj ne levněji než na 115 km', () => {
   const ks = (h, iata) => transit(h, iata).breakdown.map((x) => [x.k, x.czk]);
   const OSTRAVA = { lat: 49.8346, lon: 18.282, label: 'Ostrava', cc: 'CZ' };
+  const TESIN = { lat: 49.7435, lon: 18.6231, label: 'Český Těšín', cc: 'CZ' };
   const DECIN = { lat: 50.7736, lon: 14.1964, label: 'Děčín', cc: 'CZ' };
   const BRECLAV = { lat: 48.759, lon: 16.882, label: 'Břeclav', cc: 'CZ' };
   const ZNOJMO = { lat: 48.8555, lon: 16.0488, label: 'Znojmo', cc: 'CZ' };
   const CB = { lat: 48.9745, lon: 14.4743, label: 'České Budějovice', cc: 'CZ' };
-  // Ostrava → Katovice ~71 km: regionální jízdné vyhrálo nad pásmem východ – příplatek 30 Kč (RegioJet běžně 189 Kč)
-  assert.deepEqual(ks(OSTRAVA, 'KTW'), [['home', 30], ['intercity', 140], ['access', 150], ['border', 30]]);
+  // Český Těšín → Katovice ~65 km: regionální jízdné vyhrálo nad pásmem východ – příplatek 30 Kč
+  assert.deepEqual(ks(TESIN, 'KTW'), [['home', 30], ['intercity', 130], ['access', 150], ['border', 30]]);
+  // z Ostravy přímý bus až na letiště (RegioJet od 199 Kč + příplatek, 90 min) místo vlaku do Katovic a letištního busu
+  // (350 Kč, 145 min)
+  assert.deepEqual(ks(OSTRAVA, 'KTW'), [['home', 30], ['intercity', 200], ['border', 30]]);
+  assert.equal(transit(OSTRAVA, 'KTW').minutes, 110);
+  assert.equal(transit(OSTRAVA, 'KTW').breakdown[1].label, 'Ostrava → letiště Katovice přímým busem (RegioJet, FlixBus)');
   // Děčín → Drážďany 45 km, Břeclav → Vídeň 72 km: regionální jízdné + příplatek 50 Kč (dřív 90 / 130 Kč bez příplatku)
   assert.deepEqual(ks(DECIN, 'DRS'), [['home', 30], ['intercity', 100], ['access', 90], ['border', 50]]);
   assert.deepEqual(ks(BRECLAV, 'VIE'), [['home', 30], ['intercity', 140], ['access', 140], ['border', 50]]);
@@ -131,7 +137,7 @@ test('krátký spoj přes hranici: regionální jízdné s příplatkem, meziná
   assert.deepEqual(ks(ZNOJMO, 'VIE'), [['home', 30], ['intercity', 270], ['access', 140]]);
   assert.deepEqual(ks(CB, 'LNZ'), [['home', 30], ['intercity', 270], ['access', 90]]);
   // spoj přes hranici nikdy levněji než domácí regionální jízdenka na stejnou vzdálenost; delší trasy beze změny
-  for (const [h, iata] of [[DECIN, 'DRS'], [BRECLAV, 'VIE'], [ZNOJMO, 'VIE'], [CB, 'LNZ'], [OSTRAVA, 'KTW']]) {
+  for (const [h, iata] of [[DECIN, 'DRS'], [BRECLAV, 'VIE'], [ZNOJMO, 'VIE'], [CB, 'LNZ'], [TESIN, 'KTW'], [OSTRAVA, 'KTW']]) {
     const g = transit(h, iata);
     const ic = g.breakdown.filter((x) => x.k === 'intercity' || x.k === 'border').reduce((s, x) => s + x.czk, 0);
     const c = A.airportCity(getAirport(iata));
