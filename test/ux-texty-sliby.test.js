@@ -8,6 +8,7 @@ import vm from 'node:vm';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const fl = read('public/js/flights.js'), app = read('public/js/app.js'), data = read('public/js/data.js'), html = read('public/index.html');
+const al = read('public/js/alerts.js');
 const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
 
 /** Úsek zdroje mezi dvěma značkami (včetně první). */
@@ -68,6 +69,8 @@ test('hlídání ceny: texty podle toho, jak kontrola opravdu běží (po otevř
     assert.doesNotMatch(s, /kontroluju/, name);
     assert.doesNotMatch(s, /kontroluji samo|máš Letsi otevřen|jsem nekontroloval/, name);
   }
+  // první osoba v minulém čase i se slovem mezi („jsem zatím nezjistil“) – jen v souborech hlídání, flights.js má takové texty i mimo hlídání
+  for (const [name, s] of [['alerts.js', al], ['data.js', data]]) assert.doesNotMatch(s, /\bjsem(?: \p{L}+)? \p{L}+l\b/u, name);
   assert.match(data, /'Hlídej cenu','Tlačítkem Hlídat cenu ulož hledání[^']*zkontroluje, když aplikaci otevřeš \(nejvýš jednou za 6 h\)/);
   // ♡ ve sbaleném formuláři vypadalo jako „oblíbené“ – ikona hlídání s textem
   assert.match(fl, /id="ssWatch" aria-label="Hlídat cenu">\$\{ikona\('hlidam'\)\} Hlídat<\/button>/);

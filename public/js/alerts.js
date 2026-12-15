@@ -226,7 +226,7 @@
     const c = gone ? 0 : num(w && w.best && w.best.czk), at = num(w && w.checked);
     const d = at && new Date(at);
     const price = c ? `Poslední nejnižší cena: ${Math.round(c).toLocaleString('cs-CZ')} Kč/os.${d ? ` (viděna ${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()})` : ''}`
-      : gone ? 'Nejlevnější nalezený let už odletěl – aktuální cenu zjistím při příštím otevření.' : 'Cenu jsem zatím nezjistil.';
+      : gone ? 'Nejlevnější nalezený let už odletěl – aktuální cenu zjistím při příštím otevření.' : 'Cenu zatím neznám.';
     const url = appUrl ? `${String(appUrl).replace(/#.*$/, '')}#watch=${encodeURIComponent(w.id)}` : '';
     const start = nextMonday9(now);
     return {

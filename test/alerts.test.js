@@ -837,7 +837,7 @@ test('📅 remindEvent: název, popis bez ceny, URL #watch=<id> bez starého # a
   assert.equal(ev.url, 'http://localhost:3000/#watch=abc_1');
   assert.equal(ev.uid, 'atlas-watch-abc_1');
   assert.equal(ev.rrule, 'FREQ=WEEKLY;COUNT=8');
-  assert.match(ev.description, /^Cenu jsem zatím nezjistil\./);
+  assert.match(ev.description, /^Cenu zatím neznám\./);
   assert.equal(ev.tz, undefined, 'plovoucí čas – 9:00 i po změně letního času');
   assert.equal(A.remindEvent({ id: 'x', label: 'A → B' }).url, '', 'bez adresy aplikace bez odkazu');
   // nejlevnější nabídka už odletěla: v připomínce ani její cena, ani termín (karta ji škrtá „⌛ termín už proběhl“)
