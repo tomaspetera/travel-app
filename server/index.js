@@ -292,7 +292,7 @@ const TOO_MANY = { error: 'Příliš mnoho hledání za krátkou dobu.' };
 // config.searchConcurrency naráz, dalších config.searchQueue čeká, nad tím 503 česky (aplikace hlášku ukáže).
 const searchRuns = sharedRuns();
 const searchGate = gate(config.searchConcurrency, config.searchQueue);
-const BUSY = { error: 'Letsi teď hledá pro hodně lidí najednou – zkus to prosím za minutu.' };
+const BUSY = { error: 'Teď hledám pro hodně lidí najednou – zkus to prosím za minutu.' };
 // Fronta je společná – jedna adresa v ní smí mít naráz nejvýš config.searchPerClient hledání (běží i čekají), jinak by ji
 // v rámci svého limitu zaplnila sama a ostatní by dostávali 503. Místo se vrátí, jakmile hledání skončí (i chybou) nebo
 // klient odejde (zavřená stránka, zrušené hledání) – i když jeho hledání, pokud už běží, ještě doběhne.

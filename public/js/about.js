@@ -114,7 +114,7 @@
       <h3 style="margin-bottom:8px">O aplikaci a soukromí</h3>
       <p style="font-size:14px">Letsi najde levné letenky ze všech letišť ve tvém okolí a poskládá z nich celou cestu – ubytování, dopravu na letiště i na místě, program a shrnutí s odkazy k rezervaci. Je zdarma, bez účtu a bez registrace. Letenky ani hotely neprodává: rezervuješ vždy přímo u aerolinky nebo partnera.</p>
       ${legal(op, okEmail(email) ? email : '')}
-      <h4 class="ab-h">Jak to funguje a z čeho žiju</h4>
+      <h4 class="ab-h">Jak to funguje a z čeho žiji</h4>
       <p style="font-size:14px">${buyLine(health, true)} Hledání a plánování je zdarma a bez reklamních bannerů. Od 23. 10. 2027 bude podle nařízení EU výchozí cena letenky včetně kabinového kufru (odhad příplatku aerolinky). <b>Žádná aerolinka ani partner si za lepší pozici neplatí.</b>${earn ? ` ${earn}` : ''}</p>
       <h4 class="ab-h">Odkud jsou data</h4>
       <ul class="ab-list">${sources(health).map(([i, t, d]) => `<li><span aria-hidden="true">${i}</span> <b>${h(t)}</b> – ${h(d)}</li>`).join('')}</ul>

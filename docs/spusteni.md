@@ -126,7 +126,7 @@ for (const p of h.providers) console.log(p.id.padEnd(14), p.enabled ? "zapnuto" 
 ## Po dnu D
 
 - První týden denně `/api/health`: `providers[travelpayouts].blocked` (429 od Aviasales), `searches.queued`
-  a `cache.trims`, `clientErrors`. V logu 503 „hledá pro hodně lidí“ → `docs/skalovani.md`, Další kroky.
+  a `cache.trims`, `clientErrors`. V logu 503 „hledám pro hodně lidí“ → `docs/skalovani.md`, Další kroky.
 - Statistiky (`statistiky.html`): počty jsou po dnech a drží se 400 dní – testovací listopad je
   v období 30 a 90 dní ještě vidět, srovnávat dny od 30. 11. 2026.
 - **Příruční zavazadlo od 23. 10. 2027** (nařízení (EU) 2026/2202, čl. 11a nařízení 261/2004 –

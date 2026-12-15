@@ -524,7 +524,7 @@ export function routeHtml(key, base, price = null) {
     [`Kdy letět ${r.kam}?`, `Nejhezčí bývá ${mo.when} (doporučení pro celou zemi). ${esc(A.city)} přes den ${hiRange}${NB}°C, nejtepleji v${NB}${hot.when}: ${int(hot.v)}${NB}°C.`],
     docFaq(r.kam),
     [`Jak se dostanu z letiště do centra ${r.gen}?`, `${esc(ucfirst(t.how))}, asi ${t.min} minut, jízdné ${fareTxt} (~${nb(kc)}${NB}Kč)${perTaxi(t)}.`],
-    [`Kolik stojí letenka Praha → ${name}?`, `Záleží na termínu a dopravci. ${price ? `Nejnižší cenu, kterou znám, máš nahoře – je orientační. Aktuální najdu` : 'Ceny letenek tu neukazuji – rychle stárnou. Najdu je'} v${NB}aplikaci.<br><a class="go" href="${hledat}" rel="nofollow">Hledat Praha → ${esc(name)}</a>`],
+    [`Kolik stojí letenka Praha → ${name}?`, `Záleží na termínu a dopravci. ${price ? `Nejnižší cenu, kterou znám, máš nahoře – je orientační. Aktuální cenu najdu` : 'Ceny letenek tu neukazuji – rychle stárnou. Najdu je'} v${NB}aplikaci.<br><a class="go" href="${hledat}" rel="nofollow">Hledat Praha → ${esc(name)}</a>`],
   ];
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', '/zeme'], [country, countryPath(cc)], [`Praha → ${name}`, rel]], base);
   // „Kam v měsíci“ jen tam, kde stránka měsíce zemi opravdu nabízí (Island v srpnu je doporučený, ale pod 20 °C)

@@ -78,7 +78,7 @@
     return Promise.race([reader.read(), stall]).finally(() => clearTimeout(t));
   }
 
-  /* Přetížený server: 503 „ATLAS teď hledá pro hodně lidí najednou“ a 429 (limit z adresy) říkají v Retry-After, za kolik
+  /* Přetížený server: 503 „Teď hledám pro hodně lidí najednou“ a 429 (limit z adresy) říkají v Retry-After, za kolik
      sekund to jde znovu; 502–504 bez hlavičky posílá Render, když se server probouzí nebo nestíhá. Do té doby aplikace
      sama nehledá (radar po návratu, kontrola hlídaných cen) a „Zkusit znovu“ odpočítává – každý další pokus by dostal
      totéž odmítnutí a serveru, který nestíhá, jen přidal práci. */
@@ -449,7 +449,7 @@
       ['Tam klepni na <b>Nainstalovat</b>.', '', tile(I('stahnout'))],
     ];
     const foot = app ? (calm ? tip('napoveda', 'Hledej rovnou v aplikaci.', 'Co si v ní uložíš, zůstane v ní.') : '')
-        + (done ? '' : safari ? tip('info', 'Máš Letsi už na ploše?', 'Otevři ji odtamtud.') : tip('info', 'Nejde to?', `Otevři ${location.host} v Safari. <button type="button" class="ins-lnk" id="insAddr">Zkopírovat odkaz</button>`))
+        + (done ? '' : safari ? tip('info', 'Máš Letsi už na ploše?', 'Otevři Letsi z plochy.') : tip('info', 'Nejde to?', `Otevři ${location.host} v Safari. <button type="button" class="ins-lnk" id="insAddr">Zkopírovat odkaz</button>`))
         + (calm ? '<button type="button" class="ins-later" id="insLater">Teď ne</button>' : '')
       // Android: stránka rovnou v Chromu (intent – jen tahle adresa; bez Chromu zůstane tady). Uložené věci intent
       // nenese (#sync= v něm projít nejde – # začíná část Intent): dokud nejsou přenesené, je tlačítko jen bílé pod Přenést

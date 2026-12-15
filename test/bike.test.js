@@ -391,7 +391,7 @@ test('vlakem tam: bez vhodného nádraží srozumitelná chyba; výpadek Wikidat
     ? (fail ? { status: 500, body: 'down' } : { body: wdqsRows([{ id: 'Q9', name: 'Kousek', sitelinks: 3, cc: 'CZ', lat: 48.81, lon: 17.0 }]) })
     : { body: brouter({ km: 30, coords: ring(17, 48.8, 30) }) }));
   try {
-    await assert.rejects(bikeFromStation({ lat: 48.8, lon: 17.0, km: 40 }), (e) => e.code === 'NO_STATION' && /nádraží/.test(e.message));
+    await assert.rejects(bikeFromStation({ lat: 48.8, lon: 17.0, km: 40 }), (e) => e.code === 'NO_STATION' && e.message === 'Ve vzdálenosti ~31 km vzdušnou čarou se nenašlo vhodné nádraží – zkus jinou délku jízdy.');
     fail = true;
     await assert.rejects(bikeFromStation({ lat: 47.3, lon: 12.0, km: 40 }), (e) => e.code === 'WDQS');
   } finally {

@@ -9,7 +9,6 @@ import vm from 'node:vm';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const fl = read('public/js/flights.js'), app = read('public/js/app.js'), data = read('public/js/data.js'), html = read('public/index.html');
-const al = read('public/js/alerts.js');
 const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
 
 /** Úsek zdroje mezi dvěma značkami (včetně první). */
@@ -70,8 +69,6 @@ test('hlídání ceny: texty podle toho, jak kontrola opravdu běží (po otevř
     assert.doesNotMatch(s, /kontroluju/, name);
     assert.doesNotMatch(s, /kontroluji samo|máš Letsi otevřen|jsem nekontroloval/, name);
   }
-  // první osoba v minulém čase i se slovem mezi („jsem zatím nezjistil“) – jen v souborech hlídání, flights.js má takové texty i mimo hlídání
-  for (const [name, s] of [['alerts.js', al], ['data.js', data]]) assert.doesNotMatch(s, /\bjsem(?: \p{L}+)? \p{L}+l\b/u, name);
   assert.match(data, /'Hlídej cenu','Tlačítkem Hlídat cenu ulož hledání a na Přehledu mu nastav cílovou cenu\. Zkontroluji ho, když Letsi otevřeš \(nejvýš jednou za 6 h\), a zvýrazním, když cena klesne\.'\]/);
   // rada k dálkovým letům na webu i v aplikaci: první osoba jako ostatní texty hlídání
   assert.match(html, /hledání si ulož tlačítkem ♡ Hlídat cenu – cenu zkontroluji, když Letsi otevřeš, a na Přehledu ukážu, když klesne\.<\/li>/);
@@ -117,12 +114,17 @@ test('Letsi Plus: „žije z příspěvků“ jen s tlačítkem 💛 Podpořit L
 
 // Pravidla textů Letsi (docs/identita/texty-letsi.md, Hlas Letsi a Gramatika názvu): Letsi mluví v přítomném nebo
 // budoucím čase, nebo neosobně („hledám“, „nic se nenašlo“), ne v minulém čase s rodem („jsem nenašel“, „smazal jsem“),
-// a spisovně („kontroluji“, ne „kontroluju“). Hranice slova lookaroundem – \b v JS zná jen ASCII („neověřuju“).
-const L = '\\p{L}';
+// a spisovně („kontroluji“, „žiji“, ne „kontroluju“). Hranice slova lookaroundem – \b v JS zná jen ASCII („neověřuju“).
+// \s zná i nezlomitelnou mezeru a zalomení řádku v template literalu; mezi „jsem“ a příčestím nejvýš 3 slova
+// (víc už chytá slovník smart.js).
+const L = '\\p{L}', S = '\\s+', W = `(?:${S}[${L}\\d]+){0,3}${S}`;
 const TEXT_RULES = [
-  ['spisovně -uji, ne -uju', new RegExp(`(?<!${L})${L}+uju(?!${L})`, 'gu')],
-  ['bez rodu: „jsem …l“', new RegExp(`(?<!${L})jsem(?: ${L}+){0,3} ${L}+l[ao]?(?!${L})`, 'giu')],
-  ['bez rodu: „…l jsem“', new RegExp(`(?<!${L})${L}+l[ao]? jsem(?!${L})`, 'giu')],
+  ['spisovně -ji, ne -ju', new RegExp(`(?<!${L})${L}+[uiyě]ju(?!${L})`, 'gu')],
+  ['bez rodu: „jsem …l“', new RegExp(`(?<!${L})jsem${W}${L}+l[ao]?(?!${L})`, 'giu')],
+  ['bez rodu: „…l jsem“', new RegExp(`(?<!${L})${L}+l[ao]?${S}jsem(?!${L})`, 'giu')],
+  ['bez rodu: „jsme/bych …l“', new RegExp(`(?<!${L})(?:jsme|bych|bychom)${W}${L}+l[aiyo]?(?!${L})`, 'giu')],
+  ['bez rodu: „…l bych/jsme“', new RegExp(`(?<!${L})${L}+l[aiyo]?${S}(?:bych|bychom|jsme)(?!${L})`, 'giu')],
+  ['bez rodu: „rád/ráda“', new RegExp(`(?<!${L})ráda?(?!${L})`, 'giu')],
 ];
 // Hlas uživatele – věty, které říká nebo vybírá on, ne Letsi: [soubor, přesný text, proč]
 const USER_VOICE = [
@@ -137,15 +139,18 @@ const USER_VOICE = [
 
 test('pravidla textů Letsi: v textech pro uživatele žádné „-uju“, „jsem …l“ ani „…l jsem“ (hlas uživatele jen výslovně)', () => {
   const ls = (dir, re = /\.js$/) => readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((f) => re.test(f)).map((f) => `${dir}/${f}`);
-  const files = [...ls('public/js'), 'public/index.html', 'public/statistiky.html', 'public/sw.js', 'server/index.js', 'server/brand.js',
-    ...ls('server/lib'), ...ls('server/providers'), ...ls('server/providers/stays'), ...ls('public/data', /\.json$/),
-    ...ls('data', /^(?!places\.json$).+\.json$/)]; // places.json jsou názvy míst („Videm pri Ptuju“), ne věty
+  const files = [...ls('public/js'), 'public/index.html', 'public/statistiky.html', 'public/sw.js', 'public/manifest.webmanifest',
+    'server/index.js', 'server/brand.js', ...ls('server/lib'), ...ls('server/providers'), ...ls('server/providers/stays'),
+    ...ls('public/data', /\.json$/), ...ls('data', /^(?!(places|airports)\.json$).+\.json$/)]; // názvy míst a letišť (OurAirports: „Videm pri Ptuju“, „Biju Patnaik“), ne věty
   assert.ok(files.length > 100, `${files.length} souborů`);
   // Komentáře pryč (vývojář v nich mluví za sebe) jako v nazev-letsi.test.js: komentář jen po mezeře, začátku řádku
-  // nebo závorce, ať „https://“ a „image/*“ v řetězcích zůstanou textem. Vložená hodnota ${…} = jedno slovo, ať se
-  // chytí i „jsem ${den} nic nenašel“.
+  // nebo závorce, ať „https://“ a „image/*“ v řetězcích zůstanou textem. \u00a0 a &nbsp; jako mezera.
+  const noComments = (src) => src.replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[\s;{}(),])\/\*[\s\S]*?\*\//gm, '$1')
+    .replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1').replace(/\\u00a0|&nbsp;/g, ' ');
+  // Dvě podoby: vložená hodnota ${…} jako jedno slovo („jsem ${den} nic nenašel“) a beze změny – text v ternáru
+  // (${a ? 'jsem nenašel' : ''}) a „nenašel${…}“ by sbalení schovalo.
   const visible = (src) => {
-    let s = src.replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[\s;{}(),])\/\*[\s\S]*?\*\//gm, '$1').replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1');
+    let s = noComments(src);
     while (/\$\{[^{}]*\}/.test(s)) s = s.replace(/\$\{[^{}]*\}/g, 'X');
     return s;
   };
@@ -157,8 +162,9 @@ test('pravidla textů Letsi: v textech pro uživatele žádné „-uju“, „js
       assert.ok(s.includes(txt), `výjimka ${f}: „${txt}“ v souboru už není – smaž ji z USER_VOICE`);
       s = s.split(txt).join('');
     }
-    s = visible(s);
-    for (const [rule, re] of TEXT_RULES) for (const m of s.matchAll(re)) found.push(`${f}: ${rule}: …${s.slice(Math.max(0, m.index - 40), m.index + m[0].length + 20)}…`);
+    for (const v of [visible(s), noComments(s)]) {
+      for (const [rule, re] of TEXT_RULES) for (const m of v.matchAll(re)) found.push(`${f}: ${rule}: …${v.slice(Math.max(0, m.index - 40), m.index + m[0].length + 20)}…`);
+    }
   }
   assert.deepEqual(found, [], 'přepiš podle docs/identita/texty-letsi.md (přítomný čas nebo neosobně, spisovně), hlas uživatele patří do USER_VOICE');
 });

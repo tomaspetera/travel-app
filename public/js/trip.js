@@ -1629,7 +1629,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       ${!ov.back && f.back ? `<div class="note info" style="margin:8px 0 0">ℹ️ <div>Let zpět (${esc(f.back.from)} → ${esc(f.back.to)}) se nepočítá – byl součástí letenky. Cestu zpět si zařiď zvlášť${ov.q ? ', nebo v <b>🔄 Změnit spoje</b> zaškrtni „i zpět vlakem / busem“' : ''}.</div></div>` : ''}
       <div class="ov-sum"><span>Vlak / bus celkem za ${paxTxt(t)}:</span><b>${czk(costs(t).overland)}</b>${[ov.out, ov.back].some(g => g && g.source !== 'regiojet') ? '<span class="b warn">odhad – cenu ověř v odkazu</span>' : [ov.out, ov.back].some(g => g && g.demo) ? '<span class="b warn">DEMO – vymyšlené spoje a ceny</span>' : '<span class="b good">ceny RegioJetu z hledání</span>'}</div>
       ${window.Ground ? Ground.linksHtml(ov.links && ov.links.out) : ''}
-      <div class="faint" style="font-size:12px;margin-top:6px">Jízdenky Letsi neprodává – kup je u dopravce (RegioJet, FlixBus, ČD přes IDOS). Ceny i volná místa se mohou změnit.</div>
+      <div class="faint" style="font-size:12px;margin-top:6px">Jízdenky neprodávám – kup je u dopravce (RegioJet, FlixBus, ČD přes IDOS). Ceny i volná místa se mohou změnit.</div>
       <div class="row wrap" style="margin-top:14px;gap:8px"><button class="btn" id="ovFly">${ikona('let')} Radši letět (${esc(f.out.from)} → ${esc(f.out.to)})</button>${ov.q ? `<button class="btn" id="ovEdit">${ikona('upravit')} Změnit spoje</button>` : ''}<button class="btn primary" id="tfNext">Pokračovat →</button></div>
       <div id="ovPick"></div></div>`;
     $('#ovFly').onclick = () => setOverland(t, null);

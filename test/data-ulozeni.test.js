@@ -66,7 +66,7 @@ test('web na telefonu – list instalace na iPhonu: s uloženými věcmi upozorn
   assert.equal(steps(), 3);
   assert.match(st.html, /Když ho nevidíš, je pod ⋯\./, 'opatrně: Sdílet v novějším Safari pod ⋯');
   assert.match(st.html, /Hledej rovnou v aplikaci/);
-  assert.match(st.html, /Máš Letsi už na ploše\?/);
+  assert.match(st.html, /<b>Máš Letsi už na ploše\?<\/b> Otevři Letsi z plochy\./, 'bez „otevři ji“ – shoda rodu s názvem');
   assert.match(st.html, /id="insLater">Teď ne/);
 
   // uložené věci: výrazné upozornění se skutečným počtem (bez domova), Přenést a Nepřenášet

@@ -47,8 +47,8 @@ test('výsledky hledání při úplném výpadku: „Ceny se teď nepodařilo na
   assert.match(part, /nevrátilo/, 'mimo výpadek karta z Kam letět levně zůstává');
   // ostatní prázdné výsledky taky bez rodu (docs/identita/texty-letsi.md): filtr nabídky skryl, „za teplem“ je vyřadil
   const ok = [TP({ state: 'done', error: '', outage: null }), { id: 'kiwi', state: 'done' }];
-  assert.match(emptyState({ ...res(ok), filters: { maxPrice: 5000, hidden: { maxPrice: 3 } } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Z letiště PRG do cíle Barcelona lety jsou, ale filtr „do 5000 Kč“ skryl 3 nabídky\.<\/p>/);
-  assert.match(emptyState({ ...res(ok), warm: { minTemp: 25, dropped: 3, maxHi: 19 } }), /<p class="muted">Z letiště PRG mám 3 nabídky, ale žádná nevede tam, kde bývá v měsíci odletu přes den aspoň 25 °C – nejtepleji bylo kolem 19 °C\.<\/p>/);
+  assert.match(emptyState({ ...res(ok), filters: { maxPrice: 5000, hidden: { maxPrice: 3 } } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Lety z letiště PRG do cíle Barcelona jsou, ale filtr „do 5000 Kč“ skryl 3 nabídky\.<\/p>/);
+  assert.match(emptyState({ ...res(ok), warm: { minTemp: 25, dropped: 3, maxHi: 19 } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Z letiště PRG mám 3 nabídky, ale žádná nevede tam, kde bývá v měsíci odletu přes den aspoň 25 °C – nejtepleji bylo kolem 19 °C\.<\/p>/);
 });
 
 test('lowcostBanner prázdného výsledku: „lety se nepodařilo načíst“, ne „ve výsledcích chybí“ (jiné zdroje v čistém režimu nejsou)', () => {

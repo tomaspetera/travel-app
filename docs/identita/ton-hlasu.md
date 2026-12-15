@@ -5,7 +5,7 @@ e-maily, reklama i tiskové zprávy. Aplikace se dnes jmenuje ATLAS. Do přejmen
 platí pro nové texty a pro přejmenování (`server/brand.js`, README → Přejmenování a doména).
 
 Výchozí bod je dnešní tón aplikace. Ten funguje a nepřepisujeme ho: tyká, píše krátké věty, mluví v první osobě
-(„Nic jsem nenašel“), řekne proč a nabídne další krok. Průvodce ho jen popisuje, aby zůstal stejný i v kanálech
+(„Najdu“, „Zkontroluji“), řekne proč a nabídne další krok. Průvodce ho jen popisuje, aby zůstal stejný i v kanálech
 mimo aplikaci.
 
 ---
@@ -51,9 +51,9 @@ Neprodává ti. Ví, kde je háček, a řekne ti ho.
 
 ### Kdo mluví
 
-- **V aplikaci mluví Letsi v první osobě jednotného čísla:** „Nic jsem nenašel“, „Nastavím lety mezi městy“.
-  Dnešní texty používají mužský rod („našel“, „smazal“), tak ho držíme. Kde to jde, volíme tvary bez rodu:
-  „Nic se nenašlo“, „Hotovo“, „Mám to“.
+- **V aplikaci mluví Letsi v první osobě jednotného čísla, bez minulého času s rodem:** „Hledám“, „Nastavím lety
+  mezi městy“, nebo neosobně: „Nic se nenašlo“, „Hotovo“, „Mám to“. Podrobně `docs/identita/texty-letsi.md`
+  (Gramatika názvu); hlídá to `test/ux-texty-sliby.test.js`.
 - **Za Letsi mluví kukátko** (dvě okénka letadla se zorničkami v logu). Co dělá očima, říká i slovy, a jen když
   hledá nebo najde: „Projdu si 7 letišť…“, „Mám to, mrkni si.“ Na obrazovce nejvýš jedna věta se „si“ mimo logo.
 - **V marketingu a PR mluvíme o Letsi ve třetí osobě** („Letsi ti najde…“) nebo rozkazovacím způsobem („Leť si“,
@@ -93,7 +93,7 @@ Neprodává ti. Ví, kde je háček, a řekne ti ho.
 - Proč: „Nejvýhodnější“ bez důvodu nic neříká. Štítek řekne proč.
 
 **4. Žádné výsledky**
-- ✅ ANO: „Nic jsem nenašel. Z Prahy, Brna a Vídně na tyhle dny do Lisabonu nic neletí. Zkus o den posunout odlet,
+- ✅ ANO: „Žádný let se nenašel. Z Prahy, Brna a Vídně na tyhle dny do Lisabonu nic neletí. Zkus o den posunout odlet,
   nebo [Kamkoliv ve stejném termínu].“
 - ❌ NE: „Bohužel nebyly nalezeny žádné výsledky odpovídající vašemu dotazu.“
 - Proč: Lidsky, s důvodem a s dalším krokem. „Bohužel“ a trpný rod znějí jako úřad.
@@ -307,7 +307,7 @@ Anglická verze míří hlavně na cizince žijící v Česku a na zahraniční 
   - ✅ „S Letsi jsem našel letenku za 990 Kč.“ (rod nese mluvčí, ne značka)
   - ⚠️ Když se tomu nejde vyhnout (citace, rozhovor), volíme střední rod: „Letsi to spočítalo i s vlakem.“
     Ještě lépe je přeformulovat: „Letsi počítá i s vlakem.“
-- **V aplikaci** mluví Letsi v 1. osobě a jméno sám o sobě neříká. Ne „Letsi pro tebe našel“, ale „Našel jsem“.
+- **V aplikaci** mluví Letsi v 1. osobě a jméno sám o sobě neříká. Ne „Letsi pro tebe našel“, ale „Mám to“.
 
 ---
 

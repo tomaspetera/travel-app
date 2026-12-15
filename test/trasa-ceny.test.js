@@ -83,7 +83,7 @@ test('zapnuto: stránka s nejnižší cenou z paměti, bez stahování, bez záp
   assert.ok(html.includes(`</time>. Aviasales ji zaznamenalo při hledání v${NB}posledních ~48${NB}h – je orientační, před nákupem ji ověř.`));
   assert.ok(!html.includes('Odkazy na prodejce v aplikaci jsou partnerské'), 'bez partnerských odkazů věta není');
   assert.ok(!html.includes('Ceny letenek tu neukazuji'), 'věta „cenu neukazuji“ zmizí');
-  assert.ok(html.includes(`Záleží na termínu a${NB}dopravci. Nejnižší cenu, kterou znám, máš nahoře – je orientační. Aktuální najdu v${NB}aplikaci.<br>`), 'odpověď v častých dotazech celou větou');
+  assert.ok(html.includes(`Záleží na termínu a${NB}dopravci. Nejnižší cenu, kterou znám, máš nahoře – je orientační. Aktuální cenu najdu v${NB}aplikaci.<br>`), 'odpověď v častých dotazech celou větou');
 });
 
 test('cena nikdy v <head>: část před <body> stejná s cenou i bez', async () => {
