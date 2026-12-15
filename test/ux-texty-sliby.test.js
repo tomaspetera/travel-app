@@ -122,7 +122,7 @@ const TEXT_RULES = [
   ['spisovně -ji, ne -ju', new RegExp(`(?<!${L})${L}+[uiyě]ju(?!${L})`, 'gu')],
   ['bez rodu: „jsem …l“', new RegExp(`(?<!${L})jsem${W}${L}+l[ao]?(?!${L})`, 'giu')],
   ['bez rodu: „…l jsem“', new RegExp(`(?<!${L})${L}+l[ao]?${S}jsem(?!${L})`, 'giu')],
-  ['bez rodu: „jsme/bych …l“', new RegExp(`(?<!${L})(?:jsme|bych|bychom)${W}${L}+l[aiyo]?(?!${L})`, 'giu')],
+  ['bez rodu: „jsme/bych …l“', new RegExp(`(?<!${L})(?:jsme|(?:a|kdy)?bych(?:om)?)${W}${L}+l[aiyo]?(?!${L})`, 'giu')],
   ['bez rodu: „…l bych/jsme“', new RegExp(`(?<!${L})${L}+l[aiyo]?${S}(?:bych|bychom|jsme)(?!${L})`, 'giu')],
   ['bez rodu: „rád/ráda“', new RegExp(`(?<!${L})ráda?(?!${L})`, 'giu')],
 ];
@@ -146,7 +146,7 @@ test('pravidla textů Letsi: v textech pro uživatele žádné „-uju“, „js
   // Komentáře pryč (vývojář v nich mluví za sebe) jako v nazev-letsi.test.js: komentář jen po mezeře, začátku řádku
   // nebo závorce, ať „https://“ a „image/*“ v řetězcích zůstanou textem. \u00a0 a &nbsp; jako mezera.
   const noComments = (src) => src.replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[\s;{}(),])\/\*[\s\S]*?\*\//gm, '$1')
-    .replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1').replace(/\\u00a0|&nbsp;/g, ' ');
+    .replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1').replace(/\\u00a0|\\xa0|&nbsp;|&#160;|&#xa0;/gi, ' ');
   // Dvě podoby: vložená hodnota ${…} jako jedno slovo („jsem ${den} nic nenašel“) a beze změny – text v ternáru
   // (${a ? 'jsem nenašel' : ''}) a „nenašel${…}“ by sbalení schovalo.
   const visible = (src) => {

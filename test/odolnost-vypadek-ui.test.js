@@ -49,6 +49,7 @@ test('výsledky hledání při úplném výpadku: „Ceny se teď nepodařilo na
   const ok = [TP({ state: 'done', error: '', outage: null }), { id: 'kiwi', state: 'done' }];
   assert.match(emptyState({ ...res(ok), filters: { maxPrice: 5000, hidden: { maxPrice: 3 } } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Lety z letiště PRG do cíle Barcelona jsou, ale filtr „do 5000 Kč“ skryl 3 nabídky\.<\/p>/);
   assert.match(emptyState({ ...res(ok), warm: { minTemp: 25, dropped: 3, maxHi: 19 } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Z letiště PRG mám 3 nabídky, ale žádná nevede tam, kde bývá v měsíci odletu přes den aspoň 25 °C – nejtepleji bylo kolem 19 °C\.<\/p>/);
+  assert.match(emptyState({ ...res(ok), warm: { minTemp: 25, dropped: 1 } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Z letiště PRG mám 1 nabídku, ale nevede tam, kde bývá v měsíci odletu přes den aspoň 25 °C\.<\/p>/);
 });
 
 test('lowcostBanner prázdného výsledku: „lety se nepodařilo načíst“, ne „ve výsledcích chybí“ (jiné zdroje v čistém režimu nejsou)', () => {

@@ -52,7 +52,7 @@ Neprodává ti. Ví, kde je háček, a řekne ti ho.
 ### Kdo mluví
 
 - **V aplikaci mluví Letsi v první osobě jednotného čísla, bez minulého času s rodem:** „Hledám“, „Nastavím lety
-  mezi městy“, nebo neosobně: „Nic se nenašlo“, „Hotovo“, „Mám to“. Podrobně `docs/identita/texty-letsi.md`
+  mezi městy“, „Mám to“, nebo neosobně: „Nic se nenašlo“, „Hotovo“. Podrobně `docs/identita/texty-letsi.md`
   (Gramatika názvu); hlídá to `test/ux-texty-sliby.test.js`.
 - **Za Letsi mluví kukátko** (dvě okénka letadla se zorničkami v logu). Co dělá očima, říká i slovy, a jen když
   hledá nebo najde: „Projdu si 7 letišť…“, „Mám to, mrkni si.“ Na obrazovce nejvýš jedna věta se „si“ mimo logo.
@@ -307,7 +307,7 @@ Anglická verze míří hlavně na cizince žijící v Česku a na zahraniční 
   - ✅ „S Letsi jsem našel letenku za 990 Kč.“ (rod nese mluvčí, ne značka)
   - ⚠️ Když se tomu nejde vyhnout (citace, rozhovor), volíme střední rod: „Letsi to spočítalo i s vlakem.“
     Ještě lépe je přeformulovat: „Letsi počítá i s vlakem.“
-- **V aplikaci** mluví Letsi v 1. osobě a jméno sám o sobě neříká. Ne „Letsi pro tebe našel“, ale „Mám to“.
+- **V aplikaci** mluví Letsi v 1. osobě a své jméno neříká. Ne „Letsi pro tebe našel“, ale „Mám to“.
 
 ---
 
