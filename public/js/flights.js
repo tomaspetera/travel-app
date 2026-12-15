@@ -4617,7 +4617,7 @@
     // jen výzva k hlídání – „🧒 přidej děti“ má stejnou třídu a zůstane
     nudge = null; document.getElementById('nudgeWatch')?.closest('.watch-nudge')?.remove();
     updateWatchBadges(); updateWatchBtn();
-    toast(r.dup ? `Tohle hledání už hlídáš na Přehledu${b ? ` – cena teď ${czk(b.czk)}/os.` : ''}` : roll ? `Hlídám. Cenu zkontroluju, když Letsi otevřeš – termín se posouvá s časem (${Alerts.rollTxt(wf, today(), { now: false })})` : 'Hlídám. Cenu zkontroluju, když Letsi otevřeš, a zlevnění uvidíš na Přehledu.');
+    toast(r.dup ? `Tohle hledání už hlídáš na Přehledu${b ? ` – cena teď ${czk(b.czk)}/os.` : ''}` : roll ? `Hlídám. Cenu zkontroluji, když Letsi otevřeš – termín se posouvá s časem (${Alerts.rollTxt(wf, today(), { now: false })})` : 'Hlídám. Cenu zkontroluji, když Letsi otevřeš, a zlevnění uvidíš na Přehledu.');
   }
   /** Tlačítko ♡ pod formulářem: hlídané hledání → „♥ Hlídáš“ (klik ukáže hlídané ceny na Přehledu). */
   function updateWatchBtn() {
@@ -4707,7 +4707,7 @@
       unsupported: '<span class="w-ntf">Tento prohlížeč upozornění neumí – zlevnění uvidíš tady a u položky Přehled.</span>',
       phone: '', // telefon: ani tlačítko, ani dotaz na povolení
     }[notifOk()];
-    return `<div class="watch-bar"><span title="Kontrola běží jen v otevřené aplikaci: chvíli po otevření Letsi a pak každých 30 min zkontroluji hledání, která jsem nekontroloval přes 6 h. Na pozadí ani se zavřenou aplikací nekontroluji nic.">🔄 Ceny kontroluji samo, když Letsi otevřeš – každé hledání nejvýš jednou za 6 h.</span>${n}</div>`;
+    return `<div class="watch-bar"><span title="Kontrola běží jen v otevřené aplikaci: chvíli po otevření Letsi a pak každých 30 min zkontroluji hledání, u kterých od poslední kontroly uběhlo přes 6 h. Na pozadí ani se zavřenou aplikací nekontroluji nic.">🔄 Ceny kontroluji, když Letsi otevřeš – každé hledání nejvýš jednou za 6 h.</span>${n}</div>`;
   }
   function watchCard(w, now = Date.now()) {
     const h = Alerts.epoch(w.history), own = h.length && h[0].own; // od nového základu (změna 🏠 vlastní ceny na letiště, 🙈, ceny jen za letenku – w.rebWhy)
@@ -4867,7 +4867,7 @@
     const was = tgtWas.get(id); tgtWas.delete(id);
     if (!watchSave(() => { for (const k in was) if (was[k] === undefined) delete w[k]; else w[k] = was[k]; })) return;
     renderNews(); // „🎯 pod tvou cenou“ v řádku Od minula hned podle nové cílové ceny
-    toast(!w.target ? 'Cílová cena zrušena' : met ? `Už teď stojí ${czk(cur)} – ozvu se, až cena ještě klesne` : `Upozorním, až bude cena ${czk(w.target)} nebo méně`);
+    toast(!w.target ? 'Cílová cena zrušena' : Alerts.targetToast(notifOk(), met, czk(met ? cur : w.target)));
   }
   // Klouzavý termín pro uložené hlídání: rozsah, který už začal, se posune jako v den uložení (čas v id, jinak první bod historie).
   function rollOf(w) {
@@ -4984,7 +4984,7 @@
     const list = S.watch || [], n = Alerts.droppedCount(list, today());
     // všechna proběhlá: hlídat nejde nic – ne „Hlídám“
     const live = list.some(w => !Alerts.isPast(w.form, today()));
-    return n ? `<b class="good">📉 Zlevnilo od minule: ${n}</b>` : !list.length ? 'Ulož hledání tlačítkem Hlídat cenu' : live ? 'Hlídám – zkontroluju, když Letsi otevřeš' : 'Termíny proběhly – smaž je, nebo zapni 📅 posouvání';
+    return n ? `<b class="good">📉 Zlevnilo od minule: ${n}</b>` : !list.length ? 'Ulož hledání tlačítkem Hlídat cenu' : live ? 'Hlídám – zkontroluji, když Letsi otevřeš' : 'Termíny proběhly – smaž je, nebo zapni 📅 posouvání';
   }
   /** „Od minula: 📉 Brno → Řím −380 Kč · 🎯 Londýn pod tvou cenou · 📡 Kam letět levně: 3 cíle levněji“ hned pod hledáním. */
   function renderNews() {

@@ -8,6 +8,7 @@ import vm from 'node:vm';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const fl = read('public/js/flights.js'), app = read('public/js/app.js'), data = read('public/js/data.js'), html = read('public/index.html');
+const al = read('public/js/alerts.js');
 const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
 
 /** Úsek zdroje mezi dvěma značkami (včetně první). */
@@ -44,6 +45,15 @@ test('hlídání ceny: cílová cena „Upozornit pod“ jen s povolenými upozo
   for (const st of ['phone', 'default', 'denied', 'unsupported', undefined]) assert.equal(A.targetLbl(st), 'Zvýraznit pod', String(st));
   assert.match(fl, /<label class="w-target">\$\{Alerts\.targetLbl\(notifOk\(\)\)\} <input/);
   assert.doesNotMatch(fl, /Upozornit pod/);
+  // hláška po zadání cílové ceny: upozornění slibuje jen s povolenými upozorněními v prohlížeči (na telefonu nikdy)
+  assert.equal(A.targetToast('granted', false, '2 000 Kč'), 'Upozorním, až bude cena 2 000 Kč nebo méně');
+  assert.equal(A.targetToast('granted', true, '1 800 Kč'), 'Už teď stojí 1 800 Kč – ozvu se, až cena ještě klesne');
+  for (const st of ['phone', 'default', 'denied', 'unsupported', undefined]) {
+    assert.equal(A.targetToast(st, false, '2 000 Kč'), 'Až bude cena 2 000 Kč nebo méně, uvidíš to na Přehledu', String(st));
+    assert.equal(A.targetToast(st, true, '1 800 Kč'), 'Už teď stojí 1 800 Kč – další zlevnění uvidíš na Přehledu', String(st));
+  }
+  assert.match(fl, /toast\(!w\.target \? 'Cílová cena zrušena' : Alerts\.targetToast\(notifOk\(\), met, czk\(met \? cur : w\.target\)\)\);/);
+  assert.doesNotMatch(fl, /`Upozorním, až|ozvu se, až cena ještě klesne`/);
 });
 
 test('hlídání ceny: texty podle toho, jak kontrola opravdu běží (po otevření aplikace, nejvýš jednou za 6 h)', () => {
@@ -51,8 +61,16 @@ test('hlídání ceny: texty podle toho, jak kontrola opravdu běží (po otevř
     assert.doesNotMatch(s, /dokud máš (aplikaci|stránku) otevřenou/, name);
     assert.doesNotMatch(s, /každých 6 h/, name);
   }
-  assert.match(fl, /'Hlídám\. Cenu zkontroluju, když Letsi otevřeš, a zlevnění uvidíš na Přehledu\.'/);
-  assert.match(fl, /`Hlídám\. Cenu zkontroluju, když Letsi otevřeš – termín se posouvá s časem/);
+  assert.match(fl, /'Hlídám\. Cenu zkontroluji, když Letsi otevřeš, a zlevnění uvidíš na Přehledu\.'/);
+  assert.match(fl, /`Hlídám\. Cenu zkontroluji, když Letsi otevřeš – termín se posouvá s časem/);
+  // pravidla textů Letsi (docs/identita/texty-letsi.md): spisovně „kontroluji“, bez rodu u názvu („samo“, „otevřené“)
+  // ani u první osoby v minulém čase („jsem nekontroloval“)
+  for (const [name, s] of [['flights.js', fl], ['index.html', html]]) {
+    assert.doesNotMatch(s, /kontroluju/, name);
+    assert.doesNotMatch(s, /kontroluji samo|máš Letsi otevřen|jsem nekontroloval/, name);
+  }
+  // první osoba v minulém čase i se slovem mezi („jsem zatím nezjistil“) – jen v souborech hlídání, flights.js má takové texty i mimo hlídání
+  for (const [name, s] of [['alerts.js', al], ['data.js', data]]) assert.doesNotMatch(s, /\bjsem(?: \p{L}+)? \p{L}+l\b/u, name);
   assert.match(data, /'Hlídej cenu','Tlačítkem Hlídat cenu ulož hledání[^']*zkontroluje, když aplikaci otevřeš \(nejvýš jednou za 6 h\)/);
   // ♡ ve sbaleném formuláři vypadalo jako „oblíbené“ – ikona hlídání s textem
   assert.match(fl, /id="ssWatch" aria-label="Hlídat cenu">\$\{ikona\('hlidam'\)\} Hlídat<\/button>/);

@@ -837,7 +837,7 @@ test('📅 remindEvent: název, popis bez ceny, URL #watch=<id> bez starého # a
   assert.equal(ev.url, 'http://localhost:3000/#watch=abc_1');
   assert.equal(ev.uid, 'atlas-watch-abc_1');
   assert.equal(ev.rrule, 'FREQ=WEEKLY;COUNT=8');
-  assert.match(ev.description, /^Cenu jsem zatím nezjistil\./);
+  assert.match(ev.description, /^Cenu zatím neznám\./);
   assert.equal(ev.tz, undefined, 'plovoucí čas – 9:00 i po změně letního času');
   assert.equal(A.remindEvent({ id: 'x', label: 'A → B' }).url, '', 'bez adresy aplikace bez odkazu');
   // nejlevnější nabídka už odletěla: v připomínce ani její cena, ani termín (karta ji škrtá „⌛ termín už proběhl“)
@@ -921,7 +921,7 @@ test('karta hlídání: 💡 bez hodnocení vůči témuž hledání, proběhlé
   assert.match(fl, /<b class="\$\{old \? '' : since < 0 \? 'good' : since > 0 \? 'bad' : ''\}">\$\{Alerts\.fmtPct\(since\)\}<\/b>/);
   assert.match(fl, /\$\{old \? 'Naposledy' : 'Teď'\}/);
   assert.match(fl, /\$\('#watchCheckAll'\)\.hidden = !live\.length;/);
-  assert.match(fl, /live \? 'Hlídám – zkontroluju, když Letsi otevřeš' : 'Termíny proběhly – smaž je, nebo zapni 📅 posouvání'/);
+  assert.match(fl, /live \? 'Hlídám – zkontroluji, když Letsi otevřeš' : 'Termíny proběhly – smaž je, nebo zapni 📅 posouvání'/);
   assert.match(fl, /\$\{drop \? 'Všechna zlevnění' : 'Hlídané ceny'\} \(\$\{total\}\)/);
   assert.match(fl, /'poslední kontrola nic nenašla – zkusím znovu'/);
 });

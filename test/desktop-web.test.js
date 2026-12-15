@@ -299,8 +299,10 @@ test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s př
   assert.ok(wh && wh.inner.includes('Časté otázky'), 'obal .web-home');
   const txt = wh.inner + warm + body('renderWebHome');
   assert.doesNotMatch(txt, /provizi|provize|kdy jsem ji našel/i);
-  // hlídání: kontrola jen při otevřeném Letsi a nejvýš jednou za 6 h (alerts.js CFG); na počítači jde zapnout upozornění
-  assert.match(wh.inner, /když máš Letsi otevřené[^<]*nejvýš jednou za 6&nbsp;hodin[^<]*Žádný e-mail; upozornění v&nbsp;prohlížeči, jen když si je zapneš\./);
+  // hlídání: tlačítko Hlídat nad výsledky (#ssWatch – formulář se po hledání sbalí), kontrola jen při otevřeném Letsi a nejvýš
+  // jednou za 6 h (alerts.js CFG); odstavec stojí na Přehledu, jehož název web nikde neukazuje („na této stránce“), a vidí ho
+  // i web v telefonu (mobile-web.css), kde upozornění nepřijde nikdy (notifOk 'phone')
+  assert.match(wh.inner, /Nad výsledky hledání klikni na Hlídat – cenu pak zkontroluji, když Letsi otevřeš \(nejvýš jednou za 6&nbsp;hodin\), a&nbsp;co zlevnilo, uvidíš nahoře na této stránce\. Žádný e-mail; upozornění v&nbsp;prohlížeči si můžeš zapnout jen na počítači\./);
   assert.match(wh.inner, /včetně poplatků a daní[^<]*Kabinový kufr a kufr k&nbsp;odbavení si aerolinky obvykle účtují zvlášť/);
   // celý řádek tabulky klikem v JS, ne ::after přes <tr>: Safari <tr> za obal absolutně umístěných prvků nebere
   assert.doesNotMatch(noComments(css), /\.wh-row::after|\.wh-tab tr\{position:relative/);
