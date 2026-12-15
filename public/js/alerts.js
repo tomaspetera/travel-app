@@ -606,6 +606,14 @@
    * přijde jen při povolených upozorněních – jinak se splněná cena jen zvýrazní na kartě („✓ splněno“) a v Od minula.
    */
   const targetLbl = st => (st === 'granted' ? 'Upozornit pod' : 'Zvýraznit pod');
+  /**
+   * Hláška po zadání cílové ceny: „Upozorním“ a „ozvu se“ jen s povolenými upozorněními v prohlížeči (jako targetLbl),
+   * jinak řekne, kde splněnou cenu uvidí – na telefonu žádné upozornění nepřijde. price = naformátovaná cena
+   * (met → současná, jinak cílová).
+   */
+  const targetToast = (st, met, price) => (st === 'granted'
+    ? (met ? `Už teď stojí ${price} – ozvu se, až cena ještě klesne` : `Upozorním, až bude cena ${price} nebo méně`)
+    : (met ? `Už teď stojí ${price} – další zlevnění uvidíš na Přehledu` : `Až bude cena ${price} nebo méně, uvidíš to na Přehledu`));
 
   /**
    * Fronta kontrol: v jednu chvíli běží nejvýš jedna kontrola (ruční i automatická),
@@ -668,5 +676,5 @@
     return { cycle, exclusive, get cycling() { return cycling; }, get lastCycle() { return lastCycle; }, get more() { return more; } };
   }
 
-  window.Alerts = { CFG, PV, rollOk, rolls, rollForm, rollSpec, rollSame, savedAt, rollTxt, isStale, isPast, bestDep, bestGone, dueWatches, shouldNotify, pushHistory, lowest, pctChange, fmtPct, agoTxt, epoch, applyCheck, rebaseWhy, incomplete, searchKey, upsertWatch, isDropped, droppedCount, news, mergeWatches, sparkPath, TIP, dayTxt, watchStats, depDays, buyTip, notifState, targetLbl, scheduler, nextMonday9, remindCount, remindEvent, watchFromHash };
+  window.Alerts = { CFG, PV, rollOk, rolls, rollForm, rollSpec, rollSame, savedAt, rollTxt, isStale, isPast, bestDep, bestGone, dueWatches, shouldNotify, pushHistory, lowest, pctChange, fmtPct, agoTxt, epoch, applyCheck, rebaseWhy, incomplete, searchKey, upsertWatch, isDropped, droppedCount, news, mergeWatches, sparkPath, TIP, dayTxt, watchStats, depDays, buyTip, notifState, targetLbl, targetToast, scheduler, nextMonday9, remindCount, remindEvent, watchFromHash };
 })();
