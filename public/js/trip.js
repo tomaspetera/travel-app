@@ -1556,7 +1556,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       const j = await r.json().catch(() => null);
       if (!r.ok || !j) throw apiErr(r, j);
       if (!j.available) { host.innerHTML = auto ? '' : '<div class="note info" style="margin-top:12px">ℹ️ <div>Živé ověření není v tomto režimu dostupné.</div></div>'; return; }
-      if (!j.items.length) { host.innerHTML = `<div class="note warn" style="margin-top:12px">⚠️ <div>Pro tato data jsem živé nabídky nenašel${j.error ? ` (${esc(j.error)})` : ''}. Cenu ověř přímo u aerolinky.</div></div>`; return; }
+      if (!j.items.length) { host.innerHTML = `<div class="note warn" style="margin-top:12px">⚠️ <div>Pro tato data se živé nabídky nenašly${j.error ? ` (${esc(j.error)})` : ''}. Cenu ověř přímo u aerolinky.</div></div>`; return; }
       const cur = f.flightCzk;
       const openJaw = f.back && (f.back.from !== f.out.to || f.back.to !== f.out.from);
       // Cena z mezipaměti (Aviasales, až 48 h stará), kterou živě nikdo nenabízí: upozornit nahoře i ve Shrnutí
@@ -2454,7 +2454,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       if (res.ok.length) toast(`Vybráno: ${res.ok.join(', ')}${nc}${vf}${res.unsure.length ? ` · volno se nepodařilo ověřit: ${res.unsure.join(', ')}` : ''}${res.miss.length ? ` · bez cen zatím: ${res.miss.join(', ')}` : ''}${np ? ` · ${np}` : ''}`, '', np ? 7000 : 5200);
       else if (np && !res.miss.length) toast(np, 'info', 6000);
       else if (res.past.length && !res.miss.length) toast(`${res.past.join(', ')}: pobyt už skončil – ubytování nehledám, cenu můžeš zadat ručně`, 'info', 5200);
-      else toast(stayPricesOn() ? 'Ceny hotelů zatím nepřišly – vyber prosím ručně, nebo to zkus za chvíli' : 'Ubytování jsem nenašel – vyber ho prosím přes odkazy na partnery, nebo zadej vlastní', 'err', 4200);
+      else toast(stayPricesOn() ? 'Ceny hotelů zatím nepřišly – vyber prosím ručně, nebo to zkus za chvíli' : 'Ubytování se nenašlo – vyber ho prosím přes odkazy na partnery, nebo zadej vlastní', 'err', 4200);
       // zůstaň v Ubytování: záložky s ✓ ukážou výběr; první místo bez ubytování, jinak to aktuální
       const miss = r.bases.findIndex(x => !x.stay);
       if (t.step === 'stay') goStayBase(miss >= 0 ? miss : i);
@@ -2771,7 +2771,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       <div class="st-rating">${rt.col}</div>
       <div class="st-price"><div class="st-pp">${h.priceTotalCzk ? `<div class="pp">${czk(h.priceTotalCzk)}</div><div class="faint">${forN}<span class="st-sep"> · </span><span class="st-pn">${czk(h.pricePerNightCzk)}/noc</span></div>` : guess || `<div class="faint">${h.osm ? 'cenu ověř u partnera' : 'cena na webu'}</div>`}${more}</div>
         <div class="st-acts">${h.soldOut && !chosen ? '<div class="st-sold">❌ na tvoje dny vyprodáno</div>' : ''}
-        <button class="btn sm ${h.soldOut && !chosen ? 'ghost' : 'primary'}" data-pick="${i}" aria-label="${chosen ? 'Vybráno' : h.soldOut ? 'Vybrat i tak' : 'Vybrat'}: ${esc(h.name)}"${h.soldOut && !chosen ? ' data-anyway="1" title="Volno jsem ověřil teď – TripAdvisor na tvoje dny nic nenabízí"' : ''}>${chosen ? '✓ Vybráno' : h.soldOut ? 'Vybrat i tak' : 'Vybrat'}</button>
+        <button class="btn sm ${h.soldOut && !chosen ? 'ghost' : 'primary'}" data-pick="${i}" aria-label="${chosen ? 'Vybráno' : h.soldOut ? 'Vybrat i tak' : 'Vybrat'}: ${esc(h.name)}"${h.soldOut && !chosen ? ' data-anyway="1" title="Volno je ověřené právě teď – TripAdvisor na tvoje dny nic nenabízí"' : ''}>${chosen ? '✓ Vybráno' : h.soldOut ? 'Vybrat i tak' : 'Vybrat'}</button>
         ${links}</div></div>
     </div>`;
   }
@@ -3729,7 +3729,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   const autoSmall = t => `${stayPricesOn() ? 'Ubytování s nejlepším poměrem ceny a hodnocení blízko centra (do 3 km), bez auta a program na místě' : `${NO_PRICE_PICK} Bez auta, s programem na místě`}${isMulti(t) ? ' – trasa zůstane' : ''}. Co už máš vybrané, nechám; kterýkoli krok pak můžeš změnit.`;
   const stayHunt = () => (stayPricesOn() ? 'ubytování s nejlepším poměrem ceny a hodnocení blízko centra' : 'ubytování blízko centra');
   // ubytování se nenašlo: bez cen na serveru nemá „zkus to za chvíli“ smysl – ceny nepřijdou ani potom
-  const stayMiss = () => (stayPricesOn() ? 'ubytování s cenou jsem nenašel – vyber ho prosím ručně, nebo to zkus za chvíli' : 'ubytování jsem nenašel – vyber ho prosím přes odkazy na partnery, nebo zadej vlastní');
+  const stayMiss = () => (stayPricesOn() ? 'ubytování s cenou se nenašlo – vyber ho prosím ručně, nebo to zkus za chvíli' : 'ubytování se nenašlo – vyber ho prosím přes odkazy na partnery, nebo zadej vlastní');
   /** Ubytování pro ⚡: { } hotovo, { stop: hláška, idx: místo trasy } nenalezeno, { away } uživatel mezitím jinde. */
   async function autoStay(t) {
     if (isMulti(t)) {
@@ -3745,20 +3745,20 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       if (miss < 0) return {};
       const no = bs.filter(b => !b.stay && !res.past.includes(b.name)).map(b => b.name).join(', ');
       const gone = res.past.length ? `${res.past.join(', ')}: pobyt už skončil – ubytování nehledám. ` : '';
-      return { idx: miss, stop: `${res.ok.length ? `Vybráno: ${res.ok.join(', ')}. ` : ''}${gone}${no ? `${no}: ${stayMiss()}. ` : ''}Auto a program jsem zatím nechal.` };
+      return { idx: miss, stop: `${res.ok.length ? `Vybráno: ${res.ok.join(', ')}. ` : ''}${gone}${no ? `${no}: ${stayMiss()}. ` : ''}Auto a program zatím nechám.` };
     }
     if (t.stay) return {};
     // návrat týž den: ubytování není potřeba (jako „Ubytování neřeším“)
     if (stayDates(t).nights < 1) { t.stay = { mode: 'skip', name: 'bez ubytování', totalCzk: 0 }; return {}; }
     autoGo(t, 'stay', 'run', `Skládám celou cestu – vybírám ${stayHunt()}…`);
     const q = singleStayQuery(t), seq = ++pickSeq;
-    if (!q) return { stop: 'Pobyt už skončil – ubytování nehledám, cenu můžeš zadat ručně. Auto a program jsem zatím nechal.' };
+    if (!q) return { stop: 'Pobyt už skončil – ubytování nehledám, cenu můžeš zadat ručně. Auto a program zatím nechám.' };
     autoBusy = true;
     let r;
     try { r = await autoBest(t, q); } finally { autoBusy = false; }
     if (T() !== t || t.step !== 'stay') return { away: true };
     if (t.stay || seq !== pickSeq) return t.stay ? {} : { away: true }; // mezitím vybral sám
-    if (!r.h) return { stop: r.osmOnly ? 'Ceny hotelů tu nemám – vyber z ubytování v místě a doplň cenu. Auto a program jsem zatím nechal.' : `${stayPricesOn() ? 'Ubytování s cenou se nepodařilo najít – vyber ho prosím ručně, nebo to zkus za chvíli' : stayMiss().replace(/^u/, 'U')}. Auto a program jsem zatím nechal.` };
+    if (!r.h) return { stop: r.osmOnly ? 'Ceny hotelů tu nemám – vyber z ubytování v místě a doplň cenu. Auto a program zatím nechám.' : `${stayPricesOn() ? 'Ubytování s cenou se nepodařilo najít – vyber ho prosím ručně, nebo to zkus za chvíli' : stayMiss().replace(/^u/, 'U')}. Auto a program zatím nechám.` };
     t.stay = pickOf(r.h, stayDates(t).nights, q.params); unbook(t, 'stay');
     persist();
     return {};
@@ -5068,7 +5068,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       // ptát se je potřeba jen u neuložené (např. jiná sdílená); po Zrušit cesta z odkazu nesmí beze slova zmizet
       if (!same && !leaveTrip(mine, () => `Otevíráš sdílenou cestu (${t.dest.label || t.flight.out.to}). Tvoje rozpracovaná cesta (${mineName}) není uložená v Mých cestách – nahradit ji?`, true)) {
         history.replaceState(null, '', '#trip');
-        toast('Sdílenou cestu jsem neotevřel – tvoje zůstala, jak byla', 'info', 9000, {
+        toast('Sdílenou cestu neotevírám – tvoje zůstala, jak byla', 'info', 9000, {
           label: 'Uložit svou a otevřít',
           run: () => {
             try { saveToPlanner({ quiet: true }); } catch (e) { toast('Tvoji cestu se nepodařilo uložit', 'err'); return; }
@@ -5090,7 +5090,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       if (window.PreTrip) PreTrip.adopt(S.trip);
       persist();
       history.replaceState(null, '', '#trip');
-      toast(kept ? `Načetl jsem sdílenou cestu – ${mineName} zůstává v Mých cestách` : 'Načetl jsem sdílenou cestu');
+      toast(kept ? `Sdílená cesta je načtená – ${mineName} zůstává v Mých cestách` : 'Sdílená cesta je načtená');
       return true;
     } catch (e) {
       toast('Odkaz na cestu je poškozený', 'err');

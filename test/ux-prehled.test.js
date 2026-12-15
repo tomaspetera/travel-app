@@ -99,7 +99,7 @@ test('„Odkud obvykle létáš?“ bez domova: změnit Prahu nepředvyplní, V�
   // „změnit“ u výchozí Prahy: prázdné pole (kdo mění, chce jiné místo), okno řekne, že je to zatím Praha, okruh 150 km
   const z = homeSetup(null);
   assert.deepEqual(z.ids(), []);
-  assert.match(z.st.html, /Zatím ukazuju lety z Prahy\. Vyber, odkud létáš ty, a ukážu nejlevnější lety z tvého okolí\./);
+  assert.match(z.st.html, /Zatím ukazuji lety z Prahy\. Vyber, odkud létáš ty, a ukážu nejlevnější lety z tvého okolí\./);
   assert.match(z.st.html, /<option value="150" selected>150 km<\/option>/);
   // „Větší okruh“ z prázdného stavu: Praha v poli – stačí zvětšit okruh a Uložit
   const w = homeSetup(null, { wider: true });

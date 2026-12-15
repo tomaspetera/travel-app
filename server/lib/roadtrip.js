@@ -272,7 +272,7 @@ export function planTrips(candidates, opts) {
   const missed = valid.filter((c) => c.pinned && !usedIds.has(c.id)).map((c) => c.name);
   const notes = [
     !result.length || result.length >= days ? null
-      : mode === 'day' ? `V dosahu jednodenního výletu jsem našel cíle jen na ${dniTxt(result.length)}.`
+      : mode === 'day' ? `V dosahu jednodenního výletu mám cíle jen na ${dniTxt(result.length)}.`
         : `Trasa se vešla do ${result.length === 1 ? 'jednoho dne' : `${result.length} dní`} – víc cílů v okolí není.`,
     missed.length ? `Do plánu se nevešlo: ${missed.join(', ')} – ${tr.id === 'transit' ? 'vlakem a autobusem' : 'autem'} je to na ${mode === 'day' ? 'jednodenní výlet' : 'tento okruh'} moc daleko.` : null,
   ].filter(Boolean);
@@ -281,7 +281,7 @@ export function planTrips(candidates, opts) {
     transport: tr.id,
     days: result,
     spare: pool.filter((c) => !usedIds.has(c.id)).slice(0, 12),
-    note: (fewForInterests ? [`Pro zvolené zájmy je v okolí málo cílů – doplnil jsem i další.`, ...notes] : notes).join(' ') || null,
+    note: (fewForInterests ? [`Pro zvolené zájmy je v okolí málo cílů – doplňuji i další.`, ...notes] : notes).join(' ') || null,
   };
 }
 

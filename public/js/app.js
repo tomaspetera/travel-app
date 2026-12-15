@@ -320,7 +320,7 @@ function helpSwitch(b) {
     if (card && $('[data-help]', card)) { card.hidden = true; card.innerHTML = ''; }
     b.setAttribute('aria-checked', String(on));
     $('.faint', b).textContent = on ? 'zapnuto' : 'vypnuto';
-    toast(on ? 'Zapnuto. Díky, že pomáháš!' : 'Vypnuto. Záznam téhle návštěvy jsem smazal.');
+    toast(on ? 'Zapnuto. Díky, že pomáháš!' : 'Vypnuto. Záznam téhle návštěvy je smazaný.');
   };
 }
 const WORLD_VIEWS = ['map', 'countries'];
@@ -1466,7 +1466,7 @@ const DASH_TIPS = [
     used: s => (s.pins || []).length > 0, run: () => go('flights') },
   { id: 'auto', ico: '⚡', h: 'Hotová cesta', t: 'v průvodci cestou vyber let a klepni na „Poskládej celou cestu za mě“ – ubytování i program vyberu za tebe.', btn: 'Otevřít Cesty',
     used: s => Boolean(s.trip) || (s.trips || []).some(t => t && t.wizard), run: () => go('trip') },
-  { id: 'explore', ico: '🧭', h: 'Objevuj', t: 'napiš město nebo „Lisabon na 3 dny“ – ukážu, co tam vidět, a naplánuju program po dnech.', btn: 'Otevřít Objevuj',
+  { id: 'explore', ico: '🧭', h: 'Objevuj', t: 'napiš město nebo „Lisabon na 3 dny“ – ukážu, co tam vidět, a naplánuji program po dnech.', btn: 'Otevřít Objevuj',
     used: (s, x) => Boolean(x.explore || (s.navUse && s.navUse.explore)), run: () => go('explore') },
   { id: 'now', ico: '📍', h: 'Na cestě', t: 'ulož si k cestě kód rezervace – od 2 dnů před odjezdem ho uvidíš nahoře na Přehledu s programem dne, i bez signálu.', btn: 'Přidat rezervaci',
     ok: (s, today) => Boolean(tipNext(s, today)), used: s => (s.trips || []).some(t => t && Array.isArray(t.refs) && t.refs.length),

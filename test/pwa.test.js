@@ -1184,7 +1184,7 @@ test('stránka „Probouzím se…“ (sw.js WAKE_JS): jeden dotaz na stejnou ad
   w.answers.push(RENDER());
   await w.start();
   await w.tick(20e3);
-  assert.match(w.els.h.textContent, /Ještě chvilku/);
+  assert.equal(w.els.h.textContent, 'Ještě chvilku, byl to dlouhý šlofík.');
   await w.tick(130e3);
   assert.equal(w.els.h.textContent, 'Probouzím se déle než obvykle.');
   assert.equal(w.els.act.hidden, false);

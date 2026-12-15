@@ -17,7 +17,7 @@ test('tipy v Letech: každý nejvýš ~170 znaků – na 360 px 5 řádků, víc
   // řez na 5 řádků je jen na telefonu (pruh do strany) – kdyby se zvedl, tenhle limit by šel povolit
   assert.match(noComments(read('css/flights.css')), /#flightTips \.tip p\{display:-webkit-box;-webkit-line-clamp:5;/);
   const hlid = ctx.TIPS.find((x) => x[1] === 'Hlídej cenu')[2];
-  assert.match(hlid, /zkontroluje, když aplikaci otevřeš/, 'podstatná výhrada zůstala (kontrola jen v otevřené aplikaci)');
+  assert.match(hlid, /Zkontroluji ho, když Letsi otevřeš \(nejvýš jednou za 6 h\)/, 'podstatná výhrada zůstala (kontrola jen v otevřené aplikaci)');
 });
 
 test('patička výsledků Letů: vidět co cena je, zdroje odhadů, kurz a teplota až pod „Jak počítám“ (dřív 16–20 řádků)', () => {
@@ -142,7 +142,7 @@ test('výsledky do víc cílů („k moři v květnu“): u každé nabídky vla
 test('chybí Odkud (nováček napsal jen cíl): pod polem nejčastější města jedním klepnutím, hledání pak běží samo', () => {
   const js = read('js/flights.js');
   const ask = js.slice(js.indexOf('function askFrom('), js.indexOf('function fromAnswered('));
-  assert.match(ask, /👆 Odkud letíš\? Klepni na město, napiš jiné, nebo klepni na 📍 – hledání pak spustím sám\.<div class="wc-chips">\$\{SearchHelp\.HOME_CITIES\.map\(c => `<button type="button" class="fchip" data-need="\$\{esc\(c\[0\]\)\}">/);
+  assert.match(ask, /👆 Odkud letíš\? Klepni na město, napiš jiné, nebo klepni na 📍 – hledání pak spustím hned\.<div class="wc-chips">\$\{SearchHelp\.HOME_CITIES\.map\(c => `<button type="button" class="fchip" data-need="\$\{esc\(c\[0\]\)\}">/);
   // stejné místo jako čip uvítání (SearchHelp.homeOf) – vyplní Odkud a onChange → fromAnswered spustí hledání
   assert.match(ask, /\$\$\('#fromNeed \[data-need\]'\)\.forEach\(b => b\.onclick = \(\) => \{ const h = SearchHelp\.homeOf\(b\.dataset\.need\); if \(h\) fromInput\.set\(h\.from\); \}\);/);
   assert.match(js, /onChange: \(\) => \{ refreshOrigins\(\); updateHomeChip\(\); mlHomeChanged\(\); formEdited\(\); if \(fromInput\.items\.length\) fromAnswered\(\); \}/);

@@ -212,7 +212,7 @@ test('plán bez sítě: BRouter neodpoví → odhad a varování, Overpass neodp
   const week = await H.planHikes({ ...q, end: '2027-07-16' }, deps({ route: async (s, g) => { n++; return fakeRoute(s, g); } }));
   assert.equal(n, H.MAX_ROUTES);
   assert.equal(week.days.filter((d) => d.hike && !d.hike.estimate).length, 6);
-  assert.match(week.warnings[0], /Trasu jsem spočítal jen u 6 túr/);
+  assert.match(week.warnings[0], /Trasa je spočítaná jen u 6 túr – u ostatních je odhad vzdušnou čarou/);
   // limit dotazů Objevuj (onMiss) se neschová za odhad
   const limit = Object.assign(new Error('limit'), { code: 'LIMIT' });
   await assert.rejects(H.planHikes(q, deps({ route: async () => { throw limit; } })), (e) => e.code === 'LIMIT');
@@ -220,7 +220,7 @@ test('plán bez sítě: BRouter neodpoví → odhad a varování, Overpass neodp
   // nic k túře (město bez hor): prázdné dny s vysvětlením
   const city = await H.planHikes({ lat: 50.0875, lon: 14.4213, label: 'Praha', start: '2027-07-09', end: '2027-07-10' }, deps({ places: async () => P.places(P.ROM) }));
   assert.ok(city.days.every((d) => !d.hike && d.note === 'nogoal'));
-  assert.match(city.warnings[0], /V okolí jsem nenašel cíle túr/);
+  assert.match(city.warnings[0], /V okolí se nenašly cíle túr \(vrcholy, vodopády, jezera, skály ani chaty\)/);
 });
 
 test('plán ze středu oblasti (Objevuj, fromBase false): start každý den u cíle, bez startu jen cíl s odkazem do Mapy.com', async () => {

@@ -77,13 +77,13 @@ test('✕ u zastávky výletu: vyřadí, přeplánuje a hláška „Vyřazeno: �
   assert.deepEqual([ex.tripEx.has('w:1'), ex.tripMust.has('w:1'), replans], [true, false, 1]);
   assert.equal(toasts.length, 1);
   const [msg, , , act] = toasts[0];
-  assert.equal(msg, 'Vyřazeno: Lednice – výlety jsem upravil');
+  assert.equal(msg, 'Vyřazeno: Lednice – upravuji výlety');
   assert.equal(act.label, '↩ Vrátit');
   act.run();
   assert.deepEqual([ex.tripEx.has('w:1'), ex.tripMust.has('w:1'), replans], [false, true, 2]);
   // bez plánu hláška bez názvu
   T.tripDropUndo('w:9', null, () => {});
-  assert.equal(toasts.at(-1)[0], 'Vyřazeno – výlety jsem upravil');
+  assert.equal(toasts.at(-1)[0], 'Vyřazeno – upravuji výlety');
   ex.tripEx.clear(); ex.tripMust.clear();
 });
 

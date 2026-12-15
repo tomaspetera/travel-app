@@ -135,7 +135,7 @@
       <h4 class="ab-h">Jak se řadí výsledky</h4>
       <p style="font-size:14px">Pořadí určuje jen zvolené řazení (cena, termín, vzdálenost, dny dovolené…), placené pozice nejsou.</p>
       <h4 class="ab-h">Ceny jsou orientační</h4>
-      <p style="font-size:14px">Aerolinky a hotely ceny mění i během minut a ceny označené jako orientační můžou být starší. Platí cena, kterou ukáže web prodejce před zaplacením – <b>vždy ji ověř u partnera</b>.${ta ? ' Hodnocení a počet recenzí u hotelů přebírám z TripAdvisoru – recenze nesbírám a neověřuju, zda je psali skuteční hosté.' : ''}</p>
+      <p style="font-size:14px">Aerolinky a hotely ceny mění i během minut a ceny označené jako orientační můžou být starší. Platí cena, kterou ukáže web prodejce před zaplacením – <b>vždy ji ověř u partnera</b>.${ta ? ' Hodnocení a počet recenzí u hotelů přebírám z TripAdvisoru – recenze nesbírám a neověřuji, zda je psali skuteční hosté.' : ''}</p>
       ${pay ? `<h4 class="ab-h">Podpoř Letsi</h4>
       <p style="font-size:14px">Letsi je zdarma a bez reklam v pořadí výsledků. Jestli ti to pomohlo, můžeš poslat dobrovolný příspěvek – částku si zvolíš, zaplatíš kartou na stránce Stripe.</p>
       <a class="btn" id="abSupport" href="${h(pay)}" target="_blank" rel="noopener">Podpořit Letsi ↗</a>` : ''}

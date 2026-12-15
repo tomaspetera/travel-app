@@ -10,7 +10,7 @@ test('✕ u místa v programu: ostatní místa zůstanou ve svých dnech – hl�
   const fn = js.slice(js.indexOf('function dropUndo('), js.indexOf('function plannerControls('));
   // dny ostatních míst (keep) jen s tímto přeplánováním; ↩ Vrátit plánuje bez nich (= původní program)
   assert.match(fn, /st\.exclude\.add\(id\); st\.must\.delete\(id\);\s*st\.keep = keptDays\(plan, id\);\s*replan\(\);/);
-  assert.match(fn, /toast\(`Vyřazeno\$\{name \? `: \$\{name\}` : ''\} – program jsem upravil`, '', 6000, \{ label: '↩ Vrátit', run: \(\) => \{ st\.exclude\.delete\(id\); if \(was\) st\.must\.add\(id\); replan\(\); \} \}\);/);
+  assert.match(fn, /toast\(`Vyřazeno\$\{name \? `: \$\{name\}` : ''\} – upravuji program`, '', 6000, \{ label: '↩ Vrátit', run: \(\) => \{ st\.exclude\.delete\(id\); if \(was\) st\.must\.add\(id\); replan\(\); \} \}\);/);
   assert.match(js, /async function makePlan\(st, center, dates, extra\) \{\s*const keep = st\.keep;\s*st\.keep = null;/);
   // oba ✕ (Cesta → Program a Objevuj) jdou přes dropUndo
   // (dropMark: pořadí ✕ pro fokus po překreslení – test/objevuj-poradi.test.js)

@@ -517,8 +517,8 @@ export async function planHikes(q, deps = {}) {
   });
   const spare = cands.filter((c) => !inPlan.has(c.id)).slice(0, 8).map(({ id, name, kind, lat, lon, d }) => ({ id, name, kind, lat, lon, d }));
   const warnings = [];
-  if (!cands.length) warnings.push('V okolí jsem nenašel cíle túr (vrcholy, vodopády, jezera, skály ani chaty) – zkus jedno místo s okruhem v režimu 🥾 Pěšky, nebo Program po místech.');
-  else if (legs.some((l) => l && l.estimate)) warnings.push(routed ? `Trasu jsem spočítal jen u ${routed === 1 ? 'jedné túry' : `${routed} túr`} – u ostatních je odhad vzdušnou čarou; trasu si naplánuj v Mapy.com.` : 'Plánovač tras teď neodpovídá – u túr je odhad vzdušnou čarou; trasu si naplánuj v Mapy.com, nebo to zkus za chvíli.');
+  if (!cands.length) warnings.push('V okolí se nenašly cíle túr (vrcholy, vodopády, jezera, skály ani chaty) – zkus jedno místo s okruhem v režimu 🥾 Pěšky, nebo Program po místech.');
+  else if (legs.some((l) => l && l.estimate)) warnings.push(routed ? `Trasa je spočítaná jen u ${routed === 1 ? 'jedné túry' : `${routed} túr`} – u ostatních je odhad vzdušnou čarou; trasu si naplánuj v Mapy.com.` : 'Plánovač tras teď neodpovídá – u túr je odhad vzdušnou čarou; trasu si naplánuj v Mapy.com, nebo to zkus za chvíli.');
   return { kind: 'hike', area: natureAreaAt(q.lat, q.lon), base, fromBase, kids, days, spare, warnings, food: rows !== null, routed };
 }
 

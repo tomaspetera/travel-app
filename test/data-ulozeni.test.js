@@ -244,7 +244,7 @@ test('sdílená cesta s vlastní rozpracovanou: vlastní se uloží do Mých ces
   assert.equal(c.S.trip.dest.label, 'Řím');
   assert.ok(c.S.trip.shared, 'cesta z odkazu je sdílená');
   assert.deepEqual(c.S.trips.map((x) => [x.tripId, Boolean(x.auto)]), [[77, false]], 'Madrid v Mých cestách (natrvalo, ne jen sám uložený)');
-  assert.equal(c.toasts.at(-1)[0], 'Načetl jsem sdílenou cestu – Madrid zůstává v Mých cestách');
+  assert.equal(c.toasts.at(-1)[0], 'Sdílená cesta je načtená – Madrid zůstává v Mých cestách');
 });
 
 test('sdílená cesta přes jinou neuloženou sdílenou: srozumitelná otázka, po Zrušit hláška s nabídkou „Uložit svou a otevřít“', async () => {
@@ -255,7 +255,7 @@ test('sdílená cesta přes jinou neuloženou sdílenou: srozumitelná otázka, 
   assert.equal(c.asked[0], 'Otevíráš sdílenou cestu (Řím). Tvoje rozpracovaná cesta (Lisabon) není uložená v Mých cestách – nahradit ji?');
   assert.deepEqual([c.S.trip.dest.label, c.location.hash, c.S.trips.length], ['Lisabon', '#trip', 0], 'nic se nezměnilo');
   const [msg, kind, , act] = c.toasts.at(-1);
-  assert.deepEqual([msg, kind, act.label], ['Sdílenou cestu jsem neotevřel – tvoje zůstala, jak byla', 'info', 'Uložit svou a otevřít']);
+  assert.deepEqual([msg, kind, act.label], ['Sdílenou cestu neotevírám – tvoje zůstala, jak byla', 'info', 'Uložit svou a otevřít']);
   // později: uloží Lisabon do Mých cest a otevře Řím (už bez otázky)
   act.run();
   await new Promise((r) => setTimeout(r, 0));
@@ -263,5 +263,5 @@ test('sdílená cesta přes jinou neuloženou sdílenou: srozumitelná otázka, 
   assert.equal(c.S.trip.dest.label, 'Řím');
   assert.deepEqual(c.S.trips.map((x) => x.tripId), [55]);
   assert.deepEqual(plain(c.gone.at(-1)), ['trip', { noHash: true }]);
-  assert.equal(c.toasts.at(-1)[0], 'Načetl jsem sdílenou cestu – Lisabon zůstává v Mých cestách');
+  assert.equal(c.toasts.at(-1)[0], 'Sdílená cesta je načtená – Lisabon zůstává v Mých cestách');
 });

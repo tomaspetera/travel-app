@@ -1264,7 +1264,7 @@
     const bad = legs.findIndex((l, i) => i && l.date && legs[i - 1].date && l.date < legs[i - 1].date);
     const dates = legs.map(l => l.date).filter(Boolean);
     el.textContent = bad > 0 ? `⚠️ ${bad + 1}. let je dřív než ${bad}. – lety musí jít po sobě.`
-      : dates.length === legs.length ? `${plural(legs.length, 'let', 'lety', 'letů')} · ${fmtDate(dates[0])} → ${fmtDate(dates[dates.length - 1])} · lety se stejným letištěm páruju s rezervou aspoň 3 h, přejezd jinam nejdřív další den`
+      : dates.length === legs.length ? `${plural(legs.length, 'let', 'lety', 'letů')} · ${fmtDate(dates[0])} → ${fmtDate(dates[dates.length - 1])} · lety se stejným letištěm páruji s rezervou aspoň 3 h, přejezd jinam nejdřív další den`
         : 'Vyplň datum každého letu.';
   }
 
@@ -1366,7 +1366,7 @@
         // nejstarší mimo náhled (jinak by ji šlo smazat jen s jiným Odkud) ustoupí – a řekne se která
         const shown = new Set(originPreview.map(a => a.iata)), old = Object.keys(own).find(k => !shown.has(k));
         if (!old) { toast(`Vlastní cenu jde zadat nejvýš u ${SearchHelp.OWN_MAX} letišť – smaž některou jinou`, 'err'); inp.value = ''; return; }
-        toast(`Vlastní cenu jde mít nejvýš u ${SearchHelp.OWN_MAX} letišť – nejstarší (${old} ${czk(own[old])}) jsem smazal`);
+        toast(`Vlastní cenu jde mít nejvýš u ${SearchHelp.OWN_MAX} letišť – nejstarší (${old} ${czk(own[old])}) je smazaná`);
         delete own[old];
       }
       delete own[iata]; own[iata] = n; // naposledy zadané na konci (nejstarší ustoupí první)
@@ -2430,7 +2430,7 @@
       ${originCard(res)}
       <div class="faint rank-note"${view.sort === 'best' ? ' title="Doporučené počítá s cenou i s cestou na letiště a do města, časem na cestě, nočními odjezdy, tím, kolik zbude času na místě, a cenou pod obvyklou; další cíl ze stejné země dá o kus níž."' : ''}>Pořadí určuje jen zvolené řazení – žádná aerolinka ani partner si za lepší pozici neplatí.${view.sort === 'best' ? ' Doporučené počítá i s cestou na letiště a do města a s časy letů; proč je cíl výš, řekne ✓ u nabídky.' : ''}${health?.affiliate ? ' Odkazy na Aviasales jsou označené jako „partnerský odkaz“: při nákupu přes ně může Letsi dostat provizi, cenu to pro tebe nemění.' : ''}</div>
       </div>
-      ${onlyFilled ? `<div class="note info tf-filled" style="margin-bottom:14px">🔀 <div><b>Filtrům času a přestupů nevyhoví žádná z nalezených kombinací celá</b> – lety tam a zpět, které jim vyhoví, jsem spároval sám (${plural(filledNow.length, 'dvojice', 'dvojice', 'dvojic')} dvou samostatných letenek, každou kupuješ zvlášť).</div></div>` : ''}
+      ${onlyFilled ? `<div class="note info tf-filled" style="margin-bottom:14px">🔀 <div><b>Filtrům času a přestupů nevyhoví žádná z nalezených kombinací celá</b> – lety tam a zpět, které jim vyhoví, proto páruji (${plural(filledNow.length, 'dvojice', 'dvojice', 'dvojic')} dvou samostatných letenek, každou kupuješ zvlášť).</div></div>` : ''}
       ${nearbyHtml(res, thin)}
       ${res.warm ? `<div class="note info" style="margin-bottom:14px">🌡️ <div><b>Za teplem ≥ ${res.warm.minTemp} °C:</b> jen cíle, kde je v měsíci odletu dlouhodobý průměr denních maxim aspoň ${res.warm.minTemp} °C${res.warm.dropped ? ` – ${plural(res.warm.dropped, 'nabídka', 'nabídky', 'nabídek')} do chladnějších míst ${res.warm.dropped === 1 ? 'vyřazena' : res.warm.dropped <= 4 ? 'vyřazeny' : 'vyřazeno'}` : ''}.</div></div>` : ''}
       ${res.demo ? `<div class="note warn" style="margin-bottom:14px">⚠️ <div><b>DEMO data</b> – ceny i lety jsou vymyšlené, slouží jen k vyzkoušení aplikace.</div></div>` : ''}
@@ -2492,7 +2492,7 @@
 
   /**
    * Prázdný výsledek v čistém režimu (jediný zdroj = mezipaměť Aviasales, bez chyby, bez skrývajícího filtru a „za
-   * teplem“): let nejspíš existuje, jen ho za posledních 48 h nikdo nehledal – neříkat „nic jsem nenašel“, ale proč a
+   * teplem“): let nejspíš existuje, jen ho za posledních 48 h nikdo nehledal – neříkat „žádný let se nenašel“, ale proč a
    * kudy dál (Kamkoliv z téhož letiště, hledání trasy rovnou na Aviasales – odkaz ze serveru, res.tpSearch). Jinak null.
    * → { title, msg, anywhere: z jakého letiště nabídnout Kamkoliv | '', link: { url, from, to } | null }
    */
@@ -2531,13 +2531,13 @@
     const hid = [fl.maxPrice && fh.maxPrice ? [`„do ${czk(fl.maxPrice)}“`, fh.maxPrice] : null, fl.directOnly && fh.directOnly ? ['„jen přímé“', fh.directOnly] : null].filter(Boolean);
     const hidTxt = hid.map(([n, c]) => `filtr ${n} skryl ${plural(c, 'nabídku', 'nabídky', 'nabídek')}`).join(' a ');
     const msg = hid.length && !(w && w.dropped)
-      ? `Z ${aps} jsem lety${res.destination.kind !== 'anywhere' ? ' do cíle ' + esc(res.destination.label) : ''} našel, ale ${hidTxt}.`
+      ? `Z ${aps}${res.destination.kind !== 'anywhere' ? ' do cíle ' + esc(res.destination.label) : ''} lety jsou, ale ${hidTxt}.`
       : w && w.dropped
-      ? `Z ${aps} jsem našel ${plural(w.dropped, 'nabídku', 'nabídky', 'nabídek')}, ale žádná nevede tam, kde bývá v měsíci odletu přes den aspoň ${w.minTemp} °C${w.maxHi != null ? ` – nejtepleji bylo kolem ${w.maxHi} °C` : ''}.`
+      ? `Z ${aps} mám ${plural(w.dropped, 'nabídku', 'nabídky', 'nabídek')}, ale žádná nevede tam, kde bývá v měsíci odletu přes den aspoň ${w.minTemp} °C${w.maxHi != null ? ` – nejtepleji bylo kolem ${w.maxHi} °C` : ''}.`
       : w && w.destHi != null && w.destHi < w.minTemp
       ? `V cíli ${esc(res.destination.label)} bývá v měsících odletu přes den průměrně nejvýš ~${w.destHi} °C – na filtr „za teplem“ ≥ ${w.minTemp} °C to nestačí.`
-      : `Z ${aps} jsem pro zadané termíny nenašel žádný let${res.destination.kind !== 'anywhere' ? ' do cíle ' + esc(res.destination.label) : ''}.${w ? ` Filtr „za teplem“ pouští jen cíle, kde bývá v měsíci odletu přes den aspoň ${w.minTemp} °C.` : ''}`;
-    // Žádný zdroj neodpověděl (SearchHelp.allDown – 429, 5xx, timeout): nic se neprohledalo, „nic jsem nenašel“ by lhalo.
+      : `Z ${aps} se pro zadané termíny nenašel žádný let${res.destination.kind !== 'anywhere' ? ' do cíle ' + esc(res.destination.label) : ''}.${w ? ` Filtr „za teplem“ pouští jen cíle, kde bývá v měsíci odletu přes den aspoň ${w.minTemp} °C.` : ''}`;
+    // Žádný zdroj neodpověděl (SearchHelp.allDown – 429, 5xx, timeout): nic se neprohledalo, „žádný let se nenašel“ by lhalo.
     // Bez návrhů na rozšíření (každý by spustil hledání, které během výpadku dopadne stejně) – ↻ Zkusit znovu s odpočtem
     // je v kartě výpadku nad ním (lowcostBanner, kiwiOnly). Bez cardNote („hledání nabídku nevrátilo“) a srovnání
     // s vlakem („Letadlo – nic nenalezeno“) – obojí by tvrdilo, že se hledalo.
@@ -2546,7 +2546,7 @@
     const cl = cleanEmpty(res), help = smartHelp(res, true);
     const anyw = cl && cl.anywhere && !actReg.some(a => a.key === 'anywhere');
     const next = cl && (cl.link || anyw) ? `<div class="row wrap clean-next">${cl.link ? `<a class="btn sm primary" href="${esc(safeUrl(cl.link.url))}" target="_blank" rel="${buyRel(cl.link.url)}">Hledat ${esc(cl.link.from)} → ${esc(cl.link.to)} na Aviasales ↗${adTag(cl.link.url)}</a>` : ''}${anyw ? `<button type="button" class="btn sm" data-anyw="1">Kamkoliv z ${esc(cl.anywhere)}</button>` : ''}</div>` : '';
-    return `${kiwiBanner(res)}${groundBanner(res)}${nearbyHtml(res, true)}<div class="card empty-res"><div class="ei">${ikona(w ? 'filtr' : 'kompas')}</div><h2>${cl ? cl.title : hid.length && !(w && w.dropped) ? 'Filtrům nic neodpovídá' : 'Nic jsem nenašel'}</h2>
+    return `${kiwiBanner(res)}${groundBanner(res)}${nearbyHtml(res, true)}<div class="card empty-res"><div class="ei">${ikona(w ? 'filtr' : 'kompas')}</div><h2>${cl ? cl.title : hid.length && !(w && w.dropped) ? 'Filtrům nic neodpovídá' : 'Žádný let se nenašel'}</h2>
       <p class="muted">${cl ? esc(cl.msg) : msg}</p>
       ${next}
       ${w ? `<div class="row wrap warm-retry">${lower.map(x => `<button type="button" class="btn sm ${x === fits ? 'primary' : ''}" data-mt="${x}">Snížit na ≥ ${x} °C</button>`).join('')}<button type="button" class="btn sm ghost" data-mt="0">Hledat bez teplotního filtru</button></div>` : ''}
@@ -3115,7 +3115,7 @@
     const body = `<div class="section-head legs-pick" id="mcPick"><h2>${title}</h2></div>`
       + (plan.best ? mCard(res, plan.best.picks) : `<div class="empty">${any ? 'Vybrané lety spolu nejdou spojit – vyber jiný let nebo zruš výběr.' : esc(mEmptyTxt(res))}</div>`);
     const foot = `<div class="res-foot faint">Ceny jsou za letenky na osobu ${bagFoot(res.query.bags)}. Doprava na letiště a z letišť do měst je u cesty zvlášť a přejezdy mezi městy se nepočítají.${footMore(`Doprava je jen pro představu (průměrná cena): ${esc(groundFoot(res, true))}; ${esc(arrivalFoot(res, true))}. ${liveFoot()} Kurz: ${fxFoot(res)}.`)}</div>`;
-    // úplný výpadek zdroje: místo prázdných kroků s „V tento den jsem let nenašel“ pravda – nic se neprohledalo. Jen trasa
+    // úplný výpadek zdroje: místo prázdných kroků s „V tento den se žádný let nenašel“ pravda – nic se neprohledalo. Jen trasa
     // a karta výpadku: řazení, „tlačítkem u každého letu“ a patička o cenách patří k letům, které tu nejsou
     host.innerHTML = SearchHelp.allDown(res.providers) ? kiwiBanner(res) + `<div class="res-head">${route}</div>` + downCard(res)
       : head + steps + body + (res.combos.length > 1 ? mCombos(res, picks) : '') + foot;
@@ -3125,7 +3125,7 @@
   // Proč není žádná celá cesta: krok bez letů, filtr ceny, nebo lety, které na sebe nenavazují.
   function mEmptyTxt(res) {
     const none = res.legs.findIndex(l => !l.options.length);
-    if (none >= 0) return `Pro ${none + 1}. let (${res.legs[none].label}) jsem ${res.legs[none].flex ? 'v tyto dny' : 'v tento den'} nic nenašel – zkus jiný den nebo ± dny (u kroku nahoře).`;
+    if (none >= 0) return `Pro ${none + 1}. let (${res.legs[none].label}) se ${res.legs[none].flex ? 'v tyto dny' : 'v tento den'} nic nenašlo – zkus jiný den nebo ± dny (u kroku nahoře).`;
     if (res.filters && res.filters.hidden && res.filters.hidden.maxPrice) return `Všechny cesty jsou dražší než tvůj limit ${czk(res.filters.maxPrice)}/os. – zruš ho v aktivních filtrech.`;
     return 'Nalezené lety na sebe nenavazují (další let odlétá dřív, než předchozí přistane, nebo bez rezervy) – posuň datum dalšího letu nebo zvol ± dny.';
   }
@@ -3168,7 +3168,7 @@
   function mNone(res, i) {
     const l = res.legs[i];
     const near = ((l.nearby && l.nearby.days) || []).filter(d => d.date !== l.date).sort((a, b) => a.cost - b.cost).slice(0, 4).sort((a, b) => a.date.localeCompare(b.date));
-    return `<div class="mc-none"><p>${l.flex ? 'V tyto dny' : 'V tento den'} jsem let nenašel.</p>
+    return `<div class="mc-none"><p>${l.flex ? 'V tyto dny' : 'V tento den'} se žádný let nenašel.</p>
       ${near.length ? `<div class="mc-near">${near.map(d => `<button type="button" class="fchip" data-mday="${i}:${esc(d.date)}">${dayLabel(d.date)} · od ${czk(d.cost)}</button>`).join('')}</div>` : ''}
       ${l.flex < 3 ? `<button type="button" class="btn sm" data-mflex="${i}">Hledat ± 3 dny</button>` : ''}</div>`;
   }
@@ -3798,7 +3798,7 @@
     if (!out.length) return '';
     const down = out.filter(x => x.level !== 'partial'), part = out.filter(x => x.level === 'partial');
     const names = xs => xs.map(x => x.name).join(' a ');
-    // prázdný výsledek (v čistém režimu je Aviasales jediný zdroj): „nejnižší cena může být nižší“ by nad „Nic jsem nenašel“ mátlo
+    // prázdný výsledek (v čistém režimu je Aviasales jediný zdroj): „nejnižší cena může být nižší“ by nad „Žádný let se nenašel“ mátlo
     const none = !(res.groups || []).length, many = down.length > 1;
     const txt = [
       down.length ? `<b>${names(down)} teď ${many ? 'neodpověděly' : 'neodpověděl'}</b> – ${many ? 'jejich' : 'jeho'} lety ${none ? 'se nepodařilo načíst.' : '(často ty nejlevnější) ve výsledcích chybí, takže skutečná nejnižší cena může být nižší.'}${down.some(x => x.level === 'blocked') ? ` Po výpadku ${many ? 'je' : 'ho'} Letsi na pár minut vynechává.` : ''}` : '',
@@ -5212,7 +5212,7 @@
     if (b) { retryTick(b); b.onclick = () => renderRadar(true); }
   }
   /**
-   * Text prázdného radaru. V čistém režimu (clean: jen mezipaměť Aviasales) „nic jsem nenašel“ klame – lety jsou, jen
+   * Text prázdného radaru. V čistém režimu (clean: jen mezipaměť Aviasales) „nic se nenašlo“ klame – lety jsou, jen
    * je za posledních 48 h z okolí nikdo nehledal; longer = do kdy nabídnout Kamkoliv v Letech (holiday a q.none ne).
    */
   function radarEmptyTxt(q, clean, longer = '') {
@@ -5249,7 +5249,7 @@
     $('#radarSub').textContent = '';
     $('#radarReload').style.visibility = S.home?.from?.length ? '' : 'hidden'; // bez domova není co obnovit
     const rad = +(homeNow().radius ?? 200);
-    host.innerHTML = `<div class="card radar-setup"><div><b tabindex="-1">Odkud obvykle létáš?</b><div class="muted" style="font-size:13px">${S.home?.from?.length ? 'Tady se ukazují levné lety z okolí tohoto místa. Jiná hledání ho nemění.' : edit ? 'Zatím ukazuju lety z Prahy. Vyber, odkud létáš ty, a ukážu nejlevnější lety z tvého okolí.' : 'Nastav výchozí místo a ukážu ti tu nejlevnější lety z okolí na příštích 6 týdnů.'}</div></div><div class="rs-where"><div class="place-input" id="radarFrom"></div><div class="wc-chips" role="group" aria-label="Odkud obvykle létáš – rychlá volba">${homeChips()}</div><label class="rs-radius faint">+ letiště do <select id="radarRadius">${[...new Set([0, 50, 100, 150, 200, 300, 400, 500, rad])].sort((a, b) => a - b).map(k => `<option value="${k}"${k === rad ? ' selected' : ''}>${k ? k + ' km' : '0 km (jen tohle)'}</option>`).join('')}</select></label><label class="rs-radius faint">ceny pro <select id="radarAdults">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === Math.min(6, radarAdults()) ? ' selected' : ''}>${n} ${n === 1 ? 'osobu' : n < 5 ? 'osoby' : 'osob'}</option>`).join('')}</select></label></div><div class="row" style="gap:8px"><button class="btn primary" id="radarGo">${edit ? 'Uložit' : 'Nastavit'}</button>${edit ? '<button class="btn ghost" id="radarCancel">Zrušit</button>' : ''}</div></div>`;
+    host.innerHTML = `<div class="card radar-setup"><div><b tabindex="-1">Odkud obvykle létáš?</b><div class="muted" style="font-size:13px">${S.home?.from?.length ? 'Tady se ukazují levné lety z okolí tohoto místa. Jiná hledání ho nemění.' : edit ? 'Zatím ukazuji lety z Prahy. Vyber, odkud létáš ty, a ukážu nejlevnější lety z tvého okolí.' : 'Nastav výchozí místo a ukážu ti tu nejlevnější lety z okolí na příštích 6 týdnů.'}</div></div><div class="rs-where"><div class="place-input" id="radarFrom"></div><div class="wc-chips" role="group" aria-label="Odkud obvykle létáš – rychlá volba">${homeChips()}</div><label class="rs-radius faint">+ letiště do <select id="radarRadius">${[...new Set([0, 50, 100, 150, 200, 300, 400, 500, rad])].sort((a, b) => a - b).map(k => `<option value="${k}"${k === rad ? ' selected' : ''}>${k ? k + ' km' : '0 km (jen tohle)'}</option>`).join('')}</select></label><label class="rs-radius faint">ceny pro <select id="radarAdults">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === Math.min(6, radarAdults()) ? ' selected' : ''}>${n} ${n === 1 ? 'osobu' : n < 5 ? 'osoby' : 'osob'}</option>`).join('')}</select></label></div><div class="row" style="gap:8px"><button class="btn primary" id="radarGo">${edit ? 'Uložit' : 'Nastavit'}</button>${edit ? '<button class="btn ghost" id="radarCancel">Zrušit</button>' : ''}</div></div>`;
     const pi = new PlaceInput($('#radarFrom'), { origin: true, placeholder: 'Např. Brno, Praha, Vídeň…' });
     if (edit && (S.home?.from?.length || wider)) pi.set(homeNow().from, true); // u „změnit“ výchozí Praha ne – kdo mění, chce jiné místo
     // rychlá volba jako pod Odkud nahoře, ať se nemusí psát: čip pole nahradí (domov je pak to místo jako u čipů nahoře,
@@ -5624,7 +5624,7 @@
     field.classList.add('need');
     // nejčastější města jedním klepnutím jako v uvítání (nováček, který napsal jen cíl, nemusí psát odkud)
     if (!$('#fromNeed')) {
-      fromInput.el.parentElement.insertAdjacentHTML('afterend', `<div class="need-hint" id="fromNeed">👆 Odkud letíš? Klepni na město, napiš jiné, nebo klepni na 📍 – hledání pak spustím sám.<div class="wc-chips">${SearchHelp.HOME_CITIES.map(c => `<button type="button" class="fchip" data-need="${esc(c[0])}">${esc(c[0])}</button>`).join('')}</div></div>`);
+      fromInput.el.parentElement.insertAdjacentHTML('afterend', `<div class="need-hint" id="fromNeed">👆 Odkud letíš? Klepni na město, napiš jiné, nebo klepni na 📍 – hledání pak spustím hned.<div class="wc-chips">${SearchHelp.HOME_CITIES.map(c => `<button type="button" class="fchip" data-need="${esc(c[0])}">${esc(c[0])}</button>`).join('')}</div></div>`);
       $$('#fromNeed [data-need]').forEach(b => b.onclick = () => { const h = SearchHelp.homeOf(b.dataset.need); if (h) fromInput.set(h.from); });
     }
     toast('Odkud letíš? Vyplň pole Odkud', 'info');
@@ -6447,7 +6447,7 @@
      loga ve výrazu Chvilku (flights.css); jinde plovoucí karta s kukátkem, bez vzhledu Letsi s letadlem po trase.
      Zkusit znovu = jeden nový dotaz na stav serveru, jen na klepnutí. */
   const JET = 'M97 50C97 47 94 45.5 90 45.5H60L40 9H33L45 45.5H22L14 31H9L12 47L11 50L12 53L9 69H14L22 54.5H45L33 91H40L60 54.5H90C94 54.5 97 53 97 50Z';
-  const WAKE_TXT = [null, ['Probouzím se…', ''], ['Ještě chvilku, dával jsem si šlofíka.', 'Po delší pauze se probouzím do minuty.'],
+  const WAKE_TXT = [null, ['Probouzím se…', ''], ['Ještě chvilku, byl to dlouhý šlofík.', 'Po delší pauze se probouzím do minuty.'],
     ['Probouzím se déle než obvykle.', 'Uložené cesty fungují i tak.']];
   let wakeKuk = null;
   const wakeEnd = (bar) => { bar.remove(); if (wakeKuk) wakeKuk.destroy(); wakeKuk = null; };

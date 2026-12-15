@@ -1,9 +1,10 @@
 // UX kontrola U22 (texty-sliby): texty nesmí slibovat víc, než aplikace v „čistém režimu“ (jen orientační ceny
 // z mezipaměti Aviasales, žádná upozornění na telefon) umí – hlídání ceny, úprava cesty, 📌 Odložit, Letsi Plus,
-// řádek po hledání a tipy. Kde se pravda liší podle režimu, vybírá text malá čistá funkce.
+// řádek po hledání a tipy. Kde se pravda liší podle režimu, vybírá text malá čistá funkce. Na konci hlídá pravidla
+// textů Letsi (bez minulého času s rodem, spisovně) ve všech souborech s texty pro uživatele.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -71,7 +72,9 @@ test('hlídání ceny: texty podle toho, jak kontrola opravdu běží (po otevř
   }
   // první osoba v minulém čase i se slovem mezi („jsem zatím nezjistil“) – jen v souborech hlídání, flights.js má takové texty i mimo hlídání
   for (const [name, s] of [['alerts.js', al], ['data.js', data]]) assert.doesNotMatch(s, /\bjsem(?: \p{L}+)? \p{L}+l\b/u, name);
-  assert.match(data, /'Hlídej cenu','Tlačítkem Hlídat cenu ulož hledání[^']*zkontroluje, když aplikaci otevřeš \(nejvýš jednou za 6 h\)/);
+  assert.match(data, /'Hlídej cenu','Tlačítkem Hlídat cenu ulož hledání a na Přehledu mu nastav cílovou cenu\. Zkontroluji ho, když Letsi otevřeš \(nejvýš jednou za 6 h\), a zvýrazním, když cena klesne\.'\]/);
+  // rada k dálkovým letům na webu i v aplikaci: první osoba jako ostatní texty hlídání
+  assert.match(html, /hledání si ulož tlačítkem ♡ Hlídat cenu – cenu zkontroluji, když Letsi otevřeš, a na Přehledu ukážu, když klesne\.<\/li>/);
   // ♡ ve sbaleném formuláři vypadalo jako „oblíbené“ – ikona hlídání s textem
   assert.match(fl, /id="ssWatch" aria-label="Hlídat cenu">\$\{ikona\('hlidam'\)\} Hlídat<\/button>/);
   assert.match(fl, /w\.innerHTML = `\$\{ikona\('hlidam'\)\} \$\{on \? 'Hlídáš' : 'Hlídat'\}`;/);
@@ -110,4 +113,52 @@ test('Letsi Plus: „žije z příspěvků“ jen s tlačítkem 💛 Podpořit L
   assert.equal(P.livesTxt({ affiliate: true, support: pay }), 'Z čeho Letsi žije: z provizí partnerů (takové odkazy jsou označené jako „partnerský odkaz“) a z dobrovolných příspěvků (💛 Podpořit Letsi v O aplikaci), později i z předplatného Plus. Pořadí výsledků si nikdo nekoupí.');
   // cena Plus se ukáže až po odpovědi na otázku o ceně (priceNote – test/ux-plus-cena.test.js), stránka ji neukazuje
   assert.doesNotMatch(P.pageHtml(), /<p class="plus-small">Plus: /);
+});
+
+// Pravidla textů Letsi (docs/identita/texty-letsi.md, Hlas Letsi a Gramatika názvu): Letsi mluví v přítomném nebo
+// budoucím čase, nebo neosobně („hledám“, „nic se nenašlo“), ne v minulém čase s rodem („jsem nenašel“, „smazal jsem“),
+// a spisovně („kontroluji“, ne „kontroluju“). Hranice slova lookaroundem – \b v JS zná jen ASCII („neověřuju“).
+const L = '\\p{L}';
+const TEXT_RULES = [
+  ['spisovně -uji, ne -uju', new RegExp(`(?<!${L})${L}+uju(?!${L})`, 'gu')],
+  ['bez rodu: „jsem …l“', new RegExp(`(?<!${L})jsem(?: ${L}+){0,3} ${L}+l[ao]?(?!${L})`, 'giu')],
+  ['bez rodu: „…l jsem“', new RegExp(`(?<!${L})${L}+l[ao]? jsem(?!${L})`, 'giu')],
+];
+// Hlas uživatele – věty, které říká nebo vybírá on, ne Letsi: [soubor, přesný text, proč]
+const USER_VOICE = [
+  ['public/js/app.js', 'Moje mapa – kde jsem byl/a', 'nadpis mapy za uživatele, oba rody'],
+  ['public/index.html', 'Moje mapa – kde jsem byl/a', 'totéž na webu'],
+  ['public/js/otazky.js', 'Plánuju konkrétní cestu', 'odpověď, kterou uživatel vybírá'],
+  ['public/js/statistiky.js', 'Plánuju konkrétní cestu', 'tatáž odpověď v přehledu odpovědí'],
+  ['server/lib/obsah.js', 'Potřebuju ${kam} pas?', 'otázka uživatele v častých dotazech'],
+  ['server/lib/obsah.js', 'Jaký doklad potřebuju ${kam}?', 'otázka uživatele v častých dotazech'],
+  ['public/js/smart.js', 'potrebuju potrebujeme', 'slova z dotazu uživatele pro rozbor věty, ne text'],
+];
+
+test('pravidla textů Letsi: v textech pro uživatele žádné „-uju“, „jsem …l“ ani „…l jsem“ (hlas uživatele jen výslovně)', () => {
+  const ls = (dir, re = /\.js$/) => readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((f) => re.test(f)).map((f) => `${dir}/${f}`);
+  const files = [...ls('public/js'), 'public/index.html', 'public/statistiky.html', 'public/sw.js', 'server/index.js', 'server/brand.js',
+    ...ls('server/lib'), ...ls('server/providers'), ...ls('server/providers/stays'), ...ls('public/data', /\.json$/),
+    ...ls('data', /^(?!places\.json$).+\.json$/)]; // places.json jsou názvy míst („Videm pri Ptuju“), ne věty
+  assert.ok(files.length > 100, `${files.length} souborů`);
+  // Komentáře pryč (vývojář v nich mluví za sebe) jako v nazev-letsi.test.js: komentář jen po mezeře, začátku řádku
+  // nebo závorce, ať „https://“ a „image/*“ v řetězcích zůstanou textem. Vložená hodnota ${…} = jedno slovo, ať se
+  // chytí i „jsem ${den} nic nenašel“.
+  const visible = (src) => {
+    let s = src.replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[\s;{}(),])\/\*[\s\S]*?\*\//gm, '$1').replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1');
+    while (/\$\{[^{}]*\}/.test(s)) s = s.replace(/\$\{[^{}]*\}/g, 'X');
+    return s;
+  };
+  const found = [];
+  for (const f of files) {
+    let s = read(f);
+    for (const [vf, txt] of USER_VOICE) {
+      if (vf !== f) continue;
+      assert.ok(s.includes(txt), `výjimka ${f}: „${txt}“ v souboru už není – smaž ji z USER_VOICE`);
+      s = s.split(txt).join('');
+    }
+    s = visible(s);
+    for (const [rule, re] of TEXT_RULES) for (const m of s.matchAll(re)) found.push(`${f}: ${rule}: …${s.slice(Math.max(0, m.index - 40), m.index + m[0].length + 20)}…`);
+  }
+  assert.deepEqual(found, [], 'přepiš podle docs/identita/texty-letsi.md (přítomný čas nebo neosobně, spisovně), hlas uživatele patří do USER_VOICE');
 });
