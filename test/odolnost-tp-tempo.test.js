@@ -83,11 +83,12 @@ test('request: canRetry → false = po uspání už žádný dotaz, vyhodí pův
   }
 });
 
-test('Travelpayouts: dotaz, který čeká na opakování, po spuštění pojistky souběžným dotazem API už nevolá', async () => {
+test('Travelpayouts: dotaz, který čeká na opakování, po spuštění pojistky souběžným dotazem API už nevolá ani pojistku nemění', async () => {
   // CI (PR #574): dotaz na další měsíc hledání spal 400 ms před opakováním, mezitím jiný spustil pojistku a hledání
   // skončilo – opakování pak volalo API až během dalšího hledání. Tady dostane B 1. chybu až s opakováním A (to pojistku
   // spustí), jeho opakování tedy přijde určitě během pojistky. allSettled počká i na B – žádné pevné čekání, zátěž
-  // stroje výsledek nepřeklopí.
+  // stroje výsledek nepřeklopí. Opakování A dostane 429 na 40 s: stará 500 vynechaného opakování B ji nesmí
+  // prodloužit na minutu výpadku ani přepsat důvod.
   resetTravelpayouts();
   let openB;
   const gate = new Promise((r) => { openB = r; });
@@ -95,7 +96,10 @@ test('Travelpayouts: dotaz, který čeká na opakování, po spuštění pojistk
   const stub = stubFetch(async () => {
     const i = n++;
     if (i === 1) await gate; // 1. pokus B odpoví až s opakováním A
-    if (i === 2) openB();
+    if (i === 2) {
+      openB();
+      return { status: 429, body: '{}', headers: { 'X-Rate-Limit-Reset': '40' } };
+    }
     return { status: 500, body: 'x' };
   });
   try {
@@ -104,6 +108,8 @@ test('Travelpayouts: dotaz, který čeká na opakování, po spuštění pojistk
     const r = await Promise.allSettled([q('NAP'), q('PMO')]);
     assert.ok(r.every((x) => x.reason?.blocked), 'oba skončí pojistkou');
     assert.equal(stub.calls.length, 3, '1. pokus A, 1. pokus B a opakování A – opakování B už ne');
+    assert.match(r[1].reason.message, /HTTP 429/, 'důvod od dotazu, který pojistku spustil');
+    assert.ok(travelpayouts.retryAfter() <= 40, `pojistka ${travelpayouts.retryAfter()} s – podle 429, ne minuta po staré 500`);
   } finally {
     stub.restore();
     resetTravelpayouts();

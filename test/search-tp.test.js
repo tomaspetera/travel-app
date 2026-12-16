@@ -10,6 +10,7 @@ process.env.KIWI_ENABLED = '0';
 process.env.TRAVELPAYOUTS_TOKEN = 'test-token';
 const { search } = await import('../server/lib/search.js');
 const { resetTravelpayouts } = await import('../server/providers/travelpayouts.js');
+const { cache } = await import('../server/lib/cache.js');
 
 test('Travelpayouts: dotaz na každou dvojici letišť a měsíc, token v hlavičce, výsledek se společnou cenou', async () => {
   const d1 = ymdPlus(10);
@@ -146,6 +147,9 @@ test('Travelpayouts: výpadek (5xx, síť) nebo 429 → pojistka: další dotazy
       await search({ ...q, dateFrom: ymdPlus(31 + i * 3) });
       assert.equal(tp(), 0);
     } finally {
+      // Dotazy spící před opakováním hledání přežijí (Promise.all končí první chybou) – počkat na ně, dokud pojistka
+      // platí. Jinak by se připojily k dalšímu případu (cache.wrap) a po resetu pojistky šly na skutečné API.
+      while (cache.inflight.size) await new Promise((r) => setTimeout(r, 20));
       stub.restore();
     }
   }
