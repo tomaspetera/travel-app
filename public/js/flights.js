@@ -2513,10 +2513,10 @@
     if (!ps.length || ps.some(p => p.id !== 'travelpayouts' || p.error) || res.warm || hid.maxPrice || hid.directOnly) return null;
     const os = res.origins || [], any = res.destination.kind === 'anywhere';
     const link = !any && res.tpSearch && /^https:\/\//.test(res.tpSearch.url || '') ? res.tpSearch : null;
-    const from = os.length === 1 ? `z letiště ${os[0].city || os[0].iata}` : `z ${os.length} letišť`;
+    const from = os.length === 1 ? `Z letiště ${os[0].city || os[0].iata}` : `${zeN(os.length) === 'ze' ? 'Ze' : 'Z'} ${os.length} letišť`;
     return {
       title: 'Na tohle zatím nemám cenu',
-      msg: `Aerolinky živě neprohledávám. Ukazuji ceny, které za posledních ~48 h našli jiní cestující na Aviasales – ${from}${any ? '' : ` do cíle ${res.destination.label}`} na tenhle termín zatím žádnou. ${link ? 'Aviasales hledá živě.' : any ? 'Zkus jiný měsíc nebo delší termín.' : 'Zkus jiný termín.'}`,
+      msg: `Aerolinky živě neprohledávám – ukazuji ceny, které za posledních ~48 h našli jiní cestující na Aviasales. ${from}${any ? '' : ` do cíle ${res.destination.label}`} na tenhle termín zatím žádnou nemám. ${link ? 'Aviasales hledá živě.' : any ? 'Zkus jiný měsíc nebo delší termín.' : 'Zkus jiný termín.'}`,
       anywhere: any || (res.tpSearch && res.tpSearch.far) ? '' : os.length === 1 ? os[0].iata : 'okolí', link,
     };
   }
@@ -2557,9 +2557,11 @@
     // čistý režim: proč nic (mezipaměť trasu nezná) a kudy dál; Kamkoliv jen jednou (nápověda ho u Evropy nabízí sama)
     const cl = cleanEmpty(res), help = smartHelp(res, true);
     const anyw = cl && cl.anywhere && !actReg.some(a => a.key === 'anywhere');
-    // hlavní krok ověřit živě na Aviasales – trasa a data odkazu drobně pod tlačítkem; Kamkoliv jen jako vedlejší volba
-    const lk = cl && cl.link, lkWhen = lk && lk.out ? ` · ${lk.back ? SearchHelp.dmRange(lk.out, lk.back) : SearchHelp.dm(lk.out)}` : '';
-    const next = lk || anyw ? `<div class="row clean-next">${lk ? `<a class="btn sm primary" href="${esc(safeUrl(lk.url))}" target="_blank" rel="${buyRel(lk.url)}">Ověřit na Aviasales ↗${adTag(lk.url)}</a><small class="faint">${esc(lk.from)} → ${esc(lk.to)}${lkWhen}</small>` : ''}${anyw ? `<button type="button" class="btn sm ghost" data-anyw="1">Kamkoliv z ${esc(cl.anywhere)}</button>` : ''}</div>` : '';
+    // hlavní krok ověřit živě na Aviasales – trasa a data odkazu drobně pod tlačítkem; Kamkoliv jen jako vedlejší volba.
+    // Trasa a data i v názvu odkazu (čtečka je řekne i v seznamu odkazů), viditelný řádek pod ním proto čtečka nečte.
+    // Text pro čtečku v obalu s nápisem – samotný jako další dítě .btn přidal mezeru (gap) a tlačítko o 8 px rozšířil.
+    const lk = cl && cl.link, lkTxt = lk ? esc(`${lk.from} → ${lk.to}${lk.out ? ` · ${lk.back ? SearchHelp.dmRange(lk.out, lk.back) : SearchHelp.dm(lk.out)}` : ''}`) : '';
+    const next = lk || anyw ? `<div class="row clean-next">${lk ? `<a class="btn sm primary" href="${esc(safeUrl(lk.url))}" target="_blank" rel="${buyRel(lk.url)}"><span>Ověřit na Aviasales ↗<span class="sr-only"> ${lkTxt}</span></span>${adTag(lk.url)}</a><small class="faint" aria-hidden="true">${lkTxt}</small>` : ''}${anyw ? `<button type="button" class="btn sm ghost" data-anyw="1">Kamkoliv z ${esc(cl.anywhere)}</button>` : ''}</div>` : '';
     return `${kiwiBanner(res)}${groundBanner(res)}${nearbyHtml(res, true)}<div class="card empty-res"><div class="ei">${ikona(w ? 'filtr' : 'kompas')}</div><h2>${cl ? cl.title : hid.length || (w && w.dropped) ? 'Filtrům nic neodpovídá' : 'Žádný let se nenašel'}</h2>
       <p class="muted">${cl ? esc(cl.msg) : msg}</p>
       ${next}

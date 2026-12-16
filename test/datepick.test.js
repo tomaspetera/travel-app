@@ -249,6 +249,8 @@ test('Změnit délku: noci ve Flexibilně jsou z Délky pobytu – tlačítko u 
   const st = new Function('$', 'refineUi', `let refineOpen = false; ${f}; lenFocus(); return refineOpen;`)((s) => (s === '#lenPreset .on' ? btn : null), (m) => calls.push(['refineUi', m]));
   assert.equal(st, true, 'Upřesnit otevřené');
   assert.deepEqual(calls, [['refineUi', false], ['scroll', 'center'], ['focus', true]]);
+  // vybraná délka je tmavá – výchozí obrys fokusu prohlížeče na ní splývá, proto vlastní
+  assert.match(src('css/atlas.css'), /\n\.seg button:focus-visible\{outline:2px solid var\(--text\);outline-offset:2px\}/);
   // ruční počet nocí hned do souhrnu Kdy a Upřesnit; pod poli hranice 45 nocí a kudy dál
   assert.match(fl, /\['#nMin', '#nMax'\]\.forEach\(s => \$\(s\)\.addEventListener\('change', \(\) => \{ syncFormUI\(\); if \(carMode\(\)\) refreshOrigins\(\); \}\)\);/);
   assert.match(html, /<small class="faint nights-hint" id="nightsHint">nejvýš 45 nocí – na delší pobyt zvol Jen tam<\/small>/);

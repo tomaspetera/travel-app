@@ -289,8 +289,11 @@ export function outageOf(st, p, ctx) {
   };
 }
 
+// „ze 48 kombinací“, „z 9 dotazů“ – předložka podle čtení čísla (jako zeN v public/js/flights.js)
+const zeN = (n) => { const lead = n < 20 ? n : n < 100 ? Math.floor(n / 10) : n < 1000 ? Math.floor(n / 100) : 0; return [1, 2, 3, 4, 6, 7, 12, 13, 14, 16, 17].includes(lead) && !(n < 20 && lead === 1) ? 'ze' : 'z'; };
+
 /** Poznámka v průběhu hledání, když zdroj bez „kamkoliv“ a bez paměti tras prošel jen část tras (od nejbližších). */
-export const routesNoteNearest = (take, total) => `prohledáno ${take} nejbližších z ${total} tras – zbytek kvůli limitu dotazů`;
+export const routesNoteNearest = (take, total) => `prohledáno ${take} nejbližších ${zeN(total)} ${total} tras – zbytek kvůli limitu dotazů`;
 
 const agoMin = (min) => (min < 60 ? `${Math.max(1, min)} min` : `${Math.round(min / 60)} h`);
 /**
@@ -301,11 +304,11 @@ const agoMin = (min) => (min < 60 ? `${Math.max(1, min)} min` : `${Math.round(mi
 export function routesNote({ total, live, memory, skipped, oldestMin, blocked = false }) {
   if (!memory && !skipped) return null;
   const mem = memory ? `${memory} z nich s cenami z hledání před ${agoMin(oldestMin)}` : '';
-  if (blocked) return `Wizz Air teď blokuje dotazy – ${memory ? `${memory} z ${total} tras jen z paměti (ceny před ${agoMin(oldestMin)})` : 'žádná trasa v paměti'}`;
+  if (blocked) return `Wizz Air teď blokuje dotazy – ${memory ? `${memory} ${zeN(total)} ${total} tras jen z paměti (ceny před ${agoMin(oldestMin)})` : 'žádná trasa v paměti'}`;
   // jediná trasa (filtr cíle nechal Wizz Air jednu) – „všech 1 tras, 1 z nich“ nedávalo smysl
   if (!skipped) return total === 1 ? `jediná trasa s cenami z hledání před ${agoMin(oldestMin)} (ověř v rezervaci)` : `všech ${total} tras, ${mem} (ověř v rezervaci)`;
   const rest = skipped === 1 ? 'zbylá 1 přijde' : skipped < 5 ? `zbylé ${skipped} přijdou` : `zbylých ${skipped} přijde`;
-  return `prohledáno ${live + memory} z ${total} tras${mem ? `, ${mem}` : ''} – ${rest} na řadu při dalším hledání`;
+  return `prohledáno ${live + memory} ${zeN(total)} ${total} tras${mem ? `, ${mem}` : ''} – ${rest} na řadu při dalším hledání`;
 }
 
 /**
@@ -466,9 +469,8 @@ export async function search(raw, emit = () => {}, opts = {}) {
   const askedFrom = new Set();
   // Hlavní odletová letiště pro dotazy z víc letišť najednou: zadaná / nejbližší, pak velká.
   const chosen = new Set(q.from.filter((x) => x.startsWith('ap:')).map((x) => x.slice(3).toUpperCase()));
-  // Domovské letiště (0): zadané, nebo do 25 km od výchozího místa; ostatní v okruhu (1). Přestupní letiště se
-  // skutečnou vzdáleností – Travelpayouts se z nich ptá v pořadí podle významnosti (routeProvider).
-  const distOf = new Map([...origins.airports, ...hubs].map((a) => [a.iata, a.distKm]));
+  // Domovské letiště (0): zadané, nebo do 25 km od výchozího místa; ostatní v okruhu (1).
+  const distOf = new Map(origins.airports.map((a) => [a.iata, a.distKm]));
   const homeRank = (iata) => (chosen.has(iata) || (distOf.get(iata) ?? 99) < 25 ? 0 : 1);
   // Významnost letiště v okolí: vzdálenost napůl, velikost (cestující) dvojnásob – Kiwi se ptá jen ze tří.
   const weight = (iata) => (distOf.get(iata) ?? 0) / 2 + sizePenaltyKm(getAirport(iata)) * 2;
@@ -893,7 +895,7 @@ export async function search(raw, emit = () => {}, opts = {}) {
     const parts = [q.minTemp ? `za teplem ≥ ${q.minTemp} °C: ${[...new Set(used.map((t) => t.cc || 'kamkoliv'))].join(', ')}`
       : `${countries ? `${targets.length} ${targets.length === 1 ? 'země' : targets.length < 5 ? 'země' : 'zemí'}` : 'celý svět + dálkové země'}`];
     if (hubs.length && used.some((t) => t.far)) parts.push(`i z ${hubs.map((h) => h.iata).join(', ')}${split ? ' (zvlášť)' : ''}`);
-    if (skipped) parts.push(`po ${Math.round((p.exploreMs || 25000) / 1000)} s ukončeno – ${skipped} z ${tasks.length} dotazů vynecháno`);
+    if (skipped) parts.push(`po ${Math.round((p.exploreMs || 25000) / 1000)} s ukončeno – ${skipped} ${zeN(tasks.length)} ${tasks.length} dotazů vynecháno`);
     st.note = parts.join(' · ');
   }
 
@@ -1062,11 +1064,11 @@ export async function search(raw, emit = () => {}, opts = {}) {
     // jednosměrné i zpáteční letenky (společná cena) za celý měsíc jedním dotazem.
     if (!p.live && p.explore) {
       // Dálkový cíl: i z přestupních letišť v okolí (Vídeň, Mnichov, Berlín) – dálkové lety z nich mezipaměť zná spíš
-      // než z menších letišť v okruhu. Do stropu domovská letiště napřed, pak velká a blízká (jako u Kiwi níž).
-      const all = [...pairs, ...hubs.flatMap((h) => destAirports.map((d) => ({ o: h.iata, d })))]
-        .sort((x, y) => homeRank(x.o) - homeRank(y.o) || weight(x.o) - weight(y.o));
+      // než z menších letišť v okruhu. Do stropu mají přednost letiště v okruhu domova (v pořadí jako bez přestupních),
+      // přestupní až za nimi, nejbližší napřed (hubsNear) – ta, na která nezbyde, prohlížeč nabídne přidat (res.hubs).
+      const all = [...pairs, ...hubs.flatMap((h) => destAirports.map((d) => ({ o: h.iata, d })))];
       const capped = all.slice(0, Math.min(16, limits.maxPairs || 16));
-      if (all.length > capped.length) st.note = `prohledáno ${capped.length} z ${all.length} kombinací letišť`;
+      if (all.length > capped.length) st.note = `prohledáno ${capped.length} ${zeN(all.length)} ${all.length} kombinací letišť`;
       for (const { o } of capped) askedFrom.add(o);
       await runTasks(st, capped.map(({ o, d }) => async () => {
         const res = await p.explore({ origin: o, destination: d, dateFrom: q.dateFrom, dateTo: q.dateTo, ret, ...pax(q), directOnly: q.directOnly, share });
@@ -1180,7 +1182,7 @@ export async function search(raw, emit = () => {}, opts = {}) {
           backLegs, nearLegs.back, backFrom, dayBackTo));
       }
     }
-    if (pairs.length > capped.length && !(p.search && (q.exact || flexLists))) st.note = `prohledáno ${capped.length} z ${pairs.length} kombinací letišť`;
+    if (pairs.length > capped.length && !(p.search && (q.exact || flexLists))) st.note = `prohledáno ${capped.length} ${zeN(pairs.length)} ${pairs.length} kombinací letišť`;
     if (longHaul) st.note = [st.note, `celé období zpátečními letenkami${hubs.length ? ` (i z ${hubs.map((h) => h.iata).join(', ')})` : ''}`].filter(Boolean).join(' · ');
     await runTasks(st, tasks);
     if (deadline && Date.now() > deadline) st.note = [st.note, `po ${Math.round(maxMs / 1000)} s ukončeno – část termínů vynechána`].filter(Boolean).join(' · ');

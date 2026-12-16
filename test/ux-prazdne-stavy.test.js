@@ -19,7 +19,9 @@ function cut(from, to) {
   assert.ok(a >= 0 && b > a, `úsek „${from}“ ve flights.js`);
   return fl.slice(a, b);
 }
-const { cleanEmpty } = new Function(`${cut('  function cleanEmpty(res)', '  function emptyState(res)')}; return { cleanEmpty };`)();
+// zeN (předložka z/ze podle čtení čísla) je ve flights.js o kus výš, cleanEmpty ji potřebuje
+const ZEN = cut('  const zeN = n =>', '  function originCard(res)');
+const { cleanEmpty } = new Function(`${ZEN}${cut('  function cleanEmpty(res)', '  function emptyState(res)')}; return { cleanEmpty };`)();
 const { radarEmptyTxt } = new Function(`${cut('  function radarEmptyTxt(', '  /** Prázdný radar:')}; return { radarEmptyTxt };`)();
 
 function loadPwa() {
@@ -39,7 +41,7 @@ const country = (label, to, far) => route({ destination: { kind: 'countries', la
 test('cleanEmpty: čistý režim a prázdná trasa → proč nic (aerolinky živě neprohledávám, 48 h na Aviasales), ověření na Aviasales, vedlejší Kamkoliv', () => {
   const c = cleanEmpty(route());
   assert.equal(c.title, 'Na tohle zatím nemám cenu');
-  assert.equal(c.msg, 'Aerolinky živě neprohledávám. Ukazuji ceny, které za posledních ~48 h našli jiní cestující na Aviasales – z letiště Brno do cíle Barcelona na tenhle termín zatím žádnou. Aviasales hledá živě.');
+  assert.equal(c.msg, 'Aerolinky živě neprohledávám – ukazuji ceny, které za posledních ~48 h našli jiní cestující na Aviasales. Z letiště Brno do cíle Barcelona na tenhle termín zatím žádnou nemám. Aviasales hledá živě.');
   assert.doesNotMatch(c.msg, /nenaš/, 'neobviňuje, neříká „nic není“');
   assert.equal(c.anywhere, 'BRQ');
   assert.deepEqual(c.link, route().tpSearch);
@@ -47,23 +49,25 @@ test('cleanEmpty: čistý režim a prázdná trasa → proč nic (aerolinky živ
   for (const tpSearch of [undefined, null, { url: 'javascript:alert(1)', from: 'BRQ', to: 'BCN' }]) {
     const n = cleanEmpty(route({ tpSearch }));
     assert.equal(n.link, null);
-    assert.match(n.msg, /na tenhle termín zatím žádnou\. Zkus jiný termín\.$/);
+    assert.match(n.msg, /na tenhle termín zatím žádnou nemám\. Zkus jiný termín\.$/);
     assert.equal(n.anywhere, 'BRQ');
   }
-  // víc letišť odletu: jen jejich počet – kódy ani v textu, ani v Kamkoliv (dřív celý výčet dvakrát)
+  // víc letišť odletu: jen jejich počet – kódy ani v textu, ani v Kamkoliv (dřív celý výčet dvakrát); předložka podle
+  // čtení čísla (ze šesti, z pěti)
   const many = cleanEmpty(route({ origins: SIX }));
-  assert.match(many.msg, /– z 6 letišť do cíle Barcelona na tenhle termín zatím žádnou\./);
+  assert.match(many.msg, /\. Ze 6 letišť do cíle Barcelona na tenhle termín zatím žádnou nemám\./);
+  assert.match(cleanEmpty(route({ origins: SIX.slice(1) })).msg, /\. Z 5 letišť do cíle Barcelona/);
   assert.doesNotMatch(many.msg, /PRG|BRQ/);
   assert.equal(many.anywhere, 'okolí');
 });
 
 test('cleanEmpty: cíl zemí – odkaz na hlavní letiště země; u vzdálené země bez Kamkoliv (tam nevede)', () => {
   const it = cleanEmpty(country('Itálie', 'FCO'));
-  assert.match(it.msg, /– z letiště Brno do cíle Itálie na tenhle termín zatím žádnou\. Aviasales hledá živě\.$/);
+  assert.match(it.msg, /\. Z letiště Brno do cíle Itálie na tenhle termín zatím žádnou nemám\. Aviasales hledá živě\.$/);
   assert.equal(it.link.to, 'FCO');
   assert.equal(it.anywhere, 'BRQ', 'blízká země: Kamkoliv jako vedlejší volba');
   const au = cleanEmpty(country('Austrálie', 'SYD', true));
-  assert.match(au.msg, /do cíle Austrálie na tenhle termín zatím žádnou\. Aviasales hledá živě\.$/);
+  assert.match(au.msg, /do cíle Austrálie na tenhle termín zatím žádnou nemám\. Aviasales hledá živě\.$/);
   assert.equal(au.link.to, 'SYD');
   assert.equal(au.anywhere, '', 'vzdálená země: Kamkoliv ne');
 });
@@ -72,7 +76,7 @@ test('cleanEmpty: Kamkoliv bez odkazu (Aviasales potřebuje cíl) – radí jin�
   const c = cleanEmpty(route({ destination: { kind: 'anywhere', label: 'Kamkoliv' } }));
   assert.equal(c.link, null);
   assert.equal(c.anywhere, '', 'Kamkoliv už je');
-  assert.match(c.msg, /– z letiště Brno na tenhle termín zatím žádnou\. Zkus jiný měsíc nebo delší termín\.$/);
+  assert.match(c.msg, /\. Z letiště Brno na tenhle termín zatím žádnou nemám\. Zkus jiný měsíc nebo delší termín\.$/);
 });
 
 test('cleanEmpty: živý režim, chyba zdroje, skrývající filtr nebo „za teplem“ → null (původní hláška beze změny)', () => {
@@ -93,16 +97,17 @@ test('flights.js: prázdný výsledek v čistém režimu – hlavní tlačítko 
   vm.runInNewContext(read('public/js/searchhelp.js'), c);
   const actReg = [];
   const emptyState = new Function('SearchHelp', 'esc', 'czk', 'plural', 'ikona', 'kiwiBanner', 'groundBanner', 'lowcostBanner', 'kiwiOnly', 'nearbyHtml', 'smartHelp', 'actReg', 'provName', 'safeUrl', 'buyRel', 'adTag',
-    `${cut('  function cleanEmpty(res)', '  function legHtml(')}; return emptyState;`)(c.window.SearchHelp, String, (n) => `${n} Kč`, (n) => String(n), (n) => `[${n}]`, () => '', () => '', () => '', () => '', () => '',
+    `${ZEN}${cut('  function cleanEmpty(res)', '  function legHtml(')}; return emptyState;`)(c.window.SearchHelp, String, (n) => `${n} Kč`, (n) => String(n), (n) => `[${n}]`, () => '', () => '', () => '', () => '', () => '',
     () => '', actReg, (id) => id, String, () => 'sponsored nofollow noopener', () => ' <span class="ad-tag">partnerský odkaz</span>');
   const html = emptyState({ ...route(), origins: SIX, query: {} });
-  assert.match(html, /<h2>Na tohle zatím nemám cenu<\/h2>\s*<p class="muted">Aerolinky živě neprohledávám\./);
-  assert.match(html, /<a class="btn sm primary" href="https:\/\/www\.aviasales\.com\/search\/BRQ0512BCN10122\?currency=eur" target="_blank" rel="sponsored nofollow noopener">Ověřit na Aviasales ↗ <span class="ad-tag">partnerský odkaz<\/span><\/a><small class="faint">BRQ → BCN · 5\.–10\. 12\.<\/small>/);
+  assert.match(html, /<h2>Na tohle zatím nemám cenu<\/h2>\s*<p class="muted">Aerolinky živě neprohledávám – /);
+  // trasa a data i v názvu odkazu (seznam odkazů čtečky), viditelný řádek pod tlačítkem čtečka podruhé nečte
+  assert.match(html, /<a class="btn sm primary" href="https:\/\/www\.aviasales\.com\/search\/BRQ0512BCN10122\?currency=eur" target="_blank" rel="sponsored nofollow noopener"><span>Ověřit na Aviasales ↗<span class="sr-only"> BRQ → BCN · 5\.–10\. 12\.<\/span><\/span> <span class="ad-tag">partnerský odkaz<\/span><\/a><small class="faint" aria-hidden="true">BRQ → BCN · 5\.–10\. 12\.<\/small>/);
   assert.match(html, /<button type="button" class="btn sm ghost" data-anyw="1">Kamkoliv z okolí<\/button>/, 'Kamkoliv až za ověřením, ne hlavní');
   assert.ok('Ověřit na Aviasales ↗'.length <= 22, 'tlačítko do ~22 znaků');
   assert.equal((html.match(/PRG/g) || []).length, 0, 'kódy letišť odletu se nevypisují');
   // jen tam: jeden den; přes měsíc: oba celé
-  assert.match(emptyState({ ...route({ tpSearch: { ...route().tpSearch, back: null } }), query: {} }), /<small class="faint">BRQ → BCN · 5\. 12\.<\/small>/);
+  assert.match(emptyState({ ...route({ tpSearch: { ...route().tpSearch, back: null } }), query: {} }), /<small class="faint" aria-hidden="true">BRQ → BCN · 5\. 12\.<\/small>/);
   assert.match(emptyState({ ...route({ tpSearch: { ...route().tpSearch, out: '2026-12-28', back: '2027-01-03' } }), query: {} }), /· 28\. 12\.–3\. 1\.<\/small>/);
   // vzdálená země: jen ověření, Kamkoliv ne; nápověda už Kamkoliv nabízí → podruhé ne
   assert.doesNotMatch(emptyState({ ...country('Austrálie', 'SYD', true), query: {} }), /data-anyw/);
