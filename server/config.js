@@ -72,11 +72,12 @@ export const config = {
   // Strop kreditů Mapy.com za hodinu (dlaždice 1, hledání / trasa / výškový profil 4): 340 × 720 h ≈ 245 000 < 250 000
   // zdarma – volné kredity nedojdou ani při zneužití; nad stropem se Mapy.com do konce hodiny vynechá.
   mapyMaxPerHour: num(env.MAPY_MAX_PER_HOUR, 340),
-  // Hotely s cenou a hodnocením (liteapi.travel). Bez klíče jen odkazy na Booking/Airbnb/Google.
+  // Hotely s cenou a hodnocením (liteapi.travel): testovací sand_…/sandbox_… se v ostrém provozu nepoužije,
+  // ostrý prod_… jen s LITEAPI_WHITELABEL (stays/index.js liteapiLive).
   liteapiKey: env.LITEAPI_KEY || '',
-  // Volitelná white-label rezervační stránka LiteAPI (např. moje.nuitee.link) – jinak odkaz na Booking.com.
+  // White-label rezervační stránka LiteAPI (např. moje.nuitee.link) – bez ní se ostrý klíč nepoužije.
   liteapiWhitelabel: env.LITEAPI_WHITELABEL || '',
-  // Orientační ceny hotelů z TripAdvisoru přes Xotelo (zdarma, bez klíče, bez provizí) – když není ostrý klíč LiteAPI.
+  // Orientační ceny hotelů z TripAdvisoru přes Xotelo (zdarma, bez klíče, bez provizí) – když se nepoužívá LiteAPI.
   // XOTELO=off vypne (zůstanou odkazy na partnery).
   xotelo: !/^(off|0|false|no)$/i.test(String(env.XOTELO ?? '').trim()),
   // Kolik odletových letišť nejvýše prohledat v jednom dotazu.

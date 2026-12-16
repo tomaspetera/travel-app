@@ -14,17 +14,21 @@ import { liteapi } from './liteapi.js';
 import { xotelo } from './xotelo.js';
 import { demoStays } from './demo.js';
 
-// Testovací klíč LiteAPI (sand_…) vrací smyšlené hotely a ceny – v ostrém provozu je neukazovat (vybraný „hotel“ by se
-// započítal do ceny cesty); ceny pak dává Xotelo, jinak zůstanou odkazy na partnery s předvyplněným termínem.
-// Ukázkové hotely jen v demo režimu.
-export const liteapiTestKey = () => /^sand_/i.test(config.liteapiKey || '');
-/** Ostrý klíč LiteAPI – má přednost (lepší pokrytí, později provize). */
-export const liteapiLive = () => Boolean(config.liteapiKey) && !liteapiTestKey();
+// Testovací klíč LiteAPI (sand_… nebo sandbox_…) vrací smyšlené hotely a ceny – v ostrém provozu je neukazovat
+// (vybraný „hotel“ by se započítal do ceny cesty); ceny pak dává Xotelo, jinak zůstanou odkazy na partnery
+// s předvyplněným termínem. Ukázkové hotely jen v demo režimu.
+export const liteapiTestKey = () => /^sand(box)?_/i.test(config.liteapiKey || '');
+/**
+ * Ostrý klíč LiteAPI (prod_…) jen s white-labelem (LITEAPI_WHITELABEL): licence LiteAPI je jen k rezervacím přes
+ * LiteAPI a hledání nad poměr 5000:1 k rezervacím smí Nuitée účtovat (README, Ceny hotelů). Jiný klíč nebo ostrý bez
+ * white-labelu se nepoužije – radši bez cen hotelů než mimo licenci a s poplatky. Pak má přednost před Xotelem.
+ */
+export const liteapiLive = () => /^prod_/i.test(config.liteapiKey || '') && Boolean(config.liteapiWhitelabel);
 
 /**
- * DEMO → ukázková data; ostrý klíč LiteAPI → LiteAPI; jinak Xotelo (zdarma, bez klíče), pokud není XOTELO=off.
- * Ubytování z OpenStreetMap (osm.js, bez ceny) sem nepatří – searchStays ho přidá sám, kde jiný zdroj nic nemá
- * (i s XOTELO=off), jen ne u LiteAPI.
+ * DEMO → ukázková data; ostrý klíč LiteAPI s white-labelem → LiteAPI; jinak Xotelo (zdarma, bez klíče), pokud není
+ * XOTELO=off. Ubytování z OpenStreetMap (osm.js, bez ceny) sem nepatří – searchStays ho přidá sám, kde jiný zdroj nic
+ * nemá (i s XOTELO=off), jen ne u LiteAPI.
  */
 export function stayProviders() {
   if (config.mock) return [demoStays];

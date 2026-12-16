@@ -34,9 +34,9 @@ const lit = (v) => ({ type: 'literal', value: String(v) });
 // řádek sparqlAround (ručně – vesnice a město v okolí)
 const row = (id, { ta, pop, dist }) => ({ item: { type: 'uri', value: `http://www.wikidata.org/entity/${id}` }, ...(ta ? { ta: lit(ta) } : {}), ...(pop ? { pop: lit(pop) } : {}), dist: lit(dist) });
 const query = (extra = {}) => normalizeStayQuery({ city: 'Praha', cityEn: 'Prague', cc: 'CZ', ...PRAGUE, checkin: ymdPlus(30), checkout: ymdPlus(33), adults: 2, ...extra });
-/** Nastaví config na dobu testu (mock, klíč LiteAPI, Xotelo). */
+/** Nastaví config na dobu testu (mock, klíč a white-label LiteAPI, Xotelo). */
 async function withConfig(over, fn) {
-  const prev = { mock: config.mock, liteapiKey: config.liteapiKey, xotelo: config.xotelo };
+  const prev = { mock: config.mock, liteapiKey: config.liteapiKey, liteapiWhitelabel: config.liteapiWhitelabel, xotelo: config.xotelo };
   Object.assign(config, over);
   try {
     return await fn();
@@ -792,14 +792,18 @@ test('„Zkusit znovu“ (retry=1): neúplný výsledek se přepočítá hned a 
   }
 });
 
-test('výběr poskytovatele: DEMO → ukázková data, ostrý klíč LiteAPI má přednost, sandbox nebo bez klíče → Xotelo, XOTELO=off → jen odkazy', async () => {
+test('výběr poskytovatele: DEMO → ukázková data, ostrý klíč LiteAPI s white-labelem má přednost, jiný klíč nebo bez klíče → Xotelo, XOTELO=off → jen odkazy', async () => {
   const ids = () => stayProviders().map((p) => p.id);
-  await withConfig({ mock: true, liteapiKey: 'prod_x', xotelo: true }, () => assert.deepEqual(ids(), ['demo']));
-  await withConfig({ mock: false, liteapiKey: 'prod_x', xotelo: true }, () => assert.deepEqual(ids(), ['liteapi']));
-  await withConfig({ mock: false, liteapiKey: 'sand_x', xotelo: true }, () => assert.deepEqual(ids(), ['xotelo']));
-  await withConfig({ mock: false, liteapiKey: '', xotelo: true }, () => assert.deepEqual(ids(), ['xotelo']));
-  await withConfig({ mock: false, liteapiKey: '', xotelo: false }, () => assert.deepEqual(ids(), []));
-  await withConfig({ mock: false, liteapiKey: 'prod_x', xotelo: false }, () => assert.deepEqual(ids(), ['liteapi']));
+  const WL = 'atlas.nuitee.link';
+  await withConfig({ mock: true, liteapiKey: 'prod_x', liteapiWhitelabel: WL, xotelo: true }, () => assert.deepEqual(ids(), ['demo']));
+  await withConfig({ mock: false, liteapiKey: 'prod_x', liteapiWhitelabel: WL, xotelo: true }, () => assert.deepEqual(ids(), ['liteapi']));
+  // testovací klíč (sand_…, sandbox_…), cizí tvar klíče, ostrý bez white-labelu (licence LiteAPI je jen k rezervacím
+  // přes LiteAPI – README, Ceny hotelů) ani žádný klíč LiteAPI nezapnou
+  for (const [key, wl] of [['sand_x', WL], ['sandbox_x', WL], ['x7f3k2', WL], ['prod_x', ''], ['', WL]]) {
+    await withConfig({ mock: false, liteapiKey: key, liteapiWhitelabel: wl, xotelo: true }, () => assert.deepEqual(ids(), ['xotelo'], `${key} ${wl}`));
+    await withConfig({ mock: false, liteapiKey: key, liteapiWhitelabel: wl, xotelo: false }, () => assert.deepEqual(ids(), [], `${key} ${wl}`));
+  }
+  await withConfig({ mock: false, liteapiKey: 'prod_x', liteapiWhitelabel: WL, xotelo: false }, () => assert.deepEqual(ids(), ['liteapi']));
   assert.equal(xotelo.name, 'TripAdvisor (Xotelo)');
   // proměnná XOTELO: výchozí zapnuto, off/0/false vypne
   const prev = process.env.XOTELO;
@@ -818,21 +822,32 @@ test('výběr poskytovatele: DEMO → ukázková data, ostrý klíč LiteAPI má
 
 test('/api/health: zdroj ubytování Xotelo (id, název, zapnuto, kind stays, česká poznámka); s ostrým klíčem LiteAPI nepoužitý', async () => {
   const st = (id) => providerStatus().find((p) => p.id === id);
+  const WL = 'atlas.nuitee.link';
   await withConfig({ mock: false, liteapiKey: '', xotelo: true }, () => {
     const x = st('xotelo');
     assert.deepEqual([x.name, x.enabled, x.kind, x.tag, x.hint], ['Hotely (TripAdvisor)', true, 'stays', 'orientačně', null]);
     assert.match(x.note, /TripAdvisor.*zdarma, bez klíče/);
     assert.equal(st('liteapi').enabled, false);
-    assert.match(st('liteapi').hint, /Volitelné.*přednost/);
+    assert.match(st('liteapi').hint, /Volitelné: ostrý klíč LiteAPI \(prod_…\) → LITEAPI_KEY, jen s white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele.*přednost/);
   });
-  await withConfig({ mock: false, liteapiKey: 'prod_x', xotelo: true }, () => {
-    assert.deepEqual([st('liteapi').enabled, st('xotelo').enabled], [true, false]);
+  await withConfig({ mock: false, liteapiKey: 'prod_x', liteapiWhitelabel: WL, xotelo: true }, () => {
+    assert.deepEqual([st('liteapi').enabled, st('liteapi').hint, st('xotelo').enabled], [true, null, false]);
     assert.match(st('xotelo').hint, /dává LiteAPI/);
   });
-  await withConfig({ mock: false, liteapiKey: 'sand_x', xotelo: true }, () => {
-    assert.deepEqual([st('liteapi').enabled, st('xotelo').enabled], [false, true]);
-    assert.match(st('liteapi').hint, /Testovací klíč.*TripAdvisor/);
-  });
+  for (const key of ['sand_x', 'sandbox_x']) {
+    await withConfig({ mock: false, liteapiKey: key, liteapiWhitelabel: WL, xotelo: true }, () => {
+      assert.deepEqual([st('liteapi').enabled, st('xotelo').enabled], [false, true]);
+      assert.match(st('liteapi').hint, /Testovací klíč.*TripAdvisor.*Ostrý klíč \(prod_…\) jde jen s white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele\.$/);
+      assert.doesNotMatch(st('liteapi').hint, /zapne skutečné/);
+    });
+  }
+  // ostrý klíč bez white-labelu nebo klíč v cizím tvaru: vypnuto a hint řekne proč (Xotelo dál dává ceny)
+  for (const [key, wl] of [['prod_x', ''], ['x7f3k2', WL]]) {
+    await withConfig({ mock: false, liteapiKey: key, liteapiWhitelabel: wl, xotelo: true }, () => {
+      assert.deepEqual([st('liteapi').enabled, st('xotelo').enabled, st('xotelo').hint], [false, true, null], key);
+      assert.match(st('liteapi').hint, /^Klíč LiteAPI se nepoužije: podmínky LiteAPI počítají s rezervací přes LiteAPI, takže ostrý klíč \(prod_…\) jde jen s white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele – ceny hotelů dává TripAdvisor přes Xotelo$/, key);
+    });
+  }
   await withConfig({ mock: false, liteapiKey: '', xotelo: false }, () => {
     assert.equal(st('xotelo').enabled, false);
     assert.match(st('xotelo').hint, /XOTELO=off.*OpenStreetMap \(bez ceny\)/);
@@ -840,9 +855,15 @@ test('/api/health: zdroj ubytování Xotelo (id, název, zapnuto, kind stays, č
     assert.deepEqual([st('osm').enabled, st('osm').kind, st('osm').hint], [true, 'stays', null]);
     assert.match(st('osm').note, /© přispěvatelé OpenStreetMap/);
   });
-  await withConfig({ mock: false, liteapiKey: 'prod_x', xotelo: false }, () => {
+  await withConfig({ mock: false, liteapiKey: 'prod_x', liteapiWhitelabel: WL, xotelo: false }, () => {
     assert.equal(st('osm').enabled, false);
     assert.match(st('osm').hint, /dává LiteAPI/);
+  });
+  // bez white-labelu ostrý klíč nic nezapne: ubytování z OpenStreetMap zůstává, Xotelo vypnuté s vysvětlením
+  await withConfig({ mock: false, liteapiKey: 'prod_x', liteapiWhitelabel: '', xotelo: false }, () => {
+    assert.deepEqual([st('liteapi').enabled, st('osm').enabled, st('osm').hint], [false, true, null]);
+    assert.match(st('liteapi').hint, /nepoužije.*white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele$/);
+    assert.match(st('xotelo').hint, /^Vypnuto \(XOTELO=off\) – bez LiteAPI zůstanou/);
   });
   // přes server: /api/health i ostrý test (/api/diag) s Xotelem (bez sítě)
   process.env.ATLAS_MOCK = '0';

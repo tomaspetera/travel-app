@@ -1,5 +1,7 @@
 // LiteAPI (Nuitée) – hotely s živou cenou pro zadané dny a hodnocením hostů.
-// Klíč zdarma na liteapi.travel (sandbox = testovací ceny; ostrý klíč = skutečné ceny).
+// Testovací klíč (sand_… / sandbox_…) = smyšlené ceny, v ostrém provozu se nepoužije; ostrý klíč (prod_…) jen
+// s white-labelem LITEAPI_WHITELABEL (stays/index.js liteapiLive) – chce firemní údaje, kartu a souhlas s podmínkami
+// a hledání je zdarma jen do poměru 5000:1 k rezervacím (README, Ceny hotelů).
 //   GET  /v3.0/data/hotels   hotely ve městě (název, poloha, fotka, hvězdy, hodnocení)
 //   POST /v3.0/hotels/rates  ceny pro konkrétní hotely, data a obsazenost
 import { request, limiter } from '../../lib/http.js';
@@ -132,8 +134,8 @@ export function mapHotels(hotels, ratesData, q, center, extra = []) {
 export const liteapi = {
   id: 'liteapi',
   name: 'LiteAPI',
-  // Sandbox klíč (sand_…) vrací testovací hotely a ceny.
-  testData: () => /^sand_/i.test(config.liteapiKey),
+  // Sandbox klíč (sand_… nebo sandbox_…) vrací testovací hotely a ceny – stejně jako liteapiTestKey() v stays/index.js.
+  testData: () => /^sand(box)?_/i.test(config.liteapiKey),
   async search(q) {
     if (!q.cityEn || !q.cc) throw new Error('chybí město nebo země');
     let hotels = await hotelsInCity(q.cc, q.cityEn);
