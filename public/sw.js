@@ -162,13 +162,13 @@ const WAKE_JS = `(() => {
     });
   };
   const go = () => {
-    say('Probouzím se…', 'Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.', false);
-    slow = setTimeout(() => say('Ještě chvilku, byl to dlouhý šlofík.', 'Po delší pauze se probouzím do minuty.', false), 20000);
-    end = setTimeout(() => stop('Probouzím se déle než obvykle.', 'Zkus to prosím znovu za chvíli.'), 150000);
+    say('Čekám na server…', 'Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.', false);
+    slow = setTimeout(() => say('Čekám déle než obvykle…', 'Stránku ukážu, jakmile server odpoví.', false), 20000);
+    end = setTimeout(() => stop('Server pořád neodpovídá.', 'Zkus to prosím znovu za chvíli.'), 150000);
     ask();
   };
   act.firstElementChild.onclick = go;
-  if (Date.now() - last < 10000) stop('Probouzím se déle než obvykle.', 'Zkus to prosím znovu za chvíli.');
+  if (Date.now() - last < 10000) stop('Server pořád neodpovídá.', 'Zkus to prosím znovu za chvíli.');
   else go();
 })();`;
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -185,7 +185,7 @@ async function wakePage() {
   const csp = `default-src 'none'; script-src 'sha256-${b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(WAKE_JS)))}'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
   const html = `<!doctype html>
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Probouzím se… · Letsi</title>
+<title>Čekám na server… · Letsi</title>
 <style>
 @font-face{font-family:Onest;font-weight:400;font-display:swap;src:url(${font}onest-400.woff2) format("woff2")}
 @font-face{font-family:Onest;font-weight:600;font-display:swap;src:url(${font}onest-600.woff2) format("woff2")}
@@ -208,7 +208,7 @@ a{color:inherit;font-weight:600;text-underline-offset:3px;padding:12px 4px}
 </style></head>
 <body><main>
 <div class="kuk" aria-hidden="true"><svg viewBox="-122 -89 244 178" width="80" height="58"><path fill="#14161F" d="${KUK_RAM}"/><path fill="#F3F4F0" transform="translate(-48 0)" d="${KUK_OKNO}"/><path fill="#F3F4F0" transform="translate(48 0)" d="${KUK_OKNO}"/><circle fill="#14161F" cx="-48" cy="14" r="20"/><circle fill="#14161F" cx="48" cy="14" r="20"/><rect class="l" fill="#14161F" x="-88" y="-56" width="80" height="106"/><rect class="l" fill="#14161F" x="8" y="-56" width="80" height="106"/></svg></div>
-<div role="status"><h1 id="h">Probouzím se…</h1><p id="p">Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.</p></div>
+<div role="status"><h1 id="h">Čekám na server…</h1><p id="p">Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.</p></div>
 <div id="act" hidden><button type="button">Zkusit znovu</button><a href="${root}">Otevřít aplikaci</a></div>
 </main><script>${WAKE_JS}</script></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': csp } });

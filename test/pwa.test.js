@@ -1091,7 +1091,7 @@ test('service worker: stránky serveru (obsahové, právní, /c/, /j/) vždy ze 
     assert.equal(res.status, 503);
     assert.match(res.headers.get('content-type'), /^text\/html/);
     assert.equal(res.headers.get('cache-control'), 'no-store');
-    assert.match(body, /<h1 id="h">Probouzím se…<\/h1>/);
+    assert.match(body, /<h1 id="h">Čekám na server…<\/h1>/);
     assert.match(body, /<button type="button">Zkusit znovu<\/button>/);
     assert.doesNotMatch(body, /Render/);
     // jediný vložený skript podle otisku, nic cizího (žádná adresa jiného webu, žádný soubor skriptu)
@@ -1122,7 +1122,7 @@ test('service worker: stránky serveru (obsahové, právní, /c/, /j/) vždy ze 
   bare.net.files[`${SCOPE}c/Ab3kQ9xZ`] = RENDER;
   const res = await open(bare, '/c/Ab3kQ9xZ');
   assert.equal(res.status, 503);
-  assert.match(await res.text(), /Probouzím se…/);
+  assert.match(await res.text(), /Čekám na server…/);
   assert.equal((bare.store.get('atlas-v1') || new Map()).size, 0);
 });
 
@@ -1179,14 +1179,14 @@ test('stránka „Probouzím se…“ (sw.js WAKE_JS): jeden dotaz na stejnou ad
   assert.equal(w.reloads, 1);
   assert.deepEqual(w.calls, [['https://atlas.test/zeme/portugalsko', 'no-cache'], ['https://atlas.test/zeme/portugalsko', 'no-cache']]);
 
-  // pořád cizí stránka: po 20 s „Ještě chvilku“, po 2,5 min konec – tlačítko Zkusit znovu s fokusem, dál žádné dotazy
+  // pořád cizí stránka: po 20 s „Čekám déle než obvykle“, po 2,5 min konec – tlačítko Zkusit znovu s fokusem, dál žádné dotazy
   w = run();
   w.answers.push(RENDER());
   await w.start();
   await w.tick(20e3);
-  assert.equal(w.els.h.textContent, 'Ještě chvilku, byl to dlouhý šlofík.');
+  assert.equal(w.els.h.textContent, 'Čekám déle než obvykle…');
   await w.tick(130e3);
-  assert.equal(w.els.h.textContent, 'Probouzím se déle než obvykle.');
+  assert.equal(w.els.h.textContent, 'Server pořád neodpovídá.');
   assert.equal(w.els.act.hidden, false);
   assert.equal(w.els.act.firstElementChild.focused, 1);
   const n = w.calls.length;
@@ -1197,7 +1197,7 @@ test('stránka „Probouzím se…“ (sw.js WAKE_JS): jeden dotaz na stejnou ad
   w.answers[0] = OURS();
   w.els.act.firstElementChild.onclick();
   await w.tick(0);
-  assert.equal(w.els.h.textContent, 'Probouzím se…');
+  assert.equal(w.els.h.textContent, 'Čekám na server…');
   assert.equal(w.reloads, 1);
 
   // dotaz visí (Render ho drží): jediný dotaz, po 2,5 min zrušený a tlačítko
@@ -1237,7 +1237,7 @@ test('stránka „Probouzím se…“ (sw.js WAKE_JS): jeden dotaz na stejnou ad
   w = runS();
   w.answers.push(OURS());
   await w.start();
-  assert.deepEqual([w.calls.length, w.reloads, w.els.act.hidden, w.els.h.textContent], [0, 0, false, 'Probouzím se déle než obvykle.']);
+  assert.deepEqual([w.calls.length, w.reloads, w.els.act.hidden, w.els.h.textContent], [0, 0, false, 'Server pořád neodpovídá.']);
   // Zkusit znovu: jeden pokus a obnovení, po něm zase jen tlačítko – každé další kolo až po klepnutí
   w.els.act.firstElementChild.onclick();
   await w.tick(0);
@@ -1390,7 +1390,7 @@ test('pwa.js: odpověď API s načítací stránkou Renderu (HTML bez X-Letsi) =
     const e = await Pwa.httpError(out, 0);
     assert.equal(e.busy, true);
     assert.equal(e.message, Pwa.statusMsg(503));
-    assert.match(e.message, /probouzí/);
+    assert.match(e.message, /restartuje nebo je přetížený/);
     assert.ok(e.until > 0);
   }
   // náš server (X-Letsi), JSON, obrázek dlaždice a 502 od Renderu projdou beze změny

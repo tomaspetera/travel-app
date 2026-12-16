@@ -41,7 +41,7 @@ test('Pwa.httpError: hláška serveru, jinak česky podle kódu (nikdy „HTTP 5
   assert.deepEqual([many.busy, many.until], [true, now + 30e3]);
   // Render při probouzení / přetížení: HTML bez Retry-After → česky a aspoň 30 s pauza pro automatická hledání
   const proxy = await P.httpError(res(502, '<html><body>Bad Gateway</body></html>'), now);
-  assert.match(proxy.message, /probouzí nebo je přetížený/);
+  assert.match(proxy.message, /restartuje nebo je přetížený/);
   assert.deepEqual([proxy.busy, proxy.until], [true, now + 30e3]);
   const bug = await P.httpError(res(500, '<h1>Internal Server Error</h1>'), now);
   assert.equal(bug.message, 'Na serveru se něco pokazilo – zkus to prosím za chvíli znovu.');
@@ -138,7 +138,7 @@ test('trip.js, ground.js: chybová odpověď bez textu serveru česky (ne „HTT
   assert.equal((TRIP.match(/const j = await r\.json\(\)\.catch\(\(\) => null\);\n\s*if \(!r\.ok \|\| !j\) throw apiErr\(r, j\);/g) || []).length, 2);
   const pwa = loadPwa();
   const apiErr = vm.runInNewContext(`${cut(TRIP, /^ {2}const apiErr = [\s\S]*?\)\);$/m, 'trip.js: apiErr').trim()} apiErr`, { window: { Pwa: pwa }, Pwa: pwa, Error });
-  assert.match(apiErr({ ok: false, status: 503 }, null).message, /probouzí nebo je přetížený/);
+  assert.match(apiErr({ ok: false, status: 503 }, null).message, /restartuje nebo je přetížený/);
   assert.equal(apiErr({ ok: false, status: 429 }, { error: 'Příliš mnoho ověření ceny – zkus to za pár minut.' }).message, 'Příliš mnoho ověření ceny – zkus to za pár minut.');
   assert.equal(apiErr({ ok: true, status: 200 }, null).message, 'Server poslal neúplnou odpověď – zkus to znovu.');
   assert.match(vm.runInNewContext(`${cut(TRIP, /^ {2}const apiErr = [\s\S]*?\)\);$/m, 'trip.js: apiErr').trim()} apiErr`, { window: {}, Error })({ ok: false, status: 504 }, {}).message, /zkus to za chvíli/, 'i bez pwa.js');

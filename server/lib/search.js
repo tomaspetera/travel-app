@@ -109,16 +109,18 @@ export function paxQuery(raw = {}) {
 const pax = (q) => ({ adults: q.adults, children: q.children, infants: q.infants });
 
 /**
- * Čistý režim (jediný zdroj = mezipaměť Aviasales) a konkrétní trasa bez nabídky: mezipaměť ji za posledních 48 h
- * nemá, let ale existovat může – odkaz na hledání téže trasy přímo na Aviasales (přesná data, nebo první den pružného
- * termínu s nejkratším pobytem; data si uživatel upraví tam). Jen odkaz, žádné další dotazy na ceny. → { url, from, to } | null
+ * Čistý režim (jediný zdroj = mezipaměť Aviasales) a cíl bez nabídky: mezipaměť ho za posledních 48 h nemá, let ale
+ * existovat může – odkaz na hledání přímo na Aviasales, který hledá živě: konkrétní trasa, u země a světadílu na hlavní
+ * letiště první cílové země (přesná data, nebo první den pružného termínu s nejkratším pobytem; data si uživatel upraví
+ * tam, out a back ukáže prohlížeč u tlačítka). far = vzdálená země – Kamkoliv tam nevede, prohlížeč ho nenabídne.
+ * Jen odkaz, žádné další dotazy na ceny. → { url, from, to, out, back, far? } | null
  */
-export function emptyTpSearch(q, providerIds, from, to) {
-  if (!from || !to || !providerIds.length || providerIds.some((id) => id !== 'travelpayouts')) return null;
+export function emptyTpSearch(q, providerIds, from, to, far = false) {
+  if (!from || !to || from === to || !providerIds.length || providerIds.some((id) => id !== 'travelpayouts')) return null;
   // přesná data: zadaný den (bez ± dnů), pružný termín: jeho první den
   const out = q.exact?.out || q.dateFrom;
   const back = q.trip === 'return' ? q.exact?.back || addDays(out, Math.max(1, q.nightsMin || 0)) : null;
-  return { url: aviasalesUrl(null, { from, to, dateOut: out, dateIn: back, adults: q.adults }), from, to };
+  return { url: aviasalesUrl(null, { from, to, dateOut: out, dateIn: back, adults: q.adults }), from, to, out, back, ...(far ? { far: true } : {}) };
 }
 
 /**
@@ -460,10 +462,13 @@ export async function search(raw, emit = () => {}, opts = {}) {
   const allOrigins = new Set([...originSet, ...hubs.map((h) => h.iata)]);
   arrHome = opts.arrivalHome ? new Set(opts.arrivalHome) : allOrigins;
   hubs.forEach(setGround);
+  // letiště, ze kterých se zdroj opravdu ptal – res.hubs jsou jen ta přestupní z nich (prohlížeč je znovu nenabízí)
+  const askedFrom = new Set();
   // Hlavní odletová letiště pro dotazy z víc letišť najednou: zadaná / nejbližší, pak velká.
   const chosen = new Set(q.from.filter((x) => x.startsWith('ap:')).map((x) => x.slice(3).toUpperCase()));
-  // Domovské letiště (0): zadané, nebo do 25 km od výchozího místa; ostatní v okruhu (1).
-  const distOf = new Map(origins.airports.map((a) => [a.iata, a.distKm]));
+  // Domovské letiště (0): zadané, nebo do 25 km od výchozího místa; ostatní v okruhu (1). Přestupní letiště se
+  // skutečnou vzdáleností – Travelpayouts se z nich ptá v pořadí podle významnosti (routeProvider).
+  const distOf = new Map([...origins.airports, ...hubs].map((a) => [a.iata, a.distKm]));
   const homeRank = (iata) => (chosen.has(iata) || (distOf.get(iata) ?? 99) < 25 ? 0 : 1);
   // Významnost letiště v okolí: vzdálenost napůl, velikost (cestující) dvojnásob – Kiwi se ptá jen ze tří.
   const weight = (iata) => (distOf.get(iata) ?? 0) / 2 + sizePenaltyKm(getAirport(iata)) * 2;
@@ -884,6 +889,7 @@ export async function search(raw, emit = () => {}, opts = {}) {
     }
     await runTasks(st, tasks);
     const used = windows.flatMap(([a, b]) => exploreTargets(a, b));
+    if (used.some((t) => t.far)) hubCodes.forEach((h) => askedFrom.add(h));
     const parts = [q.minTemp ? `za teplem ≥ ${q.minTemp} °C: ${[...new Set(used.map((t) => t.cc || 'kamkoliv'))].join(', ')}`
       : `${countries ? `${targets.length} ${targets.length === 1 ? 'země' : targets.length < 5 ? 'země' : 'zemí'}` : 'celý svět + dálkové země'}`];
     if (hubs.length && used.some((t) => t.far)) parts.push(`i z ${hubs.map((h) => h.iata).join(', ')}${split ? ' (zvlášť)' : ''}`);
@@ -918,9 +924,11 @@ export async function search(raw, emit = () => {}, opts = {}) {
     }
     if (p.explore) {
       const refine = [];
-      // Agregátor z cache u zemí: navíc dotaz na hlavní letiště země z domovského letiště.
+      // Agregátor z cache u zemí: navíc dotaz na hlavní letiště země z domovského letiště, k dálkovým i ze dvou dalších
+      // hlavních v okolí (do Bangkoku z Brna má mezipaměť málo, z Vídně víc) – nejdřív všechny cíle z domovského,
+      // nejvýš 16 dotazů jako u konkrétního cíle (routeProvider).
       const hubDests = !p.live ? tpHubTargets() : [];
-      const hubCalls = hubDests.map((d) => ({ origin: mainOrigins(1)[0], destination: d }));
+      const hubCalls = mainOrigins(3).flatMap((o, i) => hubDests.filter((d) => !i || farAirport(home, d)).map((d) => ({ origin: o, destination: d }))).slice(0, 16);
       await runTasks(st, [...ors.map((o) => ({ origin: o.iata })), ...hubCalls].map((c) => async () => {
         const res = await p.explore({
           origin: c.origin, ...(c.destination ? { destination: c.destination } : {}), dateFrom: q.dateFrom, dateTo: q.dateTo, ret, country: singleCountry,
@@ -1053,8 +1061,13 @@ export async function search(raw, emit = () => {}, opts = {}) {
     // Agregátor z cache (Travelpayouts): stačí jeho vlastní hledání na trase – vrací
     // jednosměrné i zpáteční letenky (společná cena) za celý měsíc jedním dotazem.
     if (!p.live && p.explore) {
-      const capped = pairs.slice(0, Math.min(16, limits.maxPairs || 16));
-      if (pairs.length > capped.length) st.note = `prohledáno ${capped.length} z ${pairs.length} kombinací letišť`;
+      // Dálkový cíl: i z přestupních letišť v okolí (Vídeň, Mnichov, Berlín) – dálkové lety z nich mezipaměť zná spíš
+      // než z menších letišť v okruhu. Do stropu domovská letiště napřed, pak velká a blízká (jako u Kiwi níž).
+      const all = [...pairs, ...hubs.flatMap((h) => destAirports.map((d) => ({ o: h.iata, d })))]
+        .sort((x, y) => homeRank(x.o) - homeRank(y.o) || weight(x.o) - weight(y.o));
+      const capped = all.slice(0, Math.min(16, limits.maxPairs || 16));
+      if (all.length > capped.length) st.note = `prohledáno ${capped.length} z ${all.length} kombinací letišť`;
+      for (const { o } of capped) askedFrom.add(o);
       await runTasks(st, capped.map(({ o, d }) => async () => {
         const res = await p.explore({ origin: o, destination: d, dateFrom: q.dateFrom, dateTo: q.dateTo, ret, ...pax(q), directOnly: q.directOnly, share });
         for (const t of res) {
@@ -1080,6 +1093,7 @@ export async function search(raw, emit = () => {}, opts = {}) {
     if (longHaul) {
       const windows = chunkRange(q.dateFrom, q.dateTo, 31);
       const froms = [...mainOrigins(3), ...hubs.map((h) => h.iata)];
+      for (const x of froms) askedFrom.add(x);
       const tos = destAirports.slice(0, 8);
       dayTo = addDays(q.dateFrom, 20) < q.dateTo ? addDays(q.dateFrom, 20) : q.dateTo;
       dayBackTo = ret ? (addDays(dayTo, ret.nightsMax) < backTo ? addDays(dayTo, ret.nightsMax) : backTo) : backTo;
@@ -1307,7 +1321,10 @@ export async function search(raw, emit = () => {}, opts = {}) {
       const kept = new Set(groups.map((g) => g.dest.key));
       addBests(byOrigin, originBests(cellSent.filter((t) => kept.has(t.destKey))));
     }
-    const tpSearch = final && routeMode && !groups.length ? emptyTpSearch(q, status.map((s) => s.id), origins.airports[0]?.iata, destAirports[0]) : null;
+    // země a světadíl: hlavní letiště první cílové země (v pořadí, v jakém se prohledávají)
+    const tpCc = countries && !groups.length ? exploreTargets()[0]?.cc : null;
+    const tpTo = routeMode ? destAirports[0] : tpCc ? mainAirport(tpCc) : null;
+    const tpSearch = final && tpTo && !groups.length ? emptyTpSearch(q, status.map((s) => s.id), origins.airports[0]?.iata, tpTo, Boolean(tpCc && farCountry(home, tpCc))) : null;
     const res = {
       ...(final ? {} : { partial: true }),
       query: q,
@@ -1315,8 +1332,9 @@ export async function search(raw, emit = () => {}, opts = {}) {
       home: origins.home,
       // best = nejlevnější celá cesta z letiště ze všech nabídek po filtrech { czk, n } (srovnání „Odkud se vyplatí letět“)
       origins: [...origins.airports, ...usedHubs].map((a) => ({ ...airportPublic(a.iata), distKm: a.distKm, ground: a.ground, ...(a.hub ? { hub: true } : {}), best: byOrigin[a.iata] || null })),
-      // Přestupní letiště, ze kterých se (dálkové lety) hledalo navíc – i když z nich nic nevyšlo (UI je pak znovu nenabízí).
-      hubs: hubs.map((h) => h.iata),
+      // Přestupní letiště, ze kterých se (dálkové lety) opravdu hledalo navíc – i když z nich nic nevyšlo (UI je pak znovu
+      // nenabízí). Ta, ze kterých se nehledalo (čistý režim u země, demo), UI nabídne jako „Přidat přestupní letiště“.
+      hubs: hubs.map((h) => h.iata).filter((x) => askedFrom.has(x)),
       // cities = české názvy měst letišť cíle („Barcelona-Girona“) – výpis u nabídky řekne, že letí jinam než do zadaného města
       destination: { kind: dest.kind, label: dest.label || 'Kamkoliv', airports: routeMode ? destAirports : null, ...(routeMode ? { cities: Object.fromEntries(destAirports.map((a) => [a, getAirport(a)?.cityCs || a])) } : {}), countries: dest.countries || null, ...(sole.length ? { sole } : {}) },
       destinationLabels,
@@ -1338,7 +1356,7 @@ export async function search(raw, emit = () => {}, opts = {}) {
       nearby: final && routeMode && q.exact ? nearbyOf({ out: nearLegs.out.filter((l) => !departedSoon(l, { cache: soonTz })), back: nearLegs.back, q, nearOut, nearBack, groundOf: rankGround, extra: constraints.extra, park: park ? () => 0 : null }) : null,
       // Aktivní uživatelské filtry (UI je ukáže a nabídne zrušit) a kolik nabídek kvůli nim zmizelo.
       filters: { maxPrice: q.maxPrice, directOnly: q.directOnly, active: Boolean(q.maxPrice || q.directOnly), hidden },
-      // prázdná trasa v čistém režimu: odkaz na hledání na Aviasales (flights.js cleanEmpty)
+      // prázdný výsledek v čistém režimu: odkaz na hledání na Aviasales (flights.js cleanEmpty)
       ...(tpSearch ? { tpSearch } : {}),
       // Za teplem: kolik nabídek filtr vyřadil (a nejvyšší průměrné maximum mezi nimi) – pro prázdný výsledek.
       warm,

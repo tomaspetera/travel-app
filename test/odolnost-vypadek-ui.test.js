@@ -133,8 +133,17 @@ test('hledání při úplném výpadku nepřepíše dřívější výsledky ani 
   assert.ok(thr > 0, 'kontrola výpadku ve startSearch');
   for (const x of ['lastResult = res;', "Count.hit('search_done')", 'PriceCheck.remember(res)', 'S.recent = ', 'saveLast(']) assert.ok(thr < ss.indexOf(x), `před ${x}`);
   assert.match(ss.slice(thr, thr + 400), /throw Object\.assign\(new Error\('Zdroj cen teď neodpovídá – zkus to za chvíli\.'\), \{ until:/);
-  // catch nechá dřívější výsledky zašedlé pod hláškou a ↻ s odpočtem
-  assert.match(ss, /const kept = !s\.shown && lastResult && !\$\('#results'\)\.children\.length;/);
+  // catch nechá dřívější výsledky zašedlé pod hláškou a ↻ s odpočtem – jen při hledání do stejného cíle
+  const line = ss.match(/^ *const kept = .*;$/m);
+  assert.ok(line, 'kept v catch');
+  const destKey = new Function(`${slice('  const destKey = ', '  const keepOnDown = ')}; return destKey;`)();
+  const kept = (prev, now, { shown = false, children = 0 } = {}) => Boolean(new Function('s', 'lastResult', '$', 'destKey', 'lastResultPayload', 'payload',
+    `${line[0]} return kept;`)({ shown }, { groups: [{}] }, () => ({ children: { length: children } }), destKey, prev, now));
+  const rim = { from: ['PRG'], to: ['c:FCO'] };
+  assert.equal(kept(rim, { ...rim, dateFrom: '2027-02-01' }), true, 'stejný cíl, jiné datum: dřívější výsledky zůstanou');
+  assert.equal(kept(rim, { from: ['PRG'], to: ['c:LIS'] }), false, 'jiný cíl: nabídky do Říma pod chybou hledání Lisabonu ne');
+  assert.equal(kept(null, rim), false, 'neznámý dotaz dřívějších výsledků');
+  assert.equal(kept(rim, rim, { shown: true }), false, 'průběžné výsledky tohoto hledání už jsou vidět');
   assert.match(ss, /retryBtn\('searchRetry', e\.until\)/);
 });
 

@@ -105,6 +105,19 @@ test('délka, lidé, cena, zavazadla, přímé lety, druh cíle', () => {
   assert.equal(P('na jih').patch.minTemp, 20);
 });
 
+test('délka pobytu až 45 nocí jako server a kalendář: 5 a 6 týdnů, 35 dní, 28–42 nocí; nad hranicí ani jednotka do Kam', () => {
+  const n = (q) => { const r = P(q); return [r.patch.nMin, r.patch.nMax, r.to]; };
+  assert.deepEqual(n('na 5 týdnů'), [32, 38, []]);
+  assert.deepEqual(n('na 6 týdnů'), [39, 45, []]);
+  assert.deepEqual(n('na 35 dní'), [31, 37, []], 'dřív „dní“ jako cíl cesty');
+  assert.deepEqual(n('na 28–42 nocí'), [28, 42, []]);
+  assert.deepEqual(n('na 28 až 42 dní'), [27, 41, []]);
+  assert.deepEqual(n('Řím na 45 nocí'), [45, 45, ['Řím']]);
+  assert.deepEqual(n('na 46 dní'), [42, 45, []], '46 dní = 45 nocí');
+  for (const q of ['na 7 týdnů', 'na 47 dní', 'na 50 nocí', 'na 40–50 nocí']) assert.deepEqual(n(q), [undefined, undefined, []], `${q}: nad 45 nocí délka ne, jednotka není místo`);
+  assert.deepEqual(n('na měsíc'), [27, 30, []], '„na měsíc“ dál ~4 týdny');
+});
+
 test('za týden / za 14 dní = kdy odletět (ne délka pobytu)', () => {
   const w = P('za týden někam');
   assert.deepEqual([w.patch.dFrom, w.patch.dTo, w.patch.len], ['2026-10-22', '2026-10-29', undefined]);
