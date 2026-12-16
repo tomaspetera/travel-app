@@ -227,6 +227,7 @@
   .rh-app{display:none}
   #radarWebH{display:inline}
   .trip-steps .rh-web{display:inline}
+  .sum-now .rh-web{display:inline}
   #radar:has(>.radar-tab)>:is(.radar-grid,.radar-more,.cache-note),#radar>.radar-tab~.faint{display:none}
   .radar-tab{display:block;clear:both;padding-top:4px}
   /* načítání: prázdné řádky ceníku místo tmavých dlaždic – po hledání se stránka nepřeskládá z fotek na seznam */

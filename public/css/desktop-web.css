@@ -269,11 +269,13 @@
      Nadpis oddílu malým písmem pod linkou Noc, pod ním odpověď velkým písmem. „Kam letět levně“ zůstává aplikaci. */
   #radarHead{padding-top:14px;border-top:1.5px solid var(--text)}
   #radarHead h2{font:600 15px/1.3 var(--letsi-pismo-text,Inter,sans-serif);letter-spacing:0}
-  /* .rh-app i v Cestách (trip.js „Jak to funguje“): web místo „Kam letět levně na Přehledu“ jmenuje ceník a úvodní stránku
-     (celá věta dvakrát – obal jen kolem pár slov by v aplikaci posunul písmena o zlomek pixelu) */
+  /* .rh-app i v Cestách (trip.js „Jak to funguje“ a věta o kartě Dnes na cestě ve Shrnutí): web místo „Kam letět levně
+     na Přehledu“ jmenuje ceník a úvodní stránku (celá věta dvakrát – obal jen kolem pár slov by v aplikaci posunul písmena
+     o zlomek pixelu) */
   .rh-app{display:none}
   #radarWebH{display:inline}
   .trip-steps .rh-web{display:inline}
+  .sum-now .rh-web{display:inline}
   /* dlaždice jen pod hotovým ceníkem – při prvním hledání zůstávají prázdné karty jako ukazatel načítání; původ ceny
      a „Načteno … klepni na kartu“ nahrazuje poznámka pod tabulkou a sloupec Nalezeno */
   #radar:has(>.radar-tab)>:is(.radar-grid,.radar-more,.cache-note),#radar>.radar-tab~.faint{display:none}
