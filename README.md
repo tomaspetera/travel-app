@@ -84,7 +84,7 @@ země i **vstupní podmínky pro občany ČR** (vízum, ESTA a podobné registra
    a v Kč (cz.kayak.com). Ceny a hodnocení hotelů dává bez klíče **TripAdvisor přes Xotelo** (orientační ceny
    u Booking.com, Agody, Trip.com… – viz [Ceny hotelů](#ceny-hotelů)), s ostrým klíčem **LiteAPI** to LiteAPI; bez obou
    (`XOTELO=off`, čistý režim) jsou odkazy na partnery nahoře a rozbalené (cena na tvoje dny na jedno klepnutí), pod nimi
-   ubytování v místě z OpenStreetMap bez ceny s odkazem „ceny na tvoje dny“ a cenu zapíšeš ručně.
+   ubytování v místě z OpenStreetMap bez ceny s odkazem na Booking.com s termínem a cenu zapíšeš ručně.
 4. **Auto** (nepovinné) – vyzvednutí na letišti 45 min po příletu, vrácení 2 h před odletem, předvyplněné srovnávače.
 5. **Program** – místa k vidění kolem ubytování rozdělená do dnů podle polohy (den příletu a odletu je kratší),
    každý den jako pěší trasa s odkazem do Google Map; volíš zájmy a tempo, místa můžeš vyřadit nebo přidat. Je-li hotel
@@ -400,7 +400,7 @@ krém…).
 | **Kiwi.com** (veřejný MCP server `mcp.kiwi.com`) | živé ceny všech aerolinek (low-cost i klasické, přestupy, kombinace různých aerolinek) – do konkrétního cíle, do zemí a světadílů (dotaz na každou oblíbenou zemi), „kamkoliv“ (Evropa + dálkové země) a při ověření vybraného letu | není potřeba |
 | **Travelpayouts / Aviasales Data API** | všechny ostatní aerolinky (i s přestupy, dálkové lety), ceny z vyhledávání uživatelů za posledních ~48 h | **zdarma** token z [travelpayouts.com](https://www.travelpayouts.com/) |
 | **Xotelo** (ubytování, výchozí) | hotely z TripAdvisoru s hodnocením (0–5) a orientačními cenami na zadané dny u Booking.com, Agody, Trip.com… – neoficiální API, viz [Ceny hotelů](#ceny-hotelů) | není potřeba |
-| **OpenStreetMap přes Nominatim** (ubytování, záloha) | hotely, penziony, agroturistiky a hostely v okolí místa (do ~5 km) s hvězdičkami a webem – jen když TripAdvisor (Xotelo) v místě samém nic nemá (malá města jako Palazzolo Acreide nebo Alcobaça nemají ve Wikidatech ID TripAdvisoru); vedle hotelů s cenou z okolí jako „V místě (bez ceny)“. Bez ceny: *Vybrat* vybere ubytování a cenu doplníš sám, u každého odkaz „ceny na tvoje dny“ (hledání na Booking.com s termínem), Google Maps a web | zdarma, bez klíče; podle pravidel Nominatim nejvýš 1 dotaz za sekundu, výsledek v mezipaměti 7 dní |
+| **OpenStreetMap přes Nominatim** (ubytování, záloha) | hotely, penziony, agroturistiky a hostely v okolí místa (do ~5 km) s hvězdičkami a webem – jen když TripAdvisor (Xotelo) v místě samém nic nemá (malá města jako Palazzolo Acreide nebo Alcobaça nemají ve Wikidatech ID TripAdvisoru); vedle hotelů s cenou z okolí jako „V místě (bez ceny)“. Bez ceny: *Vybrat* vybere ubytování a cenu doplníš sám, u každého odkaz na Booking.com s termínem, Google Maps a web | zdarma, bez klíče; podle pravidel Nominatim nejvýš 1 dotaz za sekundu, výsledek v mezipaměti 7 dní |
 | **LiteAPI** (ubytování, volitelně – má přednost) | hotely s cenou na zadané dny, hodnocením hostů a fotkou | **zdarma** klíč z [liteapi.travel](https://www.liteapi.travel/) (skutečné ceny jen s ostrým klíčem) |
 | **Wikidata + Wikipedie** (program) | místa k vidění, typ, význam, fotky, české popisy | není potřeba |
 | **ČSÚ + Weekly Oil Bulletin EU** (cesta autem na letiště) | týdenní ceny nafty a Natural 95 v Česku a sousedních zemích; elektroauto podle ceníků nabíjení – viz [Aktuální ceny paliva a nabíjení](#aktuální-ceny-paliva-a-nabíjení) | není potřeba |

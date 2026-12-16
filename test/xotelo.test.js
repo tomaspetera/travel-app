@@ -1413,7 +1413,7 @@ test('malé místo bez cen z TripAdvisoru: ubytování z OpenStreetMap jde vybra
   const card = cardOf(html, 'Hotel Colle Acre');
   assert.match(card, /cenu ověř u partnera/);
   // odkaz říká, co na Bookingu najde (cenu, kterou tu nemá), ne jen kam vede
-  assert.match(card, /href="https:\/\/www\.booking\.com\/searchresults\.cs\.html\?ss=Hotel\+Colle\+Acre%2C\+Prague[^"]*"[^>]*>ceny na tvoje dny ↗/);
+  assert.match(card, /href="https:\/\/www\.booking\.com\/searchresults\.cs\.html\?ss=Hotel\+Colle\+Acre%2C\+Prague[^"]*"[^>]*>ceny a volno ↗/);
   assert.match(card, /href="https:\/\/collacre\.it"[^>]*>web ubytování ↗/);
   assert.match(card, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=Hotel%20Colle%20Acre%2C%20Prague"[^>]*>mapa ↗/);
   // Vybrat: bez dotazu na volno (není to hotel z TripAdvisoru), vybere se bez ceny s odkazem na Booking
@@ -1443,7 +1443,7 @@ test('malé místo bez cen z TripAdvisoru: ubytování z OpenStreetMap jde vybra
 });
 
 // Čistý režim na letsi.cz (XOTELO=off, bez LiteAPI): u ubytování z OpenStreetMap cena není ani orientační – testeři si ji
-// stejně hledali sami. Hledání u partnerů (s termínem) proto nahoře a rozbalené, odkaz u ubytování říká, že vede na ceny.
+// stejně hledali sami. Hledání u partnerů (s termínem) proto nahoře a rozbalené, věta o provizi v kroku jen jednou.
 test('bez Xotela (XOTELO=off): ubytování z OpenStreetMap bez zmínky o TripAdvisoru, s atribucí OpenStreetMap; hledání u partnerů nahoře a rozbalené', async () => {
   const prev = { m: config.travelpayoutsMarker, t: config.travelpayoutsTrs, p: config.travelpayoutsPrograms };
   Object.assign(config, { travelpayoutsMarker: '123456', travelpayoutsTrs: '7890', travelpayoutsPrograms: ['booking'] }); // Booking.com partnerský
@@ -1465,9 +1465,20 @@ test('bez Xotela (XOTELO=off): ubytování z OpenStreetMap bez zmínky o TripAdv
     // partnerské odkazy označené jako dřív: štítek, rel=sponsored a věta o provizi pod mřížkou
     assert.match(html, /<a class="result-link" href="https:\/\/tp\.media\/r\?[^"]*" target="_blank" rel="sponsored nofollow noopener"><div class="lg" style="background:#003580">Bo<\/div><div class="rl-b"><div class="rl-t">Booking\.com <span class="ad-tag">partnerský odkaz<\/span><\/div><div class="rl-s">hodnocení 8\+, od nejlevnějšího<\/div>/);
     assert.match(html, /<\/div><div class="faint" style="font-size:11\.5px;margin-top:6px">Přes odkazy označené jako „partnerský odkaz“ může Letsi při rezervaci dostat provizi\.[^<]*<\/div><\/div><div class="stay-tools">/);
+    // pod ubytováním (partnerský odkaz na Booking) už ne podruhé
+    assert.equal(html.split('Přes odkazy označené jako').length, 2);
     const card = cardOf(html, 'Hotel Colle Acre');
     assert.match(card, /cenu ověř u partnera/);
-    assert.match(card, /<a class="linkbtn" href="https:\/\/tp\.media\/r\?[^"]*" target="_blank" rel="sponsored nofollow noopener" title="Booking\.com – hledání ubytování podle názvu na tvoje dny, cenu a volno ověř tam" aria-label="ceny na tvoje dny: Hotel Colle Acre">ceny na tvoje dny ↗<\/a><span class="ad-tag">partnerský odkaz<\/span>/);
+    // „ceny a volno“ se štítkem se na telefonu vejde vedle Vybrat (od 360 px; „ceny na tvoje dny“ ani na 412 px ne)
+    assert.match(card, /<a class="linkbtn" href="https:\/\/tp\.media\/r\?[^"]*" target="_blank" rel="sponsored nofollow noopener" title="Booking\.com – hledání ubytování podle názvu na tvoje dny, cenu a volno ověř tam" aria-label="ceny a volno: Hotel Colle Acre">ceny a volno ↗<\/a><span class="ad-tag">partnerský odkaz<\/span>/);
+    // se zdrojem cen (Xotelo, v místě bez hotelů) zůstává mřížka sbalená dole a věta pod nabídkami – mimo <details> jednou
+    const cx = loadTrip(() => ({ ...reply, providers: [{ id: 'xotelo', name: 'TripAdvisor (Xotelo)', ok: true, count: 0, ms: 5, test: false }, ...reply.providers] }));
+    cx.S.trip = pragueTrip();
+    cx.window.Trip.render();
+    await tick();
+    const hx = sp(cx.__els['#stayBody'].innerHTML);
+    assert.match(hx, /<details class="more" style="margin-top:12px"><summary>Další nabídky u partnerů<\/summary><div class="link-grid compact">/);
+    assert.equal(hx.replace(/<details class="more"[^]*<\/details>/, '').split('Přes odkazy označené jako').length, 2);
   } finally {
     Object.assign(config, { travelpayoutsMarker: prev.m, travelpayoutsTrs: prev.t, travelpayoutsPrograms: prev.p });
   }

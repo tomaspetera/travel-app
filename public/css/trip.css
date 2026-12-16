@@ -490,6 +490,9 @@ details.more.ex-places>summary::before{content:none}
 @media(max-width:1080px){.route-layout{grid-template-columns:1fr}.route-map{height:320px}}
 @media(max-width:860px){.route-choice{grid-template-columns:1fr}}
 @media(max-width:560px){.link-grid.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.link-grid.compact .result-link{padding:9px;gap:8px}.link-grid.compact .lg{width:28px;height:28px;font-size:12px}.link-grid.compact .go{display:none}}
+/* úzký telefon (320, 360 px): ve dvou sloupcích by se názvy partnerů lámaly uprostřed slova („Booking.|com“ – na 360 px
+   chybí pixel); dva sloupce jsou dělané na 375 px (viz max-width:380px) */
+@media(max-width:374px){.link-grid.compact{grid-template-columns:1fr}}
 @media(max-width:560px){.rb{grid-template-columns:30px minmax(0,1fr) auto;row-gap:8px}.rb-main{grid-column:2/-1}.rb-nights{grid-column:2}.rb-acts{grid-column:3}.rt-tr,.rt-leg{padding:8px 6px 8px 10px}}
 
 /* vlak / bus místo letu */

@@ -14,7 +14,7 @@ const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ym
 const NOW_APP = 'Od 2 dnů před odjezdem ti nahoře na Přehledu ukážu, co tě ten den čeká – i bez signálu.';
 const NOW_WEB = 'Od 2 dnů před odjezdem ti nahoře na úvodní stránce ukážu, co tě ten den čeká – i bez signálu.';
 const NOW_HTML = `<span class="rh-app">${NOW_APP}</span><span class="web-only rh-web" hidden>${NOW_WEB}</span>`;
-const TOAST_NOW = ' – na cestě ukážu, co tě čeká, i bez signálu';
+const TOAST_NOW = 'Uloženo v Mých cestách – na cestě ukážu, co tě čeká, i bez signálu';
 // Letsi nic neposílá (CLAUDE.md: žádná upozornění na telefon) – věta o kartě to nesmí slibovat
 const PROMISE = /upozorn|notifik|připomen|pošlu|dám vědět/i;
 
@@ -50,7 +50,8 @@ test('úvod Cest: ubytování bez slibu cen hotelů, poslední krok „Na cestě
   const steps = [...h.matchAll(/<li><span>[^<]*<\/span><div><b>([^<]*)<\/b><small>(.*?)<\/small><\/div><\/li>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(steps.map((s) => s[0]), ['Let', 'Ubytování', 'Auto', 'Program', 'Shrnutí', 'Na cestě']);
   const stay = steps[1][1];
-  assert.equal(stay, 'Hotely a penziony v místě a odkazy na Booking, Airbnb a další na tvoje dny.');
+  // na počítači (1440 px) na jeden řádek jako dřív – s „na tvoje dny“ zůstalo na druhém řádku samotné „dny.“
+  assert.equal(stay, 'Hotely a penziony v místě a odkazy na Booking, Airbnb a další.');
   // bez zdroje cen (čistý režim) Letsi ceny hotelů neukazuje; úvod neví, jaký režim server má
   assert.doesNotMatch(stay, /cen/i);
   assert.equal(steps[5][1], NOW_HTML);
@@ -83,18 +84,17 @@ test('Shrnutí: pod Průběhem cesty věta o kartě Dnes na cestě – ne u prob
   assert.match(read('public/css/trip.css'), /@media print\{[^}]*#view-trip \.sum-now,/);
 });
 
-test('uložení cesty: hláška řekne o kartě na cestě (do ~75 znaků) – ne u proběhlé cesty a ne z karty samotné', () => {
+test('uložení cesty: hláška řekne o kartě na cestě (do ~70 znaků) – ne u proběhlé cesty a ne z karty samotné', () => {
   const c = loadTrip();
   const saved = (t, o = { stay: true }) => { c.S.trip = t; c.__toasts.length = 0; c.window.Trip.saveToPlanner(o); return plain(c.__toasts); };
-  assert.deepEqual(saved(lisbon()), [[`Cesta uložena do Mých cest${TOAST_NOW}`, 5000]]);
-  assert.deepEqual(saved(c.S.trip), [[`Cesta je uložená v Mých cestách${TOAST_NOW}`, 5000]]);
-  for (const [m] of saved(c.S.trip)) {
-    assert.ok(m.length <= 75, `${m.length}: ${m}`);
-    assert.doesNotMatch(m, PROMISE);
-  }
+  // nová i už uložená cesta jednou hláškou (pravidla textů Letsi: toast do ~70 znaků, vzor „Uloženo – …“)
+  assert.deepEqual(saved(lisbon()), [[TOAST_NOW, 5000]]);
+  assert.deepEqual(saved(c.S.trip), [[TOAST_NOW, 5000]]);
+  assert.ok(TOAST_NOW.length <= 70, `${TOAST_NOW.length}: ${TOAST_NOW}`);
+  assert.doesNotMatch(TOAST_NOW, PROMISE);
   // sdílená cesta po „Uložit do Mých cest“ je vlastní – přijde na Přehled
   c.S.trips = [];
-  assert.deepEqual(saved(lisbon({ shared: { on: '2026-10-01' } })), [[`Cesta uložena do Mých cest${TOAST_NOW}`, 5000]]);
+  assert.deepEqual(saved(lisbon({ shared: { on: '2026-10-01' } })), [[TOAST_NOW, 5000]]);
   c.S.trips = [];
   assert.deepEqual(saved(lisbon({}, -30, -25)), [['Cesta uložena do Mých cest', 5000]]);
   // uložení z karty na Přehledu (app.js nowUnsaved): karta se hned překreslí na Dnes na cestě
@@ -108,4 +108,9 @@ test('okno cesty na cestě: „Dnes na cestě“ s ikonou Letsi, ne s emoji v na
   assert.doesNotMatch(app, /class="live-h">📍/);
   // karta na Přehledu už ikonu Letsi má (nowCard)
   assert.match(app, /<div class="nw-h">\$\{ikona\('misto'\)\} /);
+});
+
+test('ubytování na úzkém telefonu (320, 360 px): mřížka partnerů (v čistém režimu nahoře) v jednom sloupci', () => {
+  // ve dvou sloupcích se názvy a popisky lámaly uprostřed slova (320 px „Booking.|com“, „Hostelwo|rld“, 360 px „Booking.co|m“)
+  assert.match(read('public/css/trip.css'), /\n@media\(max-width:374px\)\{\.link-grid\.compact\{grid-template-columns:1fr\}\}\n/);
 });
