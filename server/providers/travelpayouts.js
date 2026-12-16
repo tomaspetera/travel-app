@@ -117,6 +117,9 @@ async function fetchPfd(qs) {
         headers: { 'X-Access-Token': config.travelpayoutsToken },
         timeoutMs: 15000,
         retries: 1,
+        // Opakování přijde až po 400 ms: spustil-li mezitím pojistku jiný dotaz (třeba další měsíc téhož hledání), na API
+        // už nesahat – i to je účel pojistky. Jinak by dotaz z už skončeného hledání volal API během pojistky.
+        canRetry: () => !blocked(),
       });
     } catch (e) {
       const s = Number(e.status) || 0;
