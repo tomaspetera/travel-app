@@ -391,7 +391,7 @@ ${climate(rows, months, name)}
 <section class="sec" aria-labelledby="h-kam"><div class="wrap">
 <div class="op"><h2 id="h-kam">Letiště a cesta do centra</h2>
 <div><p class="odp">Z${NB}letiště do centra za ${minRange}${NB}min.</p><p class="pod">${vlna(`Přímý let by trval asi ${flyRange}, odhad podle vzdálenosti z Prahy.`)}</p></div>
-<div class="side"><p><b>Ceny letenek tu neukazuju</b> – rychle stárnou. Najdu je v${NB}aplikaci.</p></div></div>
+<div class="side"><p><b>Ceny letenek tu neukazuji</b> – rychle stárnou. Najdu je v${NB}aplikaci.</p></div></div>
 <table class="tab let3"><thead><tr><th>Letiště</th><th>Z Prahy</th><th>Z letiště do centra</th><th><span class="sr">Hledat</span></th></tr></thead><tbody>
 ${airportsTable}
 </tbody></table>
@@ -524,7 +524,7 @@ export function routeHtml(key, base, price = null) {
     [`Kdy letět ${r.kam}?`, `Nejhezčí bývá ${mo.when} (doporučení pro celou zemi). ${esc(A.city)} přes den ${hiRange}${NB}°C, nejtepleji v${NB}${hot.when}: ${int(hot.v)}${NB}°C.`],
     docFaq(r.kam),
     [`Jak se dostanu z letiště do centra ${r.gen}?`, `${esc(ucfirst(t.how))}, asi ${t.min} minut, jízdné ${fareTxt} (~${nb(kc)}${NB}Kč)${perTaxi(t)}.`],
-    [`Kolik stojí letenka Praha → ${name}?`, `Záleží na termínu a dopravci. ${price ? `Nejnižší cenu, kterou jsem viděl, máš nahoře – je orientační. Aktuální` : 'Ceny letenek tu neukazuju – rychle stárnou.'} Najdu je v${NB}aplikaci.<br><a class="go" href="${hledat}" rel="nofollow">Hledat Praha → ${esc(name)}</a>`],
+    [`Kolik stojí letenka Praha → ${name}?`, `Záleží na termínu a dopravci. ${price ? `Nejnižší cenu, kterou znám, máš nahoře – je orientační. Aktuální cenu najdu` : 'Ceny letenek tu neukazuji – rychle stárnou. Najdu je'} v${NB}aplikaci.<br><a class="go" href="${hledat}" rel="nofollow">Hledat Praha → ${esc(name)}</a>`],
   ];
   const [crumbNav, ld] = crumbs([[BRAND.name, '/'], ['Země', '/zeme'], [country, countryPath(cc)], [`Praha → ${name}`, rel]], base);
   // „Kam v měsíci“ jen tam, kde stránka měsíce zemi opravdu nabízí (Island v srpnu je doporučený, ale pod 20 °C)
@@ -541,7 +541,7 @@ ${crumbNav}
 ${fk(facts)}
 </div>
 ${price ? priceBar(price, A.iata) : `${searchBar(`PRG-${A.iata}`, `Najít lety z Prahy ${esc(r.kam)} v aplikaci ${esc(BRAND.name)}`, esc(name), `letiště ${A.iata}`, { from: 'Praha', fromSub: 'letiště PRG' })}
-<p class="nema">${OCI}<span><b>Ceny letenek tu neukazuju</b> – rychle stárnou. Najdu je v${NB}aplikaci, až klepneš na Najít lety.</span></p>`}
+<p class="nema">${OCI}<span><b>Ceny letenek tu neukazuji</b> – rychle stárnou. Najdu je v${NB}aplikaci, až klepneš na Najít lety.</span></p>`}
 </div></div>
 
 <section class="sec" aria-labelledby="h-kdy"><div class="wrap">
@@ -644,7 +644,7 @@ const searchBar = (hash, aria, kam, kamSub, { kdy = 'Kdykoliv', kdySub = 'termí
 </a>`;
 
 // Věta pod cenou trasy – jediné místo, kde stránka říká, odkud a jak stará cena je (pro posouzení právníkem)
-const PRICE_STAMP = (time) => `Cenu jsem načetl z${NB}mezipaměti Aviasales ${time}. Aviasales ji zaznamenalo při hledání v${NB}posledních ~48${NB}h – je orientační, před nákupem ji ověř.`;
+const PRICE_STAMP = (time) => `Cena je načtená z${NB}mezipaměti Aviasales ${time}. Aviasales ji zaznamenalo při hledání v${NB}posledních ~48${NB}h – je orientační, před nákupem ji ověř.`;
 const DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
 const dm = (ymd) => `${DOW[new Date(`${ymd}T00:00:00Z`).getUTCDay()]}${NB}${+ymd.slice(8, 10)}.${NB}${+ymd.slice(5, 7)}.`;
 const noci = (n) => `${n}${NB}${n === 1 ? 'noc' : n < 5 ? 'noci' : 'nocí'}`;
@@ -664,7 +664,7 @@ function priceBar(price, main) {
   const how = price.direct ? `Přímý${price.carrier ? ` · ${esc(airlineName(price.carrier))}` : ''}` : 'S přestupem';
   const href = `/#hledat=PRG-${price.to}-${price.out}-${price.back}`;
   return `<div class="pbar">
-<div class="c cena">${OCI}<span><span class="lbl">Nejníž, co jsem viděl</span><span class="v">${nb(price.czk)}${NB}Kč</span><span class="s">za osobu, tam i${NB}zpět, <span>vč. poplatků a${NB}daní</span></span></span></div>
+<div class="c cena">${OCI}<span><span class="lbl">Nejníž, co znám</span><span class="v">${nb(price.czk)}${NB}Kč</span><span class="s">za osobu, tam i${NB}zpět, <span>vč. poplatků a${NB}daní</span></span></span></div>
 <div class="c"><span class="lbl">Termín</span><span><span class="v">${dm(price.out)} – ${dm(price.back)}</span><span class="s">${noci(price.nights)}</span></span></div>
 <div class="c"><span class="lbl">Let</span><span><span class="v">${how}</span><span class="s">${price.to === main ? `PRG → ${esc(price.to)}` : `přílet na ${esc(price.to)}`}</span></span></div>
 <div class="c"><span class="lbl">Zavazadla</span><span><span class="v">Jen malé zavazadlo pod sedadlo</span><span class="s">kabinový kufr a${NB}kufr k${NB}odbavení zvlášť, příplatek ukáže aplikace</span></span></div>
@@ -708,7 +708,7 @@ ${searchBar('-', `Najít lety kamkoliv v aplikaci ${n}`, 'Kamkoliv', 'cíl vyber
 <section class="sec" aria-labelledby="h-zeme"><div class="wrap">
 <div class="op"><h2 id="h-zeme">Země od A do Z</h2>
 <div><p class="odp">S${NB}občankou do ${op} z${NB}${all.length} zemí.</p><p class="pod">${vlna('Kdy je kde nejhezčí, jaký doklad potřebuješ a jak dlouho by trval přímý let z Prahy.')}</p></div>
-<div class="side"><p><b>Ceny letenek tu neukazuju</b> – rychle stárnou. Najdu je v${NB}aplikaci.</p></div></div>
+<div class="side"><p><b>Ceny letenek tu neukazuji</b> – rychle stárnou. Najdu je v${NB}aplikaci.</p></div></div>
 <table class="tab zem"><caption class="sr">Země: nejhezčí měsíce, doklad pro občany Česka a odhad přímého letu z Prahy k nejbližšímu letišti</caption>
 <thead><tr><th><span class="sr">Vlajka</span></th><th class="on">Země</th><th>Nejhezčí</th><th>Doklad</th><th>Let z Prahy</th><th><span class="sr">Otevřít</span></th></tr></thead>
 <tbody>
@@ -803,7 +803,7 @@ ${searchBar(`--${mm}`, `Najít lety kamkoliv v ${v} v aplikaci ${esc(BRAND.name)
 <section class="sec" aria-labelledby="h-tep"><div class="wrap">
 <div class="op"><h2 id="h-tep">Kam v${NB}${v} za teplem</h2>
 <div><p class="odp">${count}.</p><p class="pod">${vlna(`U každé země letiště, kde je v ${v} přes den nejtepleji, ale ne přes 33${NB}°C.`)}</p></div>
-<div class="side"><p><b>Ceny letenek tu neukazuju</b> – rychle stárnou. Najdu je v${NB}aplikaci.</p></div></div>
+<div class="side"><p><b>Ceny letenek tu neukazuji</b> – rychle stárnou. Najdu je v${NB}aplikaci.</p></div></div>
 <nav class="filtr mes" aria-label="Kam v jiném měsíci"><div class="chips">${chips}</div></nav>
 <table class="tab tep" style="--mm:${+mmPx.toFixed(3)}px"><caption class="sr">Teplé země v${NB}${v}: teplota přes den, srážky za měsíc, doklad pro občany Česka, odhad přímého letu z Prahy a ceny na místě</caption>
 <thead><tr><th><span class="sr">Vlajka</span></th><th>Kam</th><th class="on">Přes den ↓</th><th>Srážky za měsíc</th><th>Doklad</th><th>Let z Prahy</th><th>Ceny na místě</th><th><span class="sr">Otevřít</span></th></tr></thead>

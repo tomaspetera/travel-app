@@ -115,12 +115,12 @@ test('suggestRoute: zpáteční let – okruh v dosahu letiště, žádné míst
 test('suggestRoute: málo kandidátů, jedna noc, let jen tam', () => {
   const few = suggestRoute([{ ...ITALY[2], name: 'Verona (Itálie)' }], { arrival: MILAN, depAirport: MXP, nights: 9, transport: 'car', count: 4 });
   assert.deepEqual(few.bases.map((b) => b.name), ['Milán', 'Verona'], 'bez rozlišení z Wikidat v závorce');
-  assert.match(few.notes[0], /navrhuji 2/);
+  assert.equal(few.notes[0], 'Na 4 místa se v rozumné vzdálenosti nenašlo dost vhodných měst – navrhuji 2.');
   assert.equal(sum(few.bases.map((b) => b.nights)), 9);
   const none = suggestRoute([], { arrival: MILAN, depAirport: MXP, nights: 5, transport: 'car' });
   assert.equal(none.bases.length, 1);
   assert.equal(none.bases[0].nights, 5);
-  assert.match(none.notes[0], /nenašel/);
+  assert.equal(none.notes[0], 'V dosahu se nenašlo další vhodné místo na přespání – přidej místo ručně, nebo zůstaň na jednom místě.');
   const one = suggestRoute(ITALY, { arrival: MILAN, depAirport: MXP, nights: 1, transport: 'car' });
   assert.equal(one.bases.length, 1);
   assert.match(one.notes[0], /jednu noc/);

@@ -545,7 +545,7 @@ export async function bikeFromStation(q) {
   });
   const cands = pickStations(stations, q, km);
   if (!cands.length) {
-    throw Object.assign(new Error(`Ve vzdálenosti ~${Math.round(km / 1.3)} km vzdušnou čarou jsem nenašel vhodné nádraží – zkus jinou délku jízdy.`), { code: 'NO_STATION' });
+    throw Object.assign(new Error(`Ve vzdálenosti ~${Math.round(km / 1.3)} km vzdušnou čarou se nenašlo vhodné nádraží – zkus jinou délku jízdy.`), { code: 'NO_STATION' });
   }
   // Nesedí-li žádné, zůstane první zkoušené – „Jiné nádraží“ (varianta + 1) pak vždy ukáže jiné.
   let best = null;

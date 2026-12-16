@@ -219,8 +219,8 @@ export function suggestRoute(candidates, opts) {
     if (seq) break; // u delšího přejezdu upozorní evaluateRoute
   }
   if (want < 2) notes.push('Na jednu noc není co rozdělit – zůstaň na jednom místě.');
-  else if (!seq) notes.push('V dosahu jsem nenašel další vhodné místo na přespání – přidej místo ručně, nebo zůstaň na jednom místě.');
-  else if (seq.length < want) notes.push(`Na ${want} místa jsem v rozumné vzdálenosti nenašel dost vhodných měst – navrhuji ${seq.length}.`);
+  else if (!seq) notes.push('V dosahu se nenašlo další vhodné místo na přespání – přidej místo ručně, nebo zůstaň na jednom místě.');
+  else if (seq.length < want) notes.push(`Na ${want} místa se v rozumné vzdálenosti nenašlo dost vhodných měst – navrhuji ${seq.length}.`);
   const route = seq || [A];
   const split = splitNights(nights, route.map((b) => nightWeight(b.score)));
   const used = new Set(route);

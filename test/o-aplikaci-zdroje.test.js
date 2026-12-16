@@ -63,8 +63,8 @@ test('zdroje: id odpovídají tomu, co hlásí server (/api/health providers a m
   assert.match(read('server/index.js'), /affiliate: \(config\.travelpayoutsPrograms \|\| \[\]\)\.some\(affiliateOn\), providers: providerStatus\(\), maps: \[mapyStatus\(\)\]/);
 });
 
-test('Jak to funguje a z čeho žiju: nad zdroji, věta o provizi podle affiliate', () => {
-  const head = '<h4 class="ab-h">Jak to funguje a z čeho žiju</h4>';
+test('Jak to funguje a z čeho žiji: nad zdroji, věta o provizi podle affiliate', () => {
+  const head = '<h4 class="ab-h">Jak to funguje a z čeho žiji</h4>';
   const on = A.html({ version: 'v', health: ALL });
   assert.ok(on.indexOf(head) > 0 && on.indexOf(head) < on.indexOf('Odkud jsou data'), 'oddíl nad Odkud jsou data');
   assert.match(on, /Ceny porovnávám, letenku i ubytování koupíš vždy přímo u aerolinky nebo prodejce\. Hledání a plánování je zdarma a bez reklamních bannerů\./);

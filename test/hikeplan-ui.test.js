@@ -89,7 +89,7 @@ test('odhad bez trasy, občerstvení „nevím“, den bez túry, kratší den b
   const s = sp(T.hikeDayHtml(short, 2, PEC, { fromBase: true }));
   assert.match(s, /Den 3 · [^·]+ · den odjezdu · kratší túra/);
   assert.match(s, /Na celou túru dnes není čas \(~4\u00a0h\u00a045\u00a0min chůze, den má na chůzi ~2\u00a0h\u00a05\u00a0min\) – jdi jen kus cesty a otoč to nejpozději po ~1\u00a0h/);
-  assert.match(s, /🍽️ Po cestě jsem chatu ani restauraci nenašel – vezmi si svačinu a pití\./);
+  assert.match(s, /🍽️ Po cestě se nenašla chata ani restaurace – vezmi si svačinu a pití\./);
 });
 
 test('plán z cizího odkazu (#trip=): názvy escapované, čísla jen jako čísla, geometrie jen platná', () => {

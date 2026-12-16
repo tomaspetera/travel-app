@@ -72,17 +72,18 @@ test('zapnuto: stránka s nejnižší cenou z paměti, bez stahování, bez záp
   assert.match(html, /class="pbar"/);
   assert.ok(html.includes(`>1${NB}490${NB}Kč<`), 'minimum 1 490 Kč');
   assert.ok(!html.includes(`2${NB}100`), 'dražší let ne');
-  assert.ok(html.includes('Nejníž, co jsem viděl'));
+  assert.ok(html.includes('<span class="lbl">Nejníž, co znám</span>'));
   assert.ok(html.includes(`za osobu, tam i${NB}zpět, <span>vč. poplatků a${NB}daní</span>`));
   assert.ok(html.includes(`7${NB}nocí`));
   assert.ok(html.includes(`Přímý · ${airlineName('VY')}`));
   assert.ok(html.includes('Jen malé zavazadlo pod sedadlo'));
   assert.ok(html.includes(`<a class="btn" href="/#hledat=PRG-BCN-${OUT}-${BACK}" rel="nofollow">`));
   assert.ok(html.includes(`<time datetime="2026-11-28T09:40+01:00">28.${NB}11.${NB}2026 v${NB}9:40</time>`));
-  assert.ok(html.includes(`Cenu jsem načetl z${NB}mezipaměti Aviasales <time`));
+  assert.ok(html.includes(`Cena je načtená z${NB}mezipaměti Aviasales <time`));
   assert.ok(html.includes(`</time>. Aviasales ji zaznamenalo při hledání v${NB}posledních ~48${NB}h – je orientační, před nákupem ji ověř.`));
   assert.ok(!html.includes('Odkazy na prodejce v aplikaci jsou partnerské'), 'bez partnerských odkazů věta není');
-  assert.ok(!html.includes('Ceny letenek tu neukazuju'), 'věta „cenu neukazuju“ zmizí');
+  assert.ok(!html.includes('Ceny letenek tu neukazuji'), 'věta „cenu neukazuji“ zmizí');
+  assert.ok(html.includes(`Záleží na termínu a${NB}dopravci. Nejnižší cenu, kterou znám, máš nahoře – je orientační. Aktuální cenu najdu v${NB}aplikaci.<br>`), 'odpověď v častých dotazech celou větou');
 });
 
 test('cena nikdy v <head>: část před <body> stejná s cenou i bez', async () => {
@@ -96,8 +97,8 @@ test('cena nikdy v <head>: část před <body> stejná s cenou i bez', async () 
 test('vypnuto: žádná cena, stránka jako dřív (veřejná mezipaměť)', async () => {
   const { r, html } = await withPrices(false, () => get(PAGE));
   assert.equal(r.headers.get('cache-control'), 'public, max-age=300, s-maxage=86400');
-  assert.doesNotMatch(html, /class="pbar"|Nejníž, co jsem viděl/);
-  assert.ok(html.includes('Ceny letenek tu neukazuju'));
+  assert.doesNotMatch(html, /class="pbar"|Nejníž, co znám/);
+  assert.ok(html.includes(`Záleží na termínu a${NB}dopravci. Ceny letenek tu neukazuji – rychle stárnou. Najdu je v${NB}aplikaci.<br>`));
   assert.equal(cheapestReturn(BCN), null);
   assert.equal(stub.calls.length, 0);
 });

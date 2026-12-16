@@ -357,7 +357,7 @@ test('aplikace: starší výsledek odklad po přetížení (Retry-After) nezruš
   ctx.Pwa = ctx.window.Pwa;
   vm.runInContext(code, ctx, { filename: 'flights-search.js' });
   const line = ndjsonLine({ type: 'result', result: { groups: [], providers: [] } });
-  answers.push(new Response(JSON.stringify({ error: 'ATLAS teď hledá pro hodně lidí najednou – zkus to prosím za minutu.' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': '60' } }));
+  answers.push(new Response(JSON.stringify({ error: 'Teď hledám pro hodně lidí najednou – zkus to prosím za minutu.' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': '60' } }));
   await assert.rejects(ctx.T.runSearch({ from: ['ap:PRG'] }));
   const ov = ctx.T.overloadNow();
   assert.ok(ov, 'odklad po 503');

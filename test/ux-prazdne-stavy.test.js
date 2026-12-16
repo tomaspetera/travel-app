@@ -1,5 +1,5 @@
 // Prázdné a pomalé stavy v čistém režimu (ceny jen z mezipaměti Aviasales): prázdné hledání v Letech a prázdný radar
-// neříkají „nic jsem nenašel“, ale proč a kudy dál (Kamkoliv, delší termín, hledání trasy rovnou na Aviasales – odkaz
+// neříkají „nic se nenašlo“, ale proč a kudy dál (Kamkoliv, delší termín, hledání trasy rovnou na Aviasales – odkaz
 // ze serveru, žádné ceny navíc); dotaz na API, který přes 2,5 s visí u uspaného serveru, ukáže „Probouzím se…“ s očima
 // Letsi (po 20 s „Ještě chvilku“, po minutě Zkusit znovu).
 import { test } from 'node:test';
@@ -38,7 +38,7 @@ test('cleanEmpty: čistý režim a prázdná trasa → proč nic (48 h na Aviasa
   assert.equal(c.title, 'Na tohle zatím nemám cenu');
   assert.match(c.msg, /posledních 48 hodin hledali na Aviasales – z BRQ do cíle Barcelona pro tyhle termíny zatím nikdo\. Let přesto může existovat\./);
   assert.match(c.msg, /Zkus jiný termín, Kamkoliv z BRQ nebo hledání rovnou na Aviasales\.$/);
-  assert.doesNotMatch(c.msg, /nenašel/, 'neobviňuje, neříká „nic není“');
+  assert.doesNotMatch(c.msg, /nenaš/, 'neobviňuje, neříká „nic není“');
   assert.equal(c.anywhere, 'BRQ');
   assert.deepEqual(c.link, route().tpSearch);
   // bez odkazu ze serveru (nebo s jiným než https) Aviasales neslibuje
@@ -230,7 +230,7 @@ test('Probouzím se: žádné dotazy navíc (Zkusit znovu jen na klepnutí), off
   // nová (prázdná) živá oblast dostane text až za chvilku – vložená i s textem by ji čtečka často neohlásila
   assert.match(wb, /if \(txt\.innerHTML\) txt\.innerHTML = html; else setTimeout\(\(\) => \{ if \(!bar\.classList\.contains\('done'\)\) txt\.innerHTML = html; \}, 100\);/);
   const txt = cut('  const WAKE_TXT = ', '  let wakeKuk');
-  for (const t of ['Probouzím se…', 'Ještě chvilku, dával jsem si šlofíka.', 'Probouzím se déle než obvykle.']) assert.ok(txt.includes(t), t);
+  for (const t of ['Probouzím se…', 'Ještě chvilku, byl to dlouhý šlofík.', 'Probouzím se déle než obvykle.']) assert.ok(txt.includes(t), t);
   assert.doesNotMatch(txt, /Zkus to znovu/, 'fáze 3 neopakuje tlačítko pod sebou (ton-hlasu.md, př. 14)');
   assert.doesNotMatch(wb + txt, /\p{Extended_Pictographic}/u, 'bez emoji (i v tlačítkách)');
   // offline: wakeWatch se bez sítě neozve a přechod do offline čekání ukončí (pruh „Jsi offline“ z pwa.js)

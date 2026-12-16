@@ -1,4 +1,4 @@
-// Aplikace u přetíženého serveru (503 „ATLAS teď hledá pro hodně lidí najednou“, 429 s Retry-After, 502–504 z Renderu):
+// Aplikace u přetíženého serveru (503 „Teď hledám pro hodně lidí najednou“, 429 s Retry-After, 502–504 z Renderu):
 // sama nic nepřidává – kontrola hlídaných cen skončí po prvním odmítnutí (dřív až 12 hledání za sebou, všechna
 // odmítnutá), radar po návratu do aplikace do Retry-After nehledá a nechá starší ceny, „Zkusit znovu“ odpočítává,
 // fotky stejné karty se neptají dvakrát a po odmítnutí chvíli vůbec. Hlášky česky, nikdy „HTTP 503“.
@@ -20,7 +20,7 @@ function loadPwa() {
   return ctx.window.Pwa;
 }
 const res = (status, body, headers = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': typeof body === 'string' ? 'text/html' : 'application/json', ...headers } });
-const BUSY = 'ATLAS teď hledá pro hodně lidí najednou – zkus to prosím za minutu.';
+const BUSY = 'Teď hledám pro hodně lidí najednou – zkus to prosím za minutu.';
 
 test('Pwa.retryAfterS: sekundy i datum HTTP, nesmysl a minulost → null, nejvýš hodina', () => {
   const P = loadPwa(), now = Date.parse('2026-10-24T10:00:00Z');

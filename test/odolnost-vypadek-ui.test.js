@@ -1,5 +1,5 @@
 // Odolnost při výpadku jediného zdroje (čistý režim: Aviasales přes Travelpayouts – 429, 5xx, timeout): aplikace nesmí
-// tvrdit „nic jsem nenašel“ / „z okolí zatím nic“, schovat dřívější ceny radaru ani smazat cenu hlídání.
+// tvrdit „žádný let se nenašel“ / „z okolí zatím nic“, schovat dřívější ceny radaru ani smazat cenu hlídání.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,13 +24,13 @@ test('allDown: úplný výpadek = všechny zdroje chyba, down nebo blocked (stej
   assert.equal(H.allDown(undefined), false);
 });
 
-test('výsledky hledání při úplném výpadku: „Ceny se teď nepodařilo načíst“, žádné návrhy na rozšíření ani „Nic jsem nenašel“', () => {
+test('výsledky hledání při úplném výpadku: „Ceny se teď nepodařilo načíst“, žádné návrhy na rozšíření ani „Žádný let se nenašel“', () => {
   const src = slice('  function cleanEmpty(', '  function legHtml(');
   const esc = (s) => String(s);
   // kiwiBanner (s cardNote „hledání tuhle nabídku nevrátilo“) a groundBanner („Letadlo – nic nenalezeno“) jen u obyčejného
   // prázdného výsledku; při výpadku jen karty výpadku s ↻ (lowcostBanner, kiwiOnly)
   const emptyState = new Function('SearchHelp', 'esc', 'czk', 'plural', 'ikona', 'kiwiBanner', 'groundBanner', 'lowcostBanner', 'kiwiOnly', 'nearbyHtml', 'smartHelp', 'actReg', 'provName', 'safeUrl', 'buyRel', 'adTag',
-    `${src}; return emptyState;`)(H, esc, (n) => `${n} Kč`, (n, a) => `${n} ${a}`, (n) => `[${n}]`, () => '<div class="card-note">nevrátilo</div>', () => '<div class="gnd">Letadlo nic nenalezeno</div>',
+    `${src}; return emptyState;`)(H, esc, (n) => `${n} Kč`, (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`, (n) => `[${n}]`, () => '<div class="card-note">nevrátilo</div>', () => '<div class="gnd">Letadlo nic nenalezeno</div>',
     () => '<div class="kiwi-note">↻ Zkusit znovu</div>', () => '', () => '<div class="nearby">DNY</div>',
     () => '<div class="smart-help">Zkus jedním kliknutím</div>', [], (id) => id, esc, () => '', () => '');
   const res = (providers) => ({ providers, origins: [{ iata: 'PRG' }], destination: { kind: 'city', label: 'Barcelona' }, query: {}, filters: {} });
@@ -39,12 +39,17 @@ test('výsledky hledání při úplném výpadku: „Ceny se teď nepodařilo na
   assert.match(dead, /nic neprohledalo – neznamená to, že let není/);
   assert.match(dead, /↻ Zkusit znovu/, 'karta výpadku s odpočtem nahoře zůstává');
   assert.match(dead, /Chyby zdrojů/);
-  assert.doesNotMatch(dead, /Nic jsem nenašel|nenašel žádný let|Zkus jedním kliknutím|DNY|nevrátilo|nic nenalezeno/);
+  assert.doesNotMatch(dead, /Žádný let se nenašel|nenašel žádný let|Zkus jedním kliknutím|DNY|nevrátilo|nic nenalezeno/);
   // částečný výpadek (něco prošlo) je obyčejný prázdný výsledek – nápověda zůstává
   const part = emptyState(res([TP({ state: 'partial', error: '', outage: 'partial' }), { id: 'kiwi', state: 'done' }]));
-  assert.match(part, /Nic jsem nenašel/);
+  assert.match(part, /<h2>Žádný let se nenašel<\/h2>\s*<p class="muted">Z letiště PRG se pro zadané termíny nenašel žádný let do cíle Barcelona\.<\/p>/);
   assert.match(part, /Zkus jedním kliknutím/);
   assert.match(part, /nevrátilo/, 'mimo výpadek karta z Kam letět levně zůstává');
+  // ostatní prázdné výsledky taky bez rodu (docs/identita/texty-letsi.md): filtr nabídky skryl, „za teplem“ je vyřadil
+  const ok = [TP({ state: 'done', error: '', outage: null }), { id: 'kiwi', state: 'done' }];
+  assert.match(emptyState({ ...res(ok), filters: { maxPrice: 5000, hidden: { maxPrice: 3 } } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Lety z letiště PRG do cíle Barcelona jsou, ale filtr „do 5000 Kč“ skryl 3 nabídky\.<\/p>/);
+  assert.match(emptyState({ ...res(ok), warm: { minTemp: 25, dropped: 3, maxHi: 19 } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Z letiště PRG mám 3 nabídky, ale žádná nevede tam, kde bývá v měsíci odletu přes den aspoň 25 °C – nejtepleji bylo kolem 19 °C\.<\/p>/);
+  assert.match(emptyState({ ...res(ok), warm: { minTemp: 25, dropped: 1 } }), /<h2>Filtrům nic neodpovídá<\/h2>\s*<p class="muted">Z letiště PRG mám 1 nabídku, ale nevede tam, kde bývá v měsíci odletu přes den aspoň 25 °C\.<\/p>/);
 });
 
 test('lowcostBanner prázdného výsledku: „lety se nepodařilo načíst“, ne „ve výsledcích chybí“ (jiné zdroje v čistém režimu nejsou)', () => {
@@ -106,7 +111,7 @@ test('hlavička průběhu při úplném výpadku: „Ceny se nepodařilo načís
   assert.match(slice('  function renderProgress(', '  function countryInfo('), /const head = res \? \(SearchHelp\.allDown\(res\.providers\) \? 'Ceny se nepodařilo načíst' : doneHead\(/);
 });
 
-test('cesta přes víc měst při úplném výpadku: karta „Ceny se teď nepodařilo načíst“ místo kroků „V tento den jsem let nenašel“', () => {
+test('cesta přes víc měst při úplném výpadku: karta „Ceny se teď nepodařilo načíst“ místo kroků „V tento den se žádný let nenašel“', () => {
   const rm = slice('  function renderMulti(', '  function mEmptyTxt(');
   // jen trasa a karta výpadku – řazení, „tlačítkem u každého letu“ ani patička o cenách (žádný let tu není)
   assert.match(rm, /SearchHelp\.allDown\(res\.providers\) \? kiwiBanner\(res\) \+ `<div class="res-head">\$\{route\}<\/div>` \+ downCard\(res\)\n\s*: head \+ steps \+ body/);

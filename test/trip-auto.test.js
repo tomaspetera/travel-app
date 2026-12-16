@@ -281,7 +281,7 @@ test('⚡ Poskládej: trasa – v jednom místě ubytování nejde → stop na t
   assert.equal(t.route.bases[1].stay, null);
   assert.equal(t.car, null);
   const s = sp(c.__els['#tripStep'].innerHTML);
-  assert.match(s, /⚠️ <div>Vybráno: Řím\. Barcelona: ubytování s cenou jsem nenašel/);
+  assert.match(s, /⚠️ <div>Vybráno: Řím\. Barcelona: ubytování s cenou se nenašlo – vyber ho prosím ručně, nebo to zkus za chvíli\. Auto a program zatím nechám\./);
   assert.match(s, /<h3 style="font-size:15.5px">2\. Barcelona<\/h3>/, 'otevřené místo bez ubytování');
 
   // vlastní ubytování v Římě zůstane, hledá se jen Barcelona

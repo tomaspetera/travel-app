@@ -1223,9 +1223,9 @@
   /* Živý radar na přehledu: nejlevnější zpáteční lety z okolí domova na příštích 6 týdnů – kdykoliv (2–7 nocí),
      nebo jen víkendy (odlet v pátek nebo sobotu, návrat v neděli nebo pondělí, 1–3 noci). */
   const RADAR = {
-    all: { nMin: 2, nMax: 7, out: [], back: [], what: 'zpáteční 2–7 nocí', empty: 'Na příštích 6 týdnů jsem z okolí nic nenašel. Zkus větší okruh.' },
-    weekend: { nMin: 1, nMax: 3, out: [5, 6], back: [0, 1], what: 'víkendy: odlet pá nebo so, návrat ne nebo po', empty: 'Na víkendy v příštích 6 týdnech jsem z okolí nic nenašel. Zkus větší okruh nebo Kdykoliv.' },
-    holiday: { out: [], back: [], empty: 'Na nejbližší prodloužený víkend jsem z okolí nic nenašel. Zkus větší okruh nebo Kdykoliv.' },
+    all: { nMin: 2, nMax: 7, out: [], back: [], what: 'zpáteční 2–7 nocí', empty: 'Na příštích 6 týdnů se z okolí nic nenašlo. Zkus větší okruh.' },
+    weekend: { nMin: 1, nMax: 3, out: [5, 6], back: [0, 1], what: 'víkendy: odlet pá nebo so, návrat ne nebo po', empty: 'Na víkendy v příštích 6 týdnech se z okolí nic nenašlo. Zkus větší okruh nebo Kdykoliv.' },
+    holiday: { out: [], back: [], empty: 'Na nejbližší prodloužený víkend se z okolí nic nenašlo. Zkus větší okruh nebo Kdykoliv.' },
   };
 
   /* ---------- prodloužené víkendy kolem českých svátků ---------- */

@@ -320,7 +320,7 @@ function helpSwitch(b) {
     if (card && $('[data-help]', card)) { card.hidden = true; card.innerHTML = ''; }
     b.setAttribute('aria-checked', String(on));
     $('.faint', b).textContent = on ? 'zapnuto' : 'vypnuto';
-    toast(on ? 'Zapnuto. Díky, že pomáháš!' : 'Vypnuto. Záznam téhle návštěvy jsem smazal.');
+    toast(on ? 'Zapnuto. Díky, že pomáháš!' : 'Vypnuto. Záznam téhle návštěvy je smazaný.');
   };
 }
 const WORLD_VIEWS = ['map', 'countries'];
@@ -1179,7 +1179,7 @@ const WHATS_NEW = [
   ['napoveda', 'Řekni mi, co ti vadí', 'Letsi je zatím testovací verze. Pod <b>Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) najdeš <b>Napiš, co ti vadí</b> a na <b>Přehledu</b> se občas zeptám na jednu krátkou otázku – nejvýš jednou denně a jde ji zavřít <b>Teď ne</b>.', '2026-11-27a'],
   ['novinky', 'ATLAS je teď Letsi', 'nový vzhled, kukátko, které hledá s tebou, nové ikony a adresa letsi.cz. Cesty a nastavení z dřívější adresy se sem samy nepřenesou – zálohu ze souboru obnovíš přes <b>Další</b> → <b>Záloha do souboru</b> (na počítači v prohlížeči je Další vpravo nahoře, v nainstalované aplikaci vlevo dole v <b>O aplikaci a soukromí</b>).', '2026-11-26c'],
   ['cestujici', 'Pomáhat se zlepšováním', 'když chceš, zapni pod <b>Další</b> → <b>Pomáhat se zlepšováním</b> (na počítači v prohlížeči je Další vpravo nahoře, v nainstalované aplikaci vlevo dole v <b>O aplikaci a soukromí</b>). Aplikace pak posílá, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy co píšeš, kam jedeš, ceny ani nic o tobě. Záznam se smaže do 31 dnů a vypneš to tamtéž. Ve výchozím stavu je to vypnuté.', '2026-11-26b'],
-  ['oblibene', 'Letsi Plus', 'podívej se, co zůstane zdarma a co chystáme navíc – a řekni nám, kolik by ti stálo za to. Najdeš ho pod <b>Další</b> → <b>Letsi Plus</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole).', '2026-11-26a'],
+  ['oblibene', 'Letsi Plus', 'podívej se, co zůstane zdarma a co chystáme navíc – a řekni nám, kolik by ti stálo za to. Najdeš to pod <b>Další</b> → <b>Letsi Plus</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole).', '2026-11-26a'],
   ['let', 'Letenku už máš?', 'na <b>Přehledu</b> doplníš zbytek cesty – trasu, ubytování i program.', '2026-11-26a'],
   ['skryt', 'Soukromí', 'počítám jen souhrnné denní počty, žádné sledování jednotlivců, pokud sám nezapneš Pomáhat se zlepšováním. Podrobnosti pod <b>Další</b> (na počítači v prohlížeči vpravo nahoře, v nainstalované aplikaci vlevo dole) → <b>O aplikaci a soukromí</b>.', '2026-11-25a'],
 ];
@@ -1466,7 +1466,7 @@ const DASH_TIPS = [
     used: s => (s.pins || []).length > 0, run: () => go('flights') },
   { id: 'auto', ico: '⚡', h: 'Hotová cesta', t: 'v průvodci cestou vyber let a klepni na „Poskládej celou cestu za mě“ – ubytování i program vyberu za tebe.', btn: 'Otevřít Cesty',
     used: s => Boolean(s.trip) || (s.trips || []).some(t => t && t.wizard), run: () => go('trip') },
-  { id: 'explore', ico: '🧭', h: 'Objevuj', t: 'napiš město nebo „Lisabon na 3 dny“ – ukážu, co tam vidět, a naplánuju program po dnech.', btn: 'Otevřít Objevuj',
+  { id: 'explore', ico: '🧭', h: 'Objevuj', t: 'napiš město nebo „Lisabon na 3 dny“ – ukážu, co tam vidět, a naplánuji program po dnech.', btn: 'Otevřít Objevuj',
     used: (s, x) => Boolean(x.explore || (s.navUse && s.navUse.explore)), run: () => go('explore') },
   { id: 'now', ico: '📍', h: 'Na cestě', t: 'ulož si k cestě kód rezervace – od 2 dnů před odjezdem ho uvidíš nahoře na Přehledu s programem dne, i bez signálu.', btn: 'Přidat rezervaci',
     ok: (s, today) => Boolean(tipNext(s, today)), used: s => (s.trips || []).some(t => t && Array.isArray(t.refs) && t.refs.length),
@@ -1884,7 +1884,7 @@ function renderRecs() {
   // vynechané (ať je vidět proč tu nějaká země není)
   const foot = [hidden.unsafe ? `Doporučení vynechává ${hidden.unsafe} ${hidden.unsafe === 1 ? 'zemi' : hidden.unsafe <= 4 ? 'země' : 'zemí'}, před kterými MZV ČR varuje nebo kam doporučuje jen nezbytné cesty.` : '',
     hidden.mute.length ? `🙈 Vynechané kvůli Nezajímá mě: ${hidden.mute.join(', ')} – seznam upravíš přes ⋯ u cíle ve výsledcích hledání.` : '',
-    season ? 'Teploty jsou dlouhodobý průměr denních maxim u letiště (ne předpověď); teplotu moře Letsi nezná.' : '',
+    season ? 'Teploty jsou dlouhodobý průměr denních maxim u letiště (ne předpověď); teplotu moře neznám.' : '',
     SEASON[m] && SEASON[m].fail ? (navigator.onLine === false ? 'Bez připojení – pořadí jen podle sezóny, teploty doplním po připojení.' : 'Teploty se teď nenačetly – pořadí jen podle sezóny.') : ''].filter(Boolean);
   // po připojení teploty znovu (jinak by méně přesné pořadí zůstalo až do další změny filtru)
   if (SEASON[m] && SEASON[m].fail && window.Pwa && Pwa.whenOnline) Pwa.whenOnline('recs', () => { SEASON[m] = null; if (activeView === 'recommend') renderRecs(); });

@@ -420,7 +420,7 @@ test('scheduler: přetížený nebo nedostupný server (check → stop) – cykl
   const sched = A.scheduler({
     list: () => list, today: () => TODAY, now: () => now,
     sleep: async (ms) => { now += ms; await new Promise((r) => setImmediate(r)); },
-    // 503 „hledá pro hodně lidí“: kontrola selže a řekne stop (dřív se zkusilo všech 12, každé odmítnuté)
+    // 503 „hledám pro hodně lidí“: kontrola selže a řekne stop (dřív se zkusilo všech 12, každé odmítnuté)
     check: async (id) => { log.push(id); if (stop) { list.find((w) => w.id === id).tried = now; return 'stop'; } list.find((w) => w.id === id).checked = now; },
   });
   assert.equal(await sched.cycle(), 1);

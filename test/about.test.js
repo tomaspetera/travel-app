@@ -87,7 +87,7 @@ test('okno: zdroje dat, ukládání jen v prohlížeči, řazení, orientační 
   assert.doesNotMatch(html, /nic dalšího se k němu neukládá/);
   // hodnocení hotelů z TripAdvisoru: Letsi recenze neověřuje (§ 5a odst. 5 zákona o ochraně spotřebitele) – jen se
   // zapnutým Xotelem jako sources(); bez health a v čistém režimu (xotelo vypnuté) by slibovalo zdroj, který neběží
-  const ta = /Hodnocení a počet recenzí u hotelů přebírám z TripAdvisoru – recenze nesbírám a neověřuju, zda je psali skuteční hosté\./;
+  const ta = /Hodnocení a počet recenzí u hotelů přebírám z TripAdvisoru – recenze nesbírám a neověřuji, zda je psali skuteční hosté\./;
   const prov = (on) => ({ providers: [{ id: 'xotelo', enabled: on }, { id: 'travelpayouts', enabled: true }] });
   assert.match(A.html({ version: 'v', health: prov(true) }), ta);
   for (const hl of [null, prov(false), { providers: [] }]) assert.doesNotMatch(A.html({ version: 'v', health: hl }), /TripAdvisor/, JSON.stringify(hl));

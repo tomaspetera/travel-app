@@ -78,7 +78,7 @@
     return Promise.race([reader.read(), stall]).finally(() => clearTimeout(t));
   }
 
-  /* Přetížený server: 503 „ATLAS teď hledá pro hodně lidí najednou“ a 429 (limit z adresy) říkají v Retry-After, za kolik
+  /* Přetížený server: 503 „Teď hledám pro hodně lidí najednou“ a 429 (limit z adresy) říkají v Retry-After, za kolik
      sekund to jde znovu; 502–504 bez hlavičky posílá Render, když se server probouzí nebo nestíhá. Do té doby aplikace
      sama nehledá (radar po návratu, kontrola hlídaných cen) a „Zkusit znovu“ odpočítává – každý další pokus by dostal
      totéž odmítnutí a serveru, který nestíhá, jen přidal práci. */
@@ -429,7 +429,7 @@
       ? box('hotovo', 'Odkaz s\u00a0tvými věcmi mám zkopírovaný.', `${app ? `Teď přidej Letsi na plochu a\u00a0v\u00a0aplikaci odkaz vlož (krok\u00a04). Tady ${where} ti nic nezmizí.` : 'Otevři prohlížeč, vlož odkaz do adresního řádku a klepni na <b>Přenést sem</b>.'} <button type="button" class="ins-lnk" id="insXfer">Zkopírovat znovu</button>`)
       : st === 'hand' ? box('info', 'Odkaz se nepodařilo zkopírovat samo.', `Klepni do pole, vyber <b>Vybrat vše</b> a\u00a0pak <b>Kopírovat</b>.${app ? '' : ' V prohlížeči ho vlož do adresního řádku.'}`, `<input class="ins-ruc" id="insUrl" type="text" readonly value="${esc(url)}" aria-label="Odkaz s tvými věcmi">`)
         : st === 'file' ? box('info', 'Tvých věcí je na odkaz moc.', `Přenes je souborem zálohy: stáhni ho tady a ${app ? 'v aplikaci ho obnov (krok 4).' : 'v prohlížeči ho obnov v <b>Další → Záloha do souboru → Obnovit ze zálohy</b>.'}`, `<div class="ins-vol"><button type="button" class="ins-b1" id="insFile">${I('stahnout')} Stáhnout soubor zálohy</button></div>`)
-          : box('info', `Co máš uložené tady ${where}, ${app ? 'se do aplikace samo nepřenese' : 'v prohlížeči nebude'}.`, `${app ? 'Aplikace začne prázdná. ' : ''}Uloženo tady: <b>${stuff.replace(/(\d) /g, '$1\u00a0')}</b>${app ? ' – nic z\u00a0toho nezmizí.' : '. Zkopíruju odkaz s tvými věcmi – v prohlížeči ho vlož do adresního řádku.'}`,
+          : box('info', `Co máš uložené tady ${where}, ${app ? 'se do aplikace samo nepřenese' : 'v prohlížeči nebude'}.`, `${app ? 'Aplikace začne prázdná. ' : ''}Uloženo tady: <b>${stuff.replace(/(\d) /g, '$1\u00a0')}</b>${app ? ' – nic z\u00a0toho nezmizí.' : '. Zkopíruji odkaz s tvými věcmi – v prohlížeči ho vlož do adresního řádku.'}`,
             `<div class="ins-vol"><button type="button" class="ins-b1" id="insXfer">${I('sdilet')} Přenést ${app ? 'do aplikace' : 'do prohlížeče'}</button>${app ? '<button type="button" class="ins-b2" id="insSkip">Nepřenášet, začnu znovu</button>' : ''}</div>`, 'note');
     // krok 4 v aplikaci: iPad širší než 860 px (na šířku, 13" i na výšku) nemá spodní lištu ani Další – Přenést je vlevo
     // dole v panelu (#sideXfer z transfer.js), soubor zálohy tudy taky
@@ -449,7 +449,7 @@
       ['Tam klepni na <b>Nainstalovat</b>.', '', tile(I('stahnout'))],
     ];
     const foot = app ? (calm ? tip('napoveda', 'Hledej rovnou v aplikaci.', 'Co si v ní uložíš, zůstane v ní.') : '')
-        + (done ? '' : safari ? tip('info', 'Máš Letsi už na ploše?', 'Otevři ji odtamtud.') : tip('info', 'Nejde to?', `Otevři ${location.host} v Safari. <button type="button" class="ins-lnk" id="insAddr">Zkopírovat odkaz</button>`))
+        + (done ? '' : safari ? tip('info', 'Máš Letsi už na ploše?', 'Otevři Letsi z plochy.') : tip('info', 'Nejde to?', `Otevři ${location.host} v Safari. <button type="button" class="ins-lnk" id="insAddr">Zkopírovat odkaz</button>`))
         + (calm ? '<button type="button" class="ins-later" id="insLater">Teď ne</button>' : '')
       // Android: stránka rovnou v Chromu (intent – jen tahle adresa; bez Chromu zůstane tady). Uložené věci intent
       // nenese (#sync= v něm projít nejde – # začíná část Intent): dokud nejsou přenesené, je tlačítko jen bílé pod Přenést

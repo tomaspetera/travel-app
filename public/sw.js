@@ -163,7 +163,7 @@ const WAKE_JS = `(() => {
   };
   const go = () => {
     say('Probouzím se…', 'Server se právě restartuje nebo je chvíli nedostupný. Stránku ukážu, jakmile odpoví.', false);
-    slow = setTimeout(() => say('Ještě chvilku, dával jsem si šlofíka.', 'Po delší pauze se probouzím do minuty.', false), 20000);
+    slow = setTimeout(() => say('Ještě chvilku, byl to dlouhý šlofík.', 'Po delší pauze se probouzím do minuty.', false), 20000);
     end = setTimeout(() => stop('Probouzím se déle než obvykle.', 'Zkus to prosím znovu za chvíli.'), 150000);
     ask();
   };

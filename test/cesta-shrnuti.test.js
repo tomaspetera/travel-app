@@ -372,7 +372,7 @@ test('server s cenami hotelů (nebo neznámý stav): slib i chování jako dří
     await c.__els['#tfAuto'].onclick();
     assert.equal(t.step, 'stay');
     assert.equal(t.stay, null);
-    assert.match(sp(c.__els['#tripStep'].innerHTML), /Ceny hotelů tu nemám – vyber z ubytování v místě a doplň cenu\. Auto a program jsem zatím nechal\./);
+    assert.match(sp(c.__els['#tripStep'].innerHTML), /Ceny hotelů tu nemám – vyber z ubytování v místě a doplň cenu\. Auto a program zatím nechám\./);
   }
 });
 

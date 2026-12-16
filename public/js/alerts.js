@@ -585,7 +585,7 @@
         ? { kind: 'late', text: `${leftTxt(d)} a cena je nad obvyklou – čekání se spíš nevyplatí`, why: 'ušetřit se dá spíš jiným dnem nebo letištěm' }
         : { kind: 'late', text: `${leftTxt(d)} – čekání se už spíš nevyplatí`, why: 'ceny u nízkonákladovek se před odletem obvykle zvedají – jestli ti cena sedí, kup' };
     }
-    const aim = t ? `Letsi hlídá tvou cenu ${kc(t)}` : 'nastav si 🎯\u00a0cílovou cenu'; // 🎯 se neodtrhne od slova
+    const aim = t ? `hlídám tvou cenu ${kc(t)}` : 'nastav si 🎯\u00a0cílovou cenu'; // 🎯 se neodtrhne od slova
     if (!enough) return { kind: 'info', text: `Zatím sleduj${left}`, why: 'na radu z vývoje ceny je zatím málo kontrol' };
     // klesá: za týden levněji a teď nejníž (nebo se cena jinak moc nehýbe); levněji než před týdnem, ale nad nedávným
     // minimem o ≥ swing % = kolísá

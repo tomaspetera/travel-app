@@ -433,7 +433,7 @@ skriptu; tehdy zdroje bez mezipaměti – od 23. 10. ji skript zdrojům dává j
 - **Stejné hledání běží jednou pro všechny**: kdo pošle stejný dotaz, zatímco ještě běží, připojí se (dostane
   průběh i výsledek). Dotazy na aerolinky se sdílely už dřív (cache.wrap), teď i výpočet (1–3 s procesoru).
 - **Strop souběžných hledání** (`SEARCH_CONCURRENCY`, výchozí 4) a fronta (`SEARCH_QUEUE`, 20). Nad frontou
-  hned 503 „ATLAS teď hledá pro hodně lidí najednou – zkus to prosím za minutu“ (aplikace hlášku ukáže) místo pádu
+  hned 503 „Teď hledám pro hodně lidí najednou – zkus to prosím za minutu“ (aplikace hlášku ukáže) místo pádu
   pro všechny. Hledání ve frontě, jehož klient mezitím odešel, se vůbec nespustí a místo ve frontě nedrží.
   Sdílí se jen běžící hledání: skončí-li chybou, dostanou ji ti, kdo na něj čekali, a další stejné hledání se spustí znovu.
 - **Strop na adresu** (`SEARCH_PER_CLIENT`, výchozí 8): jedna adresa smí mít naráz nejvýš 8 rozběhnutých hledání
@@ -468,7 +468,7 @@ skriptu; tehdy zdroje bez mezipaměti – od 23. 10. ji skript zdrojům dává j
 ## Aplikace u přetíženého serveru (24. 10. 2026)
 
 Aplikace sama nic neopakovala ve smyčce, ale přetížení násobila: vracející se uživatel s 12 hlídanými cenami po odmítnutí
-radaru (503 „hledá pro hodně lidí“) poslal dalších 12 hledání po 4 s – všechna odmítnutá; „Zkontrolovat vše“ totéž;
+radaru (503 „hledám pro hodně lidí“) poslal dalších 12 hledání po 4 s – všechna odmítnutá; „Zkontrolovat vše“ totéž;
 každý návrat do aplikace nebo na Přehled hledal radar znovu. Teď (public/js/flights.js, alerts.js, pwa.js):
 - **Retry-After platí**: po 503 / 429 / 502–504 (Pwa.httpError – bez hlavičky 30 s) se do té doby samo nehledá – radar
   po návratu ukáže starší ceny s hláškou a **↻ Zkusit znovu za 58 s** (odpočet, pak aktivní), kontrola hlídaných cen
@@ -485,7 +485,7 @@ Vracející se uživatel (domov Praha, radar starší 2 h, 12 hlídaných), DEMO
 
 | odpověď serveru na hledání | hledání před | po |
 |---|---|---|
-| 503 „hledá pro hodně lidí“ (Retry-After 60), 5 návratů | 18 | **2** (radar, po minutě 1 hlídání) |
+| 503 „hledám pro hodně lidí“ (Retry-After 60), 5 návratů | 18 | **2** (radar, po minutě 1 hlídání) |
 | 429 strop na adresu (Retry-After 30), 3 návraty | 16 | **3** |
 | 502 HTML z Renderu na všechno, 3 návraty | 16 | **3** (fotky 5 → 1) |
 | 500 (chyba v kódu) / spojení odmítnuto, 3 návraty | 16 | 5 (bez odkladu – radar při návratu znovu) |
@@ -528,7 +528,7 @@ až po radaru), fotky (3–5 dotazů podle rychlosti odpovědí). Testy: `test/o
 ## Další kroky při růstu (zatím nestavět – až to bude potřeba)
 1. **Teď (Render zdarma, 1 instance)**: sledovat `/api/health` → `searches` (`readyHits` = ušetřená hledání, `staleHits`
    = radar hned ze staršího výsledku, `staleFailed` = nepovedené přepočty, `queued` = fronta) a `cache.trims`; v logu
-   Renderu 503 „hledá pro hodně lidí“. Nic placeného, žádná údržba navíc.
+   Renderu 503 „hledám pro hodně lidí“. Nic placeného, žádná údržba navíc.
 2. **Desítky lidí naráz → placený plán s 1 CPU / 2 GB** (Render Standard): `SEARCH_CONCURRENCY` 6–8, `SEARCH_QUEUE`
    40, `CACHE_SOFT_MB` ~1200, `SEARCH_RESULT_MB` 64; `SEARCH_RESULT_TTL` klidně 300 (ceny zdrojů platí 20–30 min).
    Bez dalších úprav kódu – jen proměnné prostředí. Výpočet hledání mimo hlavní vlákno (`worker_threads`, 1 vlákno

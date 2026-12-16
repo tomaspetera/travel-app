@@ -290,7 +290,7 @@ test('✕ v programu: přeplánování pošle dny ostatních míst (keep, jen dn
   await replan(); // jiné přeplánování (zájmy, tempo) – program se skládá celý
   assert.equal(bodies[1].keep, undefined);
   // ↩ Vrátit: místo zpátky (i vybrané) a bez keep – stejný dotaz jako před ✕, tedy stejný program
-  assert.match(toasts[0][0], /^Vyřazeno: Park Güell – program jsem upravil$/);
+  assert.match(toasts[0][0], /^Vyřazeno: Park Güell – upravuji program$/);
   toasts[0][3].run();
   assert.deepEqual([bodies[2].keep, bodies[2].exclude, bodies[2].include], [undefined, [], ['Q2']]);
   // program uložený pro jiné časy (změna spoje v průvodci): krok Program přeplánuje s místy ve svých dnech (keep celého
@@ -460,7 +460,7 @@ test('drobnosti: „varianta n/10“ u Jiné trasy, prázdný okruh, mapa bez po
   assert.ok(!T.routeHtml(ROUTE({ kind: 'train', variant: 1, station: { name: 'Vic', lat: 41.93, lon: 2.25, cc: 'ES' }, train: { googleUrl: 'https://www.google.com/maps/dir/?api=1' } }), BCN_C, '2026-10-12').includes('route-var'));
 
   const e3 = T.emptyHtml(3, 'city');
-  assert.match(e3, /V okruhu 3 km jsem nic zajímavého nenašel\./);
+  assert.match(e3, /V okruhu 3 km se nic zajímavého nenašlo\./);
   assert.match(e3, /data-rad="20">Zvětšit okruh na 20 km</, 'rovnou největší okruh – menší pak filtruje prohlížeč');
   assert.deepEqual([...e3.matchAll(/data-mode="(\w+)"/g)].map((m) => m[1]), ['day', 'bike', 'hike']);
   assert.match(T.emptyHtml(20, 'city'), /data-rad="100">Zvětšit okruh na 100 km</, 'z největšího okruhu ve městě místa v okolí do 100 km');
@@ -804,11 +804,11 @@ test('náhled cíle: karta (fotka, druh, jedna věta, anglicky se štítkem), po
   assert.equal((html.match(/class="dp-poi"/g) || []).length, 6);
   assert.ok(html.includes('Další 3 místa a 1 výlet do okolí najdeš v Objevuj.'));
   assert.ok(!P.previewHtml(items.slice(0, 6)).includes('dp-more'), 'všechno vidět – žádné „další“');
-  assert.ok(P.previewHtml([]).includes('Do 10 km od centra jsem nenašel nic'));
+  assert.ok(P.previewHtml([]).includes('Do 10 km od centra se nenašlo nic, co by stálo za zmínku'));
   P._t.ex.radius = 20;
   assert.ok(P.previewHtml([], 20).includes('Do 20 km od centra'), 'okruh dotazu = zvolený okruh Objevuj');
   P._t.ex.radius = 10;
-  assert.ok(P.previewHtml([PV('Výlet', 1, null, { category: 'daytrip' })]).includes('nenašel nic'));
+  assert.ok(P.previewHtml([PV('Výlet', 1, null, { category: 'daytrip' })]).includes('Do 10 km od centra se nenašlo nic'));
 });
 
 test('náhled cíle: stejný dotaz na místa jako výchozí seznam Objevuj (sdílená mezipaměť serveru), znovu bez dotazu, bez sítě v testu', async () => {
@@ -930,7 +930,7 @@ test('náhled cíle se zapamatovaným okruhem 3 km: ukáže a spočítá jen mí
   assert.ok(names.every((n) => city.some((x) => x.name === n)), 'každé místo z náhledu je v Objevuj');
   assert.equal(shown.length - city.length, 1);
   // nic do 3 km: hláška řekne zvolený okruh, ne načtených 10 km
-  assert.ok(P.previewHtml(items.slice(8), 10).includes('Do 3 km od centra jsem nenašel nic'));
+  assert.ok(P.previewHtml(items.slice(8), 10).includes('Do 3 km od centra se nenašlo nic'));
   // zvolený okruh nad načteným (zvětšený mezitím v Objevuj): náhled slíbí jen to, co načetl
   X.radius = 20;
   assert.ok(P.previewHtml([], 10).includes('Do 10 km od centra'));

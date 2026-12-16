@@ -314,7 +314,7 @@
   // - hledá se: v #progress je .progress-card bez .done (renderProgress: details.progress-card.run při startu, details.progress-card.part
   //   s průběžnými výsledky); po dohledání details.progress-card.done;
   // - chyba hledání: #progress .note.bad (výpadek zdroje, server neodpovídá; i s průběžnými výsledky);
-  // - prázdný výsledek: #results .empty-res („Nic jsem nenašel“ i „Filtrům nic neodpovídá“ – v obou není co ukázat);
+  // - prázdný výsledek: #results .empty-res („Žádný let se nenašel“ i „Filtrům nic neodpovídá“ – v obou není co ukázat);
   // - nalezené nabídky: v hlavičce výsledků „nejlevněji <b class="good">2 238 Kč</b>“ (#results .res-head b.good) –
   //   to je nejlevnější cena celého hledání bez ohledu na řazení a filtry, proto k ní patří slunce.
   var CENA = '#results .res-head b.good';

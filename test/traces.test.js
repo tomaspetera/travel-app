@@ -375,7 +375,7 @@ test('aplikace: karta souhlasu až od další návštěvy, obě tlačítka stejn
   assert.doesNotMatch(card, /setItem/, 'volbu zapisuje jen Count.consent po klepnutí');
   assert.match(app, /if \(el\.hidden\) return helpCard\(el\);/);
   assert.match(app, /helpSwitch\(\$\('#moreHelp'\)\);/);
-  assert.match(app, /toast\(on \? 'Zapnuto\. Díky, že pomáháš!' : 'Vypnuto\. Záznam téhle návštěvy jsem smazal\.'\)/);
+  assert.match(app, /toast\(on \? 'Zapnuto\. Díky, že pomáháš!' : 'Vypnuto\. Záznam téhle návštěvy je smazaný\.'\)/);
   assert.match(read('public/js/about.js'), /helpSwitch\(document\.querySelector\('#abHelp'\)\)/);
   // ostatní volají vždy s pojistkou (starší count.js v otevřené záložce deep nemá)
   for (const f of ['app.js', 'flights.js', 'trip.js', 'places.js']) {

@@ -191,9 +191,9 @@
     country: ['Poprvé to trvá obvykle 5–15 s, příště je hned.', 'Pořád načítám – Wikivoyage a Wikidata odpovídají pomalu. Příště už to bude hned.'],
     train: ['Nádraží v okolí se poprvé hledají obvykle 20–40 s.', 'Pořád hledám – nádraží se z Wikidat načítají pomalu, někdy i přes půl minuty. Příště už to bude rychlejší.'],
     route: ['', 'Trvá to déle než obvykle – plánovač tras (BRouter) nebo server odpovídá pomalu. Zkouším to dál.'],
-    hikes: ['Hledám cíle, starty túr a trasy na každý den – poprvé to trvá obvykle 10–40 s.', 'Pořád plánuju – trasy z BRouteru jdou po jedné a Wikidata u nového místa odpovídají pomalu. Příště už to bude rychlejší.'],
+    hikes: ['Hledám cíle, starty túr a trasy na každý den – poprvé to trvá obvykle 10–40 s.', 'Pořád plánuji – trasy z BRouteru jdou po jedné a Wikidata u nového místa odpovídají pomalu. Příště už to bude rychlejší.'],
   };
-  const WAIT_LEAD = { list: 'Hledám zajímavá místa kolem:', city: 'Skládám program…', trips: 'Hledám cíle výletů…', train: 'Hledám nádraží a trasu…', route: 'Plánuju trasu…', hikes: 'Plánuju túru na každý den…',
+  const WAIT_LEAD = { list: 'Hledám zajímavá místa kolem:', city: 'Skládám program…', trips: 'Hledám cíle výletů…', train: 'Hledám nádraží a trasu…', route: 'Plánuji trasu…', hikes: 'Plánuji túru na každý den…',
     far: 'Hledám nejzajímavější místa v okolí…', country: 'Hledám to nejlepší v zemi…' };
   const waitHtml = (kind, slow, label, note) => `<div class="loading-row ex-busy" role="status"><span class="spin dark"></span><div><b>${esc(kind === 'list' ? `${WAIT_LEAD.list} ${label}…` : WAIT_LEAD[kind])}</b>${
     (note || WAIT[kind][slow ? 1 : 0]) ? `<div class="ex-wait">${esc(note || WAIT[kind][slow ? 1 : 0])}</div>` : ''}</div></div>`;
@@ -904,7 +904,7 @@
     st.exclude.add(id); st.must.delete(id);
     st.keep = keptDays(plan, id);
     replan();
-    toast(`Vyřazeno${name ? `: ${name}` : ''} – program jsem upravil`, '', 6000, { label: '↩ Vrátit', run: () => { st.exclude.delete(id); if (was) st.must.add(id); replan(); } });
+    toast(`Vyřazeno${name ? `: ${name}` : ''} – upravuji program`, '', 6000, { label: '↩ Vrátit', run: () => { st.exclude.delete(id); if (was) st.must.add(id); replan(); } });
   }
   /** ✕ u zastávky výletu: vyřadit a naplánovat znovu – s hláškou ↩ Vrátit jako u programu (dřív se cíl smazal potichu). */
   function tripDropUndo(id, plan, replan) {
@@ -912,7 +912,7 @@
     const name = plan && Array.isArray(plan.days) ? (plan.days.flatMap(d => d.stops || []).find(x => x.id === id) || {}).name : '';
     ex.tripEx.add(id); ex.tripMust.delete(id);
     replan();
-    toast(`Vyřazeno${name ? `: ${name}` : ''} – výlety jsem upravil`, '', 6000, { label: '↩ Vrátit', run: () => { ex.tripEx.delete(id); if (was) ex.tripMust.add(id); replan(); } });
+    toast(`Vyřazeno${name ? `: ${name}` : ''} – upravuji výlety`, '', 6000, { label: '↩ Vrátit', run: () => { ex.tripEx.delete(id); if (was) ex.tripMust.add(id); replan(); } });
   }
   function plannerControls(st) {
     // zájmy nejsou filtr – vybraná místa dostanou v programu přednost; „on“ s barvou a aria-pressed, ať je vidět, co platí
@@ -1293,7 +1293,7 @@
       if (my !== exSeq) return;
       const cities = (data.city || []).filter(okPt);
       const cap = cities.find(x => [c.capCs, c.cap].some(n => n && foldName(n) === foldName(x.name))) || cities[0] || (data.dest || []).filter(okPt)[0];
-      if (!cap) { deep('ex_empty_country', cc); if (body && body.isConnected) body.innerHTML = '<div class="empty">Pro tuhle zemi jsem nic nenašel – napiš do hledání nahoře konkrétní město nebo místo.</div>'; return; }
+      if (!cap) { deep('ex_empty_country', cc); if (body && body.isConnected) body.innerHTML = '<div class="empty">Pro tuhle zemi se nic nenašlo – napiš do hledání nahoře konkrétní město nebo místo.</div>'; return; }
       p = { label: cap.name, lat: cap.lat, lon: cap.lon };
       data = { ...data, ...Object.fromEntries(C_GROUPS.map(([g]) => [g, (data[g] || []).map(x => (okPt(x) ? { ...x, distanceKm: Math.round(kmBetween([p.lon, p.lat], [x.lon, x.lat])) } : x))])) };
     }
@@ -1332,7 +1332,7 @@
       let down = false;
       const s = await smartPlace(it.label).catch(e => { down = Boolean(e && e.down); return null; });
       b.disabled = false;
-      if (s) openOther(s); else toast(down ? 'Místa teď nejde dohledat – zkontroluj připojení a zkus to znovu' : `Místo „${it.label}“ jsem nenašel – napiš ho do hledání`, 'err');
+      if (s) openOther(s); else toast(down ? 'Místa teď nejde dohledat – zkontroluj připojení a zkus to znovu' : `Místo „${it.label}“ se nenašlo – napiš ho do hledání`, 'err');
     });
     // ✨ příklady vět: vepsat do hledání a spustit jako Enter (místo, druh plánu, dny)
     $$('[data-extry]', root).forEach(b => b.onclick = () => { const q = $('#exQ', root); q.value = EX_TRY[+b.dataset.extry]; q.focus(); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
@@ -1701,7 +1701,7 @@
     ensureUi();
     const r = Math.min(km, cityKm(ex.radius));
     const all = inRadius((items || []).filter(x => x && x.name), r), list = previewPick(all);
-    if (!list.length) return `<div class="faint dp-none">Do ${r} km od centra jsem nenašel nic, co by stálo za zmínku – zkus v Objevuj větší okruh nebo výlety do okolí.</div>`;
+    if (!list.length) return `<div class="faint dp-none">Do ${r} km od centra se nenašlo nic, co by stálo za zmínku – zkus v Objevuj větší okruh nebo výlety do okolí.</div>`;
     const trips = all.filter(x => x.category === 'daytrip').length;
     const more = moreTxt(all.length - trips - list.length, trips);
     return `<div class="dp-sl">${list.map(previewCard).join('')}</div>${more ? `<div class="faint dp-more">${esc(more)}</div>` : ''}`;
@@ -1755,7 +1755,7 @@
       const wc = px && (px.cw ? px.cw.cc : wholeCountryOf(px));
       const catTxt = px && px.cw ? ` · ${(CC_CATS.find(c => c[0] === px.cw.cat) || ['', ''])[1]}` : '';
       dd.innerHTML = wc ? `<div class="pi-opt pi-smart on" data-smart="1"><span class="pi-flag">${flag(wc)}</span><span class="pi-t"><b>${esc(countryCs(wc))} – celá země${esc(catTxt)}</b><small>klepni nebo Enter – města, další cíle, UNESCO a národní parky</small></span><span class="pi-type">země</span></div>`
-        : px ? `<div class="pi-opt pi-smart on" data-smart="1"><span class="pi-flag">${ikona('kompas')}</span><span class="pi-t"><b>${esc([px.place ? `📍 ${smartNames.get(px.place) || px.place}` : `📍 ${ex.place.label}`, ...px.chips].join(' · '))}</b><small>klepni nebo Enter – najdu místo a naplánuju</small></span><span class="pi-type">plánovat</span></div>`
+        : px ? `<div class="pi-opt pi-smart on" data-smart="1"><span class="pi-flag">${ikona('kompas')}</span><span class="pi-t"><b>${esc([px.place ? `📍 ${smartNames.get(px.place) || px.place}` : `📍 ${ex.place.label}`, ...px.chips].join(' · '))}</b><small>klepni nebo Enter – najdu místo a naplánuji</small></span><span class="pi-type">plánovat</span></div>`
         : sugHtml(sugs, act, err);
       dd.hidden = false;
       // nenalezené místo: otázka pod hledáním, ne v nabídce – ta se při klepnutí jinam zavře a otázka by zmizela pod prstem
@@ -1779,7 +1779,7 @@
       if (my !== smartSeq) return;
       // ✨ věta v Objevuj zvlášť od sentence_* v Letech; výpadek sítě není nepochopená věta
       if (!down) deep(s ? 'ex_smart_ok' : 'ex_smart_miss');
-      if (!s) { dd.innerHTML = `<div class="pi-empty">${down === 'offline' ? 'Jsi offline – místo půjde dohledat po připojení k internetu' : down ? 'Místa teď nejde dohledat – zkontroluj připojení a zkus to znovu' : `Místo „${esc(px.place)}“ jsem nenašel – zkus jen jeho název`}</div>`; if (!down) exNotFound(q.closest('.ex-search'), q.value.trim()); return; }
+      if (!s) { dd.innerHTML = `<div class="pi-empty">${down === 'offline' ? 'Jsi offline – místo půjde dohledat po připojení k internetu' : down ? 'Místa teď nejde dohledat – zkontroluj připojení a zkus to znovu' : `Místo „${esc(px.place)}“ se nenašlo – zkus jen jeho název`}</div>`; if (!down) exNotFound(q.closest('.ex-search'), q.value.trim()); return; }
       dd.hidden = true; q.blur();
       exploreApply(px, s);
       const note = capitalNote(s); if (note) toast(note, '', 5000);
@@ -2027,7 +2027,7 @@
     const listHtml = (st && st.err ? errHtml(`${catName} se nepodařilo načíst`, st.err, 'exCRetry') : '')
       + sections.map(sec).join('')
       + (busy ? `<div class="loading-row ex-busy" role="status"><span class="spin dark"></span><div><b>Hledám ${esc(lbl)}…</b><div class="ex-wait">Poprvé to trvá obvykle 3–15 s, příště je hned.</div></div></div>`
-        : !all.length && !(st && st.err) ? '<div class="empty">K tomu jsem tu nic nenašel – zkus jinou kategorii.</div>' : '');
+        : !all.length && !(st && st.err) ? '<div class="empty">K tomu se tu nic nenašlo – zkus jinou kategorii.</div>' : '');
     const chips = `<div class="ex-ccats" role="group" aria-label="Co hledáš?"><span class="ex-ccats-l">Co hledáš?</span>${CC_CATS.map(([id, l]) => `<button type="button" class="fchip${id === cat ? ' on' : ''}" data-ccat="${id}" aria-pressed="${id === cat}">${esc(l)}</button>`).join('')}</div>`;
     const lastKm = ex.lastKm || 10;
     body.innerHTML = `${d.demo ? '<div class="note warn" style="margin-bottom:12px">⚠️ <div><b>DEMO data</b> – místa jsou vymyšlená.</div></div>' : ''}
@@ -2185,7 +2185,7 @@
       trip.note ? `<div class="note info" style="margin-bottom:10px">ℹ️ <div>${esc(trip.note)}</div></div>` : '',
       trip.degraded ? '<div class="faint" style="font-size:12px;margin-bottom:8px">Část popisů se nenačetla – zkus to za chvíli znovu.</div>' : '',
     ].join('');
-    if (!trip.days.length) return head + '<div class="empty" style="padding:18px">V okolí jsem nenašel vhodné cíle výletů.</div>';
+    if (!trip.days.length) return head + '<div class="empty" style="padding:18px">V okolí se nenašly vhodné cíle výletů.</div>';
     const origin = centerQ(center);
     const transit = trip.transport === 'transit';
     const days = trip.days.map((d, i) => {
@@ -2520,7 +2520,7 @@
     arrival: 'Den příjezdu – na túru už není čas: procházka po okolí a odpočinek.',
     departure: 'Den odjezdu – na túru není čas: krátká procházka a cesta domů.',
     rest: 'Volno – odpočinek.',
-    nogoal: 'Volný den – další cíl túry v okolí jsem nenašel. Zopakuj nejhezčí túru, nebo si vyber z dalších cílů níže.',
+    nogoal: 'Volný den – další cíl túry se v okolí nenašel. Zopakuj nejhezčí túru, nebo si vyber z dalších cílů níže.',
   };
   const kmTxt = x => `${num(x)} km`;
   /** Túry ze serveru (api/hikeplan) ve tvaru plánu (kind 'hike') – Objevuj, krok Program i ⚡ Poskládej v průvodci Cestou. */
@@ -2556,7 +2556,7 @@
   }
   function foodTxt(h) {
     if (h.food === null || h.food === undefined) return '🍽️ Občerstvení po cestě teď nevím – chaty a restaurace ověř v Mapy.com; vezmi si svačinu a pití.';
-    if (!h.food.length) return h.estimate ? '🍽️ U cíle jsem chatu ani restauraci nenašel – vezmi si svačinu a pití.' : '🍽️ Po cestě jsem chatu ani restauraci nenašel – vezmi si svačinu a pití.';
+    if (!h.food.length) return h.estimate ? '🍽️ U cíle se nenašla chata ani restaurace – vezmi si svačinu a pití.' : '🍽️ Po cestě se nenašla chata ani restaurace – vezmi si svačinu a pití.';
     return `🍽️ ${h.estimate ? 'U cíle' : 'Po cestě'}: ${h.food.map(f => `${FOOD_ICON[f.kind] || '🍽️'} ${esc(f.name)}${h.estimate ? '' : ` <span class="faint">(${kmTxt(f.km)})</span>`}`).join(' · ')}`;
   }
   function startTxt(h, fromBase) {
@@ -2682,7 +2682,7 @@
   const curKey = () => (ex.mode === 'bike' ? (ex.bike.kind === 'train' ? 'train' : 'bike') : ex.mode === 'hike' ? (ex.hike.kind === 'days' ? 'hikes' : 'hike')
     : ex.mode === 'day' || ex.mode === 'loop' ? tripKey(ex.mode, ex.transport) : 'city');
   const keyKind = key => (key === 'city' ? 'city' : key === 'train' ? 'train' : key === 'hikes' ? 'hikes' : key === 'bike' || key === 'hike' ? 'route' : 'trips');
-  const BTN_BUSY = { city: 'Skládám…', trips: 'Hledám cíle výletů…', train: 'Hledám nádraží a trasu…', route: 'Plánuju trasu…', hikes: 'Plánuju túry…' };
+  const BTN_BUSY = { city: 'Skládám…', trips: 'Hledám cíle výletů…', train: 'Hledám nádraží a trasu…', route: 'Plánuji trasu…', hikes: 'Plánuji túry…' };
   const KEPT = { city: 'Níže je předchozí program.', trips: 'Níže jsou předchozí výlety.', train: 'Níže zůstává předchozí trasa.', route: 'Níže zůstává předchozí trasa.', hikes: 'Níže zůstávají předchozí túry.' };
   // Čekání ve výsledku: řádek se spinnerem nahoře (po SLOW_MS s vysvětlením), dosavadní výsledek pod ním zešedne.
   function showBusy() {
@@ -2706,10 +2706,10 @@
   // (nejzajímavější místa v okolí) a u programu ve městě tip na režimy, které fungují i bez památek v okolí.
   const MAX_R = RADII.at(-1);
   const nextR = r => (typeof r !== 'number' ? null : r < CITY_KM ? CITY_KM : r < MAX_R ? MAX_R : null);
-  const emptyHtml = (radius, mode) => `<div class="empty" style="padding:26px 12px">V okruhu ${radius} km jsem nic zajímavého nenašel.${
+  const emptyHtml = (radius, mode) => `<div class="empty" style="padding:26px 12px">V okruhu ${radius} km se nic zajímavého nenašlo.${
     nextR(radius) ? `<div style="margin-top:12px"><button type="button" class="btn sm" data-rad="${nextR(radius)}">Zvětšit okruh na ${nextR(radius)} km</button></div>` : ''}${
     mode === 'city' ? altModesHtml() : ''}</div>`;
-  const altModesHtml = () => `<div class="ex-alt"><span>I tady naplánuju:</span>${MODES.filter(([id]) => ['day', 'bike', 'hike'].includes(id)).map(([id, l]) => `<button type="button" class="fchip" data-mode="${id}">${l}</button>`).join('')}</div>`;
+  const altModesHtml = () => `<div class="ex-alt"><span>I tady naplánuji:</span>${MODES.filter(([id]) => ['day', 'bike', 'hike'].includes(id)).map(([id, l]) => `<button type="button" class="fchip" data-mode="${id}">${l}</button>`).join('')}</div>`;
   // Program ve městě bez jediného místa: větší okruh pomůže jen pod CITY_KM (program bere místa nejvýš do něj), jinak jiný režim.
   const planEmptyHtml = radius => `<div class="empty" style="padding:18px 12px">Program není z čeho sestavit – v okruhu ${cityKm(radius)} km nejsou žádná místa.${
     typeof radius === 'number' && radius < CITY_KM ? `<div style="margin-top:12px"><button type="button" class="btn sm" data-rad="${CITY_KM}">Zvětšit okruh na ${CITY_KM} km</button></div>` : ''}${altModesHtml()}</div>`;
