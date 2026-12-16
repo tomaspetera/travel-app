@@ -6395,8 +6395,9 @@
     const tpOn = on('travelpayouts'), liteOn = on('liteapi'), xoOn = on('xotelo'), staysOn = liteOn || xoOn;
     // Xotelo po chybách (429, odmítá dotazy, výpadek) na chvíli vynechané – ne „✓ zapnuté“
     const xoBlocked = health && health.providers.find(p => p.id === 'xotelo' && p.enabled && p.blocked);
-    const title = tpOn ? (staysOn ? 'Zdroje cen jsou zapnuté' : 'Hotely s cenou přímo v Letsi') : `Zapnout všechny aerolinky${staysOn ? '' : ' a hotely'}`;
-    const sub = tpOn ? (staysOn ? 'aerolinky i hotely' : 'volitelné – bez toho funguje všechno, hotel jen vybereš u partnerů') : `easyJet, Vueling, Lufthansa, Emirates, Qatar, Turkish…${staysOn ? '' : ' + hotely s hodnocením'} – zdarma, asi 5 minut`;
+    // hotely návod nezapíná (liteNote níž) – nadpis je neslibuje
+    const title = tpOn ? (staysOn ? 'Zdroje cen jsou zapnuté' : 'Hotely s cenou přímo v Letsi') : 'Zapnout všechny aerolinky';
+    const sub = tpOn ? (staysOn ? 'aerolinky i hotely' : 'volitelné – bez toho funguje všechno, hotel jen vybereš u partnerů') : 'easyJet, Vueling, Lufthansa, Emirates, Qatar, Turkish… – zdarma, asi 5 minut';
     // místo kroků k LiteAPI jen proč ne: licence LiteAPI je jen k rezervacím přes LiteAPI a hledání nad poměr 5000:1
     // smí Nuitée účtovat – ostrý klíč jen s white-labelem po rozhodnutí majitele (README, Ceny hotelů)
     const liteNote = `<p class="muted" style="font-size:13px;margin:8px 0">Ceny hotelů jsou v čistém režimu vypnuté záměrně kvůli podmínkám zdrojů – LiteAPI jde jen s rezervací přes white-label a až po rozhodnutí majitele (viz <a href="https://github.com/tomaspetera/travel-app/blob/main/README.md#ceny-hotelů" target="_blank" rel="noopener">README</a>).</p>`;

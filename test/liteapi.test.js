@@ -174,6 +174,7 @@ test('LiteAPI v návodu a dokumentaci: žádné kroky k ostrému klíči, „zda
   const guide = fl.slice(fl.indexOf('function showTpGuide()'), fl.indexOf('window.showSetupGuide ='));
   assert.ok(guide.length > 1000, 'návod nalezen');
   assert.doesNotMatch(guide, /dashboard\.liteapi\.travel|za hledání se neplatí|stačí ji odebrat|LITEAPI_KEY/);
+  assert.doesNotMatch(guide, /' a hotely'|\+ hotely s hodnocením/, 'nadpis neslibuje zapnutí hotelů, které návod nepopisuje');
   assert.match(guide, /Ceny hotelů jsou v čistém režimu vypnuté záměrně kvůli podmínkám zdrojů – LiteAPI jde jen s rezervací přes white-label a až po rozhodnutí majitele \(viz <a href="https:\/\/github\.com\/tomaspetera\/travel-app\/blob\/main\/README\.md#ceny-hotelů" target="_blank" rel="noopener">README<\/a>\)\./);
   for (const f of ['README.md', '.env.example', 'render.yaml', 'server/providers/stays/liteapi.js']) {
     assert.doesNotMatch(read(f), /neplatí se nic|placenou verzi stačí|[Kk]líč zdarma na liteapi|\*\*zdarma\*\* klíč z \[liteapi|bez něj ceny hotelů\s+(#\s+)?z TripAdvisoru/, f);
