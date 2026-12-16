@@ -837,15 +837,18 @@ test('/api/health: zdroj ubytování Xotelo (id, název, zapnuto, kind stays, č
   for (const key of ['sand_x', 'sandbox_x']) {
     await withConfig({ mock: false, liteapiKey: key, liteapiWhitelabel: WL, xotelo: true }, () => {
       assert.deepEqual([st('liteapi').enabled, st('xotelo').enabled], [false, true]);
-      assert.match(st('liteapi').hint, /Testovací klíč.*TripAdvisor.*Ostrý klíč \(prod_…\) jde jen s white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele\.$/);
+      assert.match(st('liteapi').hint, /^Testovací klíč LiteAPI \(sand_… \/ sandbox_…\).*TripAdvisor.*Ostrý klíč \(prod_…\) jde jen s white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele\.$/);
       assert.doesNotMatch(st('liteapi').hint, /zapne skutečné/);
     });
   }
-  // ostrý klíč bez white-labelu nebo klíč v cizím tvaru: vypnuto a hint řekne proč (Xotelo dál dává ceny)
-  for (const [key, wl] of [['prod_x', ''], ['x7f3k2', WL]]) {
+  // ostrý klíč bez white-labelu, nebo klíč v cizím tvaru (i s white-labelem, třeba s mezerou na začátku): vypnuto a hint
+  // řekne skutečný důvod (Xotelo dál dává ceny)
+  const NO_WL = /^Klíč LiteAPI se nepoužije: podmínky LiteAPI počítají s rezervací přes LiteAPI, takže ostrý klíč \(prod_…\) jde jen s white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele – ceny hotelů dává TripAdvisor přes Xotelo$/;
+  const SHAPE = /^Klíč LiteAPI má neznámý tvar \(ostrý začíná prod_…, testovací sand_… nebo sandbox_…\) a nepoužije se – ceny hotelů dává TripAdvisor přes Xotelo$/;
+  for (const [key, wl, why] of [['prod_x', '', NO_WL], ['x7f3k2', WL, SHAPE], [' prod_x', WL, SHAPE], ['x7f3k2', '', SHAPE]]) {
     await withConfig({ mock: false, liteapiKey: key, liteapiWhitelabel: wl, xotelo: true }, () => {
       assert.deepEqual([st('liteapi').enabled, st('xotelo').enabled, st('xotelo').hint], [false, true, null], key);
-      assert.match(st('liteapi').hint, /^Klíč LiteAPI se nepoužije: podmínky LiteAPI počítají s rezervací přes LiteAPI, takže ostrý klíč \(prod_…\) jde jen s white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele – ceny hotelů dává TripAdvisor přes Xotelo$/, key);
+      assert.match(st('liteapi').hint, why, `${key} ${wl}`);
     });
   }
   await withConfig({ mock: false, liteapiKey: '', xotelo: false }, () => {

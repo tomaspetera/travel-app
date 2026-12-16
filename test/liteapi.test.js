@@ -149,7 +149,7 @@ test('ubytování na dalších místech trasy: země podle polohy, anglický ná
   }
 });
 
-test('pojistka klíče LiteAPI: testovací sand_/sandbox_, ostrý prod_ jen s white-labelem, jiný klíč nikdy', async () => {
+test('pojistka klíče LiteAPI: testovací sand_/sandbox_, ostrý prod_ jen s white-labelem (ne ze samých mezer), jiný klíč nikdy', async () => {
   const { liteapiTestKey, liteapiLive } = await import('../server/providers/stays/index.js');
   const prev = { key: config.liteapiKey, wl: config.liteapiWhitelabel };
   const WL = 'atlas.nuitee.link';
@@ -163,21 +163,50 @@ test('pojistka klíče LiteAPI: testovací sand_/sandbox_, ostrý prod_ jen s wh
       Object.assign(config, { liteapiKey: key, liteapiWhitelabel: wl });
       assert.deepEqual([liteapiTestKey(), liteapiLive(), liteapi.testData()], [isTest, live, isTest], `${key || '(bez klíče)'} ${wl || 'bez white-labelu'}`);
     }
+    // LITEAPI_WHITELABEL ze samých mezer (překlep na Renderu) = bez white-labelu: ostrý klíč se nepoužije (bez ořezu
+    // by LiteAPI běželo s odkazem na rezervaci „https:// /hotels/…“)
+    const prevEnv = process.env.LITEAPI_WHITELABEL;
+    process.env.LITEAPI_WHITELABEL = '  ';
+    try {
+      const { config: c } = await import('../server/config.js?wl=mezery');
+      Object.assign(config, { liteapiKey: 'prod_x', liteapiWhitelabel: c.liteapiWhitelabel });
+      assert.deepEqual([c.liteapiWhitelabel, liteapiLive()], ['', false]);
+    } finally {
+      if (prevEnv === undefined) delete process.env.LITEAPI_WHITELABEL;
+      else process.env.LITEAPI_WHITELABEL = prevEnv;
+    }
   } finally {
     Object.assign(config, { liteapiKey: prev.key, liteapiWhitelabel: prev.wl });
   }
 });
 
-test('LiteAPI v návodu a dokumentaci: žádné kroky k ostrému klíči, „zdarma“ ani rada vypnout čistý režim', () => {
+test('LiteAPI v návodu a dokumentaci: žádné kroky k ostrému klíči, „zdarma“ ani rada vypnout čistý režim; bez cen hotelů nadpis hotely neslibuje', () => {
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
   const fl = read('public/js/flights.js');
   const guide = fl.slice(fl.indexOf('function showTpGuide()'), fl.indexOf('window.showSetupGuide ='));
   assert.ok(guide.length > 1000, 'návod nalezen');
-  assert.doesNotMatch(guide, /dashboard\.liteapi\.travel|za hledání se neplatí|stačí ji odebrat|LITEAPI_KEY/);
-  assert.doesNotMatch(guide, /' a hotely'|\+ hotely s hodnocením/, 'nadpis neslibuje zapnutí hotelů, které návod nepopisuje');
+  // ani jinými slovy: žádná adresa LiteAPI, „neplatí“, proměnná LITEAPI_KEY ani rada kolem XOTELO=off
+  assert.doesNotMatch(guide, /liteapi\.travel|neplatí|stačí ji odebrat|LITEAPI_KEY|XOTELO/);
+  // návod vykreslený podle /api/health: bez cen hotelů (letsi.cz: Travelpayouts ano, Xotelo i LiteAPI ne) nadpis
+  // ani podnadpis hotely neslibují; věta o záměrně vypnutých cenách jen tam, ne vedle „✓ Zapnuté“ s Xotelem
+  const show = (...on) => {
+    let html = '';
+    const health = { providers: ['travelpayouts', 'xotelo', 'liteapi'].map((id) => ({ id, enabled: on.includes(id) })) };
+    new Function('health', 'modalOpen', 'ico', 'ikona', 'esc', 'srcOkHtml', `${guide}\nshowTpGuide();`)(health, (h) => { html = h; }, () => '', () => '', String, () => '');
+    const [, title, sub] = /<h2[^>]*>([^<]*)<\/h2><div[^>]*>([^<]*)<\/div>/.exec(html);
+    return { hero: `${title} / ${sub}`, html };
+  };
+  for (const on of [['travelpayouts'], []]) {
+    assert.doesNotMatch(show(...on).hero, /hotely|s cenou/i, `nadpis (zapnuté: ${on.join() || 'nic'})`);
+    assert.match(show(...on).html, /Ceny hotelů jsou v čistém režimu vypnuté záměrně/);
+  }
+  assert.equal(show('travelpayouts').hero, 'Ceny letů jsou zapnuté / hotel vybereš u partnerů');
+  const xo = show('travelpayouts', 'xotelo').html;
+  assert.match(xo, /✓ <div><b>Zapnuté, bez klíče<\/b>/);
+  assert.doesNotMatch(xo, /LiteAPI|vypnuté záměrně/, 'se zapnutým Xotelem jen potvrzení');
   assert.match(guide, /Ceny hotelů jsou v čistém režimu vypnuté záměrně kvůli podmínkám zdrojů – LiteAPI jde jen s rezervací přes white-label a až po rozhodnutí majitele \(viz <a href="https:\/\/github\.com\/tomaspetera\/travel-app\/blob\/main\/README\.md#ceny-hotelů" target="_blank" rel="noopener">README<\/a>\)\./);
   for (const f of ['README.md', '.env.example', 'render.yaml', 'server/providers/stays/liteapi.js']) {
-    assert.doesNotMatch(read(f), /neplatí se nic|placenou verzi stačí|[Kk]líč zdarma na liteapi|\*\*zdarma\*\* klíč z \[liteapi|bez něj ceny hotelů\s+(#\s+)?z TripAdvisoru/, f);
+    assert.doesNotMatch(read(f), /neplatí se nic|placenou verzi stačí|[Kk]líč zdarma na liteapi|\*\*zdarma\*\* klíč z \[liteapi|bez něj ceny hotelů\s+(#\s+)?z TripAdvisoru|dashboard\.liteapi\.travel/, f);
   }
   // podmínky LiteAPI, na které pojistka stojí: README (oddíl Ceny hotelů) i .env.example s odkazem na ceník Nuitée
   const ceny = read('README.md').split('## Ceny hotelů')[1].split('\n## ')[0];

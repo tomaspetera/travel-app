@@ -75,8 +75,9 @@ export const config = {
   // Hotely s cenou a hodnocením (liteapi.travel): testovací sand_…/sandbox_… se v ostrém provozu nepoužije,
   // ostrý prod_… jen s LITEAPI_WHITELABEL (stays/index.js liteapiLive).
   liteapiKey: env.LITEAPI_KEY || '',
-  // White-label rezervační stránka LiteAPI (např. moje.nuitee.link) – bez ní se ostrý klíč nepoužije.
-  liteapiWhitelabel: env.LITEAPI_WHITELABEL || '',
+  // White-label rezervační stránka LiteAPI (např. moje.nuitee.link) – bez ní se ostrý klíč nepoužije. Ořezaná: samé
+  // mezery by pojistkou prošly a odkaz na rezervaci by byl „https:// /hotels/…“.
+  liteapiWhitelabel: (env.LITEAPI_WHITELABEL || '').trim(),
   // Orientační ceny hotelů z TripAdvisoru přes Xotelo (zdarma, bez klíče, bez provizí) – když se nepoužívá LiteAPI.
   // XOTELO=off vypne (zůstanou odkazy na partnery).
   xotelo: !/^(off|0|false|no)$/i.test(String(env.XOTELO ?? '').trim()),

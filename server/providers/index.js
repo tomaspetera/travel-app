@@ -12,7 +12,7 @@ import { wizzair } from './wizzair.js';
 import { travelpayouts } from './travelpayouts.js';
 import { kiwi, kiwiBlocked, kiwiRetryAfter } from './kiwi.js';
 import { mockProviders } from './mock.js';
-import { liteapiTestKey, liteapiLive } from './stays/index.js';
+import { liteapiTestKey, liteapiProdKey, liteapiLive } from './stays/index.js';
 import { xoteloBlocked, xoteloRetryAfter, xoteloBlockReason } from './stays/xotelo.js';
 import { regiojetOn } from '../lib/ground.js';
 
@@ -52,7 +52,9 @@ export function providerStatus() {
       // ostrý klíč LiteAPI jen s white-labelem (stays/index.js liteapiLive) – hint řekne proč, klíč sám nestačí
       id: 'liteapi', name: 'Hotely (LiteAPI)', color: '#7c3aed', kind: 'stays', note: 'hotely s cenou a hodnocením hostů', enabled: liteapiLive(),
       hint: !config.liteapiKey ? `Volitelné: ostrý klíč LiteAPI (prod_…) → LITEAPI_KEY, ${LITE_WL}${config.xotelo ? ' (pak má přednost před TripAdvisorem)' : ''}`
-        : liteapiTestKey() ? `Testovací klíč LiteAPI (sand_…) vrací smyšlené hotely – Letsi je neukazuje${config.xotelo ? ' (ceny hotelů dává TripAdvisor přes Xotelo)' : ', jen odkazy na partnery'}. Ostrý klíč (prod_…) jde ${LITE_WL}.`
+        : liteapiTestKey() ? `Testovací klíč LiteAPI (sand_… / sandbox_…) vrací smyšlené hotely – Letsi je neukazuje${config.xotelo ? ' (ceny hotelů dává TripAdvisor přes Xotelo)' : ', jen odkazy na partnery'}. Ostrý klíč (prod_…) jde ${LITE_WL}.`
+          // klíč v cizím tvaru (třeba s mezerou na začátku) by nešel ani s white-labelem – důvod je tvar, ne white-label
+          : !liteapiProdKey() ? `Klíč LiteAPI má neznámý tvar (ostrý začíná prod_…, testovací sand_… nebo sandbox_…) a nepoužije se${config.xotelo ? ' – ceny hotelů dává TripAdvisor přes Xotelo' : ''}`
           : !liteapiLive() ? `Klíč LiteAPI se nepoužije: podmínky LiteAPI počítají s rezervací přes LiteAPI, takže ostrý klíč (prod_…) jde ${LITE_WL}${config.xotelo ? ' – ceny hotelů dává TripAdvisor přes Xotelo' : ''}` : null,
     },
     {
