@@ -1,10 +1,10 @@
 // Odolnost čistého režimu: Travelpayouts je od 12. 1. jediný zdroj letů a jeho oficiální limit prices_for_dates je
 // 600 dotazů za minutu (pak 429 do konce minuty). Tempo pro celý server, podíl jednoho hledání ve frontě, doba blokace
-// po 429 z X-Rate-Limit-Reset a strop dohledání po dnech u dlouhého období.
+// po 429 z X-Rate-Limit-Reset, žádné opakování dotazu během pojistky a strop dohledání po dnech u dlouhého období.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { stubFetch, ymdPlus } from './helpers.js';
-import { limiter, pacer } from '../server/lib/http.js';
+import { limiter, pacer, request } from '../server/lib/http.js';
 import { travelpayouts, resetTravelpayouts, TP_PACE } from '../server/providers/travelpayouts.js';
 import { refineRoutes } from '../server/lib/search.js';
 
@@ -61,6 +61,58 @@ test('pacer: po klidu burst hned, pak rozestup gapMs', async () => {
     assert.ok(TP_PACE.burst + 60e3 / TP_PACE.gapMs <= 600, 'nastavení Travelpayouts pod oficiálním limitem');
   } finally {
     mock.timers.reset();
+  }
+});
+
+test('request: canRetry → false = po uspání už žádný dotaz, vyhodí původní chybu (5xx i síť); bez canRetry opakuje jako dřív', async () => {
+  const stub = stubFetch((url) => {
+    if (url.endsWith('/sit')) throw new TypeError('fetch failed');
+    return { status: 503, body: 'x' };
+  });
+  try {
+    const [http5xx, sit, dosud] = await Promise.allSettled([
+      request('https://x.example/5xx', { canRetry: () => false }),
+      request('https://x.example/sit', { canRetry: () => false }),
+      request('https://x.example/dosud'),
+    ]);
+    assert.deepEqual([http5xx.reason.status, sit.reason.message, dosud.reason.status], [503, 'fetch failed', 503]);
+    const calls = (p) => stub.calls.filter((c) => c.url.endsWith(p)).length;
+    assert.deepEqual([calls('/5xx'), calls('/sit'), calls('/dosud')], [1, 1, 2]);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('Travelpayouts: dotaz, který čeká na opakování, po spuštění pojistky souběžným dotazem API už nevolá ani pojistku nemění', async () => {
+  // CI (PR #574): dotaz na další měsíc hledání spal 400 ms před opakováním, mezitím jiný spustil pojistku a hledání
+  // skončilo – opakování pak volalo API až během dalšího hledání. Tady dostane B 1. chybu až s opakováním A (to pojistku
+  // spustí), jeho opakování tedy přijde určitě během pojistky. allSettled počká i na B – žádné pevné čekání, zátěž
+  // stroje výsledek nepřeklopí. Opakování A dostane 429 na 40 s: stará 500 vynechaného opakování B ji nesmí
+  // prodloužit na minutu výpadku ani přepsat důvod.
+  resetTravelpayouts();
+  let openB;
+  const gate = new Promise((r) => { openB = r; });
+  let n = 0;
+  const stub = stubFetch(async () => {
+    const i = n++;
+    if (i === 1) await gate; // 1. pokus B odpoví až s opakováním A
+    if (i === 2) {
+      openB();
+      return { status: 429, body: '{}', headers: { 'X-Rate-Limit-Reset': '40' } };
+    }
+    return { status: 500, body: 'x' };
+  });
+  try {
+    const d = ymdPlus(70);
+    const q = (to) => travelpayouts.daily({ from: 'OSR', to, dateFrom: d, dateTo: d });
+    const r = await Promise.allSettled([q('NAP'), q('PMO')]);
+    assert.ok(r.every((x) => x.reason?.blocked), 'oba skončí pojistkou');
+    assert.equal(stub.calls.length, 3, '1. pokus A, 1. pokus B a opakování A – opakování B už ne');
+    assert.match(r[1].reason.message, /HTTP 429/, 'důvod od dotazu, který pojistku spustil');
+    assert.ok(travelpayouts.retryAfter() <= 40, `pojistka ${travelpayouts.retryAfter()} s – podle 429, ne minuta po staré 500`);
+  } finally {
+    stub.restore();
+    resetTravelpayouts();
   }
 });
 

@@ -10,6 +10,7 @@ process.env.KIWI_ENABLED = '0';
 process.env.TRAVELPAYOUTS_TOKEN = 'test-token';
 const { search } = await import('../server/lib/search.js');
 const { resetTravelpayouts } = await import('../server/providers/travelpayouts.js');
+const { cache } = await import('../server/lib/cache.js');
 
 test('Travelpayouts: dotaz na každou dvojici letišť a měsíc, token v hlavičce, výsledek se společnou cenou', async () => {
   const d1 = ymdPlus(10);
@@ -126,11 +127,14 @@ test('Travelpayouts: výpadek (5xx, síť) nebo 429 → pojistka: další dotazy
   for (const [i, [answer, why, min, max]] of cases.entries()) {
     resetTravelpayouts();
     const stub = stubFetch(answer);
+    // Jen volání Travelpayouts: kurzy měn (open.er-api.com, ECB) se stahují jen poprvé v procesu – test spuštěný
+    // samotný (--test-name-pattern) by jinak počítal i je (4 volání navíc).
+    const tp = () => stub.calls.filter((c) => c.url.includes('api.travelpayouts.com')).length;
     try {
       // 1 letiště, ~10 měsíců = 11 dotazů; bez pojistky každý (u 5xx a sítě i s opakováním) až k API
       const q = { from: ['ap:PRG'], radiusKm: 0, to: ['anywhere'], dateFrom: ymdPlus(30 + i * 3), dateTo: ymdPlus(330 + i * 3), trip: 'oneway', kmRate: 0 };
       const r = await search(q);
-      assert.ok(stub.calls.length <= 8, `k API nejvýš první 4 souběžné dotazy (s opakováním), ne všechny: ${stub.calls.length}`);
+      assert.ok(tp() <= 8, `k API nejvýš první 4 souběžné dotazy (s opakováním), ne všechny: ${tp()}`);
       const st = r.providers.find((p) => p.id === 'travelpayouts');
       assert.equal(st.state, 'error');
       assert.equal(st.outage, 'blocked');
@@ -141,8 +145,11 @@ test('Travelpayouts: výpadek (5xx, síť) nebo 429 → pojistka: další dotazy
       // další hledání během pojistky na API vůbec nesáhne
       stub.calls.length = 0;
       await search({ ...q, dateFrom: ymdPlus(31 + i * 3) });
-      assert.equal(stub.calls.length, 0);
+      assert.equal(tp(), 0);
     } finally {
+      // Dotazy spící před opakováním hledání přežijí (Promise.all končí první chybou) – počkat na ně, dokud pojistka
+      // platí. Jinak by se připojily k dalšímu případu (cache.wrap) a po resetu pojistky šly na skutečné API.
+      while (cache.inflight.size) await new Promise((r) => setTimeout(r, 20));
       stub.restore();
     }
   }

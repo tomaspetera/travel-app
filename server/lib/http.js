@@ -43,11 +43,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function request(url, opts = {}) {
   const {
-    method = 'GET', headers = {}, body, timeoutMs = 15000, retries = 1, jar, as = 'json', retry429 = false,
+    method = 'GET', headers = {}, body, timeoutMs = 15000, retries = 1, jar, as = 'json', retry429 = false, canRetry,
   } = opts;
   let lastErr;
   let waited429 = false;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    // Opakování přichází až po uspání – volající (canRetry) ho mezitím nemusí chtít, třeba když jiný dotaz spustil
+    // pojistku po výpadku (Travelpayouts). Pak původní chyba bez dalšího dotazu.
+    if (attempt > 0 && canRetry && !canRetry()) throw lastErr;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {

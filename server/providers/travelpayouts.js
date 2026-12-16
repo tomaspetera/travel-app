@@ -112,13 +112,20 @@ async function fetchPfd(qs) {
   const j = await limit(async () => {
     await pace();
     if (blocked()) throw blockedError();
+    let skipped = false;
     try {
       return await request(`${URL_PFD}?${qs}`, {
         headers: { 'X-Access-Token': config.travelpayoutsToken },
         timeoutMs: 15000,
         retries: 1,
+        // Opakování přijde až po 400 ms: spustil-li mezitím pojistku jiný dotaz (třeba další měsíc téhož hledání), na API
+        // už nesahat – i to je účel pojistky. Jinak by dotaz z už skončeného hledání volal API během pojistky.
+        canRetry: () => { skipped = blocked(); return !skipped; },
       });
     } catch (e) {
+      // Vynechané opakování vyhodí chybu 1. pokusu z doby před pojistkou – nic nového o API. Pojistka zůstane, jak ji
+      // spustil jiný dotaz (doba i důvod): stará 500 by jinak třeba 1 s po 429 prodloužila na minutu výpadku.
+      if (skipped) throw blockedError();
       const s = Number(e.status) || 0;
       // 400/422 (odmítnutá trasa), 401/403 (token) a neplatné JSON pojistku nespouští – to nejsou výpadky
       if (s !== 429 && s < 500 && e instanceof HttpError) throw e;
