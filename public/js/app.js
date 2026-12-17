@@ -1119,6 +1119,8 @@ function nowWxFetch(pts, now) {
     renderNow();
   }, () => { nwxFail = now; }).finally(() => { nwxBusy = false; });
 }
+// odpočet do odjezdu a místní čas do [data-nw] karty (renderNow každou minutu, náhled ve Shrnutí jednou)
+const nwTick = p => ({ cd: p.ahead ? 'za ' + hmTxt(p.ahead.min) : '', clock: p.clock.replace(/^0/, '') });
 // nowAsk: otevřeno přes #now – bez cesty aspoň poznámka; nowIdx: cesty v kartě, i „také dnes“ (dlaždice Nejbližší
 // cesta je neopakuje)
 let nowAsk = false, nowShown = '', nowIdx = [];
@@ -1144,9 +1146,23 @@ function renderNow() {
   }
   if (!p) return;
   if (p.wx.length) nowWxFetch(p.wx, now);
-  const cd = $('[data-nw="cd"]', el), clock = $('[data-nw="clock"]', el);
-  if (cd && p.ahead) cd.textContent = 'za ' + hmTxt(p.ahead.min);
-  if (clock) clock.textContent = p.clock.replace(/^0/, '');
+  const cd = $('[data-nw="cd"]', el), clock = $('[data-nw="clock"]', el), v = nwTick(p);
+  if (cd && p.ahead) cd.textContent = v.cd;
+  if (clock) clock.textContent = v.clock;
+}
+/**
+ * Náhled karty ve Shrnutí cesty (trip.js): uložená cesta t na začátku 1. dne (půlnoc v místě odjezdu) tímtéž kódem jako
+ * karta na Přehledu (tripNow → nowParts → nowCard), ať se nerozejdou. Jen tahle cesta a bez předpovědi (na ten den ještě
+ * není). Tlačítka neaktivní (náhled nic nemění), bez id (skutečná karta může být zároveň na Přehledu), čtečce „Náhled
+ * karty“. '' = nejde.
+ */
+function nowPreview(t) {
+  try {
+    const tz = (tripLegs(t)[0] || { l: {} }).l.fromTz, at = `${t.start}T00:00`;
+    const now = (tz && window.Ics && Ics.localToUtc(at, tz)) || new Date(at).getTime(), x = tripNow([t], now), p = x && nowParts(x, now);
+    return p ? nowCard(x, p).replace(' id="nowCard"', '').replace('aria-label="Dnes na cestě"', 'aria-label="Náhled karty Dnes na cestě"').replace(/<(button) /g, '<$1 disabled ')
+      .replace(/<b data-nw="(cd|clock)"><\/b>/g, (m, k) => `<b data-nw="${k}">${nwTick(p)[k]}</b>`) : '';
+  } catch (e) { return ''; }
 }
 /**
  * Potřebuje Přehled při startu průvodce (trip.js, stahuje se až po startu – lazy.js)? Rozpracovaná cesta z průvodce
@@ -1170,8 +1186,9 @@ function showNow() {
    (podle něj se pozná, co uživatel už viděl). Po aktualizaci je ukáže lišta dole a okno Co je nového (Další /
    postranní panel) – jen ty od posledního otevření. Archiv se nevede: novinky starší než ~6 týdnů z pole mažeme.
    WN_ID = verze sady (O aplikaci ji ukazuje, uvítání nováčka se k ní váže). První prvek = ikona Letsi (ikona()), ne emoji. */
-const WN_ID = '2026-12-05a';
+const WN_ID = '2026-12-17a';
 const WHATS_NEW = [
+  ['misto', 'Náhled karty Dnes na cestě', 've <b>Shrnutí</b> cesty pod Průběhem cesty klepni na <b>Ukázat náhled</b> a uvidíš, co ti karta <b>Dnes na cestě</b> ukáže na <b>Přehledu</b> 1. den cesty – program, ubytování i spoje.', '2026-12-17a'],
   ['kalendar', 'Termín v kalendáři', 'pole <b>Kdy</b> teď otevře kalendář – klepni na den odletu a pak na den návratu. Ve <b>Flexibilně</b> vybereš příští 2 týdny, 2 měsíce nebo celý měsíc. Funguje v <b>Letech</b> i v hledání na <b>Přehledu</b>.', '2026-12-05a'],
   ['kompas', 'Odvoz z letiště, eSIM a vstupenky', 'v průvodci cestou najdeš u letu odvoz z letiště, u auta další půjčovny a ve <b>Shrnutí</b> datovou eSIM pro země, kde neplatí roaming jako doma, a pomoc s náhradou za zpožděný let, v <b>Objevuj</b> vstupenky a výlety ve městě.', '2026-11-30b'],
   ['stahnout', 'Letsi na telefonu jako web', 'v prohlížeči teď sekce najdeš v menu <b>☰</b> vpravo nahoře a tlačítkem <b>Nainstalovat</b> si přidáš aplikaci na plochu, otevře se přes celou obrazovku. Máš-li Letsi na ploše, nic se pro tebe nemění.', '2026-11-30a'],

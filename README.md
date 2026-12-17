@@ -155,6 +155,12 @@ počasí z MET Norway přes server, a ta se uloží):
   když není nic jiného – s nadpisem **🏠 Zpátky doma · Lisabon** a bez místního času v cíli. Ostatní probíhající cesty karta ukáže řádkem **📌 Také dnes** (program dne a odkaz na plán)
   a jejich 🔖 rezervace pod rezervacemi cesty. Poslední let cesty přes víc měst je „zpět“ (🛬, po programu dne), jen
   když končí tam, kde cesta začala (nebo aspoň ve stejné časové zóně) – PRG → FCO → BCN je ✈️ před programem.
+- **Náhled před cestou**: ve Shrnutí průvodce pod Průběhem cesty je u věty o kartě tlačítko **Ukázat náhled** (jen
+  u vlastní cesty do dne odjezdu – ne během cesty, u proběhlé, cizí sdílené ani na papíře). Ukáže kartu tak, jak bude na
+  Přehledu na začátku 1. dne cesty (o půlnoci v místě odjezdu): tentýž kód jako skutečná karta (`nowPreview()` v app.js →
+  `tripNow` / `nowParts` / `nowCard` nad záznamem v Mých cestách – ještě neuloženou cestu nejdřív uloží), jen bez
+  předpovědi počasí, bez id karty a s neaktivními tlačítky, čárkovaně orámovaná a s popiskem **Náhled**.
+  **Skrýt náhled** ji zase schová.
 
 **🚆 Vlak a bus s časem**: průvodce u přejezdu mezi místy trasy (Lisabon → Porto vlakem) zná jen odhad délky, ne
 spoj. V Itineráři plánovače má každý vlak a bus (přejezd vlakem / busem z průvodce, vlak či bus z plánovače) v dni
