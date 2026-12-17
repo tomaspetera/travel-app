@@ -388,6 +388,25 @@ test('ubytování s dětmi: „Ceny hotelů jsou za pokoj pro dospělé“ jen s
   }
 });
 
+test('ubytování s dětmi otevřené rovnou (návrat k rozpracované cestě): po příchodu stavu serveru bez slibu cen hotelů', async () => {
+  // stav serveru dorazí až po prvním vykreslení – krok Ubytování se v čistém režimu překreslí, se zdrojem cen ne
+  // (ani když je vypnuté jen živé ověření letu, které krok Let překreslí)
+  const NO_LIVE = { ...FULL, providers: FULL.providers.map((p) => (p.id === 'kiwi' ? { ...p, enabled: false } : p)) };
+  for (const [health, prices] of [[CLEAN, false], [FULL, true], [NO_LIVE, true]]) {
+    const c = load(health);
+    fakeFetch(c);
+    begin(c).children = 1;
+    const first = render(c, 'stay'); // dokud stav neznám, chová se průvodce jako dřív
+    assert.match(first, /Ceny hotelů jsou za pokoj pro 2 dospělé/);
+    const host = c.__els['#tripStep'];
+    host.innerHTML += '<!--první-->'; // překreslení značku smaže
+    await tick(); await tick();
+    assert.equal(/Ceny hotelů jsou za pokoj/.test(sp(host.innerHTML)), prices, JSON.stringify(health.providers.map((p) => p.id)));
+    assert.equal(host.innerHTML.includes('<!--první-->'), prices); // se zdrojem cen se nepřekresluje
+    assert.match(sp(host.innerHTML), /Odkazy na weby počítají s celou rodinou, věk dětí doplníš tam\./);
+  }
+});
+
 test('plovoucí lišta v kroku Let: kopie říká „Pokračovat: Trasa →“ a ukáže se, až je „krok za krokem“ odrolované – dokud je pod okrajem, ⚡ nezakrývá', () => {
   // zástupná stránka jako v trip-next.test.js: okno 844 px, spodní lišta od 770, horní lišta do 68
   const ctx = { console };

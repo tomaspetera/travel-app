@@ -369,7 +369,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   }
   /* ---------- čistý režim: co server podle /api/health umí ---------- */
   // Stav serveru má aplikace z načítání (Flights.warm). Dokud známý není, chová se průvodce jako dřív – nic neschovává
-  // a nic neslibuje jinak; přijde-li až po vykreslení a něco mění, krok Let / Shrnutí se překreslí (jednou).
+  // a nic neslibuje jinak; přijde-li až po vykreslení a něco mění, krok Let / Shrnutí se překreslí (jednou), Ubytování
+  // jen bez cen hotelů (věta u dětí, rozvržení s partnery nahoře) – nabídky se neptají znovu (staysCache, staysLoading).
   // healthAsk = rozběhnuté čtení stavu (slib) – samočinné ověření ceny v kroku Let na něj počká (flightStep)
   let health = null, healthAsk = null;
   const provOn = (h, ids) => h.providers.some(p => p && ids.includes(p.id) && p.enabled === true);
@@ -383,7 +384,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       healthAsk = null;
       if (!h || !Array.isArray(h.providers)) return;
       health = h;
-      const t = T(), step = t && { flight: flightStep, summary: summaryStep }[t.step];
+      const t = T(), step = t && { flight: flightStep, summary: summaryStep, stay: !stayPricesOn() && stayStep }[t.step];
       if (step && !mineFor && $('#tripStep') && (!liveOn() || !stayPricesOn())) step();
     }, () => { healthAsk = null; }));
   }
@@ -4553,8 +4554,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     delete t.shared; // sdílená cesta je teď vlastní (poznámka o stáří cen a „💾 Uložit si ji“ zmizí)
     save();
     // věta o kartě Dnes na cestě (NOW_TXT) zkrácená na hlášku do ~70 znaků (pravidla textů Letsi); proběhlá cesta už na
-    // Přehled nepřijde a uložení z té karty (now) ji má hned před očima
-    toast(o.now || pastHtml(t) ? (i >= 0 ? 'Cesta je uložená v Mých cestách' : 'Cesta uložena do Mých cest') : 'Uloženo v Mých cestách – na cestě ukážu, co tě čeká, i bez signálu', '', 5000);
+    // Přehled nepřijde a uložení z té karty (now) ji má hned před očima; dlouhá hláška visí déle, krátké výchozí dobu
+    // (viditelná hláška zachytává klepnutí)
+    const short = o.now || pastHtml(t);
+    toast(short ? (i >= 0 ? 'Cesta je uložená v Mých cestách' : 'Cesta uložena do Mých cest') : 'Uloženo v Mých cestách – na cestě ukážu, co tě čeká, i bez signálu', '', short ? undefined : 5000);
     if (!o.stay) go('planner', { drill: true }); // Zpět telefonu vrátí do Shrnutí
   }
   /** Cesta z průvodce k uložení v plánovači: jako sdílený odkaz, ale s odškrtnutými rezervacemi. */
