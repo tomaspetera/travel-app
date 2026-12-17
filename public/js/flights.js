@@ -105,13 +105,6 @@
     if (!d.length) return 'Ceny jsou orientační – před nákupem je ověř u prodejce.';
     return `Živé ceny (${d.join(', ')}) se mohou do rezervace změnit${provOn(h, 'travelpayouts') ? '; orientační ceny ověř' : ''}.`;
   }
-  /** Potvrzení „✓ …“ v návodu Zdroje cen (Travelpayouts zapnutý) – jen se zdroji, které server opravdu hledá. */
-  function srcOkHtml(h = health) {
-    const d = directOn(h), kiwi = provOn(h, 'kiwi');
-    if (!d.length && !kiwi) return 'Ceny letů jsou z hledání na Aviasales (Travelpayouts) za posledních 48 hodin. U každé nabídky je odkaz na ověření.';
-    const parts = [d.length ? `${d.join(' a ')} živě` : '', `${d.length ? 'ostatní' : 'aerolinky'} přes Travelpayouts / Aviasales`, kiwi ? 'živé ceny k vybranému letu přes Kiwi.com' : ''].filter(Boolean);
-    return `<b>Všechny aerolinky jsou zapnuté</b> – ${parts.join(', ')}. Tady není co nastavovat.`;
-  }
   /**
    * Panel Zdroje cen (počítač, #srcBox): jen zdroje, které server opravdu používá. „Ryanair vypnuto“ nebo tlačítko
    * „Zapnout hotely“ návštěvníkovi nic neřeknou (zapnout je může jen správce serveru – návod je v README).
@@ -6402,47 +6395,6 @@
     const box = $('#srcBox'); if (!box || !health) return;
     box.innerHTML = `<summary>${srcLine()}</summary>` + srcBoxHtml(); // #srcBox je <details> (index.html)
   }
-
-  /**
-   * Návod: bezplatný token Travelpayouts = stovky dalších aerolinek (nízkonákladové i dálkové), hotely
-   * s cenou (Xotelo bez klíče; LiteAPI jen s white-labelem, bez kroků). Co už na serveru běží, se jen potvrdí (✓) –
-   * návod jen na to, co zapnuté není.
-   */
-  function showTpGuide() {
-    const on = id => Boolean(health && health.providers.some(p => p.id === id && p.enabled));
-    const tpOn = on('travelpayouts'), liteOn = on('liteapi'), xoOn = on('xotelo'), staysOn = liteOn || xoOn;
-    // Xotelo po chybách (429, odmítá dotazy, výpadek) na chvíli vynechané – ne „✓ zapnuté“
-    const xoBlocked = health && health.providers.find(p => p.id === 'xotelo' && p.enabled && p.blocked);
-    // hotely návod nezapíná (liteNote níž) – bez cen hotelů na serveru nadpis ani podnadpis hotely neslibují
-    const title = tpOn ? (staysOn ? 'Zdroje cen jsou zapnuté' : 'Ceny letů jsou zapnuté') : 'Zapnout všechny aerolinky';
-    const sub = tpOn ? (staysOn ? 'aerolinky i hotely' : 'hotel vybereš u partnerů') : 'easyJet, Vueling, Lufthansa, Emirates, Qatar, Turkish… – zdarma, asi 5 minut';
-    // místo kroků k LiteAPI jen proč ne: licence LiteAPI je jen k rezervacím přes LiteAPI a hledání nad poměr 5000:1
-    // smí Nuitée účtovat – ostrý klíč jen s white-labelem po rozhodnutí majitele (README, Ceny hotelů). Jen u vypnutých
-    // cen hotelů; se zapnutým Xotelem jen potvrzení (nabídka LiteAPI bez kroků by tam nic nenastavila)
-    const liteNote = `<p class="muted" style="font-size:13px;margin:8px 0">Ceny hotelů jsou v čistém režimu vypnuté záměrně kvůli podmínkám zdrojů – LiteAPI jde jen s rezervací přes white-label a až po rozhodnutí majitele (viz <a href="https://github.com/tomaspetera/travel-app/blob/main/README.md#ceny-hotelů" target="_blank" rel="noopener">README</a>).</p>`;
-    modalOpen(`<div class="modal-hero"><div class="mh-bg"></div><button class="modal-close" data-close aria-label="Zavřít">${ico('M18 6L6 18M6 6l12 12')}</button>
-      <div class="modal-hero-inner"><h2 style="font-size:23px">${title}</h2><div style="opacity:.85;font-size:13px">${sub}</div></div></div>
-      <div class="modal-body">
-        ${tpOn ? `<div class="note good" style="margin-bottom:12px">✓ <div>${srcOkHtml()}</div></div>` : `<p class="muted" style="font-size:14px;margin-bottom:12px">Ryanair a Wizz Air Letsi hledá přímo. Ostatní aerolinky (nízkonákladové i dálkové lety s přestupy) přidá bezplatný přístup k datům <b>Travelpayouts / Aviasales</b>:</p>
-        <ol class="guide">
-          <li>Zaregistruj se zdarma na <a href="https://www.travelpayouts.com/" target="_blank" rel="noopener">travelpayouts.com</a> (stačí e-mail).</li>
-          <li>V profilu otevři <b>Profile → API token</b> (nebo Tools → API) a zkopíruj <b>API token</b>.</li>
-          <li>Na <a href="https://dashboard.render.com/" target="_blank" rel="noopener">dashboard.render.com</a> otevři službu <b>atlas-letenky</b> → <b>Environment</b> → <b>Add Environment Variable</b>.</li>
-          <li>Key: <code>TRAVELPAYOUTS_TOKEN</code>, Value: tvůj token → <b>Save Changes</b>. Render aplikaci za minutu sám restartuje.</li>
-        </ol>
-        <div class="note info" style="margin-top:12px">ℹ️ <div>Ceny z Travelpayouts pocházejí z hledání ostatních uživatelů za poslední dny – u výsledků jsou označené jako „orientační“ a před nákupem je ověř. Pokud budeš chtít z odkazů provize, doplň i <code>TRAVELPAYOUTS_MARKER</code> (tvoje partnerské ID).</div></div>
-        <p class="muted" style="font-size:14px;margin:12px 0 8px"><b>Živé ceny všech aerolinek k vybranému letu</b> (Kiwi.com) jsou zapnuté samy – klíč nepotřebují.</p>`}
-        <h3 id="guideStays" style="font-size:16px;margin:18px 0 8px">${ikona('ubytovani')} Hotely s cenou a hodnocením</h3>
-        ${liteOn ? '<div class="note good">✓ <div><b>Zapnuté</b> – u ubytování Letsi ukazuje hotely s cenou a hodnocením přímo (LiteAPI).</div></div>'
-          : xoOn ? (xoBlocked ? `<div class="note warn">⚠️ <div><b>Zapnuté, ale teď nefunguje</b> – Xotelo ${esc(xoBlocked.reason || 'hlásí chyby')}. Hledání ubytování zatím nabídne jen odkazy na partnery; Letsi to zkusí znovu automaticky${xoBlocked.retryAfter ? ` za ${Math.max(1, Math.round(xoBlocked.retryAfter / 60))} min` : ''}.</div></div>`
-            : '<div class="note good">✓ <div><b>Zapnuté, bez klíče</b> – u ubytování Letsi ukazuje hotely s hodnocením a orientačními cenami z TripAdvisoru (Booking, Agoda, Trip.com…) přes bezplatné neoficiální API Xotelo. Tady není co nastavovat.</div></div>')
-          : `<p class="muted" style="font-size:13px;margin-bottom:8px"><b>Volitelné.</b> Bez klíče Letsi u ubytování nabídne předvyplněné hledání na Booking.com (hodnocení 8+, od nejlevnějšího), Airbnb, Google Hotels a dalších – stačí to.</p>${liteNote}`}
-      </div>`);
-  }
-  window.showSetupGuide = (section) => {
-    showTpGuide();
-    if (section) setTimeout(() => { const el = document.getElementById(section); if (el) el.scrollIntoView({ block: 'start' }); }, 50);
-  };
 
   // „💡 Jak hledat chytře“: ceny registrací z dat vstupních podmínek (ne napevno v textu)
   function guideEntry() {
