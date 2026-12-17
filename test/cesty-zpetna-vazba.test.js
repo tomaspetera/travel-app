@@ -96,10 +96,10 @@ test('uložení cesty: hláška řekne o kartě na cestě (do ~70 znaků) – ne
   c.S.trips = [];
   assert.deepEqual(saved(lisbon({ shared: { on: '2026-10-01' } })), [[TOAST_NOW, 5000]]);
   c.S.trips = [];
-  assert.deepEqual(saved(lisbon({}, -30, -25)), [['Cesta uložena do Mých cest', 5000]]);
+  assert.deepEqual(saved(lisbon({}, -30, -25)), [['Cesta uložena do Mých cest', null]]);
   // uložení z karty na Přehledu (app.js nowUnsaved): karta se hned překreslí na Dnes na cestě
   c.S.trips = [];
-  assert.deepEqual(saved(lisbon({}, 1, 6), { stay: true, now: true }), [['Cesta uložena do Mých cest', 5000]]);
+  assert.deepEqual(saved(lisbon({}, 1, 6), { stay: true, now: true }), [['Cesta uložena do Mých cest', null]]);
 });
 
 test('okno cesty na cestě: „Dnes na cestě“ s ikonou Letsi, ne s emoji v nadpisu', () => {
