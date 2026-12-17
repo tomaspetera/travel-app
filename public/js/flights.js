@@ -2670,7 +2670,8 @@
     if (t.back && t.back.from !== t.out.to && arr.length < 2) out.push(`<span class="b info" title="Zpět z jiného letiště v cílové oblasti (${esc(t.back.from)})">✈ zpět z letiště ${esc(SearchHelp.apName(t.back.from, apNow))}</span>`);
     const bags = lastResult?.query.bags;
     if (BAG_LBL[bags] && !t.bagCzk) out.push(`<span class="b good" title="${t.bagEst ? 'Hrubý odhad – u dopravce se to nepodařilo ověřit, zkontroluj při rezervaci' : 'U dopravce bývá v ceně i nejlevnějšího tarifu'}">${bags === 'cabin' ? 'kabinový kufr' : 'kufr'} ${t.bagEst ? 'nejspíš ' : ''}v ceně</span>`);
-    if (t.back && t.back.provider !== t.out.provider) out.push('<span class="b info" title="Dvě samostatné letenky – při zpoždění prvního letu druhá aerolinka nečeká">2 aerolinky</span>');
+    // dvě aerolinky: dva zdroje, nebo dvě letenky jednoho zdroje (Aviasales tam Ryanair, zpět Wizz Air)
+    if (t.back && (t.back.provider !== t.out.provider || (twoTix(t) && t.out.carrier && t.back.carrier && t.out.carrier !== t.back.carrier))) out.push('<span class="b info" title="Dvě samostatné letenky – při zpoždění prvního letu druhá aerolinka nečeká">2 aerolinky</span>');
     // cesta do 9 dní: předpověď na dny cesty místo dlouhodobého průměru (dokud se načítá, průměr s místem pro ni);
     // „ideální sezóna“ je dlouhodobá – vedle předpovědi by jí mohla odporovat, s předpovědí zmizí
     const ws = wxOf(t, g), wait = !ws && wxWait(t, g);

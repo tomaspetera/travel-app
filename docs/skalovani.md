@@ -18,6 +18,9 @@ takže při rychlé odpovědi API (~0,15 s) poslal až ~1 600 dotazů za minutu 
   bez hlaviček 2 min.
 - **Dohledání po dnech** u „kamkoliv“ (`refineRoutes()` v `search.js`): u zdroje z mezipaměti rozpočet ~100 dotazů, celý rok
   = 3 nejlevnější trasy místo 10 (krátké období beze změny).
+- **Jednosměrné ceny ke konkrétnímu cíli** (`routeProvider()` v `search.js`, 17. 12. 2026): jen u dvojic letišť bez
+  zpáteční ceny, nejvýš 8 dvojic a 100 dotazů navíc (dotazy na dvojici = měsíce odletu + měsíce návratu; celý rok
+  = 3 dvojice, 81 dotazů), let zpět jen, když je let tam. Zpáteční cena u všech dvojic = žádný dotaz navíc.
 
 Simulace (podvržený fetch, latence 150–300 ms, Praha): typické hledání (12 dotazů) 1,6 → 1,8 s, Kamkoliv výchozí (12)
 1,7 → 1,8 s, Víkendy (52) 4,0 → 5,0 s, Kamkoliv celý rok 600 km (104) 7,1 → 11,7 s, trasa Londýn celý rok (208)
