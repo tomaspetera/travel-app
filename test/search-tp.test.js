@@ -155,3 +155,100 @@ test('Travelpayouts: výpadek (5xx, síť) nebo 429 → pojistka: další dotazy
   }
   resetTravelpayouts();
 });
+
+// Čistý režim (jediný zdroj Travelpayouts) k dálkovému cíli: dřív jen z letišť v okruhu, přestupní letiště v okolí
+// (Berlín, Mnichov, Vídeň) hledalo jen Kiwi – res.hubs je přesto uvádělo, takže je prohlížeč ani nenabídl přidat.
+function tpAsked(price) {
+  const asked = [];
+  const stub = stubFetch((url) => {
+    if (!url.startsWith('https://api.travelpayouts.com/')) return { status: 404, body: '{}' };
+    const u = new URL(url);
+    const o = u.searchParams.get('origin');
+    const d = u.searchParams.get('destination');
+    const day = u.searchParams.get('departure_at');
+    const back = u.searchParams.get('return_at');
+    asked.push(d ? `${o}-${d}` : o);
+    if (!d) return { body: { success: true, data: [] } };
+    return { body: { success: true, data: [{ origin: o, destination: d, origin_airport: o, destination_airport: d, price: price(o), airline: 'QR', flight_number: '1', departure_at: `${day}T10:00:00+01:00`, ...(back ? { return_at: `${back}T12:00:00+00:00` } : {}), transfers: 1, return_transfers: 1, link: `/search/${o}${d}` }] } };
+  });
+  return { asked, stub };
+}
+
+test('Travelpayouts k dálkovému cíli: i z přestupních letišť v okolí – výsledek z Vídně s cestou na letiště, res.hubs = odkud se hledalo', async () => {
+  resetTravelpayouts();
+  const D = ymdPlus(70), B = ymdPlus(80);
+  const { asked, stub } = tpAsked((o) => (o === 'VIE' ? 9000 : 15000));
+  try {
+    const r = await search({ from: ['ap:PRG'], radiusKm: 0, to: ['ap:BKK'], trip: 'return', exactOut: D, exactBack: B, kmRate: 1.1 });
+    assert.deepEqual([...new Set(asked)].sort(), ['BER-BKK', 'MUC-BKK', 'PRG-BKK', 'VIE-BKK'], 'z domova i z Berlína, Mnichova a Vídně');
+    assert.equal(r.providers.find((p) => p.id === 'travelpayouts').note, null, 'pod stropem nic nevynecháno');
+    const vie = r.top.find((t) => t.out.from === 'VIE');
+    assert.ok(vie && vie.groundCzk > 0, 'let z Vídně ve výsledku i s cestou na letiště');
+    assert.equal(r.origins.find((o) => o.iata === 'VIE')?.hub, true, 'použité přestupní letiště mezi odletovými');
+    assert.deepEqual(r.hubs, ['BER', 'MUC', 'VIE'], 'prohledaná přestupní letiště i ta bez levnějšího výsledku');
+  } finally {
+    stub.restore();
+  }
+});
+
+test('Travelpayouts k dálkovému cíli: strop 16 dvojic – přednost letiště v okruhu (v pořadí jako dřív), přestupní až za nimi; přestupní nad stropem v res.hubs není', async () => {
+  resetTravelpayouts();
+  const { asked, stub } = tpAsked(() => 15000);
+  const q = { from: ['ap:PRG'], radiusKm: 150, trip: 'return', kmRate: 0 };
+  const ap = (codes) => codes.map((x) => 'ap:' + x);
+  // kolik dvojic letišť se ptalo z kterého letiště odletu
+  const per = (codes) => codes.map((o) => [...new Set(asked)].filter((x) => x.startsWith(o + '-')).length);
+  const note = (r) => r.providers.find((p) => p.id === 'travelpayouts').note;
+  try {
+    // Praha + 150 km: 5 letišť v okruhu, New York 3 letiště → 15 dvojic z okruhu, na přestupní (nejbližší napřed:
+    // Berlín, Mnichov, Vídeň) zbude jedna
+    const r = await search({ ...q, to: ap(['JFK', 'EWR', 'LGA']), exactOut: ymdPlus(71), exactBack: ymdPlus(81) });
+    const ring = r.origins.filter((o) => !o.hub).map((o) => o.iata);
+    assert.equal(ring.length, 5, ring.join(' '));
+    assert.deepEqual(per([...ring, 'BER', 'MUC', 'VIE']), [3, 3, 3, 3, 3, 1, 0, 0]);
+    assert.equal(note(r), 'prohledáno 16 ze 24 kombinací letišť');
+    assert.deepEqual(r.hubs, ['BER'], 'z Mnichova a Vídně se nehledalo – prohlížeč je nabídne přidat');
+    // 6 letišť v USA: z okruhu 30 dvojic – do stropu jen letiště v okruhu v jejich pořadí, přestupní žádné
+    asked.length = 0;
+    const r6 = await search({ ...q, to: ap(['JFK', 'EWR', 'LGA', 'BOS', 'IAD', 'ORD']), exactOut: ymdPlus(74), exactBack: ymdPlus(84) });
+    assert.deepEqual(per([...ring, 'BER', 'MUC', 'VIE']), [6, 6, 4, 0, 0, 0, 0, 0]);
+    assert.equal(note(r6), 'prohledáno 16 ze 48 kombinací letišť');
+    assert.deepEqual(r6.hubs, []);
+    // blízký cíl (Londýn) přestupní letiště nemá – letiště v pořadí jako dřív, ne podle velikosti
+    asked.length = 0;
+    await search({ ...q, to: ap(['LHR', 'LGW', 'STN', 'LTN', 'LCY', 'SEN']), exactOut: ymdPlus(76), exactBack: ymdPlus(86) });
+    assert.deepEqual(per(ring), [6, 6, 4, 0, 0]);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('Travelpayouts do dálkové země: hlavní letiště země ze tří hlavních letišť v okolí (nejvýš 16 dotazů), do blízké jen z domovského', async () => {
+  resetTravelpayouts();
+  const D = ymdPlus(72), B = ymdPlus(82);
+  const { asked, stub } = tpAsked(() => 15000);
+  try {
+    // Brno + 150 km: BRQ, Bratislava, Vídeň, Pardubice, Ostrava; hlavní = Brno (domov), pak Vídeň a Bratislava
+    const q = { from: ['ap:BRQ'], radiusKm: 150, trip: 'return', exactOut: D, exactBack: B, kmRate: 0 };
+    const r = await search({ ...q, to: ['cc:TH'] });
+    const direct = [...new Set(asked.filter((x) => x.includes('-')))];
+    const origins = [...new Set(direct.map((x) => x.slice(0, 3)))].sort();
+    assert.deepEqual(origins, ['BRQ', 'BTS', 'VIE'], direct.join(' '));
+    const dests = [...new Set(direct.map((x) => x.slice(4)))];
+    assert.ok(dests.length >= 2 && direct.length === 3 * dests.length, 'každé hlavní letiště Thajska ze všech tří');
+    assert.ok(asked.includes('OSR') && asked.includes('PED'), '„kamkoliv do země“ dál ze všech letišť v okruhu');
+    assert.deepEqual(r.hubs, [], 'z přestupních letišť (Budapešť, Mnichov, Berlín) se nehledalo – prohlížeč je nabídne');
+    // světadíl (Asie, 12 hlavních letišť): nejdřív všechny z domovského, na hlavní letiště nejvýš 16 dotazů
+    asked.length = 0;
+    await search({ ...q, to: ['ct:asia'], exactOut: ymdPlus(75), exactBack: ymdPlus(85) });
+    const asia = [...new Set(asked.filter((x) => x.includes('-')))];
+    assert.equal(asia.length, 16, asia.join(' '));
+    assert.equal(asia.filter((x) => x.startsWith('BRQ-')).length, 12);
+    asked.length = 0;
+    await search({ ...q, to: ['cc:IT'], exactOut: ymdPlus(73), exactBack: ymdPlus(83) });
+    const it = [...new Set(asked.filter((x) => x.includes('-')))];
+    assert.ok(it.length && it.every((x) => x.startsWith('BRQ-')), 'do Itálie jako dřív jen z domovského: ' + it.join(' '));
+  } finally {
+    stub.restore();
+  }
+});

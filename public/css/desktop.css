@@ -80,8 +80,10 @@
   .sf-actions .roll-opt{margin:0 0 0 auto}
   .sf-actions .roll-opt[hidden]+.guide-link{margin-left:auto}
 
-  /* ---------- Cesta – úvod: vlevo fotka a „Kam chceš jet?“, vpravo „Jak to funguje“ ---------- */
-  .trip-intro{max-width:none;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:var(--gap);align-items:start}
+  /* ---------- Cesta – úvod: vlevo fotka a „Kam chceš jet?“, vpravo „Jak to funguje“ ----------
+     Seznam kroků vpravo přes 3 řádky je vyšší než levý sloupec: navíc dostane jen poslední řádek (1fr) – jinak by se
+     výška rozdělila mezi všechny tři a fotka, „Kam chceš jet?“ a Vlastní cesta by se od sebe vzdálily */
+  .trip-intro{max-width:none;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto auto 1fr;column-gap:var(--gap);align-items:start}
   .trip-intro>.trip-hero{grid-column:1;grid-row:1;min-height:300px}
   .trip-intro>.trip-ask{grid-column:1;grid-row:2}
   .trip-intro>.trip-intro-act{grid-column:1;grid-row:3}

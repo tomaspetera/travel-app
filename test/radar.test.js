@@ -8,6 +8,7 @@ import { ymdPlus } from './helpers.js';
 
 process.env.ATLAS_MOCK = '1';
 const { createServer } = await import('../server/index.js');
+const { hubsNear } = await import('../server/lib/longhaul.js');
 const ctx = { window: {} };
 vm.runInNewContext(readFileSync(new URL('../public/js/searchhelp.js', import.meta.url), 'utf8'), ctx);
 const { radarQuery } = ctx.window.SearchHelp;
@@ -82,7 +83,10 @@ test('radar Svátky: v předvečer jen odlety od 16:00 (server je vyřadí hned)
 test('kamkoliv: cesta z letiště do města se počítá i u cíle, který je přestupním letištěm v okolí (Brno → Berlín)', async () => {
   const q = radarQuery('all', home, ymdPlus(0));
   const r = await search(q.payload);
-  const hubs = new Set(r.hubs);
+  // přestupní letiště v okolí jako na serveru – r.hubs jsou jen ta, ze kterých se opravdu hledalo (demo z nich nehledá)
+  const hubs = new Set(hubsNear(r.home, new Set(r.origins.map((o) => o.iata))).map((h) => h.iata));
+  assert.ok(hubs.size, 'Brno: Berlín, Mnichov, Budapešť');
+  assert.deepEqual(r.hubs, [], 'demo se z přestupních letišť neptá – prohlížeč je nabídne');
   const bad = r.groups.filter((g) => !(g.best.arrCzk > 0)).map((g) => `${g.dest.label} ${g.best.out.to}`);
   assert.deepEqual(bad, [], 'u všech cílů je cesta do města v ceně');
   const g = r.groups.find((x) => hubs.has(x.best.out.to));

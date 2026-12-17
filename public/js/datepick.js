@@ -174,6 +174,7 @@
       <div class="kdy-foot">
         <div class="kdy-near"><span class="kdy-h" aria-hidden="true">Okolní dny</span><div class="seg" role="group" aria-label="Okolní dny">${NEAR.map((t, i) => `<button type="button" data-fl="${i}">${t}</button>`).join('')}</div></div>
         <div class="kdy-sum" aria-live="polite"><b></b><span></span></div>
+        <button type="button" class="linkbtn kdy-len" data-len="1" hidden>Změnit délku</button>
         <button type="button" class="btn primary kdy-done">Hotovo</button>
       </div></div>`;
   }
@@ -182,8 +183,9 @@
     if (m > 12) { y++; m = 1; } else if (m < 1) { y--; m = 12; }
     return `${y}-${pad(m)}-${pad(Math.min(+d.slice(8), new Date(Date.UTC(y, m, 0)).getUTCDate()))}`;
   };
-  /** Obsluha výběru v kořeni root (okno i panel): klepnutí, klávesy, překreslení stavu. finish(r) po Hotovo. */
-  function wire(root, st, today, when, finish) {
+  /** Obsluha výběru v kořeni root (okno i panel): klepnutí, klávesy, překreslení stavu. finish(r) po Hotovo, len(r) po
+   *  Změnit délku (r = úplný výběr, nebo null). */
+  function wire(root, st, today, when, finish, len = null) {
     const days = [...root.querySelectorAll('[data-d]')], ms = [...root.querySelectorAll('.kdy-m')];
     let focusD = (st.sel.edit && st.sel.back) || st.sel.out || today; // roving tabindex: v Tab pořadí je jediný den
     const monthOf = d => ms.indexOf(days.find(b => b.dataset.d === d)?.closest('.kdy-m'));
@@ -218,6 +220,9 @@
       const [b, s] = summary(st, today, when);
       for (const [el, t] of [[$r('.kdy-sum b'), b], [$r('.kdy-sum span'), s]]) if (el.textContent !== t) el.textContent = t;
       $r('.kdy-done').setAttribute('aria-disabled', String(!result(st, today)));
+      // noci v souhrnu (Flexibilně, tam i zpět, vybraný termín) jdou z Délky pobytu formuláře – tady se nemění, tlačítko
+      // vede k ní; bez výběru by formulář zůstal u přesných dat, kde Délka pobytu není vidět
+      $r('.kdy-len').hidden = !(len && st.tab === 'flex' && !st.sel.oneway && result(st, today));
     };
     root.addEventListener('click', e => {
       const b = e.target.closest('button'), ds = b ? b.dataset : {};
@@ -233,6 +238,7 @@
         const mi = monthOf(focusD), vd = [...ms[st.view].querySelectorAll('[data-d]')];
         if (mi !== st.view && mi !== st.view + 1) focusD = (vd.find(x => !dayState(x.dataset.d, today, st.sel).off) || vd[0]).dataset.d;
       }
+      else if (ds.len) { len(result(st, today)); return; }
       else if (b.classList.contains('kdy-done')) {
         const r = result(st, today);
         // Hotovo bez disabled (fokus nezmizí) – jen řekne, co chybí (aria-live)
@@ -276,17 +282,18 @@
   /**
    * Otevře výběr: when = stav formuláře (getForm nebo hlavička), anchor = pole (panel pod ním, fokus po zavření), today,
    * onDone(w) po Hotovo (na počítači i po kliku vedle a fokusu jinam, je-li výběr úplný), tripFlex = Tam i zpět | Jen tam
-   * i u Flexibilně (Lety), back = otevřeno z poloviny Zpět (Lety: první klepnutí změní jen návrat, tap). Bez změny zavře ✕,
+   * i u Flexibilně (Lety), back = otevřeno z poloviny Zpět (Lety: první klepnutí změní jen návrat, tap), onLen = Změnit
+   * délku u nocí ve Flexibilně (Lety): zavře, úplný výběr uloží jako Hotovo a zavolá onLen(). Bez změny zavře ✕,
    * Escape a Zpět (telefon); druhé klepnutí na pole panel zavře jako klik vedle.
    */
-  function open({ when, anchor, today, onDone, tripFlex = false, back = false }) {
+  function open({ when, anchor, today, onDone, tripFlex = false, back = false, onLen = null }) {
     if (pop) { const same = pop.anchor === anchor; pop.keep(); if (same) return; } // klik na pole zavře jako klik vedle
     const st = { ...initial(when, today), tripFlex };
     if (back && st.sel.back) st.sel.edit = true;
     const mq = matchMedia('(min-width:1024px)');
     if (!mq.matches) {
       modalOpen(html(today));
-      wire(document.querySelector('#modal .kdy'), st, today, when, r => { modalClose(); onDone(r); });
+      wire(document.querySelector('#modal .kdy'), st, today, when, r => { modalClose(); onDone(r); }, onLen && (r => { modalClose(); if (r) onDone(r); onLen(); }));
       return;
     }
     // počítač: nemodální panel v buňce pole (position:relative v desktop-web.css / desktop-flights.css)
@@ -343,7 +350,7 @@
     // stránky) – na nízkém okně (notebook 1366 × 768 s lištou prohlížeče) by jinak zajelo pod ni; ke zbytku panelu se doroluje
     const over = el.getBoundingClientRect().bottom + 16 - innerHeight;
     if (over > 0) scrollBy(0, Math.min(over, el.parentElement.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)));
-    wire(el.firstElementChild, st, today, when, w => { close(true); onDone(w); });
+    wire(el.firstElementChild, st, today, when, w => { close(true); onDone(w); }, onLen && (w => { close(); if (w) onDone(w); onLen(); }));
   }
 
   window.DatePick = { MAX_OUT, MAX_NIGHTS, months, calMonths, dayState, grid, tap, flexOf, label, code, initial, result, summary, open, close };

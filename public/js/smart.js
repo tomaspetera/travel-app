@@ -83,6 +83,8 @@
     // („city break“ zvlášť pravidlem – samotné „city“ patří k Mexico City)
     + 'cena ceny cenu cenou destinace destinaci citybreak mestsky mestskou poznavaci poznavacim lowcost '
     + 'svatebni libanky libankach tydnu '
+    // jednotky délky pobytu nad hranici 45 nocí („na 50 nocí“, „na 60 dní“) – pravidla délky je nevezmou, místo to není
+    + 'noci nocich dni dny dnu tydny '
     // s kým („s přáteli do Paříže“, „s partou na hory“, „s mámou a tátou“) – dřív z toho bylo místo cesty
     + 'pratele prateli pratelama kamaradi kamarady kamaradama kamaradkami kamaradkama kamosi kamosema kamose partou parta partu '
     + 'kolegy kolegou kolegyni kolegynemi kolegama holkama klukama holkami kluky rodici rodicema babickou dedou dedeckem '
@@ -293,18 +295,19 @@
       dates = dates || { from: addDays(sat, -2), to: sat, label: 'příští víkend' };
     });
     rule(new RegExp(`(?:na\\s+)?(?:vikend|weekend)\\w*${W}`), () => { len = len || 'weekend'; });
-    // „na 3–5 nocí“, „3 až 5 nocí“, „4–6 dní“: rozsah nocí (dny = noci + 1); dřív jen horní mez („5 nocí“)
+    // „na 3–5 nocí“, „3 až 5 nocí“, „4–6 dní“: rozsah nocí (dny = noci + 1); dřív jen horní mez („5 nocí“). Pobyt nejvýš
+    // 45 nocí jako na serveru (server/lib/search.js, DatePick.MAX_NIGHTS) – dřív 30, „na 35 dní“ skončilo v Kam jako „dní“
     rule(new RegExp(`(?:na\\s+)?(${NUM_RE})\\s*(?:-|–|az)\\s*(${NUM_RE})\\s*(noc|noci|nocich|den|dny|dni|dnu)${W}`), m => {
       const d = /^d/.test(m[3]) ? 1 : 0, a = num(m[1]) - d, b = num(m[2]) - d;
-      if (!(a >= 1 && b > a && b <= 30)) return false;
+      if (!(a >= 1 && b > a && b <= 45)) return false;
       len = { n: a, lo: a, hi: b, range: true };
     });
-    rule(new RegExp(`(?:na\\s+)?(${NUM_RE})\\s*(?:noc|noci|nocich)${W}`), m => { const n = num(m[1]); if (!(n >= 1 && n <= 30)) return false; len = { n }; });
+    rule(new RegExp(`(?:na\\s+)?(${NUM_RE})\\s*(?:noc|noci|nocich)${W}`), m => { const n = num(m[1]); if (!(n >= 1 && n <= 45)) return false; len = { n }; });
     // „na 10 dní“, „na 3 týdny“ je přibližná délka (jako „na 2 týdny“): od 5 nocí pár nocí na obě strany, kratší přesně
-    const about = k => { const d = k <= 4 ? 0 : k <= 6 ? 1 : k <= 10 ? 2 : 3; return { n: k, lo: Math.max(1, k - d), hi: Math.min(30, k + d) }; };
-    rule(new RegExp(`(?:na\\s+)?(${NUM_RE})\\s*(?:den|dny|dni|dnu)${W}`), m => { const n = num(m[1]); if (!(n >= 1 && n <= 31)) return false; len = n === 14 ? '2weeks' : about(Math.max(1, n - 1)); });
+    const about = k => { const d = k <= 4 ? 0 : k <= 6 ? 1 : k <= 10 ? 2 : 3; return { n: k, lo: Math.max(1, k - d), hi: Math.min(45, k + d) }; };
+    rule(new RegExp(`(?:na\\s+)?(${NUM_RE})\\s*(?:den|dny|dni|dnu)${W}`), m => { const n = num(m[1]); if (!(n >= 1 && n <= 46)) return false; len = n === 14 ? '2weeks' : about(Math.max(1, n - 1)); });
     // (i „na jeden týden“ – dřív „jeden“ jako místo)
-    rule(new RegExp(`(?:na\\s+)?(${NUM_RE})\\s*(?:tyden|tydn[uy]?)${W}`), m => { const n = num(m[1]); if (!(n >= 1 && n <= 4)) return false; len = n === 1 ? 'week' : n === 2 ? '2weeks' : about(n * 7); });
+    rule(new RegExp(`(?:na\\s+)?(${NUM_RE})\\s*(?:tyden|tydn[uy]?)${W}`), m => { const n = num(m[1]); if (!(n >= 1 && n <= 6)) return false; len = n === 1 ? 'week' : n === 2 ? '2weeks' : about(n * 7); });
     rule(new RegExp(`(?:na\\s+)?(?:cely\\s+)?tyden${W}`), () => { len = len || 'week'; });
     rule(new RegExp(`(?:na\\s+)?par\\s+dni${W}|kratk[yeou]+\\s+(?:vylet|vyletu|pobyt)${W}`), () => { len = len || 'long'; });
 
@@ -552,7 +555,8 @@
       const to = addDays(today, Math.min(n * 30, 330));
       dates = { from: today, to, label: `${dm(today)} – ${dm(to)}` };
     });
-    rule(new RegExp(`(?:na\\s+)?(?:cely\\s+)?mesic${W}`), () => { len = len || about(30); });
+    // „na měsíc“ ~4 týdny jako dřív (27–30 nocí): about(30) by s hranicí 45 nocí dalo 27–33
+    rule(new RegExp(`(?:na\\s+)?(?:cely\\s+)?mesic${W}`), () => { len = len || { n: 30, lo: 27, hi: 30 }; });
     rule(new RegExp(`(?:na\\s+)?(${NUM_RE})\\s*mesic\\w*${W}|na\\s+(?:pul\\s+roku|cely\\s+rok|rok)${W}`), m => {
       if (m[1] && !(num(m[1]) >= 2 && num(m[1]) <= 24)) return false;
       patch.trip = 'oneway'; longStay = true;

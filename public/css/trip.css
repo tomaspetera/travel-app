@@ -490,6 +490,9 @@ details.more.ex-places>summary::before{content:none}
 @media(max-width:1080px){.route-layout{grid-template-columns:1fr}.route-map{height:320px}}
 @media(max-width:860px){.route-choice{grid-template-columns:1fr}}
 @media(max-width:560px){.link-grid.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.link-grid.compact .result-link{padding:9px;gap:8px}.link-grid.compact .lg{width:28px;height:28px;font-size:12px}.link-grid.compact .go{display:none}}
+/* úzký telefon (320, 360 px): ve dvou sloupcích by se názvy partnerů lámaly uprostřed slova („Booking.|com“ – na 360 px
+   chybí pixel); dva sloupce jsou dělané na 375 px (viz max-width:380px) */
+@media(max-width:374px){.link-grid.compact{grid-template-columns:1fr}}
 @media(max-width:560px){.rb{grid-template-columns:30px minmax(0,1fr) auto;row-gap:8px}.rb-main{grid-column:2/-1}.rb-nights{grid-column:2}.rb-acts{grid-column:3}.rt-tr,.rt-leg{padding:8px 6px 8px 10px}}
 
 /* vlak / bus místo letu */
@@ -733,7 +736,7 @@ table.cost tr.entry-tot td{font-weight:800;border-bottom:none}
 .sum-print{display:none}
 @media print{
   #view-trip .btn,#view-trip button,#view-trip .trip-next,#view-trip .trip-aside,#view-trip .mt-back,#view-trip .sum-acts,#view-trip .sum-support,
-  #view-trip .sum-go,#view-trip .ad-tag,#view-trip .bud-in,#view-trip #budgetOut>.faint,#view-trip input:not([type=checkbox]){display:none !important}
+  #view-trip .sum-go,#view-trip .sum-now,#view-trip .ad-tag,#view-trip .bud-in,#view-trip #budgetOut>.faint,#view-trip input:not([type=checkbox]){display:none !important}
   .sum-print{display:block;font-size:12px;margin-top:6px}
   /* tmavý režim (color-scheme:dark): zaškrtávátka „Co zarezervovat“ by se vytiskla jako plné černé čtverce – vypadají odškrtnutá */
   #view-trip{color-scheme:light}
@@ -757,6 +760,8 @@ table.cost tr.entry-tot td{font-weight:800;border-bottom:none}
 .sum-cal-m .btn{justify-content:flex-start;white-space:nowrap}
 .sum-new{margin:6px 0 18px;text-align:center}
 .sum-new .linkbtn{font-size:13.5px}
+/* pod Průběhem cesty věta o kartě Dnes na cestě (trip.js NOW_TXT) – na papír nepatří */
+.sum-now{margin:10px 0 0;font-size:12.5px;line-height:1.4}
 /* den v okně cesty bez aktivit (app.js openTrip): jen řádek s „+ přidat“, pole až po klepnutí */
 .day-block.bare{padding:10px 14px}
 .day-block.bare h4{margin-bottom:0}

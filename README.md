@@ -83,7 +83,9 @@ země i **vstupní podmínky pro občany ČR** (vízum, ESTA a podobné registra
    stránku země s poznámkou „v místě hostely nemá – zkus jinde v zemi“ a až na konci seznamu. Kayak se otevře česky
    a v Kč (cz.kayak.com). Ceny a hodnocení hotelů dává bez klíče **TripAdvisor přes Xotelo** (orientační ceny
    u Booking.com, Agody, Trip.com… – viz [Ceny hotelů](#ceny-hotelů)), s ostrým klíčem **LiteAPI** a white-labelem
-   to LiteAPI; bez obou (`XOTELO=off`) zůstanou jen odkazy a cenu zapíšeš ručně.
+   to LiteAPI; bez obou (`XOTELO=off`, čistý režim) jsou odkazy na partnery nahoře a rozbalené (cena na tvoje dny
+   na jedno klepnutí), pod nimi ubytování v místě z OpenStreetMap bez ceny s odkazem na Booking.com s termínem a cenu
+   zapíšeš ručně.
 4. **Auto** (nepovinné) – vyzvednutí na letišti 45 min po příletu, vrácení 2 h před odletem, předvyplněné srovnávače.
 5. **Program** – místa k vidění kolem ubytování rozdělená do dnů podle polohy (den příletu a odletu je kratší),
    každý den jako pěší trasa s odkazem do Google Map; volíš zájmy a tempo, místa můžeš vyřadit nebo přidat. Je-li hotel

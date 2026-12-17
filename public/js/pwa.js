@@ -93,7 +93,7 @@
   /** Česká hláška k chybové odpovědi API bez vlastního textu serveru (HTML z proxy, prázdné tělo) – nikdy „HTTP 503“. */
   function statusMsg(status) {
     if (status === 429) return 'Příliš mnoho požadavků za krátkou dobu – zkus to prosím za pár minut.';
-    if (status >= 502 && status <= 504) return 'Server se právě probouzí nebo je přetížený – zkus to prosím za chvíli znovu.';
+    if (status >= 502 && status <= 504) return 'Server se právě restartuje nebo je přetížený – zkus to prosím za chvíli znovu.';
     if (status >= 500) return 'Na serveru se něco pokazilo – zkus to prosím za chvíli znovu.';
     return 'Server požadavek nepřijal – zkus to prosím znovu.';
   }

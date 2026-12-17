@@ -24,6 +24,11 @@
     cheapest: ['Nejlevnější', 'info'],
     'top-rated': ['Nejlépe hodnocené', 'hot'],
   };
+  // karta „Dnes na cestě“ (app.js nowCard): úvod Cest, Shrnutí a hláška po uložení o ní řeknou předem – testeři o ní
+  // nevěděli a na program dne se ptali chatbota; upozornění Letsi neposílá, tak je neslibuje. Web Přehled v nabídce nemá –
+  // jmenuje úvodní stránku (jako „Let“ v úvodu Cest; celá věta dvakrát, desktop-web.css .rh-app)
+  const NOW_TXT = 'Od 2 dnů před odjezdem ti nahoře na Přehledu ukážu, co tě ten den čeká – i bez signálu.';
+  const NOW_HTML = `<span class="rh-app">${NOW_TXT}</span><span class="web-only rh-web" hidden>${NOW_TXT.replace('na Přehledu', 'na úvodní stránce')}</span>`;
   // Chybová odpověď API bez vlastního textu serveru (502–504 z Renderu jako HTML při probouzení nebo přetížení) česky
   // (Pwa.statusMsg), ne „HTTP 503“ ani anglické „Unexpected token“
   const apiErr = (r, j) => new Error((j && j.error) || (r.ok ? 'Server poslal neúplnou odpověď – zkus to znovu.'
@@ -315,8 +320,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // hosté ubytování: „4 hosté“ – s dětmi „2 dospělí + 2 děti“
   const guestsTxt = t => (!kidsN(t) ? `${t.adults} ${t.adults === 1 ? 'host' : t.adults <= 4 ? 'hosté' : 'hostů'}` : [csN(+t.adults, 'dospělý', 'dospělí', 'dospělých'), t.children > 0 ? csN(+t.children, 'dítě', 'děti', 'dětí') : '', t.infants > 0 ? csN(+t.infants, 'miminko', 'miminka', 'miminek') : ''].filter(Boolean).join(' + '));
   // Ubytování s dětmi: ceny hotelů ze zdrojů (TripAdvisor, LiteAPI) jsou za pokoj pro dospělé – věk dětí neznáme; odkazy
-  // na weby počítají s celou rodinou (server/lib/links.js)
-  const stayKidsNote = t => (kidsN(t) ? `<div class="faint stay-kids">👶 Ceny hotelů jsou za pokoj pro ${csN(+t.adults, 'dospělého', 'dospělé', 'dospělých')} – s dětmi může být pokoj dražší. Odkazy na weby počítají s celou rodinou, věk dětí doplníš tam.</div>` : '');
+  // na weby počítají s celou rodinou (server/lib/links.js). Bez cen hotelů (čistý režim, stayPricesOn) jen věta o odkazech
+  const stayKidsNote = t => (kidsN(t) ? `<div class="faint stay-kids">👶 ${stayPricesOn() ? `Ceny hotelů jsou za pokoj pro ${csN(+t.adults, 'dospělého', 'dospělé', 'dospělých')} – s dětmi může být pokoj dražší. ` : ''}Odkazy na weby počítají s celou rodinou, věk dětí doplníš tam.</div>` : '');
   // Hledání ubytování na Booking.com (stejný formát jako odkazy ve zbytku aplikace) – místo bez načtených nabídek; děti
   // a miminka jako group_children (věk si Booking vyžádá), bez dětí odkaz jako dřív. Pokoje po dvou dospělých (nejvýš 5)
   // jako nabídky ze serveru (normalizeStayQuery) – 4 dospělí v jednom pokoji by na Bookingu našli jen apartmány.
@@ -1138,10 +1143,11 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
         <div class="trip-steps-h">Jak to funguje</div>
         <ol class="trip-steps">
           <li><span>✈️</span><div><b>Let</b><small><span class="rh-app">Do pole <b>Kam chceš jet?</b> napiš, kam chceš (nebo hledej v Letech či v Kam letět levně na Přehledu), a u nabídky klikni na <b>Naplánovat celou cestu</b>.</span><span class="web-only rh-web" hidden>Do pole <b>Kam chceš jet?</b> napiš, kam chceš (nebo hledej v Letech či v ceníku Kam teď levně na úvodní stránce), a u nabídky klikni na <b>Naplánovat celou cestu</b>.</span></small></div></li>
-          <li><span>🏨</span><div><b>Ubytování</b><small>Hotely s cenou na tvoje dny a odkazy na Booking, Airbnb a další.</small></div></li>
+          <li><span>🏨</span><div><b>Ubytování</b><small>Hotely a penziony v místě a odkazy na Booking, Airbnb a další.</small></div></li>
           <li><span>🚗</span><div><b>Auto</b><small>Půjčení auta na místě – nebo jen veřejná doprava.</small></div></li>
           <li><span>🗺️</span><div><b>Program</b><small>Co vidět den po dni, výlety, kolo i pěšky.</small></div></li>
           <li><span>✅</span><div><b>Shrnutí</b><small>Celková cena a kalendář. Cesta se ukládá sama do Mých cest.</small></div></li>
+          <li><span>📍</span><div><b>Na cestě</b><small>${NOW_HTML}</small></div></li>
         </ol></div>`;
       if (window.newTrip) $('#tripOwn').onclick = () => newTrip(); // jako v Mých cestách (dřív prázdný Plánovač)
       askWire();
@@ -2256,7 +2262,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       // 502–504 z Renderu při probouzení (HTML místo JSON) česky – ne „Unexpected token“ (výpadek sítě přeloží pwa.js)
       const r = await fetch('api/stays?' + new URLSearchParams({ ...params, ...(retry ? { retry: 1 } : {}), ...(fresh ? { fresh: 1 } : {}) }));
       const j = await r.json().catch(() => null);
-      if (!r.ok || !j) throw (j || (!r.ok && r.status < 500)) ? apiErr(r, j) : new Error('Server se právě probouzí nebo je přetížený – zkus to za chvíli znovu.');
+      if (!r.ok || !j) throw (j || (!r.ok && r.status < 500)) ? apiErr(r, j) : new Error('Server se právě restartuje nebo je přetížený – zkus to za chvíli znovu.');
       if (retry) staysRetry = null;
       const d = { key, ...j, got: Date.now(), params: { ...params } };
       if (staysIncomplete(d)) staysCache.delete(key);
@@ -2738,8 +2744,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     const links = !h.bookUrl ? '' : top
       ? bkLink(h.bookUrl, top.site ? top.name : 'porovnat ceny', otaTitle(top), h.bookSponsored, false, tripTip) + (bk && bk !== top ? bkLink(bk.url, 'Booking.com', otaTitle(bk), bk.sponsored, true) : '')
       : h.guess ? bkLink(h.bookUrl, 'ceny na tvoje dny', 'Google Hotels – ceny hotelu na tvoje dny u všech webů', false)
-        // ubytování z OpenStreetMap (bez ceny): hledání u Bookingu na tvoje dny, vlastní web a mapa
-        : h.osm ? bkLink(h.bookUrl, 'Booking.com', 'Hledání ubytování na Booking.com na tvoje dny – cenu a volno ověř tam', h.bookSponsored)
+        // ubytování z OpenStreetMap (bez ceny): hledání u Bookingu na tvoje dny – popisek říká, co tam člověk najde (cenu,
+        // kterou tu nemá), vlastní web a mapa. „ceny na tvoje dny“ se se štítkem na telefonu nevešlo vedle Vybrat ani
+        // na 412 px (karta o řádek vyšší); „ceny a volno“ se vejde od 360 px, termín a Booking.com říká title
+        : h.osm ? bkLink(h.bookUrl, 'ceny a volno', 'Booking.com – hledání ubytování podle názvu na tvoje dny, cenu a volno ověř tam', h.bookSponsored)
           + (h.website ? bkLink(h.website, 'web ubytování', 'Vlastní web ubytování (z OpenStreetMap)', false, true) : '')
           + (h.mapUrl ? bkLink(h.mapUrl, 'mapa', 'Ubytování na Google Mapách', false, true) : '')
           : bkLink(h.bookUrl, bookName(h.bookUrl), bookName(h.bookUrl) === 'Booking.com' ? 'Hotel na Booking.com na tvoje dny a hosty – cenu a volno ověř tam' : 'Rezervace hotelu na tvoje dny', h.bookSponsored);
@@ -2886,6 +2894,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     if (hideGuess) items = items.filter(h => !h.guess);
     // vyprodaný (ověřeno při výběru) zůstane vidět tam, kde se na něj klepnulo – jen dostane štítek a „Vybrat i tak“
     const links = linkGrid(d.links, '#003580', true);
+    // zdroj cen hotelů (TripAdvisor, LiteAPI, ukázková data); bez něj (čistý režim) jen ubytování z OpenStreetMap bez ceny –
+    // hledání u partnerů pak patří nahoru a rozbalené, ať je cena na tvoje dny na jedno klepnutí
+    const priceSrc = d.providers.some(p => p.id !== 'osm');
     const errs = d.providers.filter(p => !p.ok).map(p => `${esc(p.name)}: ${esc(p.error)}`).join(' · ');
     // „Zkusit znovu“: neúplný výsledek (ceny nestihly přijít) nebo chyba zdroje – nový dotaz bez mezipaměti prohlížeče
     const retryBtn = staysIncomplete(d) ? ' <button type="button" class="linkbtn" id="stayRetry">↻ Zkusit znovu</button>' : '';
@@ -2897,12 +2908,12 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       // zdroj cen selhal (výpadek, odmítá dotazy…) ≠ místo bez nabídek; nestihly-li ceny přijít, řekni to
       const failed = d.providers.length > 0 && d.providers.every(p => !p.ok);
       const late = d.providers.some(p => p.ok && p.partial);
-      const head = failed ? `Ceny hotelů ${d.providers.some(p => p.id === 'xotelo') ? 'z TripAdvisoru ' : ''}teď nejdou načíst – vyber si u partnerů,`
+      // bez zdroje cen selhalo jen hledání ubytování v místě – věta o cenách hotelů by slibovala, co tu není
+      const head = failed ? `${priceSrc ? `Ceny hotelů ${d.providers.some(p => p.id === 'xotelo') ? 'z TripAdvisoru ' : ''}teď nejdou` : 'Ubytování v místě teď nejde'} načíst – vyber si u partnerů,`
         : late && filling ? 'Ceny hotelů ještě přicházejí – chvilku vydrž, nebo si vyber u partnerů,'
         : late ? 'Ceny hotelů nestihly přijít – zkus to za chvíli znovu, nebo si vyber u partnerů,'
           : d.providers.length ? 'Pro toto místo a termín nemám přímé nabídky – otevři si hledání u partnerů,' : 'Vyber si ubytování u partnerů –';
-      host.innerHTML = `<div class="note ${failed ? 'warn' : 'info'}">${failed ? '⚠️' : 'ℹ️'} <div>${head} většina hledání je už <b>předvyplněná na tvoje data</b> (u označených „zadej data“ zadáš termín na webu). Až si vybereš, zadej cenu níže.${errs ? `<br><span class="faint">${errs}</span>` : ''}${filling ? fillTxt : retryBtn}${!d.providers.length && window.showSetupGuide ? ` <a href="#" id="stayGuide" class="faint">Hotely s cenou přímo tady (volitelné) →</a>` : ''}</div></div>${links}`;
-      const g = $('#stayGuide'); if (g) g.onclick = e => { e.preventDefault(); window.showSetupGuide('guideStays'); };
+      host.innerHTML = `<div class="note ${failed ? 'warn' : 'info'}">${failed ? '⚠️' : 'ℹ️'} <div>${head} většina hledání je už <b>předvyplněná na tvoje data</b> (u označených „zadej data“ zadáš termín na webu). Až si vybereš, zadej cenu níže.${errs ? `<br><span class="faint">${errs}</span>` : ''}${filling ? fillTxt : retryBtn}</div></div>${links}`;
       wireRetry();
       return;
     }
@@ -2936,7 +2947,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       : `<b>${base ? `TripAdvisor nemá hotely přímo v místě ${esc(base)}` : 'TripAdvisor tu hotely nemá'}</b> – ceny jsou z okolí (${nearTxt}).${townTxt}`;
     const osmNote = near ? (nearMsg ? `<div class="note info st-src" style="margin-bottom:10px">ℹ️ <div>${nearMsg}</div></div>` : '')
       // bez Xotela (XOTELO=off) jsou ubytování z OpenStreetMap jediný zdroj – TripAdvisor tu pak vůbec nehledal
-      : d.osmFallback ? `<div class="note info st-src" style="margin-bottom:10px">ℹ️ <div><b>${d.providers.some(p => p.id === 'xotelo') ? 'TripAdvisor tu ceny nemá' : 'Ceny hotelů tu nemám'}</b> – v místě jsou tato ubytování (${osmSrc}). Cenu ověř u partnera a zadej ji níže.</div></div>` : '';
+      : d.osmFallback ? `<div class="note info st-src" style="margin-bottom:10px">ℹ️ <div><b>${d.providers.some(p => p.id === 'xotelo') ? 'TripAdvisor tu ceny nemá' : 'Ceny hotelů tu nemám'}</b> – ${priceSrc ? `v místě jsou tato ubytování (${osmSrc}). Cenu ověř u partnera a zadej ji níže.`
+        : `cenu na tvoje dny ukáže hledání u partnerů. Pod ním jsou ubytování v místě (${osmSrc}) – až si vybereš, zadej cenu níže.`}</div></div>` : '';
     // stupnice filtru podle zdroje: TripAdvisor 0–5 (3,5+ / 4+ / 4,5+ = 7+ / 8+ / 9+ na stupnici 0–10); bez hodnocení (OSM) bez filtru
     const five = main.length > 0 && main.every(h => h.rating5 != null), rated = main.some(h => h.rating != null);
     // ubytování v místě bez ceny: nejdřív 3, zbytek na požádání (jen pro tohle místo a termín)
@@ -2952,7 +2964,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     let shown = items.slice(0, lim);
     if (picked && !shown.includes(picked)) shown = [picked, ...shown];
     const noPriceNote = priced || osmNote ? '' : '<div class="note info st-src" style="margin-bottom:10px">ℹ️ <div>Ceny uvidíš u partnera – v odkazu u nabídky.</div></div>';
-    host.innerHTML = `${testNote}${osmNote}${srcNote}${noPriceNote}<div class="stay-tools">
+    // věta o provizi pod nabídkami – bez zdroje cen ji už má mřížka partnerů nahoře (linkGrid), v kroku stačí jednou
+    const sponsorNote = (items.some(staySponsored) || inTown.some(staySponsored)) && (priceSrc || !links.includes(SPONSOR_NOTE)) ? SPONSOR_NOTE : '';
+    host.innerHTML = `${testNote}${osmNote}${priceSrc ? '' : `<div style="margin-bottom:14px">${links}</div>`}${srcNote}${noPriceNote}<div class="stay-tools">
         ${sorts.length ? `<select id="staySort" aria-label="Řazení ubytování">${sorts.map(o => `<option value="${o[0]}" ${sort === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>` : ''}
         ${rated ? `<div class="seg" id="stayMin" role="group" aria-label="Nejnižší hodnocení hostů">${[[0, 'vše'], [7, five ? '3,5+' : '7+'], [8, five ? '4+' : '8+'], [9, five ? '4,5+' : '9+']].map(o => `<button type="button" data-v="${o[0]}" class="${stayView.minRating === o[0] ? 'on' : ''}">${o[1]}</button>`).join('')}</div>` : ''}
         ${types.length > 1 ? `<select id="stayType" aria-label="Typ ubytování"><option value="">všechny typy</option>${types.map(x => `<option ${stayView.type === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
@@ -2963,9 +2977,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       ${items.length > lim ? `<button type="button" class="more-btn" id="stayMoreN">▼ Další hotely (${items.length - lim})</button>` : ''}
       ${hideGuess ? `<button type="button" class="linkbtn st-guess-btn" id="stayGuess">Ukázat i ${nGuess} ${nGuess === 1 ? 'hotel' : nGuess <= 4 ? 'hotely' : 'hotelů'} bez ceny na tvoje dny (často obsazené)</button>` : ''}
       ${townHtml}
-      ${items.some(staySponsored) || inTown.some(staySponsored) ? SPONSOR_NOTE : ''}
+      ${sponsorNote}
       ${errs ? `<div class="faint" style="font-size:12px;margin-top:6px">${errs}${xo ? '' : retryBtn}</div>` : ''}
-      <details class="more" style="margin-top:12px"><summary>Další nabídky u partnerů</summary>${links}</details>`;
+      ${priceSrc ? `<details class="more" style="margin-top:12px"><summary>Další nabídky u partnerů</summary>${links}</details>` : ''}`;
     wireRetry();
     // nabídky jsou, ale filtry skryly všechny: jednou za místo a termín (překreslení ani doplnění cen se nepočítá)
     if (!items.length) deep('stay_empty_filter', d.key);
@@ -4109,12 +4123,13 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       t.car && t.car.mode !== 'skip' ? { id: 'car', label: 'Auto', url: t.car.url || carLinkFor(t.car) } : null,
     ].filter(Boolean);
     const tl = timeline(t, { rides: savedRides(t) });
-    // Průběh cesty první (dřív poslední karta pod cenou, rezervacemi a „Před cestou“) – Shrnutí je hlavně plán po dnech;
-    // na počítači byl vlevo nahoře už dřív (desktop-trip.css order:-1)
-    const tlCard = `<div class="card step-card sum-tl"><h3>${ikona('kalendar')} Průběh cesty</h3>${tlHtml(tl)}</div>`;
     // na cestě (od dne po odletu, vlastní cesta): balení a pojištění už nikdo nezařizuje a rezervace jsou za námi –
     // „Před cestou“ pryč, „Co zarezervovat“ sbalené; po cestě ani vstupní podmínky (pas, víza, očkování)
     const past = Boolean(pastHtml(t)), onTrip = !past && !t.shared && outLeg(t).date < fmtYMD(new Date());
+    // Průběh cesty první (dřív poslední karta pod cenou, rezervacemi a „Před cestou“) – Shrnutí je hlavně plán po dnech;
+    // na počítači byl vlevo nahoře už dřív (desktop-trip.css order:-1). Pod ním věta o kartě Dnes na cestě – ne u proběhlé
+    // a u cizí sdílené (na Přehled přijde až uložená)
+    const tlCard = `<div class="card step-card sum-tl"><h3>${ikona('kalendar')} Průběh cesty</h3>${tlHtml(tl)}${past || t.shared ? '' : `<p class="faint sum-now">${NOW_HTML}</p>`}</div>`;
     // sum-side: na počítači cena, rezervace a tlačítka vpravo vedle průběhu cesty (na telefonu bez vlivu – display:contents)
     host.innerHTML = `${autoNoteHtml(t, 'summary')}${tlCard}<div class="sum-side"><div class="sum-grid">
       <div class="card step-card"><h3>Cena cesty</h3>
@@ -4537,7 +4552,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     if (window.Count) Count.hit('trip_saved'); // souhrnný počet (count.js) – jen uložení na přání, ne samo (quiet)
     delete t.shared; // sdílená cesta je teď vlastní (poznámka o stáří cen a „💾 Uložit si ji“ zmizí)
     save();
-    toast(i >= 0 ? 'Cesta je uložená v Mých cestách' : 'Cesta uložena do Mých cest');
+    // věta o kartě Dnes na cestě (NOW_TXT) zkrácená na hlášku do ~70 znaků (pravidla textů Letsi); proběhlá cesta už na
+    // Přehled nepřijde a uložení z té karty (now) ji má hned před očima
+    toast(o.now || pastHtml(t) ? (i >= 0 ? 'Cesta je uložená v Mých cestách' : 'Cesta uložena do Mých cest') : 'Uloženo v Mých cestách – na cestě ukážu, co tě čeká, i bez signálu', '', 5000);
     if (!o.stay) go('planner', { drill: true }); // Zpět telefonu vrátí do Shrnutí
   }
   /** Cesta z průvodce k uložení v plánovači: jako sdílený odkaz, ale s odškrtnutými rezervacemi. */

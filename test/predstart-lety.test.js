@@ -29,9 +29,9 @@ test('keptNote: hláška chyby řekne, z kdy jsou výsledky, které pod ní zůs
   assert.equal(H.keptNote(at, at + 20 * 60000), 'Níže zůstávají výsledky z 9:05.');
   assert.equal(H.keptNote(at, new Date(2026, 10, 27, 8, 0).getTime()), 'Níže zůstávají výsledky ze včera 9:05.');
   assert.equal(H.keptNote(0, at), 'Níže zůstávají dřívější výsledky.');
-  // zapojení v catch startSearch: jen bez průběžných výsledků a s prázdným #results; zašedlé (.aged)
+  // zapojení v catch startSearch: jen bez průběžných výsledků, s prázdným #results a do stejného cíle; zašedlé (.aged)
   const c = flightsJs.slice(flightsJs.indexOf("if (e.name === 'AbortError') return;", flightsJs.indexOf('async function startSearch(')));
-  assert.match(c, /const kept = !s\.shown && lastResult && !\$\('#results'\)\.children\.length;\n\s*if \(kept\) \{ renderResults\(\); \$\('#results'\)\.classList\.add\('aged'\); \}/);
+  assert.match(c, /const kept = !s\.shown && lastResult && !\$\('#results'\)\.children\.length && destKey\(lastResultPayload\) === destKey\(payload\);\n\s*if \(kept\) \{ renderResults\(\); \$\('#results'\)\.classList\.add\('aged'\); \}/);
   assert.match(c, /SearchHelp\.keptNote\(/);
   assert.ok(c.indexOf('const kept') < c.indexOf("$('#progress').innerHTML"), 'věta je v hlášce');
 });

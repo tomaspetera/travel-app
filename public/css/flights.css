@@ -156,6 +156,8 @@
   #bags button{border-radius:10px;text-align:left;padding:10px 14px}
 }
 .nights-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}
+/* hranice pobytu pod poli nocí (server i kalendář: nejvýš 45 nocí) a kudy dál, když je pobyt delší */
+.nights-hint{display:block;margin-top:4px;font-size:12px}
 .input.sm{width:68px;padding:8px 10px;text-align:center}
 .input.xs{width:62px;padding:4px 6px;display:inline-block;text-align:center}
 details.more{margin-top:16px;border-top:1px solid var(--border);padding-top:12px}
@@ -441,10 +443,12 @@ button.b:hover{filter:brightness(1.18);text-decoration:underline}
 .empty-res h2{margin:8px 0}
 .empty-res ul{padding-left:18px}
 .warm-retry{justify-content:center;gap:6px;margin-top:12px}
-/* čistý režim: Hledat na Aviasales / Kamkoliv pod textem prázdného výsledku (flights.js cleanEmpty) */
-.clean-next{justify-content:center;gap:6px;margin-top:12px}
-/* „Hledat … na Aviasales ↗ partnerský odkaz“ je na 360 px širší než karta (.btn nezalamuje) – štítek pod text jako .btn.book */
+/* čistý režim pod textem prázdného výsledku (flights.js cleanEmpty): Ověřit na Aviasales, pod ním drobně trasa a data,
+   pak vedlejší Kamkoliv – pod sebou, ať trasa a data patří k tlačítku nad nimi */
+.clean-next{flex-direction:column;gap:6px;margin-top:12px}
+/* „Ověřit na Aviasales ↗ partnerský odkaz“ je na 360 px širší než karta (.btn nezalamuje) – štítek pod text jako .btn.book */
 .clean-next .btn{flex-wrap:wrap;row-gap:4px}
+.clean-next small{font-size:12px;margin-bottom:4px}
 
 /* výpadek Kiwi.com, aktivní filtry */
 .kiwi-note{align-items:center;margin-bottom:14px}
@@ -1292,6 +1296,8 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
 .kdy-sum{order:-1;display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;min-height:22px}
 .kdy-sum b{font-size:16px;font-weight:700}
 .kdy-sum span{font-size:13px;color:var(--muted)}
+/* Změnit délku (jen Lety, Flexibilně tam i zpět) hned pod souhrnem s nocemi; v řádku (na šířku, počítač) vedle něj */
+.kdy-len{font-size:13.5px;padding:6px 0;text-align:left}
 .kdy-done{width:100%;min-height:50px;justify-content:center}
 /* nízký displej (320 × 640): po 44px přepínačích zbyly kalendáři dva týdny – menší okraje; popisek Okolní dny jen tam,
    kde se vejde vedle přepínače (skupina ho má v aria-label); plochy na prst zůstanou 44 px */

@@ -114,7 +114,7 @@
   }
   /**
    * Panel Zdroje cen (počítač, #srcBox): jen zdroje, které server opravdu používá. „Ryanair vypnuto“ nebo tlačítko
-   * „Zapnout hotely“ návštěvníkovi nic neřeknou (zapnout je může jen správce serveru – návod je ve ⋯ Další).
+   * „Zapnout hotely“ návštěvníkovi nic neřeknou (zapnout je může jen správce serveru – návod je v README).
    */
   // živé spoje RegioJetu (kind 'ground') nejsou zdroj cen letů ani hotelů – „Ceny živě · 3 zdroje“ by v čistém režimu lhalo;
   // ubytování z OpenStreetMap („bez ceny“) taky ne – „Ceny orientačně · 2 zdroje“ by slibovalo ceny, které nedává
@@ -774,7 +774,15 @@
   /* Kdy: výběr termínu (datepick.js) – kalendář přesných dat nebo rychlé volby a měsíce; termín zůstává v hidden polích
      #dateMode #xOut #xBack #xFlex #dFrom #dTo, takže hledání, koncept, Nedávno i hlídání ho čtou jako dřív */
   // klepnutí na polovinu Zpět: první den v kalendáři změní jen návrat, odlet zůstane (jako Skyscanner)
-  function whenOpen(e) { DatePick.open({ when: getForm(), anchor: $('#whenBtn'), today: today(), onDone: whenSet, tripFlex: true, back: Boolean(e?.target.closest('.wb-h+.wb-h')) }); }
+  function whenOpen(e) { DatePick.open({ when: getForm(), anchor: $('#whenBtn'), today: today(), onDone: whenSet, tripFlex: true, back: Boolean(e?.target.closest('.wb-h+.wb-h')), onLen: lenFocus }); }
+  // Kdy → Změnit délku (datepick.js): Délka pobytu je na telefonu pod Upřesnit – otevřít ho a zaměřit vybranou délku
+  // (ne pole počtu nocí: na telefonu by vyskočila klávesnice)
+  function lenFocus() {
+    refineOpen = true; refineUi(false);
+    const b = $('#lenPreset .on') || $('#lenPreset button');
+    b.scrollIntoView({ block: 'center' });
+    b.focus({ preventScroll: true });
+  }
   // Hotovo: jen pole termínu a Cesta (Tam i zpět | Jen tam z výběru), zbytek formuláře zůstane; setForm by znovu načítal
   // náhled letišť a zapomněl vyřazená
   function whenSet(w) {
@@ -1427,7 +1435,8 @@
     $('#adults').onchange = () => { syncFormUI(); if (carMode()) refreshOrigins(); };
     $('#paxBtn').onclick = paxSheet;
     $('#whenBtn').onclick = whenOpen;
-    ['#nMin', '#nMax'].forEach(s => $(s).addEventListener('change', () => { if (carMode()) refreshOrigins(); }));
+    // ručně zadané noci: souhrn v poli Kdy a v Upřesnit (i ♡ Hlídat) hned podle nich – dřív až po jiné změně formuláře
+    ['#nMin', '#nMax'].forEach(s => $(s).addEventListener('change', () => { syncFormUI(); if (carMode()) refreshOrigins(); }));
     $$('#tripType button, #lenPreset button').forEach(b => b.addEventListener('click', () => { if (carMode()) refreshOrigins(); }));
     // „Za teplem“ už není pevný seznam zemí – je to filtr podle podnebí pod tímto řádkem.
     $('#quickDest').innerHTML = [
@@ -1680,8 +1689,9 @@
       expandForm(); // chyba hledání: formulář zase vidět (hláška radí ho upravit)
       paintDrop();
       const msg = failMsg(e);
-      // výsledky z dřívějška (bez signálu, 429) nezahodit – zůstanou zašedlé pod hláškou s časem, ze kterého jsou
-      const kept = !s.shown && lastResult && !$('#results').children.length;
+      // výsledky z dřívějška (bez signálu, 429) nezahodit – zůstanou zašedlé pod hláškou s časem, ze kterého jsou; jen při
+      // hledání do stejného cíle (jako keepOnDown) – nabídky jiného cíle by vypadaly jako výsledky nového hledání
+      const kept = !s.shown && lastResult && !$('#results').children.length && destKey(lastResultPayload) === destKey(payload);
       if (kept) { renderResults(); $('#results').classList.add('aged'); }
       const keptTxt = kept ? `${/[.!?…]$/.test(msg) ? '' : '.'} ${SearchHelp.keptNote(SearchHelp.shownAt(lastResult, lastResultAt, Date.now()), Date.now())}` : '';
       $('#progress').innerHTML = `<div class="note bad kiwi-note">${ico('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z')}<div>${esc((s.shown ? SearchHelp.partialFail(msg) : msg) + keptTxt)}</div>${retryBtn('searchRetry', e.until)}</div>`;
@@ -2492,20 +2502,22 @@
 
   /**
    * Prázdný výsledek v čistém režimu (jediný zdroj = mezipaměť Aviasales, bez chyby, bez skrývajícího filtru a „za
-   * teplem“): let nejspíš existuje, jen ho za posledních 48 h nikdo nehledal – neříkat „žádný let se nenašel“, ale proč a
-   * kudy dál (Kamkoliv z téhož letiště, hledání trasy rovnou na Aviasales – odkaz ze serveru, res.tpSearch). Jinak null.
-   * → { title, msg, anywhere: z jakého letiště nabídnout Kamkoliv | '', link: { url, from, to } | null }
+   * teplem“): let nejspíš existuje, jen ho za posledních 48 h nikdo nehledal – neříkat „žádný let se nenašel“, ale proč
+   * (aerolinky živě neprohledávám) a kudy dál: ověřit živě na Aviasales (odkaz ze serveru, res.tpSearch – trasa, u země
+   * její hlavní letiště), vedlejší Kamkoliv ze stejných letišť – ne u vzdálené země, tam Kamkoliv nevede. Kódy letišť
+   * v textu ne (dřív dvakrát celý výčet), jen počet nebo jméno jednoho. Jinak null.
+   * → { title, msg, anywhere: odkud nabídnout Kamkoliv (kód letiště | 'okolí') | '', link: res.tpSearch | null }
    */
   function cleanEmpty(res) {
     const ps = res.providers || [], hid = (res.filters && res.filters.hidden) || {};
     if (!ps.length || ps.some(p => p.id !== 'travelpayouts' || p.error) || res.warm || hid.maxPrice || hid.directOnly) return null;
-    const ap = (res.origins || []).map(o => o.iata).join(', '), any = res.destination.kind === 'anywhere';
+    const os = res.origins || [], any = res.destination.kind === 'anywhere';
     const link = !any && res.tpSearch && /^https:\/\//.test(res.tpSearch.url || '') ? res.tpSearch : null;
-    const next = [any ? 'jiný měsíc nebo delší termín' : 'jiný termín', any ? '' : `Kamkoliv z ${ap}`, link ? 'hledání rovnou na Aviasales' : ''].filter(Boolean);
+    const from = os.length === 1 ? `Z letiště ${os[0].city || os[0].iata}` : `${zeN(os.length) === 'ze' ? 'Ze' : 'Z'} ${os.length} letišť`;
     return {
       title: 'Na tohle zatím nemám cenu',
-      msg: `Orientační ceny beru z toho, co jiní cestující za posledních 48 hodin hledali na Aviasales – z ${ap}${any ? '' : ` do cíle ${res.destination.label}`} pro tyhle termíny zatím nikdo. Let přesto může existovat. Zkus ${next.length > 1 ? next.slice(0, -1).join(', ') + ' nebo ' + next[next.length - 1] : next[0]}.`,
-      anywhere: any ? '' : ap, link,
+      msg: `Aerolinky živě neprohledávám – ukazuji ceny, které za posledních ~48 h našli jiní cestující na Aviasales. ${from}${any ? '' : ` do cíle ${res.destination.label}`} na tenhle termín zatím žádnou nemám. ${link ? 'Aviasales hledá živě.' : any ? 'Zkus jiný měsíc nebo delší termín.' : 'Zkus jiný termín.'}`,
+      anywhere: any || (res.tpSearch && res.tpSearch.far) ? '' : os.length === 1 ? os[0].iata : 'okolí', link,
     };
   }
 
@@ -2545,7 +2557,11 @@
     // čistý režim: proč nic (mezipaměť trasu nezná) a kudy dál; Kamkoliv jen jednou (nápověda ho u Evropy nabízí sama)
     const cl = cleanEmpty(res), help = smartHelp(res, true);
     const anyw = cl && cl.anywhere && !actReg.some(a => a.key === 'anywhere');
-    const next = cl && (cl.link || anyw) ? `<div class="row wrap clean-next">${cl.link ? `<a class="btn sm primary" href="${esc(safeUrl(cl.link.url))}" target="_blank" rel="${buyRel(cl.link.url)}">Hledat ${esc(cl.link.from)} → ${esc(cl.link.to)} na Aviasales ↗${adTag(cl.link.url)}</a>` : ''}${anyw ? `<button type="button" class="btn sm" data-anyw="1">Kamkoliv z ${esc(cl.anywhere)}</button>` : ''}</div>` : '';
+    // hlavní krok ověřit živě na Aviasales – trasa a data odkazu drobně pod tlačítkem; Kamkoliv jen jako vedlejší volba.
+    // Trasa a data i v názvu odkazu (čtečka je řekne i v seznamu odkazů), viditelný řádek pod ním proto čtečka nečte.
+    // Text pro čtečku v obalu s nápisem – samotný jako další dítě .btn přidal mezeru (gap) a tlačítko o 8 px rozšířil.
+    const lk = cl && cl.link, lkTxt = lk ? esc(`${lk.from} → ${lk.to}${lk.out ? ` · ${lk.back ? SearchHelp.dmRange(lk.out, lk.back) : SearchHelp.dm(lk.out)}` : ''}`) : '';
+    const next = lk || anyw ? `<div class="row clean-next">${lk ? `<a class="btn sm primary" href="${esc(safeUrl(lk.url))}" target="_blank" rel="${buyRel(lk.url)}"><span>Ověřit na Aviasales ↗<span class="sr-only"> ${lkTxt}</span></span>${adTag(lk.url)}</a><small class="faint" aria-hidden="true">${lkTxt}</small>` : ''}${anyw ? `<button type="button" class="btn sm ghost" data-anyw="1">Kamkoliv z ${esc(cl.anywhere)}</button>` : ''}</div>` : '';
     return `${kiwiBanner(res)}${groundBanner(res)}${nearbyHtml(res, true)}<div class="card empty-res"><div class="ei">${ikona(w ? 'filtr' : 'kompas')}</div><h2>${cl ? cl.title : hid.length || (w && w.dropped) ? 'Filtrům nic neodpovídá' : 'Žádný let se nenašel'}</h2>
       <p class="muted">${cl ? esc(cl.msg) : msg}</p>
       ${next}
@@ -3372,9 +3388,11 @@
   function nearbyHtml(res, hot) {
     const nb = res.nearby;
     if (!nb || !nb.out || !res.query.exact) return '';
-    // bez cen v okolních dnech má pruh smysl jen jako rychlý výběr jiného dne, když je výsledků málo
+    // bez cen v okolních dnech má pruh smysl jen jako rychlý výběr jiného dne, když je výsledků málo – v prázdném výsledku
+    // ne: 14× „?“ (v čistém režimu ceny okolních dnů nezná nikdy) lákalo k marným hledáním, každé ubírá limit; jiný den
+    // nabízí nápověda pod ním (± 1 den, ± 3 dny)
     const other = [nb.out, nb.back].some(x => x && x.days.some(d => d.date !== x.around));
-    if (!hot && !other) return '';
+    if (!other && (!hot || !(res.groups || []).length)) return '';
     // autem tam i zpět: návrat jen na letiště, kde auto stojí (server, carNear) – řádky se sčítají na cenu letenek cesty;
     // kdyby auto stálo jinde, je u dne rozdíl letu na to letiště (ceny jen letenek, doprava a parkování jsou u nabídek)
     const carRet = res.query.groundMode === 'car' && res.query.trip === 'return' && Boolean(nb.back);
@@ -3394,8 +3412,8 @@
     const head = hot ? SearchHelp.nearHeadline(nb) : null;
     const priced = [nb.out, nb.back].some(x => x && x.days.length);
     const what = `nejlevnější letenka daného dne v Kč/os.${carRet ? ' – autem zpět na letiště, kde auto stojí' : ''}`;
-    return `<div class="card nb-card${hot ? ' hot' : ''}"><div class="nb-h"><b>📅 Nejbližší dny</b><span class="faint">${priced ? what : 'ceny okolních dnů zatím neznám'} · klikni na den a hledám znovu</span></div>
-      ${head ? `<div class="nb-hint">💡 ${esc(head)}</div>` : ''}${row(nb.out, 'out')}${nb.back ? row(nb.back, 'back') : ''}</div>`;
+    return `<div class="card nb-card${hot ? ' hot' : ''}"><div class="nb-h"><b>${ikona('kalendar')} Nejbližší dny</b><span class="faint">${priced ? what : 'ceny okolních dnů zatím neznám'} · klikni na den a hledám znovu</span></div>
+      ${head ? `<div class="nb-hint">${ikona('info')} ${esc(head)}</div>` : ''}${row(nb.out, 'out')}${nb.back ? row(nb.back, 'back') : ''}</div>`;
   }
   function pickNearDay(which, d) {
     const f = lastForm; if (!f) return;
@@ -6439,14 +6457,15 @@
     el.innerHTML = `<b>Hlídej vstupní podmínky.</b> Do USA potřebuješ ${reg('US')}, do Kanady ${reg('CA')}, do Británie ${reg('GB')}. Vyřizuj je jen na oficiálních webech (zprostředkovatelé si účtují víc). Ukážu je u výsledků (🛂) a podrobně v detailu země – zdroj MZV ČR, ověřeno ${esc(Entry.checkedTxt() + Entry.ageTxt())}.`;
   }
 
-  /* „Probouzím se…“ s očima Letsi (uspaný server na Renderu zdarma; kdy a fáze – pwa.js wakeWatch přes Pwa.onWake, pro
-     každý dotaz na API): 'wait' ukázat nebo posunout fázi (1 Probouzím se, 2 Ještě chvilku, 3 Zkusit znovu), 'ok' a
-     'fail' pryč. V aplikaci na ploše při startu zůstane úvodní obrazovka (app.js launchWake) s textem pod logem a očima
-     loga ve výrazu Chvilku (flights.css); jinde plovoucí karta s kukátkem, bez vzhledu Letsi s letadlem po trase.
-     Zkusit znovu = jeden nový dotaz na stav serveru, jen na klepnutí. */
+  /* „Čekám na server…“ s očima Letsi (server na Renderu se restartuje nebo nestíhá – placený plán neusíná, texty proto
+     neslibují probuzení; kdy a fáze – pwa.js wakeWatch přes Pwa.onWake, pro každý dotaz na API): 'wait' ukázat nebo
+     posunout fázi (1 Čekám na server, 2 Čekám déle než obvykle, 3 Zkusit znovu), 'ok' a 'fail' pryč. V aplikaci na
+     ploše při startu zůstane úvodní obrazovka (app.js launchWake) s textem pod logem a očima loga ve výrazu Chvilku
+     (flights.css); jinde plovoucí karta s kukátkem, bez vzhledu Letsi s letadlem po trase. Zkusit znovu = jeden nový
+     dotaz na stav serveru, jen na klepnutí. */
   const JET = 'M97 50C97 47 94 45.5 90 45.5H60L40 9H33L45 45.5H22L14 31H9L12 47L11 50L12 53L9 69H14L22 54.5H45L33 91H40L60 54.5H90C94 54.5 97 53 97 50Z';
-  const WAKE_TXT = [null, ['Probouzím se…', ''], ['Ještě chvilku, byl to dlouhý šlofík.', 'Po delší pauze se probouzím do minuty.'],
-    ['Probouzím se déle než obvykle.', 'Uložené cesty fungují i tak.']];
+  const WAKE_TXT = [null, ['Čekám na server…', ''], ['Čekám déle než obvykle…', 'Pokračuji, jakmile server odpoví.'],
+    ['Server pořád neodpovídá.', 'Uložené cesty fungují i tak.']];
   let wakeKuk = null;
   const wakeEnd = (bar) => { bar.remove(); if (wakeKuk) wakeKuk.destroy(); wakeKuk = null; };
   function wakeBar(state, phase) {
@@ -6470,7 +6489,7 @@
       // <strong>, ne <b>: #launch b je název pod ikonou (index.html), vzhled Letsi ho skrývá
       const txt = $('.wake-txt', bar), html = `<strong>${head}</strong>${more ? ` <span>${more}</span>` : ''}`;
       // právě vložená živá oblast (role="status"): text až za chvilku, jinak ho čtečka (NVDA, VoiceOver) často neohlásí;
-      // mezitím došlé „Jsem vzhůru“ nepřepíše
+      // mezitím došlé „Server je zpátky“ nepřepíše
       if (txt.innerHTML) txt.innerHTML = html; else setTimeout(() => { if (!bar.classList.contains('done')) txt.innerHTML = html; }, 100);
       const act = $('.wake-act', bar);
       act.innerHTML = phase === 3 ? `<button type="button" class="btn primary${app ? '' : ' sm'}">Zkusit znovu</button>${app ? '<button type="button" class="btn ghost">Pokračovat</button>' : ''}` : '';
@@ -6489,7 +6508,7 @@
     if (state !== 'ok') return wakeEnd(bar);
     bar.classList.add('done');
     $('.wake-act', bar).innerHTML = '';
-    $('.wake-txt', bar).innerHTML = '<strong>Jsem vzhůru</strong> – hledání letů a ceny jsou k dispozici.';
+    $('.wake-txt', bar).innerHTML = '<strong>Server je zpátky</strong> – hledání letů a ceny jsou k dispozici.';
     if (wakeKuk) wakeKuk.state('koukam');
     setTimeout(() => { if (bar.classList.contains('done')) wakeEnd(bar); }, 2400);
   }

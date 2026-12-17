@@ -376,6 +376,18 @@ test('server s cenami hotelů (nebo neznámý stav): slib i chování jako dří
   }
 });
 
+test('ubytování s dětmi: „Ceny hotelů jsou za pokoj pro dospělé“ jen se zdrojem cen – v čistém režimu jen věta o odkazech', async () => {
+  for (const [health, prices] of [[CLEAN, false], [FULL, true], [DEMO, true], [null, true]]) {
+    const c = load(health);
+    fakeFetch(c);
+    begin(c).children = 1;
+    render(c, 'flight');
+    await tick(); await tick(); // stav serveru dorazil
+    const kids = /<div class="faint stay-kids">(.*?)<\/div>/.exec(render(c, 'stay'));
+    assert.equal(kids && kids[1], `👶 ${prices ? 'Ceny hotelů jsou za pokoj pro 2 dospělé – s dětmi může být pokoj dražší. ' : ''}Odkazy na weby počítají s celou rodinou, věk dětí doplníš tam.`, JSON.stringify(health && health.providers.map((p) => p.id)));
+  }
+});
+
 test('plovoucí lišta v kroku Let: kopie říká „Pokračovat: Trasa →“ a ukáže se, až je „krok za krokem“ odrolované – dokud je pod okrajem, ⚡ nezakrývá', () => {
   // zástupná stránka jako v trip-next.test.js: okno 844 px, spodní lišta od 770, horní lišta do 68
   const ctx = { console };
