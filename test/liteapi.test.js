@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { stubFetch, ymdPlus } from './helpers.js';
 import { config } from '../server/config.js';
 import { liteapi, cheapestRate, mapHotels } from '../server/providers/stays/liteapi.js';
@@ -90,8 +91,8 @@ test('LiteAPI: white-label odkaz na rezervaci a hodnocení 0–100 převedené n
 });
 
 test('searchStays: chyba poskytovatele → hlášení + odkazy na partnery (nic nespadne)', async () => {
-  const prev = config.liteapiKey;
-  config.liteapiKey = 'prod_test';
+  const prev = { key: config.liteapiKey, wl: config.liteapiWhitelabel };
+  Object.assign(config, { liteapiKey: 'prod_test', liteapiWhitelabel: 'atlas.nuitee.link' }); // ostrý klíč jen s white-labelem
   const stub = stubFetch(() => ({ status: 401, body: '{"error":"bad key"}' }));
   try {
     const r = await searchStays({ city: 'Milán', iata: 'MXP', checkin: ymdPlus(30), checkout: ymdPlus(32) });
@@ -101,7 +102,7 @@ test('searchStays: chyba poskytovatele → hlášení + odkazy na partnery (nic 
     assert.ok(r.links.some((l) => l.url.includes('booking.com')));
   } finally {
     stub.restore();
-    config.liteapiKey = prev;
+    Object.assign(config, { liteapiKey: prev.key, liteapiWhitelabel: prev.wl });
   }
 });
 
@@ -112,8 +113,8 @@ test('ubytování na dalších místech trasy: země podle polohy, anglický ná
   assert.deepEqual([q.cc, q.country, q.cityEn], ['BJ', 'Benin', 'Porto Novo']);
   assert.equal(normalizeStayQuery({ ...base, cc: 'ng' }).cc, 'NG', 'zadaný kód má přednost');
   assert.equal(normalizeStayQuery({ ...base, lat: '', lon: '' }).cc, '', 'bez polohy a letiště se nehádá');
-  const prev = config.liteapiKey;
-  config.liteapiKey = 'prod_test';
+  const prev = { key: config.liteapiKey, wl: config.liteapiWhitelabel };
+  Object.assign(config, { liteapiKey: 'prod_test', liteapiWhitelabel: 'atlas.nuitee.link' });
   const english = [];
   const stub = stubFetch((url) => {
     if (url.includes('/data/hotels') && url.includes('cityName=')) return { body: { data: [] } }; // „Porto-Novo“ podle názvu nenajde
@@ -144,14 +145,79 @@ test('ubytování na dalších místech trasy: země podle polohy, anglický ná
     assert.deepEqual(english.map((a) => a[4]), ['2392087', null]);
   } finally {
     stub.restore();
-    config.liteapiKey = prev;
+    Object.assign(config, { liteapiKey: prev.key, liteapiWhitelabel: prev.wl });
   }
+});
+
+test('pojistka klíče LiteAPI: testovací sand_/sandbox_, ostrý prod_ jen s white-labelem (ne ze samých mezer), jiný klíč nikdy', async () => {
+  const { liteapiTestKey, liteapiLive } = await import('../server/providers/stays/index.js');
+  const prev = { key: config.liteapiKey, wl: config.liteapiWhitelabel };
+  const WL = 'atlas.nuitee.link';
+  try {
+    // [klíč, white-label, testovací, zapnuté]
+    for (const [key, wl, isTest, live] of [
+      ['sand_x', '', true, false], ['sandbox_x', '', true, false], ['SANDBOX_x', WL, true, false],
+      ['prod_x', '', false, false], ['prod_x', WL, false, true], ['PROD_x', WL, false, true],
+      ['x7f3k2', WL, false, false], ['sandboxx', WL, false, false], ['my_prod_x', WL, false, false], ['', WL, false, false],
+    ]) {
+      Object.assign(config, { liteapiKey: key, liteapiWhitelabel: wl });
+      assert.deepEqual([liteapiTestKey(), liteapiLive(), liteapi.testData()], [isTest, live, isTest], `${key || '(bez klíče)'} ${wl || 'bez white-labelu'}`);
+    }
+    // LITEAPI_WHITELABEL ze samých mezer (překlep na Renderu) = bez white-labelu: ostrý klíč se nepoužije (bez ořezu
+    // by LiteAPI běželo s odkazem na rezervaci „https:// /hotels/…“)
+    const prevEnv = process.env.LITEAPI_WHITELABEL;
+    process.env.LITEAPI_WHITELABEL = '  ';
+    try {
+      const { config: c } = await import('../server/config.js?wl=mezery');
+      Object.assign(config, { liteapiKey: 'prod_x', liteapiWhitelabel: c.liteapiWhitelabel });
+      assert.deepEqual([c.liteapiWhitelabel, liteapiLive()], ['', false]);
+    } finally {
+      if (prevEnv === undefined) delete process.env.LITEAPI_WHITELABEL;
+      else process.env.LITEAPI_WHITELABEL = prevEnv;
+    }
+  } finally {
+    Object.assign(config, { liteapiKey: prev.key, liteapiWhitelabel: prev.wl });
+  }
+});
+
+test('LiteAPI v návodu a dokumentaci: žádné kroky k ostrému klíči, „zdarma“ ani rada vypnout čistý režim; bez cen hotelů nadpis hotely neslibuje', () => {
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  const fl = read('public/js/flights.js');
+  const guide = fl.slice(fl.indexOf('function showTpGuide()'), fl.indexOf('window.showSetupGuide ='));
+  assert.ok(guide.length > 1000, 'návod nalezen');
+  // ani jinými slovy: žádná adresa LiteAPI, „neplatí“, proměnná LITEAPI_KEY ani rada kolem XOTELO=off
+  assert.doesNotMatch(guide, /liteapi\.travel|neplatí|stačí ji odebrat|LITEAPI_KEY|XOTELO/);
+  // návod vykreslený podle /api/health: bez cen hotelů (letsi.cz: Travelpayouts ano, Xotelo i LiteAPI ne) nadpis
+  // ani podnadpis hotely neslibují; věta o záměrně vypnutých cenách jen tam, ne vedle „✓ Zapnuté“ s Xotelem
+  const show = (...on) => {
+    let html = '';
+    const health = { providers: ['travelpayouts', 'xotelo', 'liteapi'].map((id) => ({ id, enabled: on.includes(id) })) };
+    new Function('health', 'modalOpen', 'ico', 'ikona', 'esc', 'srcOkHtml', `${guide}\nshowTpGuide();`)(health, (h) => { html = h; }, () => '', () => '', String, () => '');
+    const [, title, sub] = /<h2[^>]*>([^<]*)<\/h2><div[^>]*>([^<]*)<\/div>/.exec(html);
+    return { hero: `${title} / ${sub}`, html };
+  };
+  for (const on of [['travelpayouts'], []]) {
+    assert.doesNotMatch(show(...on).hero, /hotely|s cenou/i, `nadpis (zapnuté: ${on.join() || 'nic'})`);
+    assert.match(show(...on).html, /Ceny hotelů jsou v čistém režimu vypnuté záměrně/);
+  }
+  assert.equal(show('travelpayouts').hero, 'Ceny letů jsou zapnuté / hotel vybereš u partnerů');
+  const xo = show('travelpayouts', 'xotelo').html;
+  assert.match(xo, /✓ <div><b>Zapnuté, bez klíče<\/b>/);
+  assert.doesNotMatch(xo, /LiteAPI|vypnuté záměrně/, 'se zapnutým Xotelem jen potvrzení');
+  assert.match(guide, /Ceny hotelů jsou v čistém režimu vypnuté záměrně kvůli podmínkám zdrojů – LiteAPI jde jen s rezervací přes white-label a až po rozhodnutí majitele \(viz <a href="https:\/\/github\.com\/tomaspetera\/travel-app\/blob\/main\/README\.md#ceny-hotelů" target="_blank" rel="noopener">README<\/a>\)\./);
+  for (const f of ['README.md', '.env.example', 'render.yaml', 'server/providers/stays/liteapi.js']) {
+    assert.doesNotMatch(read(f), /neplatí se nic|placenou verzi stačí|[Kk]líč zdarma na liteapi|\*\*zdarma\*\* klíč z \[liteapi|bez něj ceny hotelů\s+(#\s+)?z TripAdvisoru|dashboard\.liteapi\.travel/, f);
+  }
+  // podmínky LiteAPI, na které pojistka stojí: README (oddíl Ceny hotelů) i .env.example s odkazem na ceník Nuitée
+  const ceny = read('README.md').split('## Ceny hotelů')[1].split('\n## ')[0];
+  for (const s of [ceny, read('.env.example')]) assert.match(s, /5000:1[^]*https:\/\/docs\.nuitee\.com\/reference\/api-pricing-usage-costs/);
 });
 
 test('testovací klíč LiteAPI (sand_…): smyšlené hotely se v ostrém provozu neukazují, jen odkazy; zdroj vypnutý s vysvětlením', async () => {
   const { providerStatus } = await import('../server/providers/index.js');
-  const prev = { key: config.liteapiKey, xotelo: config.xotelo };
+  const prev = { key: config.liteapiKey, xotelo: config.xotelo, wl: config.liteapiWhitelabel };
   config.liteapiKey = 'sand_test';
+  config.liteapiWhitelabel = 'atlas.nuitee.link'; // ani s white-labelem
   config.xotelo = false; // se zapnutým Xotelem by ceny dal TripAdvisor (test/xotelo.test.js)
   const stub = stubFetch(() => ({ body: { data: HOTELS } }));
   try {
@@ -170,6 +236,7 @@ test('testovací klíč LiteAPI (sand_…): smyšlené hotely se v ostrém provo
     stub.restore();
     config.liteapiKey = prev.key;
     config.xotelo = prev.xotelo;
+    config.liteapiWhitelabel = prev.wl;
   }
 });
 

@@ -634,8 +634,8 @@ async function diagnose() {
       }
     };
     const extra = [];
-    // Zdroj cen hotelů, který se právě používá (LiteAPI s ostrým klíčem, jinak Xotelo): vlastní malý test (probe),
-    // jinak hledání ve Vídni.
+    // Zdroj cen hotelů, který se právě používá (LiteAPI s ostrým klíčem a white-labelem, jinak Xotelo): vlastní malý
+    // test (probe), jinak hledání ve Vídni.
     const sp = config.mock ? null : stayProviders()[0];
     if (sp) {
       extra.push(probe(sp.id, sp.probe ? () => sp.probe() : async () => {

@@ -150,12 +150,12 @@ test('searchStays: ubytování s názvem jen řecky (OpenStreetMap) se neslučuj
 });
 
 test('searchStays: záloha z OpenStreetMap ne u LiteAPI a ne u pobytu nad 30 nocí', async () => {
-  const prev = { mock: config.mock, liteapiKey: config.liteapiKey, xotelo: config.xotelo };
+  const prev = { mock: config.mock, liteapiKey: config.liteapiKey, liteapiWhitelabel: config.liteapiWhitelabel, xotelo: config.xotelo };
   const calls = [];
   const lodging = async (q) => { calls.push(q.city); return [mapOsm(LIVE[0], q, PAL)]; };
   const stub = stubFetch(() => ({ status: 401, body: '{"error":"bad key"}' }));
   try {
-    Object.assign(config, { mock: false, liteapiKey: 'prod_test' });
+    Object.assign(config, { mock: false, liteapiKey: 'prod_test', liteapiWhitelabel: 'atlas.nuitee.link' }); // ostrý klíč jen s white-labelem
     const r = await searchStays({ city: 'Palazzolo Acreide', cc: 'IT', ...PAL, checkin: ymdPlus(30), checkout: ymdPlus(33), adults: 1, cityEn: 'Palazzolo Acreide' }, { lodging });
     assert.deepEqual([r.providers[0].id, r.items.length, calls.length], ['liteapi', 0, 0]);
     Object.assign(config, { liteapiKey: '', xotelo: false });

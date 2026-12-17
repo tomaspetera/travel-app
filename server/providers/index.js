@@ -12,7 +12,7 @@ import { wizzair } from './wizzair.js';
 import { travelpayouts } from './travelpayouts.js';
 import { kiwi, kiwiBlocked, kiwiRetryAfter } from './kiwi.js';
 import { mockProviders } from './mock.js';
-import { liteapiTestKey, liteapiLive } from './stays/index.js';
+import { liteapiTestKey, liteapiProdKey, liteapiLive } from './stays/index.js';
 import { xoteloBlocked, xoteloRetryAfter, xoteloBlockReason } from './stays/xotelo.js';
 import { regiojetOn } from '../lib/ground.js';
 
@@ -38,6 +38,8 @@ export function activeProviders() {
   return list;
 }
 
+const LITE_WL = 'jen s white-labelem LITEAPI_WHITELABEL a po rozhodnutí majitele';
+
 export function providerStatus() {
   if (config.mock) {
     return mockProviders.map((p) => ({ id: p.id, ...PROVIDER_INFO[p.id], enabled: true }));
@@ -47,18 +49,22 @@ export function providerStatus() {
     { id: 'wizzair', ...PROVIDER_INFO.wizzair, enabled: config.wizz, blocked: wizzair.isBlocked() },
     { id: 'kiwi', ...PROVIDER_INFO.kiwi, enabled: config.kiwi, blocked: kiwiBlocked(), retryAfter: kiwiRetryAfter() },
     {
+      // ostrý klíč LiteAPI jen s white-labelem (stays/index.js liteapiLive) – hint řekne proč, klíč sám nestačí
       id: 'liteapi', name: 'Hotely (LiteAPI)', color: '#7c3aed', kind: 'stays', note: 'hotely s cenou a hodnocením hostů', enabled: liteapiLive(),
-      hint: !config.liteapiKey ? `Volitelné: ostrý klíč z liteapi.travel → LITEAPI_KEY${config.xotelo ? ' (má přednost před TripAdvisorem, umožní provize)' : ' zapne nabídky hotelů s hodnocením'}`
-        : liteapiTestKey() ? `Testovací klíč LiteAPI (sand_…) vrací smyšlené hotely – Letsi je neukazuje${config.xotelo ? ' (ceny hotelů dává TripAdvisor přes Xotelo)' : ', jen odkazy na partnery'}. Ostrý klíč zapne skutečné nabídky.` : null,
+      hint: !config.liteapiKey ? `Volitelné: ostrý klíč LiteAPI (prod_…) → LITEAPI_KEY, ${LITE_WL}${config.xotelo ? ' (pak má přednost před TripAdvisorem)' : ''}`
+        : liteapiTestKey() ? `Testovací klíč LiteAPI (sand_… / sandbox_…) vrací smyšlené hotely – Letsi je neukazuje${config.xotelo ? ' (ceny hotelů dává TripAdvisor přes Xotelo)' : ', jen odkazy na partnery'}. Ostrý klíč (prod_…) jde ${LITE_WL}.`
+          // klíč v cizím tvaru (třeba s mezerou na začátku) by nešel ani s white-labelem – důvod je tvar, ne white-label
+          : !liteapiProdKey() ? `Klíč LiteAPI má neznámý tvar (ostrý začíná prod_…, testovací sand_… nebo sandbox_…) a nepoužije se${config.xotelo ? ' – ceny hotelů dává TripAdvisor přes Xotelo' : ''}`
+          : !liteapiLive() ? `Klíč LiteAPI se nepoužije: podmínky LiteAPI počítají s rezervací přes LiteAPI, takže ostrý klíč (prod_…) jde ${LITE_WL}${config.xotelo ? ' – ceny hotelů dává TripAdvisor přes Xotelo' : ''}` : null,
     },
     {
-      // Xotelo: neoficiální bezplatné API nad TripAdvisorem – když není ostrý klíč LiteAPI (stays/index.js).
+      // Xotelo: neoficiální bezplatné API nad TripAdvisorem – když se nepoužívá LiteAPI (stays/index.js).
       id: 'xotelo', name: 'Hotely (TripAdvisor)', color: '#00aa6c', kind: 'stays', tag: 'orientačně',
       note: 'orientační ceny hotelů z TripAdvisoru (Booking.com, Agoda, Trip.com…) a hodnocení – zdarma, bez klíče, přes neoficiální API Xotelo',
       enabled: config.xotelo && !liteapiLive(),
       // pojistka po chybách (429, 401/403, výpadek): na chvíli vynecháno, ukazují se jen odkazy
       blocked: xoteloBlocked(), retryAfter: xoteloRetryAfter(), reason: xoteloBlockReason() || null,
-      hint: !config.xotelo ? 'Vypnuto (XOTELO=off) – bez klíče LiteAPI zůstanou u ubytování odkazy na partnery a ubytování z OpenStreetMap (bez ceny)'
+      hint: !config.xotelo ? 'Vypnuto (XOTELO=off) – bez LiteAPI zůstanou u ubytování odkazy na partnery a ubytování z OpenStreetMap (bez ceny)'
         : liteapiLive() ? 'Nepoužívá se – ceny hotelů dává LiteAPI'
           : xoteloBlocked() ? `Xotelo ${xoteloBlockReason()} – teď se vynechává (u ubytování odkazy na partnery a ubytování z OpenStreetMap bez ceny), znovu se zkusí za ${Math.max(1, Math.round(xoteloRetryAfter() / 60))} min` : null,
     },

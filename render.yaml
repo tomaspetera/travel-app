@@ -31,8 +31,10 @@ services:
       - key: XOTELO                 # ceny hotelů z TripAdvisoru přes Xotelo
         value: "off"
 # Klíče se přidávají až potom: služba → Environment →
-#   TRAVELPAYOUTS_TOKEN (další aerolinky), LITEAPI_KEY (hotely s cenou a hodnocením – bez něj ceny hotelů
-#   z TripAdvisoru přes Xotelo, XOTELO=off vypne), UNSPLASH_ACCESS_KEY (hezčí fotky měst – bez něj Wikimedia).
+#   TRAVELPAYOUTS_TOKEN (další aerolinky), UNSPLASH_ACCESS_KEY (hezčí fotky měst – bez něj Wikimedia).
+#   LITEAPI_KEY zatím ne: v čistém režimu jsou ceny hotelů vypnuté (XOTELO výš) a ostrý klíč LiteAPI jde jen
+#   s LITEAPI_WHITELABEL po rozhodnutí majitele (README, Ceny hotelů). U ubytování zůstanou odkazy a místa
+#   z OpenStreetMap bez ceny.
 # Provize z partnerských odkazů: TRAVELPAYOUTS_MARKER (číslo partnera) a TRAVELPAYOUTS_TRS (číslo projektu).
 # ℹ️ O aplikaci: FEEDBACK_EMAIL (💬 Napsat nám), SUPPORT_URL (💛 Podpořit ATLAS – platební odkaz Stripe
 #   https://buy.stripe.com/…, kde si člověk zvolí částku) a OPERATOR (provozovatel, např. „Jan Novák, IČO 12345678, Praha“).

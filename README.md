@@ -82,9 +82,10 @@ země i **vstupní podmínky pro občany ČR** (vízum, ESTA a podobné registra
    kde Hostelworld hostely nemá (stránka města chybí nebo hlásí „0 Hostels“ – Lagos, Porto-Novo, Mikulov), dostane
    stránku země s poznámkou „v místě hostely nemá – zkus jinde v zemi“ a až na konci seznamu. Kayak se otevře česky
    a v Kč (cz.kayak.com). Ceny a hodnocení hotelů dává bez klíče **TripAdvisor přes Xotelo** (orientační ceny
-   u Booking.com, Agody, Trip.com… – viz [Ceny hotelů](#ceny-hotelů)), s ostrým klíčem **LiteAPI** to LiteAPI; bez obou
-   (`XOTELO=off`, čistý režim) jsou odkazy na partnery nahoře a rozbalené (cena na tvoje dny na jedno klepnutí), pod nimi
-   ubytování v místě z OpenStreetMap bez ceny s odkazem na Booking.com s termínem a cenu zapíšeš ručně.
+   u Booking.com, Agody, Trip.com… – viz [Ceny hotelů](#ceny-hotelů)), s ostrým klíčem **LiteAPI** a white-labelem
+   to LiteAPI; bez obou (`XOTELO=off`, čistý režim) jsou odkazy na partnery nahoře a rozbalené (cena na tvoje dny
+   na jedno klepnutí), pod nimi ubytování v místě z OpenStreetMap bez ceny s odkazem na Booking.com s termínem a cenu
+   zapíšeš ručně.
 4. **Auto** (nepovinné) – vyzvednutí na letišti 45 min po příletu, vrácení 2 h před odletem, předvyplněné srovnávače.
 5. **Program** – místa k vidění kolem ubytování rozdělená do dnů podle polohy (den příletu a odletu je kratší),
    každý den jako pěší trasa s odkazem do Google Map; volíš zájmy a tempo, místa můžeš vyřadit nebo přidat. Je-li hotel
@@ -401,7 +402,7 @@ krém…).
 | **Travelpayouts / Aviasales Data API** | všechny ostatní aerolinky (i s přestupy, dálkové lety), ceny z vyhledávání uživatelů za posledních ~48 h | **zdarma** token z [travelpayouts.com](https://www.travelpayouts.com/) |
 | **Xotelo** (ubytování, výchozí) | hotely z TripAdvisoru s hodnocením (0–5) a orientačními cenami na zadané dny u Booking.com, Agody, Trip.com… – neoficiální API, viz [Ceny hotelů](#ceny-hotelů) | není potřeba |
 | **OpenStreetMap přes Nominatim** (ubytování, záloha) | hotely, penziony, agroturistiky a hostely v okolí místa (do ~5 km) s hvězdičkami a webem – jen když TripAdvisor (Xotelo) v místě samém nic nemá (malá města jako Palazzolo Acreide nebo Alcobaça nemají ve Wikidatech ID TripAdvisoru); vedle hotelů s cenou z okolí jako „V místě (bez ceny)“. Bez ceny: *Vybrat* vybere ubytování a cenu doplníš sám, u každého odkaz na Booking.com s termínem, Google Maps a web | zdarma, bez klíče; podle pravidel Nominatim nejvýš 1 dotaz za sekundu, výsledek v mezipaměti 7 dní |
-| **LiteAPI** (ubytování, volitelně – má přednost) | hotely s cenou na zadané dny, hodnocením hostů a fotkou | **zdarma** klíč z [liteapi.travel](https://www.liteapi.travel/) (skutečné ceny jen s ostrým klíčem) |
+| **LiteAPI** (ubytování, volitelně – má přednost) | hotely s cenou na zadané dny, hodnocením hostů a fotkou | ostrý klíč (`prod_…`) jen s white-labelem a po rozhodnutí majitele: chce firemní údaje, kartu a souhlas s podmínkami, hledání je zdarma jen do poměru 5000:1 k rezervacím – viz [Ceny hotelů](#ceny-hotelů) |
 | **Wikidata + Wikipedie** (program) | místa k vidění, typ, význam, fotky, české popisy | není potřeba |
 | **ČSÚ + Weekly Oil Bulletin EU** (cesta autem na letiště) | týdenní ceny nafty a Natural 95 v Česku a sousedních zemích; elektroauto podle ceníků nabíjení – viz [Aktuální ceny paliva a nabíjení](#aktuální-ceny-paliva-a-nabíjení) | není potřeba |
 
@@ -450,11 +451,23 @@ Krok **Ubytování** ukazuje hotely s cenou na tvoje data a hodnocením hostů z
   „Booking.com na tvoje dny nic nenabízí“ – Booking by hotel ukázal vyprodaný, i když ho jiný web ještě prodává.
   Vybraný hotel si pamatuje hlavní odkaz, takže ho „co zarezervovat“ ve shrnutí cesty otevře tam, kde pokoj je
   (dřív uložené hotely si nechají svůj odkaz).
-- **LiteAPI** (volitelně, s ostrým klíčem `LITEAPI_KEY`) – má přednost před Xotelem. Testovací klíč (`sand_…`) dává
-  smyšlené hotely, Letsi je v ostrém provozu neukazuje a použije Xotelo.
+- **LiteAPI** (volitelně, jen ostrý klíč `prod_…` v `LITEAPI_KEY` spolu s `LITEAPI_WHITELABEL`) – má přednost před
+  Xotelem. Testovací klíč (`sand_…` nebo `sandbox_…`) dává smyšlené hotely, Letsi je v ostrém provozu neukazuje
+  a použije Xotelo. Ostrý klíč bez white-labelu nebo klíč v jiném tvaru se nepoužije vůbec (`/api/health` u `liteapi`
+  řekne proč).
 
-**Provize:** z Xotela žádné nebudou (jen data, rezervace u partnerů). LiteAPI provize umožňuje (vlastní marže na cenách,
-white-label rezervace) – pro případnou placenou verzi stačí doplnit ostrý klíč, Xotelo se pak přestane používat.
+**LiteAPI jen s rezervací přes LiteAPI** (podmínky ověřené 16. 12. 2026): licence LiteAPI (Nuitée) platí podle shrnutí
+podmínek v dashboardu connect.nuitee.com jen „solely to deliver travel services to your end users“, tedy k rezervacím
+přes LiteAPI – ceny LiteAPI s rezervací jinde (odkaz na Booking.com) do ní nepatří. Hledání je zdarma jen v souladu
+s podmínkami a do poměru 5000:1 (hledání na rezervaci), nad ním ho Nuitée smí účtovat
+([API pricing & usage costs](https://docs.nuitee.com/reference/api-pricing-usage-costs)). Ostrý klíč chce firemní údaje
+(jméno, IČO, adresa, živý web), platební kartu (Nuitée z ní smí strhnout rezervace udělané klíčem) a souhlas
+s podmínkami. Server proto ostrý klíč použije jen s white-labelem `LITEAPI_WHITELABEL` (rezervace na stránce LiteAPI)
+a zapnutí je rozhodnutí majitele až po potvrzení od LiteAPI a poradě s advokátem (role zprostředkovatele prodeje
+ubytování). Do té doby ostrý klíč nenastavovat.
+
+**Provize:** z Xotela žádné nebudou (jen data, rezervace u partnerů). LiteAPI provize umožňuje (vlastní marže na cenách
+při rezervaci přes white-label) – jen za podmínek výš.
 
 **Kdyby Xotelo přestalo fungovat** (neoficiální API může kdykoli skončit nebo se změnit), hledání ubytování nespadne:
 Letsi ukáže odkazy na partnery s předvyplněným termínem jako dosud, nad nimi „Ceny hotelů z TripAdvisoru teď nejdou
@@ -1190,13 +1203,13 @@ Zkopíruj `.env.example` na `.env`:
 | `TRAVELPAYOUTS_PROGRAMS` | `aviasales` | programy, do kterých je projekt v Travelpayouts přijatý (čárkou: `aviasales,booking,discovercars`); jen ty dostanou partnerský odkaz – neschválený program by na `tp.media` vrátil 403 |
 | `TRAVELPAYOUTS_MARKET` | `cz` | trh Aviasales, z jehož vyhledávání se berou ceny (bez něj API čte ruský trh) |
 | `KIWI_ENABLED` | `1` | Kiwi.com: živá cena a porovnání aerolinek k vybranému letu (zdarma, bez klíče); `0` = vypnout |
-| `XOTELO` | zapnuto | ceny hotelů z TripAdvisoru přes neoficiální bezplatné API Xotelo (bez klíče, bez provizí), když není ostrý klíč LiteAPI – viz [Ceny hotelů](#ceny-hotelů); `off` = vypnout (zůstanou odkazy na partnery). Na místo a termín 1 + nejvýš 12 dotazů, v mezipaměti |
+| `XOTELO` | zapnuto | ceny hotelů z TripAdvisoru přes neoficiální bezplatné API Xotelo (bez klíče, bez provizí), když se nepoužívá LiteAPI – viz [Ceny hotelů](#ceny-hotelů); `off` = vypnout (zůstanou odkazy na partnery). Na místo a termín 1 + nejvýš 12 dotazů, v mezipaměti |
 | `PEXELS_API_KEY` | – | krásné fotky měst na kartách (radar, tipy, detail cíle) z Pexels – zdarma klíč na pexels.com/api (200 dotazů/h, fotky se drží 7 dní na serveru a 30 dní v prohlížeči; **Pexels teď nové klíče nevydává** – stávající klíč funguje dál). Bez klíče fotky z Unsplash (klíč níž), jinak z Wikimedia Commons (oceněné fotky z článku o městě) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | – | **krátké odkazy na sdílenou cestu** (`/c/Ab3kQ9xZ` místo `#trip=…` s tisíci znaky) s náhledem ve WhatsAppu (cíl, termín, fotka): cesta se uloží jen při sdílení, na 400 dní, v Redis od Upstash (zdarma 500 000 příkazů a 256 MB; console.upstash.com → Create database → REST API). Bez nich aplikace posílá dlouhý odkaz jako dřív (`/api/health` → `shortLinks`) |
 | `STATS_KEY` | – | klíč ke **statistikám pro majitele**: s ním `/api/stats` (a stránka `statistiky.html`, která se na klíč zeptá) odpoví jen s hlavičkou `Authorization: Bearer <klíč>`, bez něj jsou souhrnné počty veřejné a záznamy návštěv (`/api/traces`) nejdou číst vůbec. Dlouhý náhodný text, např. `openssl rand -hex 32` |
 | `UNSPLASH_ACCESS_KEY` | – | totéž z Unsplash, když Pexels klíč chybí nebo fotku nenajde. Zdarma: účet na [unsplash.com/developers](https://unsplash.com/developers) → *Your apps* → *New Application* (souhlas s podmínkami, název Letsi) → do Renderu se vkládá **Access Key** (ne Secret key). Nová aplikace je v ukázkovém režimu (50 dotazů/h) – stačí, fotka města se drží 7 dní na serveru a 30 v prohlížeči; při vyčerpání limitu se Unsplash na 15 min vynechá a karta má zatím fotku z Wikimedie. Bere se jen fotka, v jejímž popisu, adrese nebo štítcích je jméno města; podle podmínek Unsplash se fotky vkládají přímo z jeho serveru a u každé je drobně „Foto: autor / Unsplash“ s odkazy (u Pexels „/ Pexels“) |
-| `LITEAPI_KEY` | – | hotely s cenou na tvoje data a hodnocením hostů (zdarma klíč na dashboard.liteapi.travel; `sand_…` = testovací data, pak se použije Xotelo). Ostrý klíč má přednost před Xotelem a umožňuje provize |
-| `LITEAPI_WHITELABEL` | – | doména white-label rezervační stránky LiteAPI – tlačítko „detail“ pak vede tam místo na Booking.com |
+| `LITEAPI_KEY` | – | hotely s cenou na tvoje data a hodnocením hostů z LiteAPI. Testovací klíč (`sand_…`, `sandbox_…`) = smyšlená data, nepoužije se (pak Xotelo). Ostrý klíč (`prod_…`) jen spolu s `LITEAPI_WHITELABEL`, jinak se nepoužije; chce firemní údaje, kartu a souhlas s podmínkami a hledání je zdarma jen do poměru 5000:1 k rezervacím – zapnout jen po rozhodnutí majitele, viz [Ceny hotelů](#ceny-hotelů). Pak má přednost před Xotelem |
+| `LITEAPI_WHITELABEL` | – | doména white-label rezervační stránky LiteAPI – rezervace hotelu z LiteAPI vede tam; bez ní se ostrý `LITEAPI_KEY` nepoužije |
 | `PARTNER_LOOKUP` | `1` | odkazy na Trip.com, Agodu a Hostelworld s termínem a hosty: server u nich jednou dohledá ID místa (jeden dotaz na místo a partnera, timeout 4 s, mezipaměť 30 dní); `0` = bez dotazů, odkazy jen s názvem místa (Trip.com hledání potvrdíš, Agoda úvodní stránka, Hostelworld stránka města bez dat). V DEMO se neptá nikdy |
 | `PORT` | `8080` | port serveru |
 | `MAX_ORIGINS` | `8` | kolik nejbližších letišť se v jednom hledání prohledá |
