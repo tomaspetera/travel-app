@@ -168,7 +168,7 @@ test('chyby: ve výsledku se „Zkusit znovu“, „Jiná trasa“ neskončí ti
   assert.match(h, /<button type="button" class="btn sm" id="exRetry">↻ Zkusit znovu<\/button>/);
   assert.ok(!T.errHtml('X', XSS, 'r').includes('<img src=x'));
   // chyba bez textu serveru (Render při probouzení vrací HTML) česky
-  assert.match(T.httpErr(502, {}), /probouzí/);
+  assert.match(T.httpErr(502, {}), /restartuje nebo je přetížený/);
   // bez kódu („HTTP 500“) – lidsky, co dělat
   assert.equal(T.httpErr(500, {}), 'Na serveru se něco pokazilo – zkus to prosím za chvíli znovu.');
   assert.match(T.httpErr(429, {}), /za pár minut/);
@@ -187,7 +187,7 @@ test('getJson: výpadek sítě česky (ne „Failed to fetch“), přerušení z
   await assert.rejects(mk(async () => { throw off; })('api/poi'), (e) => e === off);
   await assert.rejects(mk(async () => ({ ok: false, status: 503, json: async () => ({ error: 'Wikidata neodpovídá' }) }))('api/roadtrip'),
     (e) => e.status === 503 && e.message === 'Wikidata neodpovídá');
-  await assert.rejects(mk(async () => ({ ok: false, status: 504, json: async () => { throw new SyntaxError('html'); } }))('api/poi'), /probouzí/);
+  await assert.rejects(mk(async () => ({ ok: false, status: 504, json: async () => { throw new SyntaxError('html'); } }))('api/poi'), /restartuje nebo je přetížený/);
   assert.deepEqual(plain(await mk(async () => ({ ok: true, json: async () => ({ items: [1] }) }))('api/poi')), { items: [1] });
 });
 

@@ -2256,7 +2256,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       // 502–504 z Renderu při probouzení (HTML místo JSON) česky – ne „Unexpected token“ (výpadek sítě přeloží pwa.js)
       const r = await fetch('api/stays?' + new URLSearchParams({ ...params, ...(retry ? { retry: 1 } : {}), ...(fresh ? { fresh: 1 } : {}) }));
       const j = await r.json().catch(() => null);
-      if (!r.ok || !j) throw (j || (!r.ok && r.status < 500)) ? apiErr(r, j) : new Error('Server se právě probouzí nebo je přetížený – zkus to za chvíli znovu.');
+      if (!r.ok || !j) throw (j || (!r.ok && r.status < 500)) ? apiErr(r, j) : new Error('Server se právě restartuje nebo je přetížený – zkus to za chvíli znovu.');
       if (retry) staysRetry = null;
       const d = { key, ...j, got: Date.now(), params: { ...params } };
       if (staysIncomplete(d)) staysCache.delete(key);

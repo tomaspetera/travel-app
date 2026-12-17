@@ -210,7 +210,7 @@ test('napojení: formulář Lety a hlavička Přehledu čtou a píšou stav jen 
   for (const id of ['dateMode', 'xOut', 'xBack', 'xFlex', 'dFrom', 'dTo']) assert.match(html, new RegExp(`<input type="hidden" id="${id}"`), id);
   assert.match(html, /<button type="button" class="input when-btn" id="whenBtn" aria-haspopup="dialog" aria-expanded="false">/);
   assert.match(html, /<button type="button" id="heroWhen" value="" aria-haspopup="dialog" aria-expanded="false"/);
-  assert.match(fl, /onDone: whenSet, tripFlex: true, back: Boolean\(e\?\.target\.closest\('\.wb-h\+\.wb-h'\)\) \}/, 'Lety: Tam i zpět | Jen tam i u Flexibilně, polovina Zpět mění návrat');
+  assert.match(fl, /onDone: whenSet, tripFlex: true, back: Boolean\(e\?\.target\.closest\('\.wb-h\+\.wb-h'\)\), onLen: lenFocus \}/, 'Lety: Tam i zpět | Jen tam i u Flexibilně, polovina Zpět mění návrat, Změnit délku');
   // okolní dny platí pro odlet i návrat (flexDays) – pod oběma polovinami pole
   assert.match(fl, /half\('Zpět', l\.back, l\.sub\)/);
   assert.ok(html.indexOf('js/datepick.js') > html.indexOf('js/searchhelp.js') && html.indexOf('js/datepick.js') < html.indexOf('js/flights.js'));
@@ -225,6 +225,37 @@ test('napojení: formulář Lety a hlavička Přehledu čtou a píšou stav jen 
   assert.match(dp, /b\.setAttribute\('aria-disabled', String\(s\.off\)\)/);
   assert.match(dp, /\$r\('\.kdy-done'\)\.setAttribute\('aria-disabled'/);
   assert.match(dp, /e\.key !== 'Escape'/);
+});
+
+test('Změnit délku: noci ve Flexibilně jsou z Délky pobytu – tlačítko u nich (jen Lety), výběr uloží, otevře Upřesnit a zaměří délku', () => {
+  const dp = src('js/datepick.js'), fl = src('js/flights.js'), html = src('index.html');
+  // hned za souhrnem (ne v něm – živá oblast by ho předčítala), před Hotovo
+  assert.match(dp, /<div class="kdy-sum" aria-live="polite"><b><\/b><span><\/span><\/div>\s*<button type="button" class="linkbtn kdy-len" data-len="1" hidden>Změnit délku<\/button>\s*<button type="button" class="btn primary kdy-done">Hotovo<\/button>/);
+  // jen s onLen (Lety, ne hlavička Přehledu), Flexibilně, tam i zpět a s vybraným termínem (souhrn ukazuje noci) – u přesných
+  // dat noci dávají data, jen tam žádné nejsou
+  assert.match(dp, /\$r\('\.kdy-len'\)\.hidden = !\(len && st\.tab === 'flex' && !st\.sel\.oneway && result\(st, today\)\);/);
+  const sel = (o) => ({ ...D.initial({ dateMode: 'exact', trip: 'return', xOut: '2026-12-12', xBack: '2026-12-19' }, T), ...o });
+  assert.equal(D.result(sel({ tab: 'flex' }), T), null, 'z přesných dat bez volby ve Flexibilně: tlačítko ne');
+  assert.match(D.summary(sel({ tab: 'flex', flex: '2027-02' }), T, { trip: 'return', nMin: 5, nMax: 9 })[1], /5–9 nocí$/, 's volbou noci v souhrnu');
+  assert.match(dp, /else if \(ds\.len\) \{ len\(result\(st, today\)\); return; \}/);
+  // list i panel: zavřít, úplný výběr uložit jako Hotovo, pak k délce (panel bez návratu fokusu na pole Kdy)
+  assert.match(dp, /onLen && \(r => \{ modalClose\(\); if \(r\) onDone\(r\); onLen\(\); \}\)\);/);
+  assert.match(dp, /onLen && \(w => \{ close\(\); if \(w\) onDone\(w\); onLen\(\); \}\)\);/);
+  assert.match(dp, /function open\(\{ when, anchor, today, onDone, tripFlex = false, back = false, onLen = null \}\)/);
+  assert.doesNotMatch(src('js/app.js') + fl.replace(/onLen: lenFocus/, ''), /onLen:/, 'hlavička Přehledu tlačítko nemá');
+  // lenFocus: Upřesnit otevřené, fokus na vybranou délku (ne pole nocí – klávesnice na telefonu)
+  const f = fl.slice(fl.indexOf('  function lenFocus() {'), fl.indexOf('  // Hotovo: jen pole termínu'));
+  const calls = [], btn = { scrollIntoView: (o) => calls.push(['scroll', o.block]), focus: (o) => calls.push(['focus', o.preventScroll]) };
+  const st = new Function('$', 'refineUi', `let refineOpen = false; ${f}; lenFocus(); return refineOpen;`)((s) => (s === '#lenPreset .on' ? btn : null), (m) => calls.push(['refineUi', m]));
+  assert.equal(st, true, 'Upřesnit otevřené');
+  assert.deepEqual(calls, [['refineUi', false], ['scroll', 'center'], ['focus', true]]);
+  // vybraná délka je tmavá – výchozí obrys fokusu prohlížeče na ní splývá, proto vlastní
+  assert.match(src('css/atlas.css'), /\n\.seg button:focus-visible\{outline:2px solid var\(--text\);outline-offset:2px\}/);
+  // ruční počet nocí hned do souhrnu Kdy a Upřesnit; pod poli hranice 45 nocí a kudy dál
+  assert.match(fl, /\['#nMin', '#nMax'\]\.forEach\(s => \$\(s\)\.addEventListener\('change', \(\) => \{ syncFormUI\(\); if \(carMode\(\)\) refreshOrigins\(\); \}\)\);/);
+  assert.match(html, /<small class="faint nights-hint" id="nightsHint">nejvýš 45 nocí – na delší pobyt zvol Jen tam<\/small>/);
+  assert.equal((html.match(/aria-describedby="nightsHint"/g) || []).length, 2, 'obě pole nocí');
+  assert.equal(D.MAX_NIGHTS, 45);
 });
 
 test('Celý měsíc a Recs.monthRange: konec nikdy za hranicí hledání (dnes + 359) – každý den přestupného i nepřestupného roku', () => {
