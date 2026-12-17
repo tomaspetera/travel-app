@@ -114,7 +114,7 @@
   }
   /**
    * Panel Zdroje cen (počítač, #srcBox): jen zdroje, které server opravdu používá. „Ryanair vypnuto“ nebo tlačítko
-   * „Zapnout hotely“ návštěvníkovi nic neřeknou (zapnout je může jen správce serveru – návod je ve ⋯ Další).
+   * „Zapnout hotely“ návštěvníkovi nic neřeknou (zapnout je může jen správce serveru – návod je v README).
    */
   // živé spoje RegioJetu (kind 'ground') nejsou zdroj cen letů ani hotelů – „Ceny živě · 3 zdroje“ by v čistém režimu lhalo;
   // ubytování z OpenStreetMap („bez ceny“) taky ne – „Ceny orientačně · 2 zdroje“ by slibovalo ceny, které nedává

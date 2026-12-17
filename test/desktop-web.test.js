@@ -278,8 +278,9 @@ test('12: ceník – cena i s cestou, odpověď a Pistácie u nejlevnější úp
   assert.equal(c.radarWebH(pl('Žilina'), 100), 'Kam teď levně ze Žiliny a okolí');
   assert.equal(c.radarWebH(pl('Brno', 'Vídeň'), 200), 'Kam teď levně: Brno, Vídeň a okolí');
   assert.equal(c.radarWebH(pl('Praha'), 0), 'Kam teď levně z Prahy');
-  // třídy ceníku stylují jen styly webu (desktop-web.css, mobile-web.css) – jinak by se v aplikaci ukázal nebo rozbil
-  for (const f of cssFiles.filter((n) => !WEB_CSS.includes(n))) assert.doesNotMatch(noComments(read(`public/css/${f}`)), /\.(radar-tab|rtab|rh-app)(?![\w-])/, f);
+  // třídy ceníku stylují jen styly webu (desktop-web.css, mobile-web.css) – jinak by se v aplikaci ukázal nebo rozbil;
+  // .rh-web (věta pro web v úvodu Cest a ve Shrnutí) mimo ně = aplikace by ukázala obě věty
+  for (const f of cssFiles.filter((n) => !WEB_CSS.includes(n))) assert.doesNotMatch(noComments(read(`public/css/${f}`)), /\.(radar-tab|rtab|rh-app|rh-web)(?![\w-])/, f);
 });
 
 test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s předvolbou Svátky, poctivé texty', () => {
