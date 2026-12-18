@@ -295,6 +295,18 @@ test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s př
   // Kamkoliv na termín víkendu i s předvolbou délky (Flights.searchTo ji propustí – test/lety-form.test.js)
   assert.match(body('renderWebHome'), /Flights\.searchTo\(\[\], \{ \.\.\.SearchHelp\.holidayDates\(lws\[\+b\.dataset\.lw\], todayLocal\(\)\), len: 'holiday' \}\)/);
   assert.match(body('renderDash'), /\n  renderWebHome\(\);$/);
+  // víkend, který začíná dnes (Štědrý den 2026 ve čtvrtek), na seznamu není: holidayDates by dal odlet (zítra) až po
+  // začátku víkendu (dFrom > dTo) a searchTo by místo něj hledal výchozí termín; od zítřka už jde hledat
+  const sh = { window: {} };
+  vm.runInNewContext(read('public/js/searchhelp.js'), sh);
+  const lwsOf = (today) => vm.runInNewContext(`${body('renderWebHome').match(/const lws = .+?, 5, 400\)/)[0]}; lws`, { SearchHelp: sh.window.SearchHelp, todayLocal: () => today });
+  for (const today of ['2026-12-24', '2026-12-23', '2027-03-26']) {
+    for (const lw of lwsOf(today)) {
+      const h = sh.window.SearchHelp.holidayDates(lw, today);
+      assert.ok(h.dFrom <= h.dTo && h.nMin <= h.nMax, `${today}: ${lw.start} → ${h.dFrom}–${h.dTo}`);
+    }
+  }
+  assert.equal(lwsOf('2026-12-23')[0].start, '2026-12-24', 'víkend od zítřka zůstane');
   // texty: provize jen podmíněně přes About.earnings (CLAUDE.md), čas nálezu ceny radar nezná, žádný slib upozornění
   const wh = webOnly().find((w) => /\bweb-home\b/.test(w.attrs));
   assert.ok(wh && wh.inner.includes('Časté otázky'), 'obal .web-home');
