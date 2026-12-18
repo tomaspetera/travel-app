@@ -617,6 +617,12 @@ test('svátky a délka: „na Štědrý den“ = Vánoce, „na státní svátek
   // ~4 týdny; „za měsíc“ a „příští měsíc“ dál termín
   assert.deepEqual([P('měsíc v Thajsku').patch.nMin, P('měsíc v Thajsku').patch.nMax, P('měsíc v Thajsku').to], [27, 30, ['Thajsku']]);
   assert.deepEqual(chips(P('za měsíc')), ['za měsíc']);
+  // jednotné číslo i s číslovkou (dřív „za 1 měsíce“)
+  assert.deepEqual(chips(P('za 1 měsíc')), ['za 1 měsíc']);
+  assert.deepEqual(chips(P('za 3 měsíce')), ['za 3 měsíce']);
+  assert.deepEqual(chips(P('za 1 týdne')), ['za 1 týden']);
+  // štítek podle čísla, ne podle tvaru bez diakritiky z dotazu (dřív „za 5 týdnu“, „za 5 dnu“, „za 2 dní“)
+  for (const [q, l] of [['za týden', 'za týden'], ['za 14 dní', 'za 14 dní'], ['za 5 týdnů', 'za 5 týdnů'], ['za 2 týdny', 'za 2 týdny'], ['za 5 dnů', 'za 5 dní'], ['za 2 dni', 'za 2 dny']]) assert.deepEqual(chips(P(q)), [l], q);
   // pobyt přes 45 nocí: jen tam
   for (const q of ['na 2 měsíce do Thajska', 'na půl roku', 'na rok do Austrálie']) {
     assert.equal(P(q).patch.trip, 'oneway', q);
