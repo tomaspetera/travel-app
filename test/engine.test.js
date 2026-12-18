@@ -123,6 +123,14 @@ test('fx: převod měn přes EUR', () => {
   assert.equal(convert(100, 'EUR', 'CZK'), 2500);
   assert.equal(convert(40, 'PLN', 'CZK'), 250);
   assert.equal(convert(10, 'XYZ', 'CZK'), null);
+  // bez částky, měny nebo kurzu radši bez ceny než 0 Kč nebo NaN
+  assert.equal(convert(10, undefined, 'CZK'), null);
+  assert.equal(convert('', 'EUR', 'CZK'), null, 'prázdná částka není 0 Kč');
+  assert.equal(convert('  ', 'CZK', 'CZK'), null);
+  setRates({ base: 'EUR', rates: { ...FALLBACK_EUR, CZK: 25, PLN: 0 }, source: 'test' });
+  assert.equal(convert(40, 'PLN', 'CZK'), null, 'kurz 0');
+  assert.equal(convert(100, 'CZK', 'PLN'), null, 'kurz 0');
+  setRates({ base: 'EUR', rates: { ...FALLBACK_EUR, CZK: 25, PLN: 4 }, source: 'test' });
 });
 
 test('data: rozdělení intervalů', () => {
