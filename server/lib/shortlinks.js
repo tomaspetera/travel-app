@@ -97,7 +97,8 @@ export function metaOf(kind, o) {
     const bases = o && o.route && o.route.fixed === 'flights' && Array.isArray(o.route.bases) ? o.route.bases.map((b) => txt(b && b.name, 40)).filter(Boolean) : [];
     const place = txt(o && o.dest && o.dest.label, 60) || bases[0] || '';
     const name = bases.length > 1 ? bases.join(' → ') : place;
-    const out = ymd((ov && ov.out && ov.out.date) || (f.out && f.out.date)), back = ymd((ov && ov.back && ov.back.date) || (f.back && f.back.date));
+    // zpět u zapnutého vlaku jen z něj (trip.js backLeg): vlak jen tam a zpáteční let je cesta jen tam, ne „2.–8. 11.“
+    const out = ymd((ov && ov.out && ov.out.date) || (f.out && f.out.date)), back = ymd(ov ? ov.back && ov.back.date : f.back && f.back.date);
     return { title: txt(`${name || 'Cesta'} ${datesTxt(out, back)}`, 90), desc: 'Let, ubytování a program po dnech – otevři cestu v Letsi a ulož si ji.', place };
   }
   const place = txt(o && o.dest, 60), name = txt(o && o.name, 70) || place || 'Plán cesty';

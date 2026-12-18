@@ -85,6 +85,8 @@ test('náhled: termín vlaku / busu jen u zapnutého (trip.js ovOn), po „Radš
   assert.equal(S.metaOf('trip', { ...TRIP, overland: { ...ov, on: true } }).title, 'Tirana 2.–9. 11.');
   assert.equal(S.metaOf('trip', { ...TRIP, overland: { ...ov, on: false } }).title, 'Tirana 3.–8. 11.');
   assert.equal(S.metaOf('trip', { ...TRIP, overland: null }).title, 'Tirana 3.–8. 11.');
+  // vlak jen tam (zpáteční odškrtnutý) a zpáteční let: aplikace bere cestu jen tam (backLeg null) – náhled také
+  assert.equal(S.metaOf('trip', { ...TRIP, overland: { ...ov, on: true, back: null } }).title, 'Tirana od 2. 11.');
 });
 
 test('Upstash: SET s expirací a NX, GET; obsazené id → další pokus', async () => {
