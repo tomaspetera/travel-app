@@ -356,7 +356,9 @@
    */
   function fillLegs(pre, vis, tf, opts = {}) {
     if (!timeActive(tf)) return [];
-    const cost = l => l.czk + l.groundCzk + l.bagCzk + legArr(l);
+    // jako cena nabídky a skládání na serveru: letenka + zavazadla – odhad dopravy na letiště a do města do výběru
+    // nepatří (návrat na Vídeň s dražší cestou domů by jinak prohrál s dražší letenkou do Prahy)
+    const cost = l => l.czk + l.bagCzk;
     const one = (side, l) => timeFails(side === 'out' ? { out: l } : { back: l }, tf).length === 0;
     const added = [], ids = new Set();
     for (const [side, other] of [['out', 'back'], ['back', 'out']]) {
