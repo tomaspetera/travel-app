@@ -93,7 +93,7 @@ pošle nejvýš 1 hlášení za 10 sekund a 20 za návštěvu; chyby z rozšíř
 - **Právní základ:** oprávněný zájem na funkční a bezpečné aplikaci (čl. 6 odst. 1 písm. f) GDPR).
 
 > Kde v kódu: `public/js/errlog.js` (`scrub`, `cleanUrl`, `shortUa`, `limiter`: 10 s, 20 za relaci, 2 KB),
-> `server/lib/clienterr.js` (`cleanReport`, `stripUrl`, `KEEP = 50`, `LOG_PER_HOUR = 120`, `recordClientError` →
+> `server/lib/clienterr.js` (`cleanReport`, `stripUrl`, `scrubPersonal`, `KEEP = 50`, `LOG_PER_HOUR = 120`, `recordClientError` →
 > `console.warn`), `server/index.js` obsluha `/api/client-error` (limit 30 za hodinu z adresy) a `/api/health`
 > (`clientErrors: clientErrorCount()`). Funkce `recentClientErrors()` se nikde nevolá – 50 hlášení ven nejde.
 

@@ -13,8 +13,9 @@ export const EXTENSION_RE = /(?:chrome|moz|safari(?:-web)?|ms-browser|edge)-exte
 // řídicí znaky (Cc) i oddělovače řádku a odstavce z Unicode (Zl, Zp) → mezera; zbytek na jeden řádek
 const oneLine = (s, max) => String(s).replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 // adresa bez ?query a #hash (mohou nést údaje z hledání nebo sdíleného plánu) – celé, i s dvojtečkou uvnitř;
-// zůstane jen koncové :řádek:sloupec (js/app.js?v=3:12:3 → js/app.js:12:3). Stejně jako cleanUrl v errlog.js.
-export const stripUrl = (s) => String(s).replace(/([a-z][a-z0-9+.-]*:\/\/[^\s?#]*|\/[^\s?#]*)[?#][^\s)]*?((?::\d+){0,2})(?![^\s)])/gi, '$1$2');
+// zůstane jen koncové :řádek:sloupec (js/app.js?v=3:12:3 → js/app.js:12:3). Dotaz končí mezerou nebo koncem, „)“ jen před
+// nimi (rámec zásobníku „at f (…:12:3)“) – závorka uvnitř dotazu („?q=Praha%20(centrum)&…“) ho neukončí. Stejně jako cleanUrl v errlog.js.
+export const stripUrl = (s) => String(s).replace(/([a-z][a-z0-9+.-]*:\/\/[^\s?#]*|\/[^\s?#]*)[?#]\S*?((?::\d+){0,2})(?=\)?(?!\S))/gi, '$1$2');
 // e-maily a dlouhá čísla (telefon, číslo rezervace či karty) – stejná pravidla jako scrub v errlog.js; upravený
 // klient je může poslat, zásady (bod 3.3) slibují, že je server znovu očistí
 export const scrubPersonal = (s) => String(s).replace(/[^\s@]+@[^\s@]+\.[a-z]{2,}/gi, '[e-mail]').replace(/\+?\d[\d ]{6,}\d/g, '[číslo]');
@@ -24,7 +25,8 @@ export function cleanReport(b) {
   if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.msg !== 'string') return null;
   // verze buildu se nečistí: ověří ji vzor níž (jen písmena, číslice, tečka a pomlčka)
   const str = (k) => (typeof b[k] === 'string' || typeof b[k] === 'number'
-    ? oneLine(k === 'build' ? b[k] : scrubPersonal(stripUrl(b[k])), LEN[k]) : '');
+    // nejdřív na jeden řádek, pak čistit: číslo rozdělené \n, \t nebo \u0000 by vzor na čísla minulo
+    ? (k === 'build' ? oneLine(b[k], LEN[k]) : scrubPersonal(oneLine(stripUrl(b[k]), Infinity)).slice(0, LEN[k])) : '');
   const msg = str('msg');
   const src = str('src');
   if (!msg || EXTENSION_RE.test(src) || EXTENSION_RE.test(b.msg)) return null;

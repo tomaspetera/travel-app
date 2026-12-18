@@ -12,7 +12,7 @@
   /** Adresa bez ?query a #hash (celých, i s dvojtečkou uvnitř), jen koncové :řádek:sloupec zůstane; skript ATLASu
       jen jako cesta (js/app.js), ne celá adresa. Kopie stripUrl v server/lib/clienterr.js – měnit obě. */
   function cleanUrl(s, origin) {
-    let out = String(s || '').replace(/([a-z][a-z0-9+.-]*:\/\/[^\s?#]*|\/[^\s?#]*)[?#][^\s)]*?((?::\d+){0,2})(?![^\s)])/gi, '$1$2');
+    let out = String(s || '').replace(/([a-z][a-z0-9+.-]*:\/\/[^\s?#]*|\/[^\s?#]*)[?#]\S*?((?::\d+){0,2})(?=\)?(?!\S))/gi, '$1$2');
     if (origin) out = out.split(origin + '/').join('');
     return out;
   }
