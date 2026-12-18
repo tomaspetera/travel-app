@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const ctx = { window: {}, URLSearchParams, TextEncoder, TextDecoder, btoa, atob, console, URL, Intl, setTimeout, clearTimeout, CompressionStream, DecompressionStream, location: { origin: 'https://x', pathname: '/', hash: '' } };
+vm.createContext(ctx);
+for (const f of ['ics.js', 'sharelink.js', 'planshare.js', 'offershare.js']) { try { vm.runInContext(read(`public/js/${f}`), ctx, { filename: f }); } catch (e) { console.log('skip', f, e.message); } }
+vm.runInContext('var ShareLink = window.ShareLink; var PlanShare = window.PlanShare; var Ics = window.Ics;', ctx);
+const helpers = read('public/js/app.js').match(/^const (esc|safeUrl|pad|fmtYMD|fmtDate|czk) = .*$/gm);
+vm.runInContext(`${helpers.join('\n')}\nvar byIso = {}; var S = {}; var flag = (iso) => '[' + iso + ']'; var PACK = [];`, ctx);
+vm.runInContext(read('public/js/trip.js'), ctx, { filename: 'trip.js' });
+vm.runInContext('var $ = (s) => ({ innerHTML: "", value: "" }); var $$ = () => []; var go = () => {}; var toast = () => {}; var save = () => {};', ctx);
+const T = ctx.window.Trip;
+const leg = (from, to, date) => ({ from, to, date, dep: `${date}T10:00:00`, arr: `${date}T14:00:00`, hasTime: true });
+const base = () => ({ adults: 2, flight: { out: leg('PRG', 'NRT', '2027-03-12'), back: leg('NRT', 'PRG', '2027-03-21'), flightCzk: 5000 }, dest: { label: 'Tokio', cc: 'JP' } });
+const san = (over) => T.sanitizeTrip(JSON.parse(JSON.stringify({ ...base(), ...over })));
+const tryit = (name, over, show = (t) => t) => { try { console.log(name, JSON.stringify(show(san(over))).slice(0, 500)); } catch (e) { console.log(name, 'THROW', e.message); } };
+const tryf = (name, f) => { try { console.log(name, JSON.stringify(f()).slice(0, 500)); } catch (e) { console.log(name, 'THROW', e.stack.split('\n').slice(0, 3).join(' | ')); } };
+
+test('probe', () => {
+  console.log(Object.keys(T).join(','));
+  tryit('badDate', { flight: { out: leg('PRG', 'NRT', '2027-02-30'), back: null } }, (t) => t.flight);
+  tryit('plannull', { plan: { days: [null, 5] } }, (t) => t.plan);
+  tryit('adults0', { adults: 0, children: 20, infants: 5 }, (t) => [t.adults, t.children, t.infants]);
+  tryit('nights', { nightsOneWay: -5 }, (t) => t.nightsOneWay);
+  tryit('dest', { dest: { label: '<b>x</b>', cc: 'J"P' } }, (t) => t.dest);
+  tryit('stay', { stay: { mode: 'pick', totalCzk: 1e300, url: 'https://evil.com/x', nights: -3 } }, (t) => t.stay);
+  tryit('bookUrl', { flight: { ...base().flight, out: { ...leg('PRG', 'NRT', '2027-03-12'), bookUrl: 'https://evil.com', bookurl: 'javascript:alert(1)' } } }, (t) => t.flight.out);
+  tryf('stepDone null day', () => T.stepDone(san({ plan: { days: [null] } }), 'program'));
+  tryf('stepDone items str', () => T.stepDone(san({ plan: { days: [{ date: '2027-03-13', items: 'abc' }] } }), 'program'));
+  tryf('progSpan bad date', () => T.progSpan(san({ flight: { out: leg('PRG', 'NRT', '2027-02-30'), back: leg('NRT', 'PRG', '2027-13-01') } })));
+  tryf('stayDates bad date', () => T.stayDates(san({ flight: { out: leg('PRG', 'NRT', '2027-02-30'), back: null } })));
+  tryf('timeline bad date', () => T.timeline(san({ flight: { out: leg('PRG', 'NRT', '2027-02-30'), back: leg('NRT', 'PRG', '2027-13-01') } })).length);
+  tryf('timeline baddep', () => T.timeline(san({ flight: { out: { ...leg('PRG', 'NRT', '2027-03-12'), dep: 'xx', arr: '<b>' }, back: null } })).length);
+  tryf('timeline hasTime baddep', () => T.timeline(san({ flight: { out: { ...leg('PRG', 'NRT', '2027-03-12'), dep: 'xx', arr: 5 }, back: null } })).length);
+  tryf('cal hasTime baddep', () => T.calendarEvents(san({ flight: { out: { ...leg('PRG', 'NRT', '2027-03-12'), dep: 'xx' }, back: { ...leg('NRT', 'PRG', '2027-03-21'), dep: '2027-03-21T99:99' } } })).length);
+  tryf('stayDates back before out', () => T.stayDates(san({ flight: { out: leg('PRG', 'NRT', '2027-03-12'), back: leg('NRT', 'PRG', '2027-03-01') } })));
+  tryf('costs huge', () => T.costs(san({ adults: 9, stay: { mode: 'manual', totalCzk: 1e300 }, car: { totalCzk: -5 }, flight: { ...base().flight, flightCzk: 1e300, bagCzk: 1e300 } })));
+  tryf('route bases', () => T.sanitizeTrip({ ...base(), route: { mode: 'multi', bases: [{ name: 'A', lat: 1, lon: 1, nights: 2, plan: { center: { lat: 1, lon: 1 }, days: [{ date: '2027-03-13', items: [null] }] } }, { name: 'B', lat: 2, lon: 2, nights: 2.5 }, { name: 'C', lat: 3, lon: 3, nights: 2 }] } }).route.bases.map((b) => [b.name, b.nights]));
+  tryf('mid legs', () => T.sanitizeTrip({ ...base(), flight: { ...base().flight, mid: [null, leg('NRT', 'KIX', 'x')] } }).flight.mid);
+  tryf('linkJson plan null', () => T.linkJson(san({ plan: { days: [null] } })));
+  tryf('shareJson route null', () => T.shareJson(san({})));
+  tryf('cardData', () => T.cardData(san({ dest: undefined })));
+});

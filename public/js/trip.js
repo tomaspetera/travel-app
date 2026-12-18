@@ -4879,7 +4879,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     if (!t.ground || typeof t.ground !== 'object') t.ground = {};
     t.groundMode = t.groundMode === 'car' ? 'car' : 'transit'; // starší odkazy pole nemají = veřejnou dopravou
     t.carFuel = t.groundMode === 'car' && carFuelOk(t.carFuel) ? t.carFuel : null; // pohon auta (starší odkazy: palivo)
+    // program: dny i místa jen jako objekty (null nebo číslo v dnech shodilo tripPlan a plánovač – d.date, d.items.map, p.id)
     if (t.plan && !Array.isArray(t.plan.days)) t.plan = null;
+    else if (t.plan) t.plan.days = t.plan.days.filter(okObj).map(d => ({ ...d, items: Array.isArray(d.items) ? d.items.filter(okObj) : [] }));
     t.route = cleanRoute(t.route);
     t.overland = cleanOverland(t.overland);
     t.groundRef = cleanGroundRef(t.groundRef);
