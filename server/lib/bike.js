@@ -129,8 +129,9 @@ export function samplePoints(geometry, n) {
 
 /**
  * Body trasy tam a zpět přes cíl via [lon, lat]: geometrie se rozdělí v bodě nejbližším cíli, z každé poloviny
- * (n − 1) / 2 bodů a cíl uprostřed. Rovnoměrně po celé délce by cíl padl doprostřed jen u souměrné trasy – když
- * se vrací jinudy a delší oklikou, žádný bod na cíl nepadne a mapa vede jinudy. Bez via jako samplePoints.
+ * (n − 1) / 2 bodů a ten bod uprostřed. Rovnoměrně po celé délce by cíl padl doprostřed jen u souměrné trasy – když
+ * se vrací jinudy a delší oklikou, žádný bod na cíl nepadne a mapa vede jinudy. Uprostřed bod trasy, ne samotný cíl:
+ * střed jezera nebo jeskyně mimo cestu by mapu poslal mimo trasu. Bez via jako samplePoints.
  */
 export function samplePointsVia(geometry, n, via) {
   if (!via || geometry.length <= 2) return samplePoints(geometry, n);
@@ -138,7 +139,7 @@ export function samplePointsVia(geometry, n, via) {
   let best = Infinity;
   geometry.forEach((c, i) => { const d = haversineKm(c[1], c[0], via[1], via[0]); if (d < best) { best = d; mid = i; } });
   const half = Math.floor((n - 1) / 2);
-  return [...samplePoints(geometry.slice(0, mid + 1), half), via, ...samplePoints(geometry.slice(mid), half)];
+  return [...samplePoints(geometry.slice(0, mid + 1), half), geometry[mid], ...samplePoints(geometry.slice(mid), half)];
 }
 
 const ll = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`; // lon,lat

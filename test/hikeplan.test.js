@@ -333,10 +333,11 @@ test('tam a zpět jinudy (tam 2,2 km přímo, zpět 10,6 km oklikou): odkaz do G
   const h = H.assembleDay(win, goal, { start, leg: { km: 12.8, ascent: 200, descent: 200, minutes: 200, geometry }, food: [], cands: [], kids: false, base }).hike;
   const g = new URL(h.googleUrl).searchParams.get('waypoints').split('|');
   assert.equal(g.length, 9, 'Google bere nejvýš 9 bodů');
-  assert.equal(g[4], '50.72000,15.70030', 'cíl uprostřed, zaokrouhlený jako ostatní body');
+  // uprostřed bod trasy nejblíž cíli (cíl leží 20 m vedle cesty – střed jezera by mapu poslal mimo trasu)
+  assert.equal(g[4], '50.72000,15.70000', 'bod trasy u cíle uprostřed');
   const m = new URL(h.mapyUrl).searchParams.get('waypoints').split(';');
   assert.equal(m.length, 13);
-  assert.equal(m[6], '15.70030,50.72000');
+  assert.equal(m[6], '15.70000,50.72000');
   // cesta tam: body před cílem leží na přímé cestě (lon 15.7), ne na oklice
   assert.ok(g.slice(0, 4).every((x) => x.endsWith(',15.70000')), g.join('|'));
 });
