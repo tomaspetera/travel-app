@@ -100,8 +100,9 @@ export function chunkRange(from, to, maxDays) {
 
 export function clampRange(from, to) {
   const t = todayYmd();
-  const f = !isYmd(from) || from < t ? t : from;
   const maxTo = addDays(t, 360);
+  // začátek za hranicí by po oříznutí konce vyšel po něm (obrácený rozsah) – ořízne se na stejnou hranici
+  const f = !isYmd(from) || from < t ? t : from > maxTo ? maxTo : from;
   let e = !isYmd(to) ? addDays(f, 30) : to;
   if (e < f) e = f;
   if (e > maxTo) e = maxTo;
