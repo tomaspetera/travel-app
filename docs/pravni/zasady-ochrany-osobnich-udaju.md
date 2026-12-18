@@ -39,8 +39,8 @@ přišlo z jedné adresy, a nad limitem další na chvíli odmítne. K tomu si p
 tedy prvních 64 bitů) a časy posledních požadavků z ní.
 
 - **Kde:** jen v operační paměti serveru, nikam se nezapisuje (žádný soubor ani databáze).
-- **Jak dlouho:** započítávají se požadavky za posledních 10 minut (u hlášení chyb, u vytváření krátkých odkazů a u
-  špatného klíče ke statistikám za posledních 60 minut). U souhrnného počítání (bod 3.6) se navíc počítá, kolikrát
+- **Jak dlouho:** započítávají se požadavky za posledních 10 minut (u hlášení chyb, u vytváření krátkých odkazů,
+  u nových záznamů návštěvy se souhlasem podle bodu 3.7 a u špatného klíče ke statistikám za posledních 60 minut). U souhrnného počítání (bod 3.6) se navíc počítá, kolikrát
   přišla z jedné adresy stejná událost (nejvýš 30 za 10 minut); adresa se k tomu drží jen v paměti limitu spolu
   s názvem události, k počtům se neukládá. Starší časy se už nepoužívají; záznam adresy server z paměti sám smaže
   nejpozději po uplynutí okna od posledního započteného požadavku z ní (tedy do 10, resp. 60 minut; úklid běží každých
@@ -50,7 +50,7 @@ tedy prvních 64 bitů) a časy posledních požadavků z ní.
 
 > Kde v kódu: `server/lib/ratelimit.js` (třída `RateLimiter`, okno 10 min, strop 5 000 adres, `prune`, `sweep` každých
 > `sweepMs` = 30 s – smaže adresy, jejichž poslední požadavek vypadne z okna),
-> `server/index.js` funkce `rateLimited()` a seznam limitů (`clientErrs`, `shareHits` a `statsFails` s oknem 60 min,
+> `server/index.js` funkce `rateLimited()` a seznam limitů (`clientErrs`, `shareHits`, `traceIds` a `statsFails` s oknem 60 min,
 > `countPairs` s klíčem adresa|událost),
 > `server/lib/security.js` funkce `clientIp()` a `ipKey()` (IPv6 → /64, adresa z hlavičky `CF-Connecting-IP`),
 > `render.yaml` (`plan: 0.5c-512mb`, server neusíná – paměť se maže při restartu nebo nasazení). Zápis na disk server nemá (`writeFile`/`appendFile` se v `server/`
@@ -88,7 +88,7 @@ IP adresa ani nic z tvých cest součástí hlášení není (IP adresa se jen z
 pošle nejvýš 1 hlášení za 10 sekund a 20 za návštěvu; chyby z rozšíření prohlížeče se neposílají.
 
 - **Kde a jak dlouho:** server hlášení znovu očistí a zapíše jako jeden řádek do provozního logu hostingu (nejvýš
-  120 řádků za hodinu) – v logu zůstane 7 dní (tak dlouho drží logy Render u bezplatné instance). V paměti serveru je
+  120 řádků za hodinu) – v logu zůstane 7 dní (tak dlouho drží logy Render v našem tarifu). V paměti serveru je
   posledních 50 hlášení, při restartu se smažou. Veřejně (`/api/health`) je jen jejich počet, ne obsah.
 - **Právní základ:** oprávněný zájem na funkční a bezpečné aplikaci (čl. 6 odst. 1 písm. f) GDPR).
 
@@ -131,14 +131,14 @@ a nic neukládá.
 
 ### 3.5 Logy hostingu
 
-Server běží u **Render** (Render Services, Inc., USA; bezplatná instance v regionu Frankfurt, EU). Před serverem je síť
+Server běží u **Render** (Render Services, Inc., USA; region Frankfurt, EU). Před serverem je síť
 **Cloudflare**, kterou používá Render. Jako u každého webu vidí a zaznamenávají tyto služby technické údaje
 o požadavcích – IP adresu, čas, adresu stránky (včetně části za `?`, např. hledaný text v našeptávači, ne však části
 za `#`) a identifikaci prohlížeče. Do logu hostingu zapisuje i server Letsi: provozní hlášky a hlášení chyb podle
 bodu 3.3, **IP adresy ani obsah hledání sám nezapisuje**.
 
-- **Jak dlouho:** logy u Renderu (záznamy požadavků i výstup serveru) 7 dní – tolik je Render drží u bezplatné
-  instance, pak je sám smaže. [ověřit – viz Otázky, bod 5]
+- **Jak dlouho:** logy u Renderu (záznamy požadavků i výstup serveru) 7 dní – tolik je Render v našem tarifu
+  drží, pak je sám smaže. [ověřit – viz Otázky, bod 5]
 - **Právní základ:** oprávněný zájem na provozu a zabezpečení služby (čl. 6 odst. 1 písm. f) GDPR).
 
 > Kde v kódu: `render.yaml` (`region: frankfurt`), `server/lib/security.js` (komentář u `clientIp()`: na Renderu
@@ -374,7 +374,7 @@ společnosti z USA, takže se k údajům mohou dostat i mimo EU (např. přístu
 Zpracovatelé provozovatele – přístup a předání podle jejich smlouvy o zpracování (DPA) se standardními smluvními
 doložkami EU, případně podle EU-US Data Privacy Framework, je-li společnost certifikovaná: [ověřit – viz Otázky, bod 5]
 
-- **Render** (hosting, bezplatná instance): Render Services, Inc., USA; server v regionu Frankfurt (EU).
+- **Render** (hosting): Render Services, Inc., USA; server v regionu Frankfurt (EU).
 - **Cloudflare** (síť doručení obsahu před Renderem, kterou používá Render): Cloudflare, Inc., USA.
 - **Upstash** (krátké odkazy, souhrnné počty a se souhlasem i pseudonymní záznamy návštěv podle bodu 3.7; tarif Free):
   Upstash, Inc., USA. Data jsou uložená v EU (region AWS eu-central-1, Frankfurt) a do USA se neukládají; případný
@@ -412,7 +412,7 @@ Letsi nemůže najít spoje.
 Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální znění je vždy v aplikaci
 (⋯ Další → ℹ️ O aplikaci a soukromí) a na adrese https://letsi.cz/soukromi, s datem účinnosti.
 
-Účinné od: 1. 12. 2026
+Účinné od: 18. 12. 2026
 
 ---
 
@@ -420,9 +420,10 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
 
 1. **Doba uchování IP adresy.** V kódu vyřešeno: úklid (`RateLimiter.sweep` v `server/lib/ratelimit.js`, každých
    30 s) smaže adresu nejpozději po uplynutí okna od posledního požadavku – 10 minut, u hlášení chyb, nových krátkých
-   odkazů a špatného klíče ke statistikám 60 minut. Okno „O aplikaci a soukromí“ říká „nejdéle hodinu od posledního
+   odkazů, nových záznamů návštěvy (bod 3.7) a špatného klíče ke statistikám 60 minut. Okno „O aplikaci a soukromí“ říká „nejdéle hodinu od posledního
    požadavku (u hledání 10 minut)“. Stačí to takto?
-2. **Hlášení chyb bez souhlasu.** Odesílá se automaticky hned při načtení (`errlog.js` v `<head>`). Obsah je očištěný,
+2. **Hlášení chyb bez souhlasu.** Skript se načte hned se stránkou (`errlog.js` v `<head>`), aby zachytil i chybu při
+   startu; hlášení ale odchází jen při nezachycené chybě (nejvýš 1 za 10 s a 20 za návštěvu). Obsah je očištěný,
    ale požadavek nese IP adresu a v logu Renderu se dá spojit s řádkem hlášení podle času. Stačí oprávněný zájem
    a informace v zásadách, nebo je třeba hlášení vypnout do souhlasu? Text chyby se čistí jen od e-mailů a čísel –
    jména nebo jiné texty, které uživatel napsal, by v chybové zprávě teoreticky zůstat mohly.
@@ -436,9 +437,9 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
    Upstash. Je to přijatelné, nebo je třeba tlačítko „Zrušit odkaz“? Je 400 dní přiměřená doba? Odpověď
    `/api/share/<id>` je navíc veřejně cacheovatelná 1 den – po smazání může kopie chvíli přežít.
 5. **Role Renderu, Cloudflare a Upstash, předávání do USA.** Je potřeba se zpracovateli uzavřít smlouvu (DPA)
-   a ověřit, zda jsou certifikováni v EU-US Data Privacy Framework. Provozovatel doplnil: Upstash region AWS
-   eu-central-1 (Frankfurt), tarif Free; Render bezplatná instance, logy 7 dní. Platí smlouva o zpracování Upstash
-   a Renderu i u bezplatných tarifů? Jak dlouho drží údaje o požadavcích Cloudflare (přes Render), zjištěno není.
+   a ověřit, zda jsou certifikováni v EU-US Data Privacy Framework. Upstash: region AWS eu-central-1
+   (Frankfurt), tarif Free. Render: od 4. 12. 2026 placená instance, logy 7 dní. Platí smlouva o zpracování (DPA)
+   Upstash i na bezplatném tarifu a jak je to u Renderu? Jak dlouho drží údaje o požadavcích Cloudflare (přes Render), zjištěno není.
    Zprávy ze zpětné vazby chodí do bezplatné schránky @gmail.com (ne Google Workspace, bez DPA) – Google je tu
    v zásadách jako samostatný poskytovatel schránky, ne zpracovatel. Stačí to, nebo použít schránku se smlouvou
    o zpracování?

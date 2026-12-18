@@ -162,10 +162,13 @@ test('podmínky: odd. 7 jako informace (ne vyloučení odpovědnosti), odd. 8 ko
   assert.match(set, /<p>Účinné od: 1\. 12\. 2026<\/p>/);
 });
 
-test('právní texty: žádné [doplnit …] ani [datum] mimo Otázky pro advokáta, účinnost 1. 12. 2026', () => {
+test('právní texty: žádné [doplnit …] ani [datum] mimo Otázky pro advokáta, skutečné datum účinnosti', () => {
+  // zásady od 18. 12. 2026: Render běží od 4. 12. 2026 na placené instanci (oprava údaje, zpracování se nemění)
+  const EFFECTIVE = { 'podminky-uzivani.md': '1. 12. 2026', 'zasady-ochrany-osobnich-udaju.md': '18. 12. 2026' };
   for (const [f, md] of DOCS) {
     assert.doesNotMatch(md.split(/^## Otázky pro advokáta/m)[0], /\[doplnit|\[datum\]/, f);
-    assert.match(md, /^Účinné od: 1\. 12\. 2026$/m, f);
+    assert.ok(md.split('\n').includes(`Účinné od: ${EFFECTIVE[f]}`), f);
+    assert.doesNotMatch(md, /bezplatn\S*\s+instanc/, `${f}: Render už není bezplatná instance`);
     assert.doesNotMatch(mainOf(legalPage(md, { operator: 'Jan Novák, IČO 1', email: 'a@b.cz' })), /doplníme/, `${f}: s údaji z prostředí nic „doplníme“`);
   }
 });

@@ -463,3 +463,12 @@ test('Lety, Mapa a Kalendář: bez poznámek ♡ Hlídat cenu a vlak/bus (jsou v
   assert.match(fl, /a\.ground \? groundAct\(\)/);
   assert.match(fl, /function groundAct\(\) \{\s*if \(!\$\('#gndPanel'\) && \(view\.mode === 'map' \|\| view\.mode === 'cal'\)\) \{ view\.mode = legsOk\(lastResult\) && legsPref \? 'legs' : 'list'; rerender\(\); \}\s*showGround\(true\);/);
 });
+
+test('RegioJet bez smlouvy: „živé ceny“ slibuje banner jen se zapnutými živými spoji, vysvětlivky ani panel ne', () => {
+  const fl = src('flights.js');
+  assert.match(fl, /provOn\(health, 'regiojet'\) \? 'RegioJet – živé ceny po kliknutí' : 'RegioJet – jen odkaz'/);
+  assert.equal(fl.split('živé ceny po kliknutí').length, 2, '„živé ceny“ jen v podmínce');
+  assert.match(fl, /podle vzdálenosti a cen dopravců změřených v říjnu 2026/);
+  assert.doesNotMatch(fl, /živých cen RegioJetu/);
+  assert.match(src('ground.js'), /RegioJet, FlixBus, IDOS a Google Mapy jsou odkazy – spoje a ceny ověř tam\./);
+});

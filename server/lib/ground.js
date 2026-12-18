@@ -555,7 +555,7 @@ function mockRoutes(fromId, toId, date, est) {
  * est = odhad téže cesty (jen pro ukázková data v DEMO režimu).
  */
 export async function regiojet(fromId, toId, date, est = null) {
-  if (!regiojetOn()) return { ok: false, off: true, error: 'Živé spoje RegioJetu jsou vypnuté – platí odhad a odkazy.' };
+  if (!regiojetOn()) return { ok: false, off: true, error: 'Konkrétní spoje a ceny ověř u dopravce – tady je jen odhad.' };
   if (!/^\d{1,12}$/.test(String(fromId || '')) || !/^\d{1,12}$/.test(String(toId || '')) || !isYmd(date)) return { ok: false, error: 'Chybí město nebo datum.' };
   if (config.mock) return mockRoutes(fromId, toId, date, est);
   const key = `${fromId}|${toId}|${date}`;

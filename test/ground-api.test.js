@@ -66,6 +66,7 @@ test('GET /api/ground: Praha → Vídeň = odhad, srovnání, odkazy a (DEMO) sp
   process.env.REGIOJET_LIVE = '1';
   assert.equal(off.j.live.ok, false);
   assert.equal(off.j.live.off, true);
+  assert.equal(off.j.live.error, 'Konkrétní spoje a ceny ověř u dopravce – tady je jen odhad.', 'bez smlouvy nezmiňuje živé spoje');
   assert.ok(off.j.est, 'odhad a odkazy platí dál');
 });
 
