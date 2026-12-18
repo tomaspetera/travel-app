@@ -88,6 +88,7 @@ služba nevypne) – sledovat Render → Usage.
 - [x] RegioJet: živé spoje vypnuté (výchozí stav v kódu, rozhodnutí 28. 11. 2026).
 - [ ] **RegioJet – přihláška do partnerského programu** (majitel): e-mail na partners@regiojet.cz (Letsi, letsi.cz,
       chceme nabízet spoje a jízdenky RegioJetu za provizi přes jejich API). Napojení podle RegioJetu trvá asi 3–4 týdny.
+      **Odesláno 18. 12. 2026**, čeká se na odpověď.
       Po smlouvě Claude napojí oficiální API a na Renderu se nastaví `REGIOJET_LIVE=1`; zároveň upravit vysvětlivku
       panelu spojů (`gp-note` v `public/js/ground.js`), která dnes říká, že RegioJet je jen odkaz.
 - [ ] **LiteAPI – před ostrým klíčem** (tak to Letsi popsalo v dotazu na podporu LiteAPI, prosinec 2026): cena hotelu
@@ -95,7 +96,8 @@ služba nevypne) – sledovat Render → Usage.
       dnes bere `offerRetailRate`, bez něj součet `retailRate.total` po pokojích, `suggestedSellingPrice` nikde –
       spodní hranice SSP musí platit v obou větvích) a odkaz na white-label podle odpovědi LiteAPI (s `offerId` z `/hotels/rates`,
       `whiteLabelUrl()`), obojí s testem. Dokud to kód nedělá, ostrý `LITEAPI_KEY` ani `LITEAPI_WHITELABEL` nenastavovat
-      – dnešní kód by s nimi ceny hned zapnul (`liteapiLive()`).
+      – dnešní kód by s nimi ceny hned zapnul (`liteapiLive()`). Podpora LiteAPI odpovídá jen na tiket z dashboardu
+      (Request Assistance); e-mail support@liteapi.travel nikdo nečte (automatická odpověď 18. 12. 2026).
 - Zkouška nanečisto odpadla – čistý režim je zapnutý naostro od 30. 11. 2026.
 
 ## Den D (30. 11. 2026)
