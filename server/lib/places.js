@@ -92,7 +92,8 @@ function countrySuggestion(c) {
   const n = airportsInCountry(c.iso2).length;
   return {
     id: `cc:${c.iso2}`, type: 'country', label: c.cs, ...(c.en && c.en !== c.cs ? { en: c.en } : {}), flag: flag(c.iso2),
-    sub: `celá země · ${n} ${n === 1 ? 'letiště' : n < 5 ? 'letiště' : 'letišť'}`, cc: c.iso2,
+    // 0 letišť (Monako, Andorra), 1–4 letiště, od 5 letišť
+    sub: `celá země · ${n} ${n >= 1 && n < 5 ? 'letiště' : 'letišť'}`, cc: c.iso2,
   };
 }
 
@@ -700,7 +701,8 @@ function splitId(id) {
 
 function parseGeo(rest) {
   const [coords, label = ''] = rest.split('|');
-  const [lat, lon] = coords.split(',').map(Number);
+  // prázdné číslo („geo:,14|…“) není 0 – Number('') by z něj udělal bod na rovníku
+  const [lat, lon] = coords.split(',').map((x) => (x && x.trim() ? Number(x) : NaN));
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
   return { lat, lon, label: label || `${lat.toFixed(2)}, ${lon.toFixed(2)}` };
 }

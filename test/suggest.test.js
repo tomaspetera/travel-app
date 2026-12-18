@@ -161,3 +161,18 @@ test('suggest: víceslovný název ve 2. pádě („Velké Británie“, „Nov�
   // jiný kmen = jiné místo (Jižní Afriky ≠ Jižní Amerika)
   assert.ok(!localSuggestions('Jižní Afriky', 5).some((s) => /Amerika/.test(s.label)));
 });
+
+test('země bez letiště: „0 letišť“, ne „0 letiště“ (Monako, Andorra); 1–4 letiště, od 5 letišť', () => {
+  assert.equal(localSuggestions('Monako')[0].sub, 'celá země · 0 letišť');
+  assert.match(localSuggestions('Malta')[0].sub, /^celá země · [1-4] letiště$/);
+  assert.match(localSuggestions('Česko')[0].sub, /^celá země · ([5-9]|\d\d+) letišť$/);
+});
+
+test('geo: ID bez souřadnice není bod 0, 0 (prázdné číslo dřív četl Number jako nulu)', async () => {
+  const { describe } = await import('../server/lib/places.js');
+  for (const id of ['geo:,|Praha', 'geo:,14.4|Praha', 'geo:50.1,|Praha']) {
+    assert.equal(describe(id), null, id);
+    assert.equal(resolveOrigins([id]).home, null, id);
+    assert.deepEqual(resolveDestinations([id]).airports, [], id);
+  }
+});
