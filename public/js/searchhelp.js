@@ -2341,7 +2341,7 @@
   function formErrKind(f, today, multiBad = null) {
     if (!f || !(f.from || []).length) return 'form_err_from';
     if (f.trip === 'multi') return multiBad ? 'form_err_multi' : null;
-    if (f.dateMode !== 'exact') return f.dTo < f.dFrom || f.dTo > addDays(today, 359) ? 'form_err_range' : null;
+    if (f.dateMode !== 'exact') return f.dTo < f.dFrom || f.dTo < today || f.dTo > addDays(today, 359) ? 'form_err_range' : null;
     if (!f.xOut || f.xOut < today || (f.trip === 'return' && (!f.xBack || f.xBack < f.xOut))) return 'form_err_date';
     return null;
   }
