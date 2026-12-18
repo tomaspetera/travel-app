@@ -168,9 +168,11 @@ const nearest = (rows) => rows.reduce((a, b) => (b.km < a.km ? b : a));
 // hlavní město: countries.json má český tvar jen tam, kde se liší od anglického (stejně čte aplikace, app.js)
 const capOf = (c) => c.capCs || c.cap;
 /** Doporučené měsíce jako úseky v pořadí sezóny: [5,6,9,10] → „květen–červen, září–říjen“, přes Nový rok
-    [10,11,12,1,2,3,4] → „říjen–duben“. Úsek začíná měsícem, před kterým doporučený není. */
+    [10,11,12,1,2,3,4] → „říjen–duben“. Úsek začíná měsícem, před kterým doporučený není – celý rok takový měsíc nemá
+    (bez výjimky prázdná věta „Nejhezčí je .“), proto „celý rok“ jako monthRanges() v public/js/app.js. */
 export function monthRanges(ms) {
   const has = new Set(ms), next = (m) => (m % 12) + 1;
+  if (has.size === 12) return 'celý rok';
   return ms.filter((m) => !has.has(((m + 10) % 12) + 1)).map((m) => {
     let end = m;
     while (has.has(next(end)) && next(end) !== m) end = next(end);

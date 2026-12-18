@@ -351,6 +351,9 @@ test('rozcestník /zeme: stránek = země v obsah.json + rozcestník + 12 měsí
   assert.equal(O.monthRanges([5, 6, 9, 10]), 'květen–červen, září–říjen');
   assert.equal(O.monthRanges([10, 11, 12, 1, 2, 3, 4]), 'říjen–duben', 'úsek přes Nový rok');
   assert.equal(O.monthRanges([6, 7, 8, 12]), 'červen–srpen, prosinec');
+  // celý rok nemá měsíc, před kterým by doporučený nebyl – dřív prázdný text a věta „Nejhezčí je .“; jako app.js
+  assert.equal(O.monthRanges([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), 'celý rok');
+  assert.equal(O.monthRanges([]), '');
 });
 
 test('drobečky = BreadcrumbList (stejné názvy, absolutní adresy, poslední = kanonická); Země vede na /zeme a svítí, na trase Lety', () => {
