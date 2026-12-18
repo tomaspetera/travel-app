@@ -898,13 +898,15 @@ async function route(req, res) {
     const to = (url.searchParams.get('to') || '').toUpperCase();
     const out = url.searchParams.get('out') || '';
     const back = url.searchParams.get('back') || '';
-    const adults = Math.min(9, Math.max(1, Number(url.searchParams.get('adults')) || 1));
+    // celé číslo: Kiwi by u 2.5 vrátil jiný počet cestujících a odpověď by se zahodila jako „změnilo se rozhraní“
+    const adults = Math.min(9, Math.max(1, Math.round(Number(url.searchParams.get('adults'))) || 1));
     // Zavazadla z hledání (kabinový kufr / kufr k odbavení): odhad příplatku u každé nabídky jako ve výsledcích hledání.
     const bags = ['cabin', 'checked'].includes(url.searchParams.get('bags')) ? url.searchParams.get('bags') : 'none';
     // Návrat z/do jiného letiště (open-jaw): backFrom/backTo, výchozí = obráceně než tam.
     const backFrom = (url.searchParams.get('backFrom') || to).toUpperCase();
     const backTo = (url.searchParams.get('backTo') || from).toUpperCase();
-    if (!getAirport(from) || !getAirport(to) || !isYmd(out) || (back && !isYmd(back)) || (back && (!getAirport(backFrom) || !getAirport(backTo)))) {
+    // realYmd: 31. 2. by do Kiwi šlo jako 31/02; návrat před odletem nemá smysl ani jako dvě jednosměrné letenky
+    if (!getAirport(from) || !getAirport(to) || !realYmd(out) || (back && (!realYmd(back) || daysBetween(out, back) < 0)) || (back && (!getAirport(backFrom) || !getAirport(backTo)))) {
       return sendJson(req, res, 400, { error: 'Neplatné letiště nebo datum.' });
     }
     if (config.mock || !config.kiwi) return sendJson(req, res, 200, { available: false, items: [] });
@@ -1201,7 +1203,7 @@ async function route(req, res) {
       transport: b.transport === 'transit' ? 'transit' : 'car',
       interests: Array.isArray(b.interests) ? b.interests.map(String).slice(0, 6) : [],
       pace: ['relaxed', 'normal', 'intense'].includes(b.pace) ? b.pace : 'normal',
-      adults: Math.min(9, Math.max(1, Number(b.adults) || 2)),
+      adults: Math.min(9, Math.max(1, Math.round(Number(b.adults)) || 2)), // celé – jde do odkazu na Booking
     });
     // připnuté (+1000) vrať se skutečným skóre
     const unpin = ({ baseScore, ...x }) => (x.pinned ? { ...x, score: baseScore } : x);

@@ -621,6 +621,9 @@ test('POST /api/roadtrip – jednodenní výlety i okruh s přespáním (DEMO)',
   assert.equal(loop.mode, 'loop');
   assert.ok(loop.days.length >= 2);
   assert.ok(loop.days[0].overnight?.bookUrl.includes('booking.com'));
+  // necelý počet cestujících se zaokrouhlí – do odkazu na Booking nejde „2.5 dospělých“
+  const half = await (await post({ lat: 50.08, lon: 14.42, label: 'Praha', start, days: 3, mode: 'loop', adults: 2.5 })).json();
+  assert.equal(new URL(half.days[0].overnight.bookUrl).searchParams.get('group_adults'), '3');
   assert.ok(!loop.days.flatMap((d) => d.stops).some((s) => s.id === 'demoTrip0'), 'vyřazený cíl v plánu není');
   const bad = await post({ lat: 'x', start });
   assert.equal(bad.status, 400);
@@ -1143,6 +1146,12 @@ test('neexistující datum (30. 2.) v programu, túrách a výletech: 400, ne ti
   assert.equal((await post('/api/itinerary', { ...at, start: '2027-02-27', end: '2027-02-29' })).status, 400);
   assert.equal((await post('/api/hikeplan', { ...at, start: '2027-13-01', end: '2027-13-02' })).status, 400);
   assert.equal((await post('/api/roadtrip', { ...at, start: '2027-02-30' })).status, 400);
+  // ověření ceny: 31. 2. by šlo do Kiwi jako 31/02, návrat před odletem taky – 400 dřív, než se na Kiwi zeptá
+  const verify = (q) => fetch(`${base}/api/verify?from=VIE&to=BCN&${q}`, { headers: { 'x-forwarded-for': '10.20.30.42' } });
+  assert.equal((await verify('out=2027-02-31')).status, 400);
+  assert.equal((await verify(`out=${ymdPlus(20)}&back=2027-04-31`)).status, 400);
+  assert.equal((await verify(`out=${ymdPlus(20)}&back=${ymdPlus(19)}`)).status, 400);
+  assert.equal((await verify(`out=${ymdPlus(20)}&back=${ymdPlus(20)}`)).status, 200, 'návrat týž den projde');
   const { realYmd } = await import('../server/index.js');
   assert.deepEqual(['2028-02-29', '2027-02-29', '2027-04-31', '2027-12-31', 'x'].map(realYmd), [true, false, false, true, false]);
 });
