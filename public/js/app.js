@@ -1557,8 +1557,9 @@ function renderDash() {
    Přehledu – kdyby to vadilo, poslouchat změnu matchMedia(WEB_MQ). */
 function renderWebHome() {
   if (!window.SearchHelp || !$('#whLw')) return;
-  // pět víkendů jako maketa (pět sloupců se vejde i do 1024 px); do 400 dní, ať je vidět i léto a podzim
-  const lws = SearchHelp.longWeekends(todayLocal(), 5, 400), ys = [...new Set(lws.map(x => x.start.slice(0, 4)))];
+  // pět víkendů jako maketa (pět sloupců se vejde i do 1024 px); do 400 dní, ať je vidět i léto a podzim. Od zítřka:
+  // víkend od dneška už „Kam?“ nenajde (holidayDates – odlet nejdřív zítra, rozsah by skončil dřív, než začne)
+  const lws = SearchHelp.longWeekends(SearchHelp.addDays(todayLocal(), 1), 5, 400), ys = [...new Set(lws.map(x => x.start.slice(0, 4)))];
   // bez pevného roku v textu: jen roky zobrazených víkendů (v prosinci „2026–2027“)
   $('#whLwH').textContent = 'Prodloužené víkendy' + (ys.length ? ` ${ys[0]}${ys.length > 1 ? '–' + ys.at(-1) : ''}` : '');
   // datum s dnem v týdnu jako maketa („čt 24. 12. – ne 27. 12.“): na první pohled je vidět, kdy se odjíždí a vrací
