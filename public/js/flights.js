@@ -1305,9 +1305,9 @@
       // telefon: jen 2 letiště, zbytek tlačítkem (formulář je jinak přes celou obrazovku)
       if (originPreview.length > 2) {
         const n = originPreview.length - 2;
-        host.insertAdjacentHTML('beforeend', `<button type="button" class="op-more" id="opMore">${apOpen ? 'Méně letišť ▴' : `+ ${n} ${n === 1 ? 'další letiště' : n <= 4 ? 'další letiště' : 'dalších letišť'} ▾`}</button>`);
+        host.insertAdjacentHTML('beforeend', `<button type="button" class="op-more" id="opMore" aria-expanded="${apOpen}">${apOpen ? 'Méně letišť ▴' : `+ ${n} ${n === 1 ? 'další letiště' : n <= 4 ? 'další letiště' : 'dalších letišť'} ▾`}</button>`);
         host.classList.toggle('open', apOpen);
-        $('#opMore', host).onclick = () => { apOpen = !apOpen; host.classList.toggle('open', apOpen); $('#opMore', host).textContent = apOpen ? 'Méně letišť ▴' : `+ ${n} ${n <= 4 ? 'další letiště' : 'dalších letišť'} ▾`; };
+        $('#opMore', host).onclick = () => { apOpen = !apOpen; host.classList.toggle('open', apOpen); $('#opMore', host).setAttribute('aria-expanded', String(apOpen)); $('#opMore', host).textContent = apOpen ? 'Méně letišť ▴' : `+ ${n} ${n <= 4 ? 'další letiště' : 'dalších letišť'} ▾`; };
       }
       markOver();
       renderOwn();

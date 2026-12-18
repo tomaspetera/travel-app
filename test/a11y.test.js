@@ -326,6 +326,31 @@ test('ⓘ autora fotky: plocha pro prst aspoň 24 px bez změny vzhledu', () => 
   assert.match(atlasCss, /\.ph-i::after\{content:"";position:absolute;inset:-7px\}/); // 17 + 2 × 7 = 31 px
 });
 
+test('ⓘ autora fotky: stav popisku v aria-expanded a otevření i mezerníkem (role="button")', () => {
+  assert.match(appJs, /<span class="ph-i" role="button" tabindex="0" aria-label="Kdo fotil" aria-expanded="false">i<\/span>/);
+  const src = appJs.slice(appJs.indexOf('  const credOpen = '), appJs.indexOf("  document.addEventListener('click', openCredit"));
+  const cr = { cls: new Set(), classList: { toggle(k, on) { on ? cr.cls.add(k) : cr.cls.delete(k); }, contains: (k) => cr.cls.has(k) } };
+  const ib = { attrs: {}, parentNode: cr, setAttribute(k, v) { this.attrs[k] = v; }, closest: (s) => (s === '.ph-cr .ph-i' ? ib : null) };
+  const other = { closest: () => null };
+  const ctx = vm.createContext({ $: (s, r) => (s === '.ph-i' && r === cr ? ib : null), $$: (s) => (s === '.ph-cr.open' && cr.cls.has('open') ? [cr] : []), window: {} });
+  vm.runInContext(`${src}; this.openCredit = openCredit;`, ctx);
+  const ev = (target, type, key) => ({ target, type, key, preventDefault() {}, stopPropagation() {} });
+  ctx.openCredit(ev(ib, 'keydown', ' '));
+  assert.deepEqual([cr.cls.has('open'), ib.attrs['aria-expanded']], [true, 'true'], 'mezerník otevře');
+  ctx.openCredit(ev(other, 'keydown', ' '));
+  assert.equal(cr.cls.has('open'), true, 'mezera jinde (pole formuláře) popisek nezavře');
+  ctx.openCredit(ev(ib, 'keydown', 'Enter'));
+  assert.deepEqual([cr.cls.has('open'), ib.attrs['aria-expanded']], [false, 'false'], 'Enter zavře');
+  ctx.openCredit(ev(ib, 'click'));
+  ctx.openCredit(ev(other, 'click'));
+  assert.deepEqual([cr.cls.has('open'), ib.attrs['aria-expanded']], [false, 'false'], 'klepnutí jinam zavře i pro čtečku');
+});
+
+test('telefon: „+ N další letiště“ u Odkud hlásí rozbalení v aria-expanded', () => {
+  assert.match(flightsJs, /<button type="button" class="op-more" id="opMore" aria-expanded="\$\{apOpen\}">/);
+  assert.match(flightsJs, /apOpen = !apOpen; host\.classList\.toggle\('open', apOpen\); \$\('#opMore', host\)\.setAttribute\('aria-expanded', String\(apOpen\)\);/);
+});
+
 test('Shift+Tab nahoru: fokus pod lepicí horní lištou, ne za ní – bez odskoku stránky u tlačítek v liště; cíle odrolování jako dřív', () => {
   // rezerva jen pro ovládací prvky v sekcích (.view) – s html{scroll-padding-top} fokus na ☰ / ⟳ / 📍 v lepicí liště
   // stránku odskočil o stovky px nahoru (lepicí prvek nikdy nebude níž než rezerva)
