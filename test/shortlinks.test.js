@@ -75,6 +75,16 @@ test('náhled: termín přes měsíc, jen odlet, cesta přes víc měst, plán z
   assert.equal(S.metaOf('trip', { ...TRIP, dest: { label: 'Ti<script>rana' } }).title, 'Ti script rana 3.–8. 11.');
   // zkrácený název nerozpůlí emoji (69 znaků + 🍕 → bez půlky emoji, ne „�“)
   assert.equal(S.metaOf('plan', { name: 'x'.repeat(69) + '🍕', dest: 'Řím' }).title, 'x'.repeat(69));
+  // výlet na jeden den: „3. 11.“, ne „3.–3. 11.“
+  assert.equal(S.datesTxt('2026-11-03', '2026-11-03'), '3. 11.');
+  assert.equal(S.metaOf('plan', { name: 'Drážďany', dest: 'Drážďany', start: '2026-12-05', end: '2026-12-05' }).title, 'Drážďany · 5. 12.');
+});
+
+test('náhled: termín vlaku / busu jen u zapnutého (trip.js ovOn), po „Radši letět“ termín letu', () => {
+  const ov = { from: { label: 'Praha' }, to: { label: 'Tirana' }, out: { date: '2026-11-02' }, back: { date: '2026-11-09' } };
+  assert.equal(S.metaOf('trip', { ...TRIP, overland: { ...ov, on: true } }).title, 'Tirana 2.–9. 11.');
+  assert.equal(S.metaOf('trip', { ...TRIP, overland: { ...ov, on: false } }).title, 'Tirana 3.–8. 11.');
+  assert.equal(S.metaOf('trip', { ...TRIP, overland: null }).title, 'Tirana 3.–8. 11.');
 });
 
 test('Upstash: SET s expirací a NX, GET; obsazené id → další pokus', async () => {
