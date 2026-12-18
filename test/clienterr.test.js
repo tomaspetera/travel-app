@@ -94,6 +94,43 @@ test('clienterr.js: validace, ořez délky, řídicí znaky a query/hash pryč, 
   assert.match(recordClientError({ kind: 'rejection', msg: 'boom', src: 'js/app.js:1:2', build: 'b1', ua: 'Chrome 130' }), /^Chyba v prohlížeči \(rejection\): boom @ js\/app\.js:1:2 \[b1\] Chrome 130$/);
 });
 
+test('clienterr.js: e-maily a dlouhá čísla čistí i server (upravený klient je může poslat), verze buildu beze změny', () => {
+  const r = cleanReport({ msg: 'Chyba pro jan.novak@example.cz tel. +420 777 123 456, rezervace 12345678', src: 'js/app.js:120:7', build: 'b20261218', ua: 'Chrome 130 · petr@x.cz' });
+  assert.equal(r.msg, 'Chyba pro [e-mail] tel. [číslo], rezervace [číslo]');
+  assert.equal(r.src, 'js/app.js:120:7', 'krátké řádek:sloupec zůstane');
+  assert.equal(r.ua, 'Chrome 130 · [e-mail]');
+  assert.equal(r.build, 'b20261218');
+  // číslo rozdělené novým řádkem nebo nulovým znakem: server nejdřív sjednotí, pak čistí
+  assert.equal(cleanReport({ msg: 'tel. +420\n777\n123\n456' }).msg, 'tel. [číslo]');
+  assert.equal(cleanReport({ msg: 'karta 4111\u00001111\u00001111\u00001111' }).msg, 'karta [číslo]');
+  // stejná pravidla jako errlog.js
+  const E = loadErrLog();
+  for (const s of ['mail a.b@c.cz a 777 123 456 9', 'kód 1234567 a 12345678', 'x@y.z není e-mail']) {
+    assert.equal(cleanReport({ msg: s }).msg, E.scrub(s), s);
+  }
+});
+
+test('stripUrl i cleanUrl: celý ?query a #hash pryč i s dvojtečkou uvnitř, koncové :řádek:sloupec zůstane', () => {
+  const E = loadErrLog();
+  const cases = [
+    ['https://x.cz/x.js?q=a:b', 'https://x.cz/x.js'],
+    ['https://x.cz/x.js?q=a:b:12:3', 'https://x.cz/x.js:12:3'],
+    ['/x.js#trip=PRG:BCN:7', '/x.js:7'],
+    ['at load (https://x.cz/js/trip.js?from=PRG:BCN&t=1:55:12)', 'at load (https://x.cz/js/trip.js:55:12)'],
+    ['na https://x.cz/a?t=10:30h a /b?c=d:e hotovo', 'na https://x.cz/a a /b hotovo'],
+    ['https://a.cz/js/app.js?q=1#h:12:3', 'https://a.cz/js/app.js:12:3'],
+    // závorka uvnitř dotazu ho neukončí, „)“ za :řádek:sloupec (rámec zásobníku) ano
+    ['https://x.cz/api/places?q=Praha%20(centrum)&lat=50.08', 'https://x.cz/api/places'],
+    ['https://x.cz/a?q=P%20(c)&lat=50:12:3', 'https://x.cz/a:12:3'],
+    ['at f (https://x.cz/a.js?q=(a)b:12:3)', 'at f (https://x.cz/a.js:12:3)'],
+  ];
+  for (const [inp, out] of cases) {
+    assert.equal(stripUrl(inp), out, `server: ${inp}`);
+    assert.equal(E.cleanUrl(inp), out, `klient: ${inp}`);
+  }
+  assert.equal(cleanReport({ msg: 'boom', src: 'https://x.cz/x.js?q=a:b' }).src, 'https://x.cz/x.js');
+});
+
 test('POST /api/client-error: 204, log, počet v /api/health, limit 30 za hodinu, jen POST', async () => {
   const count = async () => (await (await fetch(`${base}/api/health`)).json()).clientErrors;
   const post = (body) => fetch(`${base}/api/client-error`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });

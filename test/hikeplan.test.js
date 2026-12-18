@@ -307,3 +307,14 @@ test('DEMO: stejný plánovač nad vymyšlenými cíli – túry, chata po cest�
   assert.ok(r.days.every((d) => d.hike && d.hike.goal.name.startsWith('Ukázkov') && d.hike.kids));
   assert.ok(r.days.some((d) => d.hike.food.some((f) => f.name === 'Demo chata')));
 });
+
+test('čas chůze v poznámce dne: krátká túra „45 min“, celé hodiny bez „0 min“', () => {
+  const win = { date: '2027-07-09', type: 'short', from: 600, to: 900, budget: 240 };
+  const base = { label: 'Pec pod Sněžkou', lat: 50.6917, lon: 15.7333 };
+  const goal = { id: 'Q1', name: 'Vodopád', kind: 'water', theme: 'easy', lat: 50.7, lon: 15.74 };
+  const start = { kind: 'base', name: base.label, lat: base.lat, lon: base.lon, km: 0, toGoal: 1 };
+  const note = (minutes) => H.assembleDay(win, goal, { start, leg: { km: 2.4, ascent: 60, descent: 60, minutes }, food: [], cands: [], kids: false, base }).items[0].note;
+  assert.equal(note(45), '2,4 km, ↗ 60 m, ~45 min chůze');
+  assert.equal(note(180), '2,4 km, ↗ 60 m, ~3 h chůze');
+  assert.equal(note(403), '2,4 km, ↗ 60 m, ~6 h 43 min chůze');
+});

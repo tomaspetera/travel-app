@@ -205,6 +205,36 @@ test('sanitizeTrip: trasa ze sdíleného odkazu – škodlivá místa, odkazy, �
   assert.equal(Trip.costs(so).stay, 99999);
 });
 
+test('sanitizeTrip: po vyřazeném místě trasy přejezdy nesedí na jiná místa – dopočítají se znovu', () => {
+  const bad = { name: 'Nula nocí', lat: 44.5, lon: 11.3, nights: 0 };
+  // Milán → (neplatné místo) → Florencie → Řím: přejezd Milán → neplatné místo nesmí platit pro Milán → Florencie
+  const mid = multiTrip();
+  mid.route.bases.splice(1, 0, bad);
+  mid.route.transfers = [mid.route.transfers[0], mid.route.transfers[0], mid.route.transfers[1]];
+  const m = Trip.sanitizeTrip(JSON.parse(JSON.stringify(mid))).route;
+  assert.deepEqual(m.bases.map((b) => b.name), ['Milán', 'Florencie', 'Řím']);
+  assert.deepEqual(plain(m.transfers), []);
+  assert.equal(m.legs.arrival.carMin, 60, 'první a poslední místo zůstalo – cesta z letiště i na letiště platí');
+  assert.equal(m.legs.departure.carMin, 37);
+  // vyřazené první / poslední místo: cesta z letiště (na letiště) vedla k jinému místu
+  const first = multiTrip();
+  first.route.bases.unshift(bad);
+  first.route.transfers.unshift(first.route.transfers[0]);
+  const f = Trip.sanitizeTrip(JSON.parse(JSON.stringify(first))).route;
+  assert.deepEqual([f.legs.arrival, f.legs.departure.carMin, f.transfers.length], [null, 37, 0]);
+  const last = multiTrip();
+  last.route.bases.push(bad);
+  last.route.transfers.push(last.route.transfers[1]);
+  const l = Trip.sanitizeTrip(JSON.parse(JSON.stringify(last))).route;
+  assert.deepEqual([l.legs.arrival.carMin, l.legs.departure, l.transfers.length], [60, null, 0]);
+  // trasa delší než 6 míst (MAX_BASES) se ořízne: cesta na letiště patřila sedmému místu, přejezdy se dopočítají
+  const many = multiTrip();
+  for (let i = 0; i < 4; i++) many.route.bases.splice(2, 0, { ...many.route.bases[1], id: `Q9${i}`, name: `Místo ${i}`, stay: null, plan: null });
+  many.route.transfers = Array(6).fill(many.route.transfers[0]);
+  const x = Trip.sanitizeTrip(JSON.parse(JSON.stringify(many))).route;
+  assert.deepEqual([x.bases.length, x.bases.at(-1).name, x.legs.arrival.carMin, x.legs.departure, x.transfers.length], [6, 'Místo 0', 60, null, 0]);
+});
+
 test('trip: program místa po změně trasy neplatí – shrnutí, kalendář ani plánovač ho nepoužijí', () => {
   const t = multiTrip();
   // Program sestavený plánovačem nese termín, pro který platí (span).

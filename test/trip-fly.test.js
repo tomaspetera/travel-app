@@ -141,6 +141,17 @@ test('cesta přes víc měst: průběh cesty, kalendář, shrnutí a plánovač 
   assert.equal(p.wizard.flight.mid.length, 1);
 });
 
+test('cesta přes víc měst: let mezi místy po půlnoci – ubytování v dalším místě až pod příletem, ne nad „vyraž na letiště“', () => {
+  // odlet 13. 11. v 0:30, přílet ve 2:15: pokoj v Barceloně od 12. (baseDates), v průběhu cesty ale až po příletu 13. 11.
+  const c = load();
+  const t = begin(c, { mid: [leg('FCO', 'BCN', '2026-11-13', '00:30', '02:15', 'Europe/Rome', 'Europe/Madrid')] });
+  const rows = c.window.Trip.timeline(t).map((x) => `${x[0]} ${x[1]} ${sp(x[2]).replace(/<[^>]+>/g, '')}`);
+  const i = rows.findIndex((x) => /🏨 Barcelona · 4 noci/.test(x));
+  assert.match(rows[i] || '', /^2026-11-13 /, rows.join('\n'));
+  assert.match(rows[i - 1], /^2026-11-13 🚌 Z letiště BCN → Barcelona/);
+  assert.ok(rows.findIndex((x) => /🚪 Z ubytování na letiště FCO/.test(x)) < i);
+});
+
 test('cesta přes víc měst: odkaz a uložená cesta vrátí lety mezi místy i trasu podle letů; bez letů mezi místy je to obyčejná trasa', () => {
   const c = load();
   const t = begin(c);

@@ -164,7 +164,7 @@ test('průvodce: partnerské odkazy v linkGrid označené a rel=sponsored – od
   await tick(); await tick();
   const sum = ctx.__els['#sumPartners'].innerHTML;
   assert.match(sum, /<h3><span class="ico i-jazyk" aria-hidden="true"><\/span> Internet v zahraničí<\/h3>/);
-  assert.match(sum, /Roaming jako doma platí v EU, Norsku, Islandu, Lichtenštejnsku, Moldavsku a na Ukrajině\. Turecko mezi ně nepatří/);
+  assert.match(sum, /Roaming jako doma platí v EU, Norsku, Lichtenštejnsku, Moldavsku, na Islandu a na Ukrajině\. Turecko mezi ně nepatří/);
   assert.match(sum, /u=https%3A%2F%2Fwww\.airalo\.com%2Fcs%2Fturkey-esim/);
   assert.match(sum, /<h3><span class="ico i-cas" aria-hidden="true"><\/span> Zpoždění nebo zrušení letu<\/h3>/);
   // čl. 5 odst. 1 písm. c: bez náhrady i zrušení oznámené později s náhradním letem; čl. 7 odst. 2: náhrada může být poloviční

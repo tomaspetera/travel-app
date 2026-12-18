@@ -1258,7 +1258,7 @@ function renderWhatsNew() {
   el.innerHTML = `<h2 class="wc-h">Vítej! Najdu levné letenky a poskládám z nich celou cestu.</h2>
     <p class="faint wc-how" style="font-size:12.5px;margin:-6px 0 12px">${wcHow(null)}</p>
     <ol class="wc-steps">
-      <li><span class="wc-n">1</span><div><b>Napiš, odkud a kam</b><small>město, „kamkoliv“, nebo celou větu – třeba „k moři v květnu do 5000“</small></div></li>
+      <li><span class="wc-n">1</span><div><b>Napiš, odkud a kam</b><small>město, „kamkoliv“ nebo celou větu – třeba „k moři v květnu do 5000“</small></div></li>
       <li><span class="wc-n">2</span><div><b>Vyber let</b><small>nahoře jsou nejvýhodnější podle ceny a časů, cestu na letiště ukážu zvlášť</small></div></li>
       <li><span class="wc-n">3</span><div><b>Poskládej cestu</b><small>ubytování, auto, program a shrnutí s odkazy k rezervaci</small></div></li>
     </ol>
@@ -1290,7 +1290,7 @@ function helpCard(el) {
   el.hidden = false;
   // krátce (dlouhý odstavec byl největší věc na Přehledu a působil podezřele); plné znění pod Podrobnosti v O aplikaci
   el.innerHTML = `<h3 class="help-h">Pomůžeš mi aplikaci vylepšit?</h3>
-    <p class="help-t">Zaznamenám jen, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy co píšeš, kam jedeš, ceny ani jméno či IP adresu. Smaže se do 31 dnů a platí, dokud to nevypneš v Další nebo v O aplikaci a soukromí; zapnutím potvrzuješ, že ti je aspoň 15 let.</p>
+    <p class="help-t">Zaznamenám jen, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy, co píšeš, kam jedeš, ceny ani jméno či IP adresu. Smaže se do 31 dnů a platí, dokud to nevypneš v Další nebo v O aplikaci a soukromí; zapnutím potvrzuješ, že ti je aspoň 15 let.</p>
     <div class="row wrap" style="gap:8px;align-items:center"><button type="button" class="btn" data-help="1">Zapnout</button><button type="button" class="btn" data-help="0">Ne, díky</button><button type="button" class="linkbtn" id="helpMore">Podrobnosti</button></div>`;
   $$('[data-help]', el).forEach(b => b.onclick = () => {
     const on = b.dataset.help === '1';
@@ -1736,21 +1736,22 @@ const Photos = (() => {
     const by = bu ? lk(bu, e.by, ' ph-by') : `<span class="ph-by">${esc(e.by)}</span>`;
     const lu = /^https:\/\/creativecommons\.org\/[^\s"'<>]*$/.test(e.lu || '') ? e.lu : '';
     // dlouhé jméno autora se zkrátí (…), zdroj („/ Unsplash“) i licence zůstanou celé
-    return `<span class="ph-cr"><span class="ph-i" role="button" tabindex="0" aria-label="Kdo fotil">i</span><span class="ph-pop"><span>Foto:</span>${by}${!src
+    return `<span class="ph-cr"><span class="ph-i" role="button" tabindex="0" aria-label="Kdo fotil" aria-expanded="false">i</span><span class="ph-pop"><span>Foto:</span>${by}${!src
       ? `<span class="ph-c">,</span>${lu ? lk(lu, e.lic) : `<span>${esc(e.lic)}</span>`}`
       : `<span>/</span>${lk(src[1], src[0])}`}</span></span>`;
   }
   // ⓘ otevře popisek (karta pod ním se neotevře); odkaz v popisku: nové okno; klepnutí jinam popisek zavře
-  // (karty bývají tlačítka – <a> v nich nejde)
+  // (karty bývají tlačítka – <a> v nich nejde). ⓘ je role="button": z klávesnice i mezerníkem, stav pro čtečku v aria-expanded
+  const credOpen = (c, on) => { c.classList.toggle('open', on); const b = $('.ph-i', c); if (b) b.setAttribute('aria-expanded', String(on)); };
   const openCredit = ev => {
     const t = ev.target && ev.target.closest ? ev.target : null;
     const i = t && t.closest('.ph-cr .ph-i'), a = t && t.closest('.ph-cr [data-href]');
-    if (ev.type === 'keydown' && ev.key !== 'Enter') return;
-    $$('.ph-cr.open').forEach(c => { if (!i || c !== i.parentNode) c.classList.remove('open'); });
+    if (ev.type === 'keydown' && ev.key !== 'Enter' && !(ev.key === ' ' && i)) return;
+    $$('.ph-cr.open').forEach(c => { if (!i || c !== i.parentNode) credOpen(c, false); });
     if (!i && !a) return;
     ev.preventDefault();
     ev.stopPropagation();
-    if (i) i.parentNode.classList.toggle('open');
+    if (i) credOpen(i.parentNode, !i.parentNode.classList.contains('open'));
     else window.open(a.dataset.href, '_blank', 'noopener');
   };
   document.addEventListener('click', openCredit, true);

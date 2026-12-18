@@ -245,7 +245,7 @@
     rule(new RegExp(`za\\s+(?:(${NUM_RE})\\s*)?(tyden|tydny|tydnu|den|dny|dni|dnu)${W}`), m => {
       const n = m[1] ? num(m[1]) : 1, d = /^ty/.test(m[2]) ? n * 7 : n;
       if (!(d >= 1 && d <= 120)) return false;
-      dates = dates || { from: addDays(today, Math.max(0, d - 3)), to: addDays(today, d + 4), label: `za ${m[1] ? `${n} ` : ''}${m[2] === 'tyden' ? 'týden' : m[2].replace('tydn', 'týdn').replace('dni', 'dní')}` };
+      dates = dates || { from: addDays(today, Math.max(0, d - 3)), to: addDays(today, d + 4), label: `za ${m[1] ? `${n} ` : ''}${/^ty/.test(m[2]) ? (n === 1 ? 'týden' : n < 5 ? 'týdny' : 'týdnů') : (n === 1 ? 'den' : n < 5 ? 'dny' : 'dní')}` };
     });
     // „první / druhý / poslední víkend v prosinci“, „první týden v lednu“: jen ten týden měsíce (dřív z „první“ bylo místo
     // a termín celý měsíc). Víkend = odlet čt–so jako u „příští víkend“, týden = odlet v těch 7 dnech.
@@ -525,7 +525,7 @@
       const n = m[1] === 'mesic' ? 1 : num(m[1]), unit = m[1] === 'mesic' ? 'mesic' : m[2] || '';
       if (!n || !unit) return false;
       const d = unit.startsWith('mesic') ? n * 30 : n * 7;
-      dates = { from: addDays(today, Math.max(1, d - 4)), to: addDays(today, d + 7), label: `za ${m[1] === 'mesic' ? 'měsíc' : `${n} ${unit.startsWith('mesic') ? (n < 5 ? 'měsíce' : 'měsíců') : (n < 5 ? 'týdny' : 'týdnů')}`}` };
+      dates = { from: addDays(today, Math.max(1, d - 4)), to: addDays(today, d + 7), label: `za ${m[1] === 'mesic' ? 'měsíc' : `${n} ${unit.startsWith('mesic') ? (n === 1 ? 'měsíc' : n < 5 ? 'měsíce' : 'měsíců') : (n === 1 ? 'týden' : n < 5 ? 'týdny' : 'týdnů')}`}` };
     });
     // „na měsíc“, „měsíc v Thajsku“ = ~4 týdny (27–30 nocí); „na 2 měsíce / půl roku / rok“ – zpáteční let tak daleko
     // hledání nenajde (nejvýš 45 nocí) → jen tam. Dřív z „měsíc“, „půl roku“ bylo místo. (Až za „za měsíc“ a „příští měsíc“.)
