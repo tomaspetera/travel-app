@@ -121,9 +121,10 @@ export function makeTraces(store, { cap = CAP, hourCap = HOUR_CAP, flushMs = FLU
     if (gone.length) {
       try {
         await store.del(gone);
-        cached = null;
-        changes++;
       } catch (e) { /* jako zápis: nepovedené mazání se zahodí – záznam stejně do 31 dnů zmizí */ }
+      // i po chybě: HDEL mohl proběhnout a ztratit se jen odpověď – mezipaměť by smazanou návštěvu ukazovala 10 minut
+      cached = null;
+      changes++;
     }
     const byDay = new Map();
     for (const [id, x] of batch) { if (!byDay.has(x.day)) byDay.set(x.day, []); byDay.get(x.day).push([id, JSON.stringify(x.steps)]); }
@@ -188,7 +189,8 @@ export function makeTraces(store, { cap = CAP, hourCap = HOUR_CAP, flushMs = FLU
       const n = Math.min(30, Math.max(7, Math.trunc(Number(days)) || 30));
       const visits = [];
       for (const m of maps.slice(0, n)) {
-        for (const v of m.values()) {
+        for (const [id, v] of m) {
+          if (delIds.has(id)) continue; // odvolaný souhlas čeká na smazání (flush za 30 minut) – už neukazovat
           try { const s = JSON.parse(v); if (Array.isArray(s)) visits.push(s); } catch (e) { /* poškozené přeskočit */ }
         }
       }
