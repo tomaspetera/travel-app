@@ -236,6 +236,37 @@ test('countryBack: přehled země zpátky bez nového dotazu, jen dokud je otev�
   assert.match(src('places.js'), /histSub\(\(\) => \(typeof activeView === 'undefined' \|\| activeView === 'explore'\) && countryBack\(opened, p, c, y\)\)/);
 });
 
+test('countryBack: Zpět z prozkoumaného města vrátí u hor pěšky, další město zase program ve městě', () => {
+  let armed = false;
+  const body = { isConnected: true, innerHTML: '' };
+  // #exBody jen pro kontrolu v countryBack (vykreslení se v testu přeskočí); načítání míst nikdy neskončí
+  const T = load({ $: (s) => (s === '#exBody' && armed ? ((armed = false), body) : null), localStorage: store(), setTimeout, clearTimeout, fetch: () => new Promise(() => {}) });
+  const X = T.ex;
+  X.restored = true;
+  X.mode = 'city'; X.radius = 10;
+  // Sněžka: program ve městě → pěšky
+  T.openPlace({ label: 'Sněžka', lat: 50.736, lon: 15.74, cc: 'CZ', nature: 'peak', km: 20 });
+  assert.equal(X.mode, 'hike');
+  const p = X.place;
+  // Okruh → Celá země (přehled Česka v paměti)
+  T.setRadius(T.COUNTRY);
+  const c = { place: p, data: { cc: 'CZ', country: 'Česko', city: [{ id: 'Q14960', name: 'Brno', lat: 49.19, lon: 16.6 }] } };
+  X.country = c;
+  // 🔎 Prozkoumat u Brna: zpátky program ve městě
+  T.openPlace({ label: 'Brno', lat: 49.19, lon: 16.6, cc: 'CZ', country: 'Česko' });
+  assert.equal(X.mode, 'city');
+  // Zpět: Sněžka znovu pěšky (dřív zůstal program ve městě a „Sněžka · okruh 20 km“ plánoval památky)
+  armed = true;
+  assert.equal(T.countryBack(X.place, p, c), true);
+  assert.equal(X.place, p);
+  assert.equal(X.radius, T.COUNTRY);
+  assert.equal(X.mode, 'hike');
+  assert.equal(X.planOpen, true);
+  // další město plán zase přepne na program ve městě
+  T.openPlace({ label: 'Ostrava', lat: 49.82, lon: 18.26, cc: 'CZ', country: 'Česko' });
+  assert.equal(X.mode, 'city');
+});
+
 // --- Předstartovní kontrola Objevuj: země z věty, „Emiráty“, „Chorvatsko u moře“, fokus po ✕ a karty z klávesnice ---
 test('„Itálie na týden“: hlavní město s hláškou a na víc dní okruh, ne týden pěšky po Římě', () => {
   const T = load({ localStorage: store(), setTimeout, clearTimeout });
