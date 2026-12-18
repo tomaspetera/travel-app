@@ -39,6 +39,8 @@ const prompt = `${tasks[mode] || tasks.task}
 Pravidla: drž se CLAUDE.md. Malé, ověřené změny ve stylu okolního kódu. K opravě logiky přidej nebo uprav test v test/
 a spusť \`npm test\` – musí projít. Na živou aplikaci (https://letsi.cz) smíš jen GET /api/health a
 /api/places, nikdy /api/search. Commity, větve a PR nedělej – udělá je workflow z tvých změn v souborech.
+Kód si zkoušej jen v souborech test/zz-*.test.js (\`node --test test/zz-….test.js\`) – git je ignoruje, do PR
+se nedostanou; jiné pomocné soubory nezakládej, smazat je neumíš.
 
 Na úplný konec napiš shrnutí česky: nejdřív řádek „# Název změny“ (bude to název PR, do 80 znaků; popiš, co se
 v aplikaci změnilo, např. „# Hlídání: prošlé datum už nehlásí zlevnění“, ne „Hotovo“ ani „Funkce je hotová“), před ním

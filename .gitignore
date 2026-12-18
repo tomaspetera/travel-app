@@ -2,3 +2,6 @@ node_modules/
 .env
 .DS_Store
 *.log
+
+# pokusy agenta na GitHubu (.github/claude/agent.mjs) – soubory mazat neumí, do PR nepatří
+test/zz-*
