@@ -1241,3 +1241,24 @@ test('výplň bez místa: „cena“, „destinace“, „city break“, „na l
   assert.deepEqual([P('na jeden týden').to, P('na jeden týden').patch.len], [[], 'week']);
   assert.deepEqual([P('v týdnu od 7. 12.').to, P('v týdnu od 7. 12.').patch.xOut], [[], '2026-12-07']);
 });
+
+test('„praha londyn 2 dospělí a dítě“: dvě místa bez z/do ve větě s lidmi nebo termínem → odkud a kam (flights.js smartResolve)', async () => {
+  // skutečné smartResolve … smartSplit z flights.js, místa z vlastních dat serveru (api/places bez geokódování)
+  const { suggest } = await import('../server/lib/places.js');
+  const F = readFileSync(new URL('../public/js/flights.js', import.meta.url), 'utf8');
+  const code = F.match(/^ {2}function placeCtx\([\s\S]*?^ {2}async function smartSplit\([\s\S]*?^ {2}\}$/m)[0] + '\nglobalThis.T = { smartResolve, smartOpts };';
+  const fetch = async (url) => { const q = new URL(url, 'http://x/').searchParams.get('q'); return { ok: true, json: async () => ({ items: await suggest(q, { remote: false }) }) }; };
+  const ctx = { Smart, SearchHelp: H, PRESETS: presets, health: null, today: () => '2026-12-18', enc: encodeURIComponent, httpErr: async () => new Error('http'), fetch, URL };
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx);
+  const run = async (q) => {
+    const hit = { sm: Smart.parse(q, ctx.T.smartOpts()), to: [], from: [], miss: [] };
+    await ctx.T.smartResolve(hit, '', undefined, false);
+    return JSON.parse(JSON.stringify([hit.from.map((x) => x.label), hit.to.map((x) => x.label), hit.miss, hit.sm.patch.adults ?? null]));
+  };
+  assert.deepEqual(await run('praha londyn 2 dospeli a dite'), [['Praha'], ['Londýn'], [], 2]);
+  assert.deepEqual((await run('praha barcelona 12.3.-19.3.')).slice(0, 3), [['Praha'], ['Barcelona'], []]);
+  // jedno místo z víc slov se nedělí, z/do ve větě platí jako dřív
+  assert.deepEqual((await run('z prahy do londyna 2 dospeli')).slice(0, 3), [['Praha'], ['Londýn'], []]);
+  assert.deepEqual((await run('do rima v breznu')).slice(0, 3), [[], ['Řím'], []]);
+});

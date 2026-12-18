@@ -418,6 +418,11 @@
     // „… a zpět do Prahy nebo Brna“: i další města návratu (2. let do kteréhokoli z nich)
     hit.backAlt = [];
     for (const x of hit.backTo ? hit.sm.backAlt || [] : []) { const r = await one(x, true); if (stop(r)) hit.backAlt.push(item(r)); else hit.miss.push(x); }
+    // „praha londyn 2 dospělí a dítě“: dvě místa bez z/do a pomlčky ve větě s lidmi nebo termínem jako jedno místo
+    // neexistují → odkud → kam jako bez zbytku věty (lookup → smartSplit); dřív „praha londyn“ neznámé místo
+    const lone = !hit.sm.from.length && hit.sm.to.length === 1 && !to[0] && !hit.sm.back && !hit.sm.backTo ? hit.sm.to[0] : '';
+    const sp = /\s/.test(lone) ? await smartSplit(lone, near, signal) : null;
+    if (sp) Object.assign(hit, { from: sp.from, to: sp.to, miss: hit.miss.filter(x => x !== lone) });
   }
   /**
    * „Praha Londýn“ (bez z/do a pomlčky), které jako jedno místo neexistuje: zkusit rozdělit na odkud → kam
