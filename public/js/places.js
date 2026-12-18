@@ -1998,13 +1998,17 @@
   /**
    * Zpět z 🔎 Prozkoumat: znovu přehled země c (načtený pro místo p) se seznamem a mapou, bez nového dotazu. Jen dokud
    * je v Objevuj otevřené místo z přehledu (opened) – jinak false. y: posun stránky před Prozkoumat – zpátky ke kartě,
-   * ne nahoru přes mapu a všechny skupiny.
+   * ne nahoru přes mapu a všechny skupiny. was: plán u místa přehledu před Prozkoumat (mode, planOpen, auto) a mode, který
+   * po otevření prozkoumaného místa platil (after).
    */
-  function countryBack(opened, p, c, y) {
+  function countryBack(opened, p, c, y, was) {
     if (!opened || ex.place !== opened || !p || !c || !$('#exBody')) return false;
     exSeq++; // místa prozkoumaného místa, která se ještě načítají, přehled nepřepíšou
     forget();
     ex.place = p; ex.country = c; ex.radius = COUNTRY;
+    // plán jako před Prozkoumat: u hor zase pěšky (prozkoumané město ho vrátilo na program ve městě), ruční volba
+    // „ve městě“ u hory zůstane; co uživatel u prozkoumaného místa sám změnil, platí dál
+    if (was && ex.mode === was.after) { ex.mode = was.mode; ex.planOpen = was.planOpen; ex.auto = was.auto; }
     remember();
     const sel = $('#exRad'); if (sel) sel.value = COUNTRY;
     const qi = $('#exQ'); if (qi) qi.value = qLabel();
@@ -2052,12 +2056,14 @@
       ex.radius = 10;
       const sel = $('#exRad'); if (sel) sel.value = String(ex.radius);
       // poi: park, památka UNESCO, oblast z Wikivoyage… nejsou zastávka – bez 🚆 Spojení do IDOS (ten je nezná)
+      const was = { mode: ex.mode, planOpen: ex.planOpen, auto: ex.auto }; // plán u místa přehledu – Zpět ho vrátí
       const y = Math.round(window.scrollY || 0);
       openPlace({ lat: x.lat, lon: x.lon, label: x.name, cc: d.cc || p.cc || '', country: name, ...(x.group === 'city' ? {} : { poi: true }) });
+      was.after = ex.mode;
       // Zpět telefonu (krok historie v app.js) vrátí přehled země, ne Přehled aplikace
       const opened = ex.place;
       // jen v Objevuj: krok mohl zůstat pod jinou sekcí (počítač: panel Cesty → Lety → Objevuj), jinak by Zpět „nic neudělal“
-      if (typeof histSub === 'function') histSub(() => (typeof activeView === 'undefined' || activeView === 'explore') && countryBack(opened, p, c, y));
+      if (typeof histSub === 'function') histSub(() => (typeof activeView === 'undefined' || activeView === 'explore') && countryBack(opened, p, c, y, was));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     $$('[data-cgo]', body).forEach(b => b.onclick = e => { e.stopPropagation(); const x = all.find(i => i.id === b.dataset.cgo); if (x) go(x); });
