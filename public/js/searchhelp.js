@@ -140,12 +140,12 @@
     const min = costs.length ? Math.min(...costs) : null;
     const out = [];
     for (let d = side.from, i = 0; d <= side.to && i < 15; d = addDays(d, 1), i++) {
-      const x = byDate.get(d);
+      const x = byDate.get(d), off = Boolean(minDate && d < minDate);
       out.push({
         date: d, cost: x ? x.cost : null, carrierName: x ? x.carrierName : null, stops: x ? x.stops : null,
         from: x ? x.from : null, to: x ? x.to : null,
         parkCzk: x && x.parkCzk ? x.parkCzk : null, parkDays: x && x.parkDays ? x.parkDays : null, tripAdj: x && x.tripAdj ? x.tripAdj : null,
-        around: d === side.around, best: Boolean(x && x.cost === min && costs.length > 1), disabled: Boolean(minDate && d < minDate),
+        around: d === side.around, best: Boolean(x && !off && x.cost === min && costs.length > 1), disabled: off,
       });
     }
     return out;
@@ -2341,7 +2341,7 @@
   function formErrKind(f, today, multiBad = null) {
     if (!f || !(f.from || []).length) return 'form_err_from';
     if (f.trip === 'multi') return multiBad ? 'form_err_multi' : null;
-    if (f.dateMode !== 'exact') return f.dTo < f.dFrom || f.dTo > addDays(today, 359) ? 'form_err_range' : null;
+    if (f.dateMode !== 'exact') return f.dTo < f.dFrom || f.dTo < today || f.dTo > addDays(today, 359) ? 'form_err_range' : null;
     if (!f.xOut || f.xOut < today || (f.trip === 'return' && (!f.xBack || f.xBack < f.xOut))) return 'form_err_date';
     return null;
   }

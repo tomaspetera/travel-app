@@ -136,6 +136,9 @@ test('nearHeadline a nearStrip: krátká cesta – den návratu před odletem ne
   assert.equal(H.nearHeadline({ out, back: noLc }), `V den návratu nemá Ryanair volný let – 15. 11. od ${kc(1300)}`);
   const s = H.nearStrip(back, { minDate: '2026-11-12' });
   assert.deepEqual(plain(s.filter((d) => d.best).map((d) => d.date)), ['2026-11-14']);
+  // vypnutý den za stejnou cenu jako nejlevnější povolený nejlevnější taky není
+  const tie = H.nearStrip({ ...back, days: [{ date: '2026-11-11', cost: 1200 }, ...back.days.slice(2)] }, { minDate: '2026-11-12' });
+  assert.deepEqual(plain(tie.filter((d) => d.best).map((d) => d.date)), ['2026-11-14']);
 });
 
 test('kiwiOutage: výpadek Kiwi a které zdroje i tak něco našly', () => {

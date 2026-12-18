@@ -611,7 +611,7 @@ test('countries.json: hlavní města i česky (capCs, jen když se liší), angl
 test('entry.json: texty bez vykání a rovných uvozovek, lhůta formuláře jako arrivalForm.hours', () => {
   for (const e of ENTRY.countries) {
     for (const k of ['notes', 'passportValidity', 'vaccinesRequired', 'vaccinesRecommended']) {
-      assert.doesNotMatch(e[k] || '', /\p{L}+(ejte|ujte|ňte|ěte|ďte|ijte)(?!\p{L})|(?<!\p{L})'|'(?!\p{L})/u, `${e.iso2}: ${k}`);
+      assert.doesNotMatch(e[k] || '', /\p{L}+(ejte|ějte|ujte|ňte|ěte|ďte|ijte|šte|chte)(?!\p{L})|(?<!\p{L})'|'(?!\p{L})/u, `${e.iso2}: ${k}`);
     }
   }
   const by = Object.fromEntries(ENTRY.countries.map((e) => [e.iso2, e]));

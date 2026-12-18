@@ -1305,9 +1305,9 @@
       // telefon: jen 2 letiště, zbytek tlačítkem (formulář je jinak přes celou obrazovku)
       if (originPreview.length > 2) {
         const n = originPreview.length - 2;
-        host.insertAdjacentHTML('beforeend', `<button type="button" class="op-more" id="opMore">${apOpen ? 'Méně letišť ▴' : `+ ${n} ${n === 1 ? 'další letiště' : n <= 4 ? 'další letiště' : 'dalších letišť'} ▾`}</button>`);
+        host.insertAdjacentHTML('beforeend', `<button type="button" class="op-more" id="opMore" aria-expanded="${apOpen}">${apOpen ? 'Méně letišť ▴' : `+ ${n} ${n === 1 ? 'další letiště' : n <= 4 ? 'další letiště' : 'dalších letišť'} ▾`}</button>`);
         host.classList.toggle('open', apOpen);
-        $('#opMore', host).onclick = () => { apOpen = !apOpen; host.classList.toggle('open', apOpen); $('#opMore', host).textContent = apOpen ? 'Méně letišť ▴' : `+ ${n} ${n <= 4 ? 'další letiště' : 'dalších letišť'} ▾`; };
+        $('#opMore', host).onclick = () => { apOpen = !apOpen; host.classList.toggle('open', apOpen); $('#opMore', host).setAttribute('aria-expanded', String(apOpen)); $('#opMore', host).textContent = apOpen ? 'Méně letišť ▴' : `+ ${n} ${n <= 4 ? 'další letiště' : 'dalších letišť'} ▾`; };
       }
       markOver();
       renderOwn();
@@ -1589,6 +1589,9 @@
       const bad = mlProblem(f.legs);
       if (bad) { toast(bad.msg, 'err'); bad.el.focus(); return; }
     } else if (f.dateMode !== 'exact' && f.dTo < f.dFrom) { toast('Konec rozsahu je před začátkem', 'err'); $('#whenBtn').focus(); return; }
+    // celý termín minul (aplikace zůstala otevřená přes jeho konec – třeba dva dny prodlouženého víkendu): server by
+    // rozsah potichu zkrátil na dnešek (dates.js clampRange) a Kdy by dál ukazovalo starý termín
+    else if (f.dateMode !== 'exact' && f.dTo < today()) { toast('Termín už minul – vyber nový', 'err'); $('#whenBtn').focus(); return; }
     // server hledá nejvýš 360 dní dopředu (dates.js clampRange) – delší rozsah by potichu zkrátil a hlavička by ukázala
     // „26.11.–11.11.“ (359: server v UTC má po půlnoci našeho času ještě včerejšek)
     else if (f.dateMode !== 'exact' && f.dTo > addDays(today(), 359)) { toast('Konec rozsahu je příliš daleko (nejvýš rok dopředu)', 'err'); $('#whenBtn').focus(); return; }
@@ -2424,7 +2427,7 @@
         ${usedProviders.length > 1 ? `<div class="rf-group"><span class="faint">Prodejce:</span>${usedProviders.map(p => `<button type="button" class="fchip ${view.excludeCarriers.has(p) ? '' : 'on'}" data-fc="${p}"><i style="background:${provColor(p)}"></i>${esc(shopName(p))}</button>`).join('')}</div>` : ''}
         <div class="rf-group rf-price"><span class="faint">Max.</span><input type="range" id="fPrice" aria-label="Nejvyšší cena za osobu" min="${minP}" max="${Math.ceil(maxP / 100) * 100}" step="100" value="${view.maxPrice || Math.ceil(maxP / 100) * 100}"><b id="fPriceVal">${view.maxPrice ? czk(view.maxPrice) : 'bez limitu'}</b></div>
         <button type="button" class="fchip ${view.onlyDeals ? 'on' : ''}" id="fDeals" title="Jen nabídky se Super cenou nebo Dobrou cenou">${ikona('super-cena')} jen výhodné</button>
-        ${nsplit && (view.newOnly || (nsplit.hidden && nsplit.keep)) ? `<button type="button" class="fchip ${view.newOnly ? 'on' : ''}" id="fNew" aria-pressed="${view.newOnly}" title="Jen země, které ještě nemáš na mapě navštívených (máš tam ${(S.visited || []).length} ${(S.visited || []).length <= 4 ? 'země' : 'zemí'}; domovská země se počítá jako navštívená)">jen nové země</button>` : ''}
+        ${nsplit && (view.newOnly || (nsplit.hidden && nsplit.keep)) ? `<button type="button" class="fchip ${view.newOnly ? 'on' : ''}" id="fNew" aria-pressed="${view.newOnly}" title="Jen země, které ještě nemáš na mapě navštívených (máš tam ${plural((S.visited || []).length, 'zemi', 'země', 'zemí')}; domovská země se počítá jako navštívená)">jen nové země</button>` : ''}
         ${prefNow.favIn && (view.favOnly || prefNow.favIn < groups.length) ? `<button type="button" class="fchip ${view.favOnly ? 'on' : ''}" id="fFav" aria-pressed="${view.favOnly}" title="Jen města, která máš v Moje cíle (ve výsledcích ${prefNow.favIn})">${ikona('oblibene')} jen moje cíle</button>` : ''}
         ${prefNow.mutedIn && !view.favOnly ? `<button type="button" class="fchip mute-chip" id="fMute" aria-pressed="${view.showMuted}" title="Města, která máš v Nezajímá mě – v Kamkoliv a v Kam letět levně se neukazují (seznam upravíš přes ⋯ u cíle → Upravit seznamy)">${ikona('skryt')} ${view.showMuted ? `ukázáno ${prefNow.mutedIn} · skrýt` : `skryto ${prefNow.muted} · ukázat`}</button>` : ''}
         <button type="button" class="fchip tf-toggle ${nTime ? 'on' : ''}" id="fTime" aria-expanded="${view.timeOpen}" aria-controls="tfPanel">${ikona('cas')} Čas a přestupy${nTime ? ` <b class="tf-n">${nTime}</b>` : ''} <span aria-hidden="true">${view.timeOpen ? '▴' : '▾'}</span></button>
@@ -6192,7 +6195,7 @@
       ${old ? `<div class="note warn pin-note">⚠️ <div>${old === 1 ? '1 cena je starší než 24 h – před nákupem ji ověř.' : `${old} ${old <= 4 ? 'ceny jsou' : 'cen je'} starší než 24 h – před nákupem je ověř.`}</div></div>` : ''}
       <div class="pin-cards">${rk.rows.map(card).join('')}</div>
       <div class="pin-foot"><button type="button" class="btn sm" id="pinShare">${ikona('sdilet')} Poslat k výběru</button>${pinBusy || todo.length ? `<button type="button" class="btn sm" id="pinVerify"${pinBusy ? ' disabled' : ''}>${pinBusy ? '<span class="spin dark"></span> Ověřuji…' : `${ikona('znovu')} Ověřit ceny (${todo.length})`}</button><span class="faint pin-vn">přes Kiwi.com, nejvýš 3 nejstarší ceny</span>` : ''}</div>
-      <textarea class="pin-txt" id="pinTxt" rows="8" readonly hidden aria-label="Text k zkopírování"></textarea></div>`);
+      <textarea class="pin-txt" id="pinTxt" rows="8" readonly hidden aria-label="Text ke zkopírování"></textarea></div>`);
     const sc = $('.pin-cards', m), byK = k => list.find(p => p.k === k);
     if (keep) { sc.scrollLeft = sx; m.scrollTop = sy; }
     else {
