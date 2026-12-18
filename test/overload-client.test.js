@@ -145,7 +145,7 @@ test('trip.js, ground.js: chybová odpověď bez textu serveru česky (ne „HTT
 });
 
 /* ---------- app.js: fotky na kartách ---------- */
-function loadPhotos(fetchImpl) {
+function loadPhotos(fetchImpl, extra = {}) {
   const code = `${cut(APP, /^const Photos = \(\(\) => \{[\s\S]*?^\}\)\(\);$/m, 'app.js: Photos')}\nglobalThis.Photos = Photos;`;
   const store = {};
   const ctx = {
@@ -154,6 +154,7 @@ function loadPhotos(fetchImpl) {
     document: { addEventListener() {} },
     fetch: fetchImpl, enc: encodeURIComponent, esc: (s) => String(s), JSON, Date, Object, Promise, setTimeout, clearTimeout,
     Image: class { set src(v) { this._s = v; } },
+    ...extra,
   };
   ctx.$$ = (sel, root) => root.els;
   ctx.Pwa = ctx.window.Pwa;
@@ -185,4 +186,17 @@ test('fotky: karty překreslené během dotazu se neptají znovu; po odmítnutí
   P2.paint({ els: [card('Řím'), card('Tirana')] });
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(asked2.length, 1, 'během odkladu žádný další dotaz');
+});
+
+test('fotky: náhradní výběr z Wikimedie (partial) se v prohlížeči nedrží déle než běžná fotka z Wikimedie (6 h)', async () => {
+  let clock = Date.parse('2026-12-18T10:00:00Z');
+  const asked = [];
+  const P = loadPhotos(async (u) => { asked.push(u); return res(200, { prov: 'wiki', partial: true, photos: { 'Řím': '' } }); }, { Date: { now: () => clock } });
+  P.paint({ els: [card('Řím')] });
+  await until(() => asked.length === 1);
+  await new Promise((r) => setTimeout(r, 30));
+  // Commons neodpověděla – „fotka není“ jen na chvíli; dřív se držela den (now − 6 h + 24 h), déle než úplná odpověď
+  clock += 7 * 36e5;
+  P.paint({ els: [card('Řím')] });
+  assert.ok(await until(() => asked.length === 2), 'po 7 h se zeptá znovu');
 });

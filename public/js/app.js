@@ -1774,8 +1774,9 @@ const Photos = (() => {
           // odmítnuto (429 – Retry-After, přetížený server): karty zatím bez fotek, další se chvíli nežádají
           if (!r.ok) { pause = Date.now() + ((window.Pwa && Pwa.retryAfterS && Pwa.retryAfterS(r.headers.get('retry-after'))) || 120) * 1000; return; }
           const j = await r.json(), p = Object.hasOwn(TTL, j.prov) ? j.prov : 'wiki';
-          // náhradní výběr (zdroj neodpověděl) jen na den – pak hezčí fotka
-          for (const [t, u] of Object.entries(j.photos || {})) st[t] = { u: String(u || ''), t: j.partial ? now - TTL[p] + 864e5 : now, p, by: String((j.by || {})[t] || ''), bu: String((j.bu || {})[t] || ''), lic: String((j.lic || {})[t] || ''), lu: String((j.lu || {})[t] || '') };
+          // náhradní výběr (zdroj neodpověděl) nejvýš na den – pak hezčí fotka; Wikimedia má i tak jen 6 h (bez min()
+          // by se náhradní výběr držel déle než úplná odpověď)
+          for (const [t, u] of Object.entries(j.photos || {})) st[t] = { u: String(u || ''), t: j.partial ? Math.min(now, now - TTL[p] + 864e5) : now, p, by: String((j.by || {})[t] || ''), bu: String((j.bu || {})[t] || ''), lic: String((j.lic || {})[t] || ''), lu: String((j.lu || {})[t] || '') };
           save();
         } catch (e) { /* bez sítě: karty bez fotek, příště znovu */ }
       })();
