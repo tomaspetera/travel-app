@@ -97,7 +97,8 @@ služba nevypne) – sledovat Render → Usage.
       spodní hranice SSP musí platit v obou větvích) a odkaz na white-label podle odpovědi LiteAPI (s `offerId` z `/hotels/rates`,
       `whiteLabelUrl()`), obojí s testem. Dokud to kód nedělá, ostrý `LITEAPI_KEY` ani `LITEAPI_WHITELABEL` nenastavovat
       – dnešní kód by s nimi ceny hned zapnul (`liteapiLive()`). Podpora LiteAPI odpovídá jen na tiket z dashboardu
-      (Request Assistance); e-mail support@liteapi.travel nikdo nečte (automatická odpověď 18. 12. 2026).
+      (Request Assistance); e-mail support@liteapi.travel nikdo nečte (automatická odpověď 18. 12. 2026). Tiket odeslán
+      18. 12. 2026 (priorita medium); odpověď se ukáže jen v dashboardu (connect.nuitee.com), e-mailem upozornění nechodí.
 - Zkouška nanečisto odpadla – čistý režim je zapnutý naostro od 30. 11. 2026.
 
 ## Den D (30. 11. 2026)
