@@ -351,6 +351,34 @@ test('🧳 znovu uložená cesta bez dat „Před cestou“ (ještě se načíta
   assert.deepEqual(plain(c.S.trips[0].checklist.map((x) => x.t)), ['Pas']);
 });
 
+test('🧳 Můj rozpočet zadaný ve Shrnutí se dostane i do Mých cest (dřív psaní do pole samoukládání nespustilo)', () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const timers = [];
+  const c = load({ localStorage, setTimeout: (f) => { timers.push(f); return timers.length; }, clearTimeout() {} });
+  render(c, vie({ step: 'summary' }));
+  c.window.Trip.saveToPlanner({ quiet: true });
+  timers.length = 0;
+  c.__els['#myBudget'].value = '25000';
+  c.__els['#myBudget'].oninput();
+  assert.equal(timers.length, 1, 'uložení do Mých cest naplánované');
+  timers[0]();
+  assert.equal(c.S.trips[0].budget, '25000');
+});
+
+test('🧳 vlak / bus jiný den tam a zase zpět k letu: Můj rozpočet jde s cestou (dřív ho uložení přepsalo cenou cesty)', async () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const c = load({ localStorage });
+  const t = vie();
+  mem.atlas_budget = JSON.stringify({ 'ATVídeň:2026-11-04': { czk: 40000, at: 1 } });
+  await pickTrain(c, t, { '2026-11-03': ['06:01', '09:55'], '2026-11-11': ['06:01', '09:55'] });
+  assert.deepEqual(plain(JSON.parse(mem.atlas_budget)['ATVídeň:2026-11-03']).czk, 40000);
+  assert.deepEqual(Object.keys(JSON.parse(mem.atlas_budget)), ['ATVídeň:2026-11-03']);
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].budget, '40000', 'v Mých cestách rozpočet, ne cena cesty');
+  c.__els['#ovFly'].onclick();
+  assert.deepEqual(Object.keys(JSON.parse(mem.atlas_budget)), ['ATVídeň:2026-11-04'], 'zpět k letu: rozpočet zpět u dne letu');
+});
+
 test('🧳 Shrnutí: „Hotovo – zpět na Moje cesty“ uloží hned (na přání) a ukáže Moje cesty; sdílená „💾 Uložit do Mých cest“', () => {
   const c = load();
   const h = render(c, vie({ step: 'summary' }));

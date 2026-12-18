@@ -11,8 +11,9 @@ import { readFileSync } from 'node:fs';
 const src = (f) => readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
 const APP = src('app.js');
 const fnOf = (name) => APP.match(new RegExp(`^function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}`, 'm'))[0];
-function load() {
-  const ctx = { window: {}, URLSearchParams, TextEncoder, TextDecoder, btoa, atob, console, setTimeout: () => 0, clearTimeout() {} };
+// extra: další globály (localStorage pro Můj rozpočet)
+function load(extra = {}) {
+  const ctx = { window: {}, URLSearchParams, TextEncoder, TextDecoder, btoa, atob, console, setTimeout: () => 0, clearTimeout() {}, ...extra };
   vm.createContext(ctx);
   vm.runInContext(src('ics.js'), ctx, { filename: 'ics.js' });
   vm.runInContext(src('searchhelp.js'), ctx, { filename: 'searchhelp.js' });
@@ -384,4 +385,20 @@ test('Změnit let → tentýž let za stejnou cenu u cesty jen v Mých cestách:
   assert.equal(c.S.trip.created, id);
   assert.ok(c.S.trip.flight.pricedAt >= t0 - 6e4 - 5, 'čas ceny z nového hledání, ne o 1,5 h starší');
   assert.deepEqual(plain(c.S.trip.shared), {});
+});
+
+test('Změnit let na jiný den: Můj rozpočet jde s cestou (klíč = cíl a den cesty tam – dřív se ztratil i z Mých cest)', () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const c = load({ localStorage });
+  c.S.trips = [];
+  const t = pick(c), id = t.created;
+  mem.atlas_budget = JSON.stringify({ [`PTLisabon:${day(40)}`]: { czk: 40000, at: 1 } });
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].budget, '40000');
+  c.S.trip = null;
+  c.window.reflight = id;
+  pick(c, { from: 7, to: 11, czk: 2500 });
+  assert.equal(c.S.trips[0].tripId, id);
+  assert.equal(c.S.trips[0].budget, '40000');
+  assert.equal(JSON.parse(mem.atlas_budget)[`PTLisabon:${day(47)}`].czk, 40000);
 });
