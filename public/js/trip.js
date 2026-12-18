@@ -4883,7 +4883,13 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     if (!t.ground || typeof t.ground !== 'object') t.ground = {};
     t.groundMode = t.groundMode === 'car' ? 'car' : 'transit'; // starší odkazy pole nemají = veřejnou dopravou
     t.carFuel = t.groundMode === 'car' && carFuelOk(t.carFuel) ? t.carFuel : null; // pohon auta (starší odkazy: palivo)
+    // program: dny s platným datem a místa s názvem, ořez jako u programu místa trasy v cleanRoute (null, číslo nebo
+    // datum, které není text, shodilo tripPlan, plánovač i průběh cesty – d.date, d.items.map, p.id, localeCompare)
     if (t.plan && !Array.isArray(t.plan.days)) t.plan = null;
+    else if (t.plan) {
+      t.plan.days = t.plan.days.slice(0, 31).filter(d => okObj(d) && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
+        .map(d => ({ ...d, items: Array.isArray(d.items) ? d.items.slice(0, 30).filter(x => okObj(x) && typeof x.name === 'string') : [] }));
+    }
     t.route = cleanRoute(t.route);
     t.overland = cleanOverland(t.overland);
     t.groundRef = cleanGroundRef(t.groundRef);
