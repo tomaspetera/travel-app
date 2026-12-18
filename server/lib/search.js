@@ -2066,7 +2066,7 @@ export function departedSoon(leg, { now = Date.now(), cache = new Map() } = {}) 
   return Boolean(lim) && leg.dep.slice(0, 16) < lim;
 }
 
-async function buildGroups(trips, { q, originSet, groundOf, park = null, arrOf = () => 0, legCosts = false, cells = [], mixed = [], maxGroups = 150, pause = null }) {
+export async function buildGroups(trips, { q, originSet, groundOf, park = null, arrOf = () => 0, legCosts = false, cells = [], mixed = [], maxGroups = 150, pause = null }) {
   const map = new Map();
   const soon = new Map(); // časové pásmo → místní čas za DEP_LEAD_MIN (jednou na skládání)
   const seen = new Set();
@@ -2078,6 +2078,7 @@ async function buildGroups(trips, { q, originSet, groundOf, park = null, arrOf =
   const hiddenIds = { maxPrice: new Set(), directOnly: new Set() };
   // „Je to dobrá cena?“: ceny letenek všech nabídek podle cíle (i těch nad limitem ceny, které výpis skryje).
   const pools = new Map();
+  const pooled = new Set(); // nabídky, jejichž cena v pools je – pozice je srovná jen s ostatními
   for (const [i, t] of [...trips, ...mixed, ...cells].entries()) {
     if (pause && i && i % STEP === 0) await pause();
     const cell = i >= trips.length + mixed.length;
@@ -2126,6 +2127,7 @@ async function buildGroups(trips, { q, originSet, groundOf, park = null, arrOf =
       const k = destKey(t.out.to);
       if (!pools.has(k)) pools.set(k, []);
       pools.get(k).push({ czk: t.flightCzk, date: t.out.date, from: t.out.from });
+      pooled.add(t);
     }
     // autem se vracíš tam, kde auto parkuje: zpáteční letenka s návratem na jiné letiště do výpisu nepatří (do statistiky cen ano)
     if (park && t.back && t.back.to !== t.out.from) continue;
@@ -2194,7 +2196,7 @@ async function buildGroups(trips, { q, originSet, groundOf, park = null, arrOf =
   for (const [i, t] of flat.concat(cellFlat).entries()) {
     if (pause && i && i % STEP === 0) await pause();
     if (t.deal.level === 'super' && t.perPersonCzk > p20) t.deal.level = 'good';
-    t.priceLevel = priceLevelOf(t, stats.get(t.destKey), sorted.get(t.destKey));
+    t.priceLevel = priceLevelOf(t, stats.get(t.destKey), sorted.get(t.destKey), pooled.has(t));
     // 🔥 Super cena / 👍 Výhodné jen u dobré ceny – na jedné nabídce nikdy „výhodné“ a zároveň „běžná / dražší“
     if (t.priceLevel.level !== 'low' && (t.deal.level === 'super' || t.deal.level === 'good')) t.deal.level = 'normal';
   }
