@@ -127,7 +127,7 @@ test('sanitizeTrip: trasa ze sdíleného odkazu – škodlivá místa, odkazy, �
     { ...raw.route.bases[0], name: `${xss}Milán`, nameEn: `${xss}Milan`, id: 'x" onclick="alert(1)', anchor: 'evil', cc: 'it', reason: xss, highlights: [xss, 5, { a: 1 }, ...Array(10).fill('h')], onload: 'alert(1)', extra: { deep: true },
       searchUrl: 'javascript:alert(1)', stay: { mode: 'pick', name: xss, totalCzk: 1e12, url: 'javascript:alert(1)', lat: 999, rating: 42, checkin: '2026-11-10"><script>' } },
     { ...raw.route.bases[1], stay: { mode: 'hack', totalCzk: 5 }, plan: { center: { lat: 'x', lon: 1 }, days: [] } },
-    { ...raw.route.bases[2], plan: { center: { lat: 41.9, lon: 12.5 }, days: [day('2026-11-17', ['Koloseum']), { date: 'zítra', items: [] }, { date: '2026-11-18', items: [{ name: 'bez polohy' }, 'x'] }] } },
+    { ...raw.route.bases[2], plan: { center: { lat: 41.9, lon: 12.5 }, days: [{ ...day('2026-11-17', ['Koloseum']), closed: [null, { name: 'Vatikán', why: 'v neděli zavřeno' }], rain: [null] }, { date: 'zítra', items: [] }, { date: '2026-11-18', items: [{ name: 'bez polohy' }, 'x'] }] } },
     { name: 'Mimo mapu', lat: 999, lon: 9, nights: 1 },
     { name: 'Nula nocí', lat: 45, lon: 9, nights: 0 },
     { name: 'Půl noci', lat: 45, lon: 9, nights: 1.5 },
@@ -168,6 +168,8 @@ test('sanitizeTrip: trasa ze sdíleného odkazu – škodlivá místa, odkazy, �
   assert.equal(f.stay, null, 'neznámý druh ubytování');
   assert.equal(f.plan, null, 'program bez platného středu');
   assert.deepEqual(rome.plan.days.map((d) => [d.date, d.items.length]), [['2026-11-17', 1], ['2026-11-18', 0]]);
+  // tipy dne „Zavřeno“ a „Když prší“ jen jako objekty – null shodil krok Program (places.js tipsHtml)
+  assert.deepEqual(JSON.parse(JSON.stringify([rome.plan.days[0].closed, rome.plan.days[0].rain])), [[{ name: 'Vatikán', why: 'v neděli zavřeno' }], []]);
   assert.deepEqual(r.transfers, [], 'poškozené přejezdy se dopočítají znovu');
   assert.deepEqual(JSON.parse(JSON.stringify(r.legs)), { arrival: null, departure: null });
   assert.equal(r.arrival, null);

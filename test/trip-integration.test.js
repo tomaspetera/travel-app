@@ -221,6 +221,13 @@ test('sanitizeTrip: program ze sdíleného odkazu – dny a místa jen jako obje
   const o = Trip.sanitizeTrip(JSON.parse(JSON.stringify(odd)));
   assert.deepEqual(plain(o.plan.days), [{ date: '2026-11-12', items: [day.items[0]] }]);
   assert.doesNotThrow(() => Trip.timeline(o), 'datum číslem shodilo průběh cesty (localeCompare) – Shrnutí zůstalo prázdné');
+  // nemožné datum vypadne (dřív „undefined NaN. NaN.“ ve Shrnutí); den po zkrácené cestě (fitPlan) má i přes 30 míst
+  // a všechna zůstanou; v tipech „Zavřeno“ a „Když prší“ jen objekty (null shodil krok Program – tipsHtml)
+  const many = Array.from({ length: 45 }, (_, i) => ({ id: `Q${i}`, name: `Místo ${i}`, lat: 48.2, lon: 16.37 }));
+  const tip = { name: 'Albertina', km: 0.4 };
+  const full = { ...raw, plan: { span, center: raw.plan.center, days: [{ date: '2026-13-45', items: day.items }, { date: '2026-11-12', items: many, closed: [null, { name: 'Louvre', why: 'v úterý zavřeno' }], rain: [null, tip] }] } };
+  const f = Trip.sanitizeTrip(JSON.parse(JSON.stringify(full)));
+  assert.deepEqual(plain(f.plan.days), [{ date: '2026-11-12', items: many, closed: [{ name: 'Louvre', why: 'v úterý zavřeno' }], rain: [tip] }]);
 });
 
 test('cena letu v průvodci: „hledáno …“ z času výsledku v kroku Let i ve Shrnutí, po dni u nezakoupeného letu „↻ Ověř cenu“ jen na klepnutí; odkaz čas nese, nesmysl zahodí', async () => {
