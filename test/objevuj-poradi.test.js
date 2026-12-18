@@ -233,7 +233,9 @@ test('countryBack: přehled země zpátky bez nového dotazu, jen dokud je otev�
   assert.equal(X.radius, T.COUNTRY);
   assert.equal(JSON.parse(ls.m[T.UI_LS]).radius, T.COUNTRY);
   // 🔎 Prozkoumat v přehledu země krok přidá
-  assert.match(src('places.js'), /histSub\(\(\) => \(typeof activeView === 'undefined' \|\| activeView === 'explore'\) && countryBack\(opened, p, c, y\)\)/);
+  assert.match(src('places.js'), /histSub\(\(\) => \(typeof activeView === 'undefined' \|\| activeView === 'explore'\) && countryBack\(opened, p, c, y, was\)\)/);
+  // plán u místa přehledu se zapamatuje před Prozkoumat, mode po otevření prozkoumaného místa hned po něm
+  assert.match(src('places.js'), /const was = \{ mode: ex\.mode, planOpen: ex\.planOpen, auto: ex\.auto \};[^\n]*\n\s*const y = [^\n]*\n\s*openPlace\([^\n]*\);\n\s*was\.after = ex\.mode;/);
 });
 
 test('countryBack: Zpět z prozkoumaného města vrátí u hor pěšky, další město zase program ve městě', () => {
@@ -252,12 +254,14 @@ test('countryBack: Zpět z prozkoumaného města vrátí u hor pěšky, další 
   T.setRadius(T.COUNTRY);
   const c = { place: p, data: { cc: 'CZ', country: 'Česko', city: [{ id: 'Q14960', name: 'Brno', lat: 49.19, lon: 16.6 }] } };
   X.country = c;
-  // 🔎 Prozkoumat u Brna: zpátky program ve městě
+  // 🔎 Prozkoumat u Brna (jako go() v paintCountry): zpátky program ve městě
+  const was = { mode: X.mode, planOpen: X.planOpen, auto: X.auto };
   T.openPlace({ label: 'Brno', lat: 49.19, lon: 16.6, cc: 'CZ', country: 'Česko' });
+  was.after = X.mode;
   assert.equal(X.mode, 'city');
   // Zpět: Sněžka znovu pěšky (dřív zůstal program ve městě a „Sněžka · okruh 20 km“ plánoval památky)
   armed = true;
-  assert.equal(T.countryBack(X.place, p, c), true);
+  assert.equal(T.countryBack(X.place, p, c, 0, was), true);
   assert.equal(X.place, p);
   assert.equal(X.radius, T.COUNTRY);
   assert.equal(X.mode, 'hike');
@@ -265,6 +269,39 @@ test('countryBack: Zpět z prozkoumaného města vrátí u hor pěšky, další 
   // další město plán zase přepne na program ve městě
   T.openPlace({ label: 'Ostrava', lat: 49.82, lon: 18.26, cc: 'CZ', country: 'Česko' });
   assert.equal(X.mode, 'city');
+});
+
+test('countryBack: ruční „ve městě“ u hory Zpět nepřepíše na pěšky, ruční volba u prozkoumaného města zůstane', () => {
+  let armed = false;
+  const body = { isConnected: true, innerHTML: '' };
+  const T = load({ $: (s) => (s === '#exBody' && armed ? ((armed = false), body) : null), localStorage: store(), setTimeout, clearTimeout, fetch: () => new Promise(() => {}) });
+  const X = T.ex;
+  X.restored = true;
+  X.mode = 'city'; X.radius = 10;
+  T.openPlace({ label: 'Sněžka', lat: 50.736, lon: 15.74, cc: 'CZ', nature: 'peak', km: 20 });
+  assert.equal(X.mode, 'hike');
+  X.mode = 'city'; // uživatel u Sněžky sám zvolí program ve městě
+  const p = X.place;
+  T.setRadius(T.COUNTRY);
+  const c = { place: p, data: { cc: 'CZ', country: 'Česko', city: [{ id: 'Q14960', name: 'Brno', lat: 49.19, lon: 16.6 }] } };
+  X.country = c;
+  const back = () => {
+    const was = { mode: X.mode, planOpen: X.planOpen, auto: X.auto };
+    T.openPlace({ label: 'Brno', lat: 49.19, lon: 16.6, cc: 'CZ', country: 'Česko' });
+    was.after = X.mode;
+    return was;
+  };
+  let was = back();
+  armed = true;
+  assert.equal(T.countryBack(X.place, p, c, 0, was), true);
+  assert.equal(X.mode, 'city', 'ruční volba u hory zůstala');
+  // u Brna si uživatel vybere kolo: Zpět ho nechá
+  X.mode = 'hike'; X.planOpen = true;
+  was = back();
+  X.mode = 'bike';
+  armed = true;
+  assert.equal(T.countryBack(X.place, p, c, 0, was), true);
+  assert.equal(X.mode, 'bike');
 });
 
 // --- Předstartovní kontrola Objevuj: země z věty, „Emiráty“, „Chorvatsko u moře“, fokus po ✕ a karty z klávesnice ---
