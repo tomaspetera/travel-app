@@ -152,6 +152,11 @@ test('fotka z Commons: na kartě s autorem a licencí, bez nich karta bez fotky 
   const full = await draw(TRIP, { photos: { photos: { Madeira: U }, by: { Madeira: 'Jan Novák' }, lic: { Madeira: 'CC BY-SA 4.0' } } });
   assert.deepEqual(credits(full), ['"foto: Jan Novák, CC BY-SA 4.0"', '"foto: Jan Novák, CC BY-SA 4.0"']);
   assert.equal(imgs(full), 2);
+  // autor s apostrofem zůstane celý (dřív „OBrien“), dlouhé jméno se zkrátí s „…“
+  const apo = await draw(TRIP, { photos: { photos: { Madeira: U }, by: { Madeira: "Seán O'Brien" }, lic: { Madeira: 'CC BY 4.0' } } });
+  assert.deepEqual(credits(apo)[0], '"foto: Seán O\'Brien, CC BY 4.0"');
+  const long = await draw(TRIP, { photos: { photos: { Madeira: U }, by: { Madeira: 'Bartholomew Montgomery-Featherstonehaugh III' }, lic: { Madeira: 'CC BY 4.0' } } });
+  assert.deepEqual(credits(long)[0], '"foto: Bartholomew Montgomery-Featherstonehaug…, CC BY 4.0"');
   // chybí autor nebo licence (i starší odpověď bez nich): fotku nedávat, karta se nakreslí bez ní – ne prázdná
   for (const miss of [{ by: { Madeira: 'Jan Novák' } }, { lic: { Madeira: 'CC BY 4.0' } }, { by: { Madeira: 'Jan' }, lic: { Madeira: '' } }, {}]) {
     const log = await draw(TRIP, { photos: { photos: { Madeira: U }, ...miss } });
