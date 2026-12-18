@@ -186,10 +186,33 @@ test('retimeSaved: Můj rozpočet zůstane i s novým termínem (klíč = cíl a
   T.retimeSaved(c.S.trips[0], { start: '2027-04-10', end: '2027-04-13', adults: '2' });
   assert.equal(c.S.trips[0].budget, '30000', 'v Mých cestách');
   assert.equal(JSON.parse(mem.atlas_budget)['PTLisabon:2027-04-10'].czk, 30000, 've Shrnutí');
-  assert.deepEqual(Object.keys(JSON.parse(mem.atlas_budget)), ['PTLisabon:2027-04-10'], 'rozpočet se přestěhoval, starý den bez něj');
-  // rozpočet zvýšený na novém termínu a návrat na původní den: platí nová částka, ne starší pod původním dnem
-  mem.atlas_budget = JSON.stringify({ 'PTLisabon:2027-03-27': { czk: 30000, at: 1 }, 'PTLisabon:2027-04-10': { czk: 35000, at: 2 } });
-  T.retimeSaved(c.S.trips[0], { start: '2027-03-27', end: '2027-04-01', adults: '2' });
-  assert.equal(c.S.trips[0].budget, '35000');
-  assert.deepEqual(Object.keys(JSON.parse(mem.atlas_budget)), ['PTLisabon:2027-03-27']);
+  // rozpočet zadaný už pro nový den se nepřepíše a starý den ho nechá – klíč (cíl a den) může patřit i jiné cestě
+  mem.atlas_budget = JSON.stringify({ 'PTLisabon:2027-04-10': { czk: 30000, at: 1 }, 'PTLisabon:2027-05-01': { czk: 12000, at: 2 } });
+  T.retimeSaved(c.S.trips[0], { start: '2027-05-01', end: '2027-05-04', adults: '2' });
+  assert.equal(c.S.trips[0].budget, '12000');
+  assert.equal(JSON.parse(mem.atlas_budget)['PTLisabon:2027-04-10'].czk, 30000);
+});
+
+test('retimeSaved na kratší termín a znovu otevřít z Mých cest: žádné místo programu nezmizí (dřív ořez na 30 míst za den)', () => {
+  const c = load(), T = c.window.Trip;
+  const ymd = (d) => `2027-03-${String(d).padStart(2, '0')}`;
+  T.start({ ...T.ownFlightTrip({ dest: LIS, out: ymd(1), back: ymd(11), adults: 2 }), step: 'route' });
+  const t = c.S.trip, sp = T.progSpan(t);
+  // 10 nocí v Lisabonu, program po 5 místech na den (jako z api/itinerary)
+  t.plan = {
+    center: { lat: 38.72, lon: -9.14 },
+    days: Array.from({ length: 11 }, (_, i) => ({ date: ymd(i + 1), items: Array.from({ length: 5 }, (_, k) => ({ id: `Q${i}_${k}`, name: `Místo ${i + 1}-${k + 1}`, lat: 38.7 + k / 100, lon: -9.1 })) })),
+    span: { start: sp.start, end: sp.end, arrivalTime: sp.arrivalTime || null, departureTime: sp.departureTime || null },
+  };
+  c.S.trips = [];
+  T.saveToPlanner({ quiet: true });
+  c.S.trip = null;
+  // ✏️ Upravit termín na 1.–3. 3.: dny 3.–11. jdou k poslednímu dni (9 × 5 = 45 míst)
+  T.retimeSaved(c.S.trips[0], { start: ymd(1), end: ymd(3), adults: '2' });
+  const e = c.S.trips[0];
+  assert.equal(e.wizard.plan.days.at(-1).items.length, 45);
+  T.openSaved(e.wizard, e.tripId);
+  assert.equal(c.S.trip.plan.days.find((d) => d.date === ymd(3)).items.length, 45, 'otevření uložené cesty program neořízne');
+  T.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].days[ymd(3)].length, 45, 'ani další uložení v Mých cestách');
 });

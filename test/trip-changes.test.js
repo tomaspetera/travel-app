@@ -372,11 +372,27 @@ test('🧳 vlak / bus jiný den tam a zase zpět k letu: Můj rozpočet jde s ce
   mem.atlas_budget = JSON.stringify({ 'ATVídeň:2026-11-04': { czk: 40000, at: 1 } });
   await pickTrain(c, t, { '2026-11-03': ['06:01', '09:55'], '2026-11-11': ['06:01', '09:55'] });
   assert.deepEqual(plain(JSON.parse(mem.atlas_budget)['ATVídeň:2026-11-03']).czk, 40000);
-  assert.deepEqual(Object.keys(JSON.parse(mem.atlas_budget)), ['ATVídeň:2026-11-03']);
+  assert.equal(JSON.parse(mem.atlas_budget)['ATVídeň:2026-11-04'].czk, 40000, 'den letu si rozpočet nechá');
   c.window.Trip.saveToPlanner({ quiet: true });
   assert.equal(c.S.trips[0].budget, '40000', 'v Mých cestách rozpočet, ne cena cesty');
   c.__els['#ovFly'].onclick();
-  assert.deepEqual(Object.keys(JSON.parse(mem.atlas_budget)), ['ATVídeň:2026-11-04'], 'zpět k letu: rozpočet zpět u dne letu');
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].budget, '40000', 'zpět k letu: rozpočet dne letu');
+});
+
+test('🧳 vlak na den jiné cesty do stejného cíle a „Radši letět“: rozpočet té cesty zůstane (dřív ho stěhování přepsalo a smazalo)', async () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const c = load({ localStorage });
+  const f = vie().flight;
+  const other = vie({ created: 3, step: 'summary', flight: { ...f, out: leg('PRG', 'VIE', '2026-11-03', '20:00', '20:56', 'Europe/Prague', 'Europe/Vienna') } });
+  mem.atlas_budget = JSON.stringify({ 'ATVídeň:2026-11-03': { czk: 25000, at: 1 }, 'ATVídeň:2026-11-04': { czk: 40000, at: 2 } });
+  c.S.trip = other;
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].budget, '25000');
+  await pickTrain(c, vie({ created: 2 }), { '2026-11-03': ['06:01', '09:55'] });
+  c.__els['#ovFly'].onclick();
+  const b = JSON.parse(mem.atlas_budget);
+  assert.deepEqual([b['ATVídeň:2026-11-03'].czk, b['ATVídeň:2026-11-04'].czk], [25000, 40000]);
 });
 
 test('🧳 Shrnutí: „Hotovo – zpět na Moje cesty“ uloží hned (na přání) a ukáže Moje cesty; sdílená „💾 Uložit do Mých cest“', () => {

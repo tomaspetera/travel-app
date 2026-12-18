@@ -541,16 +541,11 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     for (const x of Object.keys(s).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
     try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* plné nebo zakázané úložiště – rozpočet jen do obnovení stránky */ }
   }
-  // nový termín, jiný let i vlak / bus jiný den mění klíč (den cesty tam): Můj rozpočet se s cestou přestěhuje – jinak
-  // by zmizel ze Shrnutí a uložení by v Mých cestách přepsalo rozpočet cenou cesty; starý klíč pryč, ať návrat na
-  // původní den nevrátí starou částku
-  const carryBudget = (key, czk, t) => {
-    if (!(czk > 0) || budgetKey(t) === key) return;
-    const s = budgetStore();
-    delete s[key];
-    try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* jako setBudget */ }
-    setBudget(t, czk);
-  };
+  // nový termín, jiný let i vlak / bus jiný den mění klíč (den cesty tam): Můj rozpočet jde s cestou – jinak by zmizel ze
+  // Shrnutí a uložení by v Mých cestách přepsalo rozpočet cenou cesty. Klíč (cíl a den) ale nepatří jen téhle cestě:
+  // částka, která v novém klíči už je, i starý klíč zůstanou – můžou to být rozpočty jiné cesty do stejného cíle a dne
+  // (sdílená cesta kamaráda, druhá varianta); dřív je stěhování přepsalo a smazalo
+  const carryBudget = (key, czk, t) => { if (czk > 0 && budgetKey(t) !== key && !budgetOf(t)) setBudget(t, czk); };
   /* ---------- doprava po úsecích trasy: autem, nebo vlakem / busem (auto jen na část trasy) ---------- */
   const legEnd = b => (b ? b.id : '');
   /**
@@ -4897,12 +4892,13 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     if (!t.ground || typeof t.ground !== 'object') t.ground = {};
     t.groundMode = t.groundMode === 'car' ? 'car' : 'transit'; // starší odkazy pole nemají = veřejnou dopravou
     t.carFuel = t.groundMode === 'car' && carFuelOk(t.carFuel) ? t.carFuel : null; // pohon auta (starší odkazy: palivo)
-    // program: dny s platným datem a místa s názvem, ořez jako u programu místa trasy v cleanRoute (null, číslo nebo
-    // datum, které není text, shodilo tripPlan, plánovač i průběh cesty – d.date, d.items.map, p.id, localeCompare)
+    // program: dny s platným datem a místa s názvem (null, číslo nebo datum, které není text, shodilo tripPlan, plánovač
+    // i průběh cesty – d.date, d.items.map, p.id, localeCompare). Místa bez ořezu: zkrácená cesta (fitPlan) dá všechna
+    // místa odříznutých dnů k poslednímu dni a ořez by je při dalším otevření tiše smazal (pole drží clean() na 200)
     if (t.plan && !Array.isArray(t.plan.days)) t.plan = null;
     else if (t.plan) {
-      t.plan.days = t.plan.days.slice(0, 31).filter(d => okObj(d) && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
-        .map(d => ({ ...d, items: Array.isArray(d.items) ? d.items.slice(0, 30).filter(x => okObj(x) && typeof x.name === 'string') : [] }));
+      t.plan.days = t.plan.days.slice(0, 31).filter(d => okObj(d) && okYmd(d.date))
+        .map(d => ({ ...d, items: Array.isArray(d.items) ? d.items.filter(x => okObj(x) && typeof x.name === 'string') : [], ...tipLists(d) }));
     }
     t.route = cleanRoute(t.route);
     t.overland = cleanOverland(t.overland);
@@ -4957,6 +4953,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   } : null);
   // Vlak/bus ze sdíleného odkazu (už prošel clean()): jen známá pole, čísla v mezích, odkazy jen http(s).
   const okObj = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+  // tipy ke dni programu „Zavřeno“ a „Když prší“: jen objekty – null z odkazu shodil krok Program (places.js tipsHtml)
+  const tipLists = d => ({ ...(Array.isArray(d.closed) ? { closed: d.closed.filter(okObj) } : {}), ...(Array.isArray(d.rain) ? { rain: d.rain.filter(okObj) } : {}) });
   const okFin = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
   const okStr = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
   const okYmd = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) ? v : null;
@@ -5046,7 +5044,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     // Program místa: dny s platným datem a místy s názvem a polohou (vykreslí ho plánovač programu).
     const plan = p => (obj(p) && Array.isArray(p.days) && pos(p.center) ? {
       ...p, spare: [], days: p.days.slice(0, 31).filter(d => obj(d) && ymd(d.date) && Array.isArray(d.items))
-        .map(d => ({ ...d, items: d.items.slice(0, 30).filter(x => obj(x) && typeof x.name === 'string' && pos(x)) })),
+        .map(d => ({ ...d, items: d.items.slice(0, 30).filter(x => obj(x) && typeof x.name === 'string' && pos(x)), ...tipLists(d) })),
     } : null);
     const base = (b, i) => {
       if (!pos(b) || !str(b.name, 80)) return null;
