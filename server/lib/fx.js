@@ -65,7 +65,8 @@ export function fxInfo() {
 
 /** Převede částku mezi měnami. Neznámá měna → null. */
 export function convert(amount, from, to = 'CZK') {
-  if (amount == null || !Number.isFinite(Number(amount))) return null;
+  // Number('') je 0 – prázdná částka (chybějící údaj) by jinak vyšla jako 0 Kč
+  if (amount == null || String(amount).trim() === '' || !Number.isFinite(Number(amount))) return null;
   const f = String(from || '').toUpperCase();
   const t = String(to || '').toUpperCase();
   if (f === t) return Number(amount);

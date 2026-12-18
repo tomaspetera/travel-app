@@ -46,6 +46,13 @@ test('parseKiwiSearch: přestupy, více aerolinek, cena na osobu, zpáteční = 
   assert.equal(rt[0].back.from, 'LIS');
 });
 
+test('parseKiwiSearch: odpověď bez měny = Kč, na které se ptáme (ne eura)', () => {
+  const { currency, ...json } = SEARCH(ymdPlus(20));
+  const [a] = parseKiwiSearch({ ...json, itineraries: [{ ...json.itineraries[0], price: 3000 }] }, { adults: 2 });
+  assert.equal(a.out.czk, 1500, '3000 Kč za 2 osoby = 1500 Kč na osobu');
+  assert.equal(a.out.currency, 'CZK');
+});
+
 test('layoversOf: čekání mezi úseky (i přes noc a se zónou v čase), bez časů úseků nic', () => {
   const s = (from, to, dep, arr) => ({ from, to, departureTime: dep, arrivalTime: arr });
   assert.deepEqual(layoversOf([s('PRG', 'IST', '2026-11-12T10:00:00', '2026-11-12T14:05:00'), s('IST', 'BKK', '2026-11-12T20:35:00', '2026-11-13T10:00:00'),

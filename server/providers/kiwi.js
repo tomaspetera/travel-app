@@ -331,7 +331,9 @@ function legOf(l, itinerary, currency, adults, combined) {
 
 /** search-flight → cesty (jednosměrné, nebo zpáteční se společnou cenou). */
 export function parseKiwiSearch(json, { adults = 1 } = {}) {
-  const currency = json?.currency || 'EUR';
+  // Bez měny v odpovědi platí ta, na kterou se ptáme (currency: 'CZK' u daily, search i exact) – s eury by ceny
+  // vyšly ~25× vyšší.
+  const currency = json?.currency || 'CZK';
   const out = [];
   for (const it of json?.itineraries || []) {
     if (!(it.price > 0)) continue;
