@@ -470,6 +470,23 @@ test('fillLegs: filtr návratu neschová lety tam, které mu nevadí – složí
   assert.deepEqual(plain(H.fillLegs(pre, pre, tf({}))), []);
 });
 
+test('fillLegs: návrat vybere podle ceny letenky a zavazadel, ne podle odhadu dopravy domů (jako cena nabídky)', () => {
+  const o1 = TL('PRG', 'BCN', '2026-11-12T07:00:00', '2026-11-12T09:15:00', { groundCzk: 0, bagCzk: 0, czk: 1000, carrier: 'FR' });
+  const o2 = TL('PRG', 'BCN', '2026-11-12T19:00:00', '2026-11-12T21:15:00', { groundCzk: 0, bagCzk: 0, czk: 900, carrier: 'VY' });
+  // ranní návraty: do Prahy dražší letenka, do Vídně levnější letenka s dražší cestou domů
+  const bPrg = TL('BCN', 'PRG', '2026-11-16T08:00:00', '2026-11-16T10:15:00', { groundCzk: 0, bagCzk: 0, czk: 1500, carrier: 'FR' });
+  const bVie = TL('BCN', 'VIE', '2026-11-16T09:00:00', '2026-11-16T11:30:00', { groundCzk: 800, bagCzk: 0, czk: 1100, carrier: 'VY' });
+  const bEve = TL('BCN', 'PRG', '2026-11-16T20:00:00', '2026-11-16T22:15:00', { groundCzk: 0, bagCzk: 0, czk: 700, carrier: 'VY' });
+  const T = (o, b) => ({ id: `${o.dep}|${b.dep}`, out: o, back: b, destKey: 'BCN', combined: false, distanceKm: 1100, perPersonCzk: o.czk + o.bagCzk + b.czk + b.bagCzk });
+  const pre = [T(o2, bEve), T(o1, bVie), T(o1, bPrg)];
+  const f = tf({ back: ['morning'] });
+  const add = H.fillLegs(pre, pre.filter((t) => H.timeOk(t, f)), f);
+  assert.deepEqual(plain(add.map((t) => [t.out.dep.slice(11, 16), t.back.to, t.perPersonCzk])), [['19:00', 'VIE', 2000]]);
+  // zavazadla do výběru patří: s kufrem 600 Kč je návrat do Prahy levnější
+  bVie.bagCzk = 600;
+  assert.deepEqual(plain(H.fillLegs(pre, pre.filter((t) => H.timeOk(t, f)), f).map((t) => [t.back.to, t.perPersonCzk])), [['PRG', 2400]]);
+});
+
 test('fillLegs: „Jen přímé“ Praha → Vídeň – přímé lety tam i zpět jsou, jen každý v kombinaci s přestupem (QA 6, B1)', () => {
   // ze serveru jen nejlevnější dvojice: Ryanair přes Krakov (přestup) jedním nebo oběma směry, přímý Austrian nikdy s Austrianem
   const c = { groundCzk: 0, bagCzk: 0, provider: 'kiwi' };
