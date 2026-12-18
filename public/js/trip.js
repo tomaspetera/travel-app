@@ -541,6 +541,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     for (const x of Object.keys(s).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
     try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* plné nebo zakázané úložiště – rozpočet jen do obnovení stránky */ }
   }
+  // nový termín / jiný let mění klíč (den cesty tam): Můj rozpočet jde s cestou – jinak by zmizel ze Shrnutí a uložení
+  // by v Mých cestách přepsalo rozpočet cenou cesty; rozpočet zadaný už pro nový den zůstane
+  const carryBudget = (key, czk, t) => { if (czk > 0 && budgetKey(t) !== key && !budgetOf(t)) setBudget(t, czk); };
   /* ---------- doprava po úsecích trasy: autem, nebo vlakem / busem (auto jen na část trasy) ---------- */
   const legEnd = b => (b ? b.id : '');
   /**
@@ -4200,9 +4203,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     // odškrtnutá (i zase zrušená) letenka: „↻ Ověř cenu“ u ceny letenek zmizí (vrátí se) hned
     $$('[data-bk]', host).forEach(cb => cb.onchange = () => { t.booked[cb.dataset.bk] = cb.checked; persist(); if (/^flight\d+$/.test(cb.dataset.bk)) ageRefresh(); });
     wireAge();
-    // rozpočet se ukládá při psaní a přepíše se jen řádek pod polem (překreslení celého shrnutí by vzalo poli kurzor)
+    // rozpočet se ukládá při psaní a přepíše se jen řádek pod polem (překreslení celého shrnutí by vzalo poli kurzor);
+    // do Mých cest s prodlevou (autoSoon) – jinak by tam zůstal starý, než se v cestě změní něco jiného
     const est = budgetGroups(t, c).some(g => g.est), miss = budgetMissing(t);
-    $('#myBudget').oninput = () => { const v = Math.max(0, +$('#myBudget').value || 0); setBudget(t, v); $('#budgetOut').innerHTML = budgetOutHtml(c.total, v, est, miss); };
+    $('#myBudget').oninput = () => { const v = Math.max(0, +$('#myBudget').value || 0); setBudget(t, v); autoSoon(); $('#budgetOut').innerHTML = budgetOutHtml(c.total, v, est, miss); };
     // cesta se ukládá sama – tlačítko ji uloží hned (i na přání: ↺ Začít znovu ji pak nechá) a ukáže Moje cesty
     $('#sumSave').onclick = () => { saveToPlanner({ stay: true }); showMine(t); };
     // 💛 pod tlačítky: jedna nevtíravá věta ve chvíli, kdy průvodce dodal hotovou cestu – jen s odkazem SUPPORT_URL
@@ -4658,8 +4662,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
    */
   function retimeOwn(t, start, end, adults) {
     const sig = () => JSON.stringify([t.flight.out.date, t.flight.back && t.flight.back.date, t.flight.back ? 0 : t.nightsOneWay, +t.adults]);
-    const times = tripTimes(t), plan = tripPlan(t), was = sig(), nights = stayDates(t).nights;
+    const times = tripTimes(t), plan = tripPlan(t), was = sig(), nights = stayDates(t).nights, bk = budgetKey(t), bud = budgetOf(t);
     Object.assign(t, shiftYmd(t, daysBetween(t.flight.out.date, start)));
+    carryBudget(bk, bud, t);
     const f = t.flight;
     // let jen tam: návrat v Mých cestách je konec pobytu (nocí), ne zpáteční let – ten si nikdo nezadal
     if (!f.back && end) t.nightsOneWay = Math.min(30, Math.max(1, daysBetween(stayDates(t).checkin, end)));
@@ -4722,6 +4727,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     const times = tripTimes(old), plan = tripPlan(old);
     const t = shiftYmd(old, daysBetween(outLeg(old).date, fresh.flight.out.date));
     for (const k of FLIGHT_KEYS) if (k in fresh) t[k] = fresh[k]; else delete t[k];
+    carryBudget(budgetKey(old), budgetOf(old), t);
     // trasa přes víc měst podle letů: místa a noci z nových letů
     if (fresh.route || (t.route && t.route.fixed === 'flights')) t.route = fresh.route || null;
     t.step = fresh.step;

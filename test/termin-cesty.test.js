@@ -9,8 +9,9 @@ import { readFileSync } from 'node:fs';
 const src = (f) => readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
 const APP = src('app.js');
 const fnOf = (name) => APP.match(new RegExp(`^function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}`, 'm'))[0];
-function load() {
-  const ctx = { window: {}, URLSearchParams, TextEncoder, TextDecoder, btoa, atob, console, setTimeout: () => 0, clearTimeout() {} };
+// extra: další globály (localStorage pro Můj rozpočet)
+function load(extra = {}) {
+  const ctx = { window: {}, URLSearchParams, TextEncoder, TextDecoder, btoa, atob, console, setTimeout: () => 0, clearTimeout() {}, ...extra };
   vm.createContext(ctx);
   vm.runInContext(src('ics.js'), ctx, { filename: 'ics.js' });
   vm.runInContext(src('searchhelp.js'), ctx, { filename: 'searchhelp.js' });
@@ -171,4 +172,22 @@ test('✏️ Upravit: vlastní let mění termín („Upravit název a termín�
   assert.match(ed, /id="etFlight"[^>]*>\$\{ikona\('let'\)\} Změnit let<\/button>/);
   assert.match(ed, /\$\('#etFlight'\); if \(ef\) ef\.onclick = \(\) => \{ modalClose\(\); window\.reflight = t\.tripId; tripFlights\(t\); \};/);
   assert.match(ed, /Trip\.retimeSaved\(t, \{ start, end, adults: pax \}\)/);
+});
+
+test('retimeSaved: Můj rozpočet zůstane i s novým termínem (klíč = cíl a den cesty tam – dřív se ztratil i z Mých cest)', () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const c = load({ localStorage }), T = c.window.Trip;
+  T.start({ ...T.ownFlightTrip({ dest: LIS, out: '2027-03-27', back: '2027-04-01', adults: 2 }), step: 'summary' });
+  mem.atlas_budget = JSON.stringify({ 'PTLisabon:2027-03-27': { czk: 30000, at: 1 } });
+  c.S.trips = [];
+  T.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].budget, '30000');
+  c.S.trip = null;
+  T.retimeSaved(c.S.trips[0], { start: '2027-04-10', end: '2027-04-13', adults: '2' });
+  assert.equal(c.S.trips[0].budget, '30000', 'v Mých cestách');
+  assert.equal(JSON.parse(mem.atlas_budget)['PTLisabon:2027-04-10'].czk, 30000, 've Shrnutí');
+  // rozpočet zadaný už pro nový den se nepřepíše
+  mem.atlas_budget = JSON.stringify({ 'PTLisabon:2027-04-10': { czk: 30000, at: 1 }, 'PTLisabon:2027-05-01': { czk: 12000, at: 2 } });
+  T.retimeSaved(c.S.trips[0], { start: '2027-05-01', end: '2027-05-04', adults: '2' });
+  assert.equal(c.S.trips[0].budget, '12000');
 });
