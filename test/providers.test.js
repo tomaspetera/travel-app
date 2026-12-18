@@ -61,10 +61,16 @@ test('Ryanair: neúplná položka (bez letiště či data) se přeskočí, ostat
     { outbound: { ...ok, departureAirport: undefined } },
     { outbound: { ...ok, arrivalAirport: {} } },
     { outbound: { ...ok, departureDate: null } },
+    { outbound: { ...ok, departureDate: 1793000000000 } },
+    null,
     { outbound: ok },
   ] };
   assert.equal(parseOneWay(json, 1).length, 1);
   assert.equal(parseRoundTrip({ fares: [{ outbound: ok, inbound: { ...ok, arrivalAirport: undefined } }] }, 1).length, 0);
+  assert.equal(parseRoundTrip({ fares: [null, { outbound: ok, inbound: ok }] }, 1).length, 1);
+  // prázdná položka v kalendáři cen po dnech také nesmí shodit ostatní dny
+  const days = { outbound: { fares: [null, ...CHEAPEST_PER_DAY.outbound.fares] } };
+  assert.deepEqual(parseCheapestPerDay(days, 'VIE', 'BGY').map((l) => l.date), ['2026-11-01', '2026-11-03']);
 });
 
 test('Ryanair: cheapestPerDay vynechá nedostupné a vyprodané dny', () => {
