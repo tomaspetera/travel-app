@@ -55,6 +55,10 @@ test('formErrKind: stejné pořadí kontrol jako startSearch', () => {
   assert.equal(H.formErrKind({ ...base, dTo: '2027-01-20' }, T), 'form_err_range', 'konec před začátkem');
   assert.equal(H.formErrKind({ ...base, dTo: '2028-01-07' }, T), 'form_err_range', 'víc než 359 dní dopředu');
   assert.equal(H.formErrKind({ ...base, dTo: '2028-01-06' }, T), null);
+  // aplikace otevřená přes konec termínu: server by celý minulý rozsah zkrátil na dnešek
+  assert.equal(H.formErrKind({ ...base, dFrom: '2027-01-08', dTo: '2027-01-10' }, T), 'form_err_range', 'celý termín minul');
+  assert.equal(H.formErrKind({ ...base, dFrom: '2027-01-08', dTo: T }, T), null, 'termín končí dnes – hledá se dnešek');
+  assert.match(FL, /else if \(f\.dateMode !== 'exact' && f\.dTo < today\(\)\) \{ toast\('Termín už minul – vyber nový', 'err'\);/);
   const ex = { ...base, dateMode: 'exact', xOut: '2027-02-01', xBack: '2027-02-05' };
   assert.equal(H.formErrKind(ex, T), null);
   assert.equal(H.formErrKind({ ...ex, xOut: '' }, T), 'form_err_date');
