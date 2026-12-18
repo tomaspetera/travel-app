@@ -4130,8 +4130,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     const past = Boolean(pastHtml(t)), onTrip = !past && !t.shared && outLeg(t).date < fmtYMD(new Date());
     // Průběh cesty první (dřív poslední karta pod cenou, rezervacemi a „Před cestou“) – Shrnutí je hlavně plán po dnech;
     // na počítači byl vlevo nahoře už dřív (desktop-trip.css order:-1). Pod ním věta o kartě Dnes na cestě – ne u proběhlé
-    // a u cizí sdílené (na Přehled přijde až uložená); před cestou s náhledem karty (během cesty ji má na Přehledu)
-    const prev = onTrip ? ['', ''] : [' <button type="button" class="linkbtn" id="sumNowBtn" aria-expanded="false" aria-controls="sumNowBox">Ukázat náhled</button>', '<div class="sum-nowbox" id="sumNowBox" hidden></div>'];
+    // a u cizí sdílené (na Přehled přijde až uložená); do dne před odjezdem s náhledem karty – od dne odjezdu je skutečná
+    // karta na Přehledu a náhled zamrzlý o půlnoci by už neplatil (odpočet k letu, který odletěl)
+    const prev = outLeg(t).date <= fmtYMD(new Date()) ? ['', ''] : [' <button type="button" class="linkbtn" id="sumNowBtn" aria-expanded="false" aria-controls="sumNowBox">Ukázat náhled</button>', '<div class="sum-nowbox" id="sumNowBox" hidden></div>'];
     const tlCard = `<div class="card step-card sum-tl"><h3>${ikona('kalendar')} Průběh cesty</h3>${tlHtml(tl)}${past || t.shared ? '' : `<p class="faint sum-now">${NOW_HTML}${prev[0]}</p>${prev[1]}`}</div>`;
     // sum-side: na počítači cena, rezervace a tlačítka vpravo vedle průběhu cesty (na telefonu bez vlivu – display:contents)
     host.innerHTML = `${autoNoteHtml(t, 'summary')}${tlCard}<div class="sum-side"><div class="sum-grid">
@@ -4180,7 +4181,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
         if (autoT || !entryOf(t)) autoSave();
         const h = entryOf(t) ? nowPreview(entryOf(t)) : '';
         if (!h) return toast('Náhled teď nejde ukázat', 'err');
-        box.innerHTML = `<p class="faint sum-now">${rhHtml('<b>Náhled</b> – takhle to uvidíš na Přehledu 1. den cesty')}</p>${h}`;
+        box.innerHTML = `<p class="faint sum-now">${rhHtml('<b>Náhled</b> – takhle to uvidíš na Přehledu na začátku 1. dne cesty')}</p>${h}`;
       }
       box.hidden = !open;
       nb.setAttribute('aria-expanded', String(open));
