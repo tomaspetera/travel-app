@@ -334,10 +334,14 @@ test('ⓘ autora fotky: stav popisku v aria-expanded a otevření i mezerníkem 
   const other = { closest: () => null };
   const ctx = vm.createContext({ $: (s, r) => (s === '.ph-i' && r === cr ? ib : null), $$: (s) => (s === '.ph-cr.open' && cr.cls.has('open') ? [cr] : []), window: {} });
   vm.runInContext(`${src}; this.openCredit = openCredit;`, ctx);
-  const ev = (target, type, key) => ({ target, type, key, preventDefault() {}, stopPropagation() {} });
-  ctx.openCredit(ev(ib, 'keydown', ' '));
+  const ev = (target, type, key) => ({ target, type, key, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {} });
+  const sp = ev(ib, 'keydown', ' ');
+  ctx.openCredit(sp);
   assert.deepEqual([cr.cls.has('open'), ib.attrs['aria-expanded']], [true, 'true'], 'mezerník otevře');
-  ctx.openCredit(ev(other, 'keydown', ' '));
+  assert.ok(sp.prevented, 'mezerník na ⓘ nescrolluje stránku');
+  const sp2 = ev(other, 'keydown', ' ');
+  ctx.openCredit(sp2);
+  assert.ok(!sp2.prevented, 'mezera v poli formuláře se píše');
   assert.equal(cr.cls.has('open'), true, 'mezera jinde (pole formuláře) popisek nezavře');
   ctx.openCredit(ev(ib, 'keydown', 'Enter'));
   assert.deepEqual([cr.cls.has('open'), ib.attrs['aria-expanded']], [false, 'false'], 'Enter zavře');
