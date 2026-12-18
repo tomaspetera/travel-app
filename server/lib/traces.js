@@ -96,6 +96,9 @@ export function makeTraces(store, { cap = CAP, hourCap = HOUR_CAP, flushMs = FLU
   let fresh = []; // časy nových ID za poslední hodinu (hourCap)
   let timer = null;
   let cached = null; // { at, maps } – 30 dní najednou: jiné ?days= není další dotaz do Upstash
+  // počet zápisů a mazání (jako writes v counts.js): čtení, které flush() předběhl, se neuloží – 10 minut by v něm
+  // zůstala návštěva s odvolaným souhlasem nebo chyběla zapsaná dávka
+  let changes = 0;
   // den → ID už zapsaná ten den: pozdější kroky téže návštěvy se do stropu nepočítají znovu a jdou do hashe dne, kdy
   // návštěva začala – po půlnoci by jinak byla podruhé v novém dni a v prvním useknutá (falešný odchod). Stačí poslední
   // dva dny: návštěva trvá nejvýš den (cleanTrace).
@@ -119,6 +122,7 @@ export function makeTraces(store, { cap = CAP, hourCap = HOUR_CAP, flushMs = FLU
       try {
         await store.del(gone);
         cached = null;
+        changes++;
       } catch (e) { /* jako zápis: nepovedené mazání se zahodí – záznam stejně do 31 dnů zmizí */ }
     }
     const byDay = new Map();
@@ -134,6 +138,7 @@ export function makeTraces(store, { cap = CAP, hourCap = HOUR_CAP, flushMs = FLU
         seen.set(day, known);
         for (const d of [...seen.keys()].sort().slice(0, -2)) seen.delete(d);
         cached = null;
+        changes++;
       } catch (e) { /* dávku zahodit (viz výše) */ }
     }
   }
@@ -173,13 +178,16 @@ export function makeTraces(store, { cap = CAP, hourCap = HOUR_CAP, flushMs = FLU
     has,
     async traces(days = 30) {
       const t = now();
-      if (!cached || t - cached.at > cacheMs) {
+      let maps = cached && t - cached.at <= cacheMs ? cached.maps : null;
+      if (!maps) {
+        const c = changes;
         const keys = Array.from({ length: 30 }, (_, i) => KEY + dayOf(t - i * DAY_MS));
-        cached = { at: t, maps: await store.read(keys) };
+        maps = await store.read(keys);
+        if (c === changes) cached = { at: t, maps };
       }
       const n = Math.min(30, Math.max(7, Math.trunc(Number(days)) || 30));
       const visits = [];
-      for (const m of cached.maps.slice(0, n)) {
+      for (const m of maps.slice(0, n)) {
         for (const v of m.values()) {
           try { const s = JSON.parse(v); if (Array.isArray(s)) visits.push(s); } catch (e) { /* poškozené přeskočit */ }
         }
