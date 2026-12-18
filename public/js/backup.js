@@ -1,5 +1,5 @@
 /* ATLAS – 💾 Přenos a záloha: cesty z plánovače, hlídané ceny, 📌 odložené nabídky, domov radaru, navštívené země,
-   ⭐ moje cíle a 🙈 skrytá města, odškrtnutí „Před cestou“ a 🏠 vlastní ceny na letiště jsou jen v localStorage jednoho
+   ⭐ moje cíle a 🙈 skrytá města, odškrtnutí „Před cestou“, můj rozpočet cesty a 🏠 vlastní ceny na letiště jsou jen v localStorage jednoho
    prohlížeče. Záloha je jeden soubor JSON (v telefonu se posílá jako .txt – Chrome sdílí jen některé typy souborů),
    obnova ho sloučí s tím, co v zařízení už je. Nic se neukládá na server. Totéž nese odkaz 📲 Přenést do jiného
    zařízení (transfer.js) – jeho náhled (incoming) nabídne vedle Sloučit i Nahradit (replace, s potvrzením a Vrátit).
@@ -32,7 +32,7 @@
   function pack(S, pretrip = {}, now = Date.now()) {
     return JSON.stringify({
       app: 'atlas', v: V, at: new Date(now).toISOString(),
-      data: { trips: S.trips || [], watch: S.watch || [], home: S.home || null, visited: S.visited || [], fav: S.fav || [], mute: S.mute || [], pretrip: pretrip || {}, own: cleanOwn(S.accessOwn), pins: S.pins || [] },
+      data: { trips: S.trips || [], watch: S.watch || [], home: S.home || null, visited: S.visited || [], fav: S.fav || [], mute: S.mute || [], pretrip: pretrip || {}, own: cleanOwn(S.accessOwn), pins: S.pins || [], budget: cleanBudget(S.budget, now) },
     });
   }
   /*
@@ -74,6 +74,24 @@
       if (Object.keys(o).length >= OWN_MAX) break;
       if (/^[A-Z]{3}$/.test(k) && Number.isInteger(c) && c >= 0 && c <= OWN_MAX_CZK) o[k] = c;
     }
+    return o;
+  }
+  // Můj rozpočet cesty ze Shrnutí průvodce (Trip.budgets – localStorage atlas_budget, { klíč cíl a den: { czk, at } }):
+  // bez něj by ho po obnově Shrnutí neukázalo a uložení cesty by rozpočet v Mých cestách přepsalo cenou cesty.
+  // Jen celé Kč 1 – 100 mil., klíč do 80 znaků, nejvýš BUDGET_MAX nejnovějších (jako BUDGET_KEEP v trip.js).
+  const BUDGET_MAX = 20, BUDGET_MAX_CZK = 1e8;
+  function cleanBudget(v, now = Date.now()) {
+    if (!obj(v)) return {};
+    const e = Object.entries(v).slice(0, 100)
+      .filter(([k, x]) => !BAD_KEY(k) && /^[^\x00-\x1f\x7f]{1,80}$/.test(k) && obj(x) && Number.isInteger(x.czk) && x.czk > 0 && x.czk <= BUDGET_MAX_CZK)
+      .map(([k, x]) => [k, { czk: x.czk, at: fin(x.at) && x.at > 0 ? Math.min(x.at, now) : 0 }]);
+    return Object.fromEntries(e.sort((a, b) => b[1].at - a[1].at).slice(0, BUDGET_MAX));
+  }
+  // Rozpočty ze zálohy k těm v zařízení: Sloučit částku, která tu už je, nepřepíše, Nahradit (replace) ano; nové
+  // přibudou, dokud je místo – rozpočty zařízení obnova nesmaže.
+  function budgetMerge(mine, inc, { replace = false } = {}) {
+    const o = cleanBudget(mine);
+    for (const [k, x] of Object.entries(cleanBudget(inc))) if (Object.hasOwn(o, k) ? replace : Object.keys(o).length < BUDGET_MAX) o[k] = x;
     return o;
   }
 
@@ -288,6 +306,7 @@
       own: cleanOwn(x.own),
       // 📌 odložené nabídky: s odletem v minulosti ne (starší záloha pole nemá)
       pins: d.pins ? d.pins.clean(x.pins, { today: d.today || ymd(), now: Date.now() }) : [],
+      budget: cleanBudget(x.budget), // starší záloha pole nemá
     };
   }
   // Vlastní ceny ze zálohy: přibudou letiště, která v zařízení nemají cenu (do 12); cena v zařízení se nepřepíše.
@@ -384,6 +403,7 @@
     const ds = mergeDests(cur, inc), pm = pinsMerge(cur, inc, d);
     return {
       trips,
+      budget: Object.keys(budgetMerge(cur.budget, inc.budget)).length - Object.keys(cleanBudget(cur.budget)).length, // nové rozpočty cest
       watch: { add: Math.min(fresh.length, room), same: inc.watch.length - fresh.length, over: Math.max(0, fresh.length - room) },
       visited: { add: inc.visited.filter(c => !vis.has(c)).length },
       home: { take: Boolean(inc.home) && !cur.home, differs: Boolean(inc.home && cur.home) && !homeSame },
@@ -514,10 +534,13 @@
   const pl = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
   const homeTxt = h => (h && h.from && h.from.length ? `${h.from.map(p => p.label).join(', ')} +${h.radius} km` : '');
   const doneNow = () => (window.PreTrip && PreTrip.exportDone ? PreTrip.exportDone() : {});
-  const current = () => ({ trips: S.trips || [], watch: S.watch || [], home: S.home || null, visited: S.visited || [], fav: S.fav || [], mute: S.mute || [], pretrip: doneNow(), own: S.accessOwn || {}, pins: S.pins || [] });
+  // Můj rozpočet cesty je v localStorage průvodce (Trip.budgets) – ne v S
+  const budgetNow = () => (window.Trip && Trip.budgets ? Trip.budgets() : {});
+  const budgetPut = s => (window.Trip && Trip.putBudgets ? Trip.putBudgets(s) : false);
+  const current = () => ({ trips: S.trips || [], watch: S.watch || [], home: S.home || null, visited: S.visited || [], fav: S.fav || [], mute: S.mute || [], pretrip: doneNow(), own: S.accessOwn || {}, pins: S.pins || [], budget: budgetNow() });
   const watchKey = w => (window.Flights && Flights.watchKey ? Flights.watchKey(w) : w.id);
   // před zabalením dostanou cesty bez tripId stálé pid (uloží se i tady, ať se příští záloha s touhle spáruje)
-  const text = () => { if (ensurePids(S.trips)) save(); return pack(S, doneNow()); };
+  const text = () => { if (ensurePids(S.trips)) save(); return pack({ ...S, budget: budgetNow() }, doneNow()); };
   const statusTxt = () => { const has = (S.trips || []).length || (S.watch || []).length || (S.visited || []).length || (S.fav || []).length || (S.mute || []).length || (S.pins || []).length; return S.backupAt ? `Poslední záloha: ${dateTxt(S.backupAt)} (${agoTxt(S.backupAt)})` : has ? 'Zatím žádná záloha.' : 'Zatím tu nic uloženého není – obnovou ze zálohy si sem data přeneseš.'; };
   const stamp = () => {
     S.backupAt = Date.now(); save();
@@ -560,6 +583,7 @@
     if (inc.fav.length) parts.push(`⭐ ${pl(inc.fav.length, 'můj cíl', 'moje cíle', 'mých cílů')}${nov(df.dests.fav, 'nový', 'nové', 'nových')}`);
     if (inc.mute.length) parts.push(`🙈 ${pl(inc.mute.length, 'skryté město', 'skrytá města', 'skrytých měst')}${nov(df.dests.mute, 'nové', 'nová', 'nových')}`);
     if (df.pretrip) parts.push(`odškrtnutí „Před cestou“ u ${pl(df.pretrip, 'cesty', 'cest', 'cest')}`);
+    if (df.budget) parts.push(`můj rozpočet u ${pl(df.budget, 'cesty', 'cest', 'cest')}`);
     if (df.refs) parts.push(`🔖 kódy rezervací u ${pl(df.refs, 'cesty', 'cest', 'cest')}`);
     if (df.share) parts.push(`🔄 propojení se sdíleným plánem u ${pl(df.share, 'cesty', 'cest', 'cest')}`);
     const np = (inc.pins || []).length, ps = df.pins;
@@ -584,8 +608,8 @@
     const cur = current(), df = diff(cur, inc, { watchKey });
     const body = $('#bkBody');
     if (!body) return;
-    const nothing = !df.trips.add && !df.trips.changed && !df.watch.add && !df.visited.add && !df.home.take && !df.home.differs && !df.pretrip && !df.refs && !df.share && !df.own.add && !df.dests.fav && !df.dests.mute && !df.pins.add && !df.pins.newer;
-    const empty = !inc.trips.length && !inc.watch.length && !inc.visited.length && !inc.home && !inc.fav.length && !inc.mute.length && !Object.keys(inc.pretrip).length && !Object.keys(inc.own || {}).length && !(inc.pins || []).length;
+    const nothing = !df.trips.add && !df.trips.changed && !df.watch.add && !df.visited.add && !df.home.take && !df.home.differs && !df.pretrip && !df.budget && !df.refs && !df.share && !df.own.add && !df.dests.fav && !df.dests.mute && !df.pins.add && !df.pins.newer;
+    const empty = !inc.trips.length && !inc.watch.length && !inc.visited.length && !inc.home && !inc.fav.length && !inc.mute.length && !Object.keys(inc.pretrip).length && !Object.keys(inc.budget || {}).length && !Object.keys(inc.own || {}).length && !(inc.pins || []).length;
     const fresh = isEmpty(counts(cur)), canReplace = link && !fresh && !empty;
     const from = link ? 'Odkaz' : 'Záloha', src = link ? 'z odkazu' : 'ze zálohy';
     const acts = link
@@ -656,6 +680,9 @@
       return;
     }
     if (window.PreTrip && PreTrip.mergeDone) PreTrip.mergeDone(inc.pretrip); // odškrtnutí patří k cestám – sloučit
+    // rozpočty: částka z odkazu přepíše tu v zařízení, ostatní zůstanou (klíč cíl a den nepatří jen jedné cestě)
+    const budBefore = budgetNow(), budNew = Object.keys(inc.budget || {}).length > 0;
+    if (budNew) budgetPut(budgetMerge(budBefore, inc.budget, { replace: true }));
     modalClose();
     const all = { homeChanged: true, own: true, dests: true, pins: true };
     repaint(all);
@@ -663,7 +690,7 @@
     const c = counts(r), short = [c.trips ? pl(c.trips, 'cesta', 'cesty', 'cest') : '', c.watch ? pl(c.watch, 'hlídaná cena', 'hlídané ceny', 'hlídaných cen') : ''].filter(Boolean).join(', ');
     toast(`Nahrazeno daty z odkazu${short ? ` (${short})` : ''}`, '', 9000, {
       label: 'Vrátit',
-      run: () => { Object.assign(S, before); save(); repaint(all); toast('Vráceno – data jsou jako před nahrazením'); },
+      run: () => { Object.assign(S, before); save(); if (budNew) budgetPut(budBefore); repaint(all); toast('Vráceno – data jsou jako před nahrazením'); },
     });
   }
 
@@ -703,10 +730,11 @@
       return;
     }
     if (window.PreTrip && PreTrip.mergeDone) PreTrip.mergeDone(inc.pretrip);
+    if (df.budget) budgetPut(budgetMerge(budgetNow(), inc.budget));
     modalClose();
     repaint({ homeChanged, own: Boolean(df.own.add), dests: Boolean(df.dests.fav || df.dests.mute), pins: Boolean(df.pins.add || df.pins.newer) });
     const over = opts.overwrite ? df.trips.changed : 0;
-    const bits = [df.trips.add ? `+${pl(df.trips.add, 'cesta', 'cesty', 'cest')}` : '', over ? pl(over, 'cesta přepsána', 'cesty přepsány', 'cest přepsáno') : '', df.watch.add ? `+${pl(df.watch.add, 'hlídaná cena', 'hlídané ceny', 'hlídaných cen')}` : '', df.visited.add ? `+${pl(df.visited.add, 'země', 'země', 'zemí')}` : '', df.dests.fav ? `+${pl(df.dests.fav, 'můj cíl', 'moje cíle', 'mých cílů')}` : '', df.dests.mute ? `+${pl(df.dests.mute, 'skryté město', 'skrytá města', 'skrytých měst')}` : '', df.pins.add ? `+${pl(df.pins.add, 'odložená nabídka', 'odložené nabídky', 'odložených nabídek')}` : '', df.pins.newer ? `📌 novější cena u ${pl(df.pins.newer, 'odložené nabídky', 'odložených nabídek', 'odložených nabídek')}` : '', homeChanged ? 'domov (odkud létáš) převzat' : '', df.pretrip ? `odškrtnutí „Před cestou“ u ${pl(df.pretrip, 'cesty', 'cest', 'cest')}` : '', df.refs ? `🔖 kódy rezervací u ${pl(df.refs, 'cesty', 'cest', 'cest')}` : '', df.own.add ? `🏠 vlastní cena na +${pl(df.own.add, 'letiště', 'letiště', 'letišť')}` : ''].filter(Boolean);
+    const bits = [df.trips.add ? `+${pl(df.trips.add, 'cesta', 'cesty', 'cest')}` : '', over ? pl(over, 'cesta přepsána', 'cesty přepsány', 'cest přepsáno') : '', df.watch.add ? `+${pl(df.watch.add, 'hlídaná cena', 'hlídané ceny', 'hlídaných cen')}` : '', df.visited.add ? `+${pl(df.visited.add, 'země', 'země', 'zemí')}` : '', df.dests.fav ? `+${pl(df.dests.fav, 'můj cíl', 'moje cíle', 'mých cílů')}` : '', df.dests.mute ? `+${pl(df.dests.mute, 'skryté město', 'skrytá města', 'skrytých měst')}` : '', df.pins.add ? `+${pl(df.pins.add, 'odložená nabídka', 'odložené nabídky', 'odložených nabídek')}` : '', df.pins.newer ? `📌 novější cena u ${pl(df.pins.newer, 'odložené nabídky', 'odložených nabídek', 'odložených nabídek')}` : '', homeChanged ? 'domov (odkud létáš) převzat' : '', df.pretrip ? `odškrtnutí „Před cestou“ u ${pl(df.pretrip, 'cesty', 'cest', 'cest')}` : '', df.budget ? `můj rozpočet u ${pl(df.budget, 'cesty', 'cest', 'cest')}` : '', df.refs ? `🔖 kódy rezervací u ${pl(df.refs, 'cesty', 'cest', 'cest')}` : '', df.own.add ? `🏠 vlastní cena na +${pl(df.own.add, 'letiště', 'letiště', 'letišť')}` : ''].filter(Boolean);
     toast(bits.length ? `${verb}: ${bits.join(', ')}` : 'Nic nového se nesloučilo');
   }
 
@@ -767,8 +795,8 @@
   // 📲 přenos odkazem (transfer.js): stav zařízení k zabalení (cesty bez tripId dostanou pid jako u zálohy – bez razítka
   // „poslední záloha“: odkaz není soubor, který si uživatel schová) a jeho počty; slim = cesty štíhle (packSlim) – jen
   // když díky tomu projde QR kód (transfer.js), jinak celé (popisy a fotky programu by druhé zařízení nemělo)
-  const snapshot = ({ slim = false } = {}) => { if (ensurePids(S.trips)) save(); return (slim ? packSlim : pack)(S, doneNow()); };
+  const snapshot = ({ slim = false } = {}) => { if (ensurePids(S.trips)) save(); return (slim ? packSlim : pack)({ ...S, budget: budgetNow() }, doneNow()); };
   const countsNow = () => counts(current());
 
-  window.Backup = { V, pack, packSlim, slimTrip, parse, diff, merge, mergeDests, match, ensurePids, cleanForm, cleanRefs, summaryHtml, open, download, plannerTools, counts, countsTxt, isEmpty, replace, lost, incoming, snapshot, countsNow, WATCH_CAP, REFS_MAX, REF_LEN };
+  window.Backup = { V, pack, packSlim, slimTrip, parse, diff, merge, budgetMerge, mergeDests, match, ensurePids, cleanForm, cleanRefs, summaryHtml, open, download, plannerTools, counts, countsTxt, isEmpty, replace, lost, incoming, snapshot, countsNow, WATCH_CAP, REFS_MAX, REF_LEN };
 })();

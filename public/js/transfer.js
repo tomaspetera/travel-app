@@ -1,7 +1,7 @@
 /* ATLAS – 📲 Přenést do jiného zařízení (⋯ Další, na počítači postranní panel): všechno, co je jen v localStorage
    tohoto prohlížeče, v jednom odkazu #sync=… a jako QR kód (qr.js) – nový telefon, nebo telefon a počítač bez účtu.
    Odkaz nese totéž co 💾 soubor zálohy (backup.js: cesty, hlídané ceny, 📌 odložené nabídky, ⭐ / 🙈 města, navštívené
-   země, domov radaru, 🏠 vlastní ceny, odškrtnutí „Před cestou“) ve stejném formátu s verzí (app, v, at, data) –
+   země, domov radaru, 🏠 vlastní ceny, odškrtnutí „Před cestou“, můj rozpočet cesty) ve stejném formátu s verzí (app, v, at, data) –
    druhé zařízení ho tedy čistí a slučuje tímtéž kódem (Backup.parse, diff, merge) a odkaz z novější verze odmítne
    s „obnov stránku“. Uložené výsledky hledání, radar, fotky, paměť cen ani motiv se nepřenášejí.
    JSON je zkomprimovaný (deflate-raw, base64url – sharelink.js) v části adresy za #: tu prohlížeč na server neposílá,

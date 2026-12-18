@@ -53,7 +53,7 @@ test('odkaz nese jen data uživatele (jako záloha, s verzí): bez radaru, poča
   const j = JSON.parse(json);
   assert.equal(j.app, 'atlas');
   assert.equal(j.v, B.V, 'verze formátu – novější odkaz starší aplikace odmítne');
-  assert.deepEqual(Object.keys(j.data).sort(), ['fav', 'home', 'mute', 'own', 'pins', 'pretrip', 'trips', 'visited', 'watch']);
+  assert.deepEqual(Object.keys(j.data).sort(), ['budget', 'fav', 'home', 'mute', 'own', 'pins', 'pretrip', 'trips', 'visited', 'watch']);
   assert.doesNotMatch(json, /"radar"|"weather"|"geo"|"viewed"|"recent"|"theme"/);
   assert.match(url, /^https:\/\/atlas-letenky\.onrender\.com\/#sync=z[A-Za-z0-9_-]+$/, 'zkomprimovaný (z), jen znaky base64url – celý za #, na server nejde');
 });
