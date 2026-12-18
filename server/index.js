@@ -259,8 +259,8 @@ const wxHits = new RateLimiter(); // předpověď mimo mezipaměť serveru (MET 
 const fxHits = new RateLimiter(); // kurzy pro okno země (/api/fx): klient je bere jednou denně, 60 za 10 minut stačí
 // clientIp (server/lib/security.js): na Renderu adresa od Cloudflare, ne podvrhnutelná první z X-Forwarded-For
 /** Nad limitem → true a req.retryAfter = za kolik sekund to půjde znovu (hlavička Retry-After u 429). */
-function rateLimited(req, max = config.searchesPer10Min, bucket = hits) {
-  const wait = bucket.hit(clientIp(req), max);
+function rateLimited(req, max = config.searchesPer10Min, bucket = hits, n = 1) {
+  const wait = bucket.hit(clientIp(req), max, Date.now(), n);
   if (wait) req.retryAfter = wait;
   return wait > 0;
 }
@@ -446,8 +446,8 @@ async function handleSearch(req, res) {
   // nepočítá – připojí se k běžícímu (searchRuns). Zdarma jen jedna kopie navíc, víc ne.
   const key = `${ip}|${text}`;
   const free = runningSearches.get(key) === 1;
-  // Cesta přes víc měst = hledání několika úseků → do limitu se počítá dvakrát.
-  if (!free && (rateLimited(req) || (body.trip === 'multi' && rateLimited(req)))) {
+  // Cesta přes víc měst = hledání několika úseků → do limitu se počítá dvakrát (obojí naráz, nebo nic).
+  if (!free && rateLimited(req, config.searchesPer10Min, hits, body.trip === 'multi' ? 2 : 1)) {
     counter.hit('search_limit');
     return sendJson(req, res, 429, TOO_MANY);
   }

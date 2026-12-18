@@ -23,17 +23,19 @@ export class RateLimiter {
 
   /**
    * Započte požadavek klíče `key` s limitem `max` za okno → 0 = projde, jinak za kolik sekund to jde znovu
-   * (požadavek nad limitem se nezapočítá). max 0 = bez limitu.
+   * (požadavek nad limitem se nezapočítá). max 0 = bez limitu. n = kolik míst požadavek zabere (cesta přes víc měst 2)
+   * – započtou se všechna, nebo žádné: dřív se druhé započtení zvlášť nevešlo, požadavek dostal 429 a první místo propadlo.
    */
-  hit(key, max, now = Date.now()) {
+  hit(key, max, now = Date.now(), n = 1) {
     if (!max) return 0;
     const from = now - this.windowMs;
     const list = (this.map.get(key) || []).filter((t) => t > from);
-    if (list.length >= max) {
-      // nejstarší z posledních `max` požadavků vypadne z okna → pak projde další
-      return Math.max(1, Math.ceil((list[list.length - max] + this.windowMs - now) / 1000));
+    if (list.length + n > max) {
+      // z okna musí vypadnout tolik nejstarších, aby se vešlo n míst → pak projde
+      const t = list[Math.min(list.length + n - max, list.length) - 1] ?? now;
+      return Math.max(1, Math.ceil((t + this.windowMs - now) / 1000));
     }
-    list.push(now);
+    for (let i = 0; i < n; i++) list.push(now);
     this.map.delete(key); // naposledy aktivní na konec (pořadí pro vyřazení nejdéle neaktivních)
     this.map.set(key, list);
     if (this.map.size > this.maxKeys) this.prune(now);

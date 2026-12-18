@@ -491,6 +491,32 @@ test('server: 429 z limitu adresy má Retry-After (za kolik sekund znovu) a čes
   }
 });
 
+test('RateLimiter: požadavek za víc míst se započte celý, nebo vůbec (a řekne, kdy se vejde)', () => {
+  const rl = new RateLimiter({ windowMs: 60e3 });
+  const t0 = 1_000_000;
+  assert.equal(rl.hit('a', 3, t0), 0);
+  assert.equal(rl.hit('a', 3, t0 + 10e3), 0);
+  assert.equal(rl.hit('a', 3, t0 + 20e3, 2), 40, 'vejde se, až vypadne nejstarší');
+  assert.equal(rl.hit('a', 3, t0 + 20e3), 0, 'odmítnutý požadavek místo nezabral');
+  assert.equal(rl.hit('a', 3, t0 + 20e3, 2), 50, 'plné okno: dvě místa až po vypadnutí dvou nejstarších');
+  assert.equal(rl.hit('a', 3, t0 + 70e3, 2), 0);
+});
+
+test('server: cesta přes víc měst odmítnutá limitem adresy nespotřebuje místo dalšímu hledání', async () => {
+  const prev = config.searchesPer10Min;
+  config.searchesPer10Min = 1;
+  try {
+    const m = await post({ ...q, trip: 'multi' }, '10.4.0.9');
+    assert.equal(m.status, 429);
+    await m.text();
+    const r = await post({ ...q, dateTo: ymdPlus(39) }, '10.4.0.9');
+    assert.equal(r.status, 200);
+    await r.text();
+  } finally {
+    config.searchesPer10Min = prev;
+  }
+});
+
 /** Počká, až platí cond() (nejvýš ~2 s). */
 async function until(cond) {
   for (let i = 0; i < 200 && !cond(); i++) await sleep(10);
