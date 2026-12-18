@@ -1186,9 +1186,10 @@ function showNow() {
    (podle něj se pozná, co uživatel už viděl). Po aktualizaci je ukáže lišta dole a okno Co je nového (Další /
    postranní panel) – jen ty od posledního otevření. Archiv se nevede: novinky starší než ~6 týdnů z pole mažeme.
    WN_ID = verze sady (O aplikaci ji ukazuje, uvítání nováčka se k ní váže). První prvek = ikona Letsi (ikona()), ne emoji. */
-const WN_ID = '2026-12-17a';
+const WN_ID = '2026-12-18a';
 const WHATS_NEW = [
-  ['misto', 'Náhled karty Dnes na cestě', 've <b>Shrnutí</b> cesty pod Průběhem cesty klepni na <b>Ukázat náhled</b> a uvidíš, co ti karta <b>Dnes na cestě</b> ukáže na <b>Přehledu</b> 1. den cesty – program, ubytování i spoje.', '2026-12-17a'],
+  ['misto', 'Náhled karty Dnes na cestě', 've <b>Shrnutí</b> cesty pod Průběhem cesty klepni na <b>Ukázat náhled</b> a uvidíš, co ti karta <b>Dnes na cestě</b> ukáže na <b>Přehledu</b> 1. den cesty – program, ubytování i spoje.', '2026-12-18a'],
+  ['let', 'Zpáteční ze dvou letenek', 'v <b>Letech</b> do konkrétního cíle ukážu cenu, i když Aviasales zná jen let tam a let zpět zvlášť – složím ji ze dvou jednosměrných letenek. Každou kupuješ zvlášť a cena je orientační.', '2026-12-17a'],
   ['kalendar', 'Termín v kalendáři', 'pole <b>Kdy</b> teď otevře kalendář – klepni na den odletu a pak na den návratu. Ve <b>Flexibilně</b> vybereš příští 2 týdny, 2 měsíce nebo celý měsíc. Funguje v <b>Letech</b> i v hledání na <b>Přehledu</b>.', '2026-12-05a'],
   ['kompas', 'Odvoz z letiště, eSIM a vstupenky', 'v průvodci cestou najdeš u letu odvoz z letiště, u auta další půjčovny a ve <b>Shrnutí</b> datovou eSIM pro země, kde neplatí roaming jako doma, a pomoc s náhradou za zpožděný let, v <b>Objevuj</b> vstupenky a výlety ve městě.', '2026-11-30b'],
   ['stahnout', 'Letsi na telefonu jako web', 'v prohlížeči teď sekce najdeš v menu <b>☰</b> vpravo nahoře a tlačítkem <b>Nainstalovat</b> si přidáš aplikaci na plochu, otevře se přes celou obrazovku. Máš-li Letsi na ploše, nic se pro tebe nemění.', '2026-11-30a'],

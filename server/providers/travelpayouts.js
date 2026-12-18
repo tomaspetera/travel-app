@@ -202,6 +202,8 @@ export const travelpayouts = {
   async routes() {
     return null;
   },
+  // dotazů na jeden směr trasy (explore i daily): den, nebo měsíc po měsíci
+  callsPerRoute: (dateFrom, dateTo) => periods(dateFrom, dateTo).length,
 
   /**
    * q: { origin, dateFrom, dateTo, ret?: {nightsMin,nightsMax,backFrom?,backTo?}, destination?, country?, directOnly, adults, share? }

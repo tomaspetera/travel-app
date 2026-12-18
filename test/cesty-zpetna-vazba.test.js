@@ -1,7 +1,7 @@
 // Cesty po zpětné vazbě testerů: úvod neslibuje ceny hotelů (na letsi.cz bez zdroje cen je jen ubytování v místě
 // a hledání u partnerů – a úvod se kreslí dřív, než přijde /api/health) a o kartě „Dnes na cestě“ (app.js nowCard) říká
 // předem úvod Cest, Shrnutí i hláška po uložení – bez slibu upozornění, která Letsi neposílá. Ubytování bez zdroje cen
-// (hledání u partnerů nahoře, bez návodu pro provozovatele) hlídá test/xotelo.test.js.
+// (hledání u partnerů nahoře, bez rad k nastavení serveru) hlídá test/xotelo.test.js.
 // Klasické skripty přes node:vm jako v ux-pruvodce-shrnuti.test.js (zástupný DOM).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

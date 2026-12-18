@@ -405,7 +405,7 @@ krém…).
 | **Ryanair** (Fare Finder API webu ryanair.com) | živé ceny, „kamkoliv“ jedním dotazem na letiště, ceny po dnech | není potřeba |
 | **Wizz Air** (API webu wizzair.com – mapa tras + `timetableV2`) | živé ceny po dnech na trasách | není potřeba |
 | **Kiwi.com** (veřejný MCP server `mcp.kiwi.com`) | živé ceny všech aerolinek (low-cost i klasické, přestupy, kombinace různých aerolinek) – do konkrétního cíle, do zemí a světadílů (dotaz na každou oblíbenou zemi), „kamkoliv“ (Evropa + dálkové země) a při ověření vybraného letu | není potřeba |
-| **Travelpayouts / Aviasales Data API** | všechny ostatní aerolinky (i s přestupy, dálkové lety), ceny z vyhledávání uživatelů za posledních ~48 h | **zdarma** token z [travelpayouts.com](https://www.travelpayouts.com/) |
+| **Travelpayouts / Aviasales Data API** | všechny ostatní aerolinky (i s přestupy, dálkové lety), ceny z vyhledávání uživatelů za posledních ~48 h; ke konkrétnímu cíli zpáteční letenky, a kde zpáteční cena chybí, cesta ze dvou jednosměrných letenek | **zdarma** token z [travelpayouts.com](https://www.travelpayouts.com/) |
 | **Xotelo** (ubytování, výchozí) | hotely z TripAdvisoru s hodnocením (0–5) a orientačními cenami na zadané dny u Booking.com, Agody, Trip.com… – neoficiální API, viz [Ceny hotelů](#ceny-hotelů) | není potřeba |
 | **OpenStreetMap přes Nominatim** (ubytování, záloha) | hotely, penziony, agroturistiky a hostely v okolí místa (do ~5 km) s hvězdičkami a webem – jen když TripAdvisor (Xotelo) v místě samém nic nemá (malá města jako Palazzolo Acreide nebo Alcobaça nemají ve Wikidatech ID TripAdvisoru); vedle hotelů s cenou z okolí jako „V místě (bez ceny)“. Bez ceny: *Vybrat* vybere ubytování a cenu doplníš sám, u každého odkaz na Booking.com s termínem, Google Maps a web | zdarma, bez klíče; podle pravidel Nominatim nejvýš 1 dotaz za sekundu, výsledek v mezipaměti 7 dní |
 | **LiteAPI** (ubytování, volitelně – má přednost) | hotely s cenou na zadané dny, hodnocením hostů a fotkou | ostrý klíč (`prod_…`) jen s white-labelem a po rozhodnutí majitele: chce firemní údaje, kartu a souhlas s podmínkami, hledání je zdarma jen do poměru 5000:1 k rezervacím – viz [Ceny hotelů](#ceny-hotelů) |
@@ -481,7 +481,7 @@ načíst“ s krátkým důvodem česky (výpadek, omezuje počet dotazů, odmí
 Pojistka (jako u Kiwi): po chybě seznamu hotelů nebo po 3 chybách cen za sebou (timeout, 5xx) se Xotelo na 2 min
 vynechá (při opakování déle, nejvýš 10 min), po 429 na dobu z `Retry-After` (výchozí 5 min), po 401/403 na 30 min –
 hledání pak hned vrátí odkazy (a co je v mezipaměti) místo čekání na timeouty a dalších dotazů na API, které už omezuje.
-Zdroje cen to ukážou („blokováno“, „Zapnuté, ale teď nefunguje“). Neznámé místo Xotelo vrací
+Zdroje cen to ukážou („teď nejde“). Neznámé místo Xotelo vrací
 jako prázdný seznam (200), takže 401/403 nebo odpověď s chybou se nikdy nebere jako „místo bez hotelů“ a neukládá se.
 `XOTELO=off` ho vypne úplně.
 
@@ -1776,7 +1776,11 @@ prohlížeč (public/)                         server (server/, Node bez závisl
 - **Konkrétní cíl**: Ryanair a Wizz Air stáhnou ceny po dnech oběma směry pro každou dvojici letišť (domov × cíl), Kiwi
   jedním dotazem na týden ze všech letišť v okolí na všechna cílová (bez Ryanairu a Wizz Air, ty jsou z vlastních zdrojů –
   ve výsledcích Kiwi tak zbude místo pro easyJet, Vueling, Smartwings a další) a optimalizátor najde nejlevnější
-  kombinace v rámci počtu nocí – včetně návratu na jiné letiště v okolí.
+  kombinace v rámci počtu nocí – včetně návratu na jiné letiště v okolí. Travelpayouts se ptá na zpáteční letenky
+  (společná cena) pro každou dvojici letišť (nejvýš 16); kde mezipaměť zpáteční cenu nemá, stáhne jednosměrné ceny tam
+  a zpět a cestu složí stejně jako u živých zdrojů – dvě samostatné letenky, každá svůj odkaz na Aviasales (*2 samostatné
+  letenky – kup obě*, u dvou aerolinek i štítek *2 aerolinky*). Nejvýš 8 takových dvojic a 100 dotazů navíc, let zpět
+  se hledá, jen když je let tam.
 - **Průběžné výsledky**: když rychlejší zdroj doběhne a pomalejší (hlavně Kiwi.com) ještě hledá, ukáže se výpis už po
   pár sekundách pod pruhem *Průběžné výsledky – Kiwi.com ještě hledá (12/30)…* a průběžně se doplňuje (filtry, pohled,
   rozbalené nabídky, přiblížená mapa s otevřeným cílem, fokus klávesnice i místo na stránce zůstanou – ve sloupcích

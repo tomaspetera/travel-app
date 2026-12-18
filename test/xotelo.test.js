@@ -1508,7 +1508,7 @@ test('bez Xotela (XOTELO=off): ubytování z OpenStreetMap bez zmínky o TripAdv
   }
 });
 
-test('bez Xotela (XOTELO=off), v místě nic: hledání u partnerů bez odkazu na návod pro provozovatele serveru; výpadek OpenStreetMap neslibuje ceny hotelů', async () => {
+test('bez Xotela (XOTELO=off), v místě nic: hledání u partnerů bez rad k nastavení serveru; výpadek OpenStreetMap neslibuje ceny hotelů', async () => {
   const osmDown = { id: 'osm', name: 'OpenStreetMap', ok: false, error: 'Služba teď neodpovídá.', ms: 3 };
   for (const [providers, head] of [
     [[], 'Vyber si ubytování u partnerů – většina hledání'], // nic v místě nebo pobyt nad 30 nocí
@@ -1517,14 +1517,13 @@ test('bez Xotela (XOTELO=off), v místě nic: hledání u partnerů bez odkazu n
     [[{ id: 'xotelo', name: 'TripAdvisor (Xotelo)', ok: false, error: 'Služba teď neodpovídá.', ms: 3 }, osmDown], 'Ceny hotelů z TripAdvisoru teď nejdou načíst – vyber si u partnerů, většina hledání'],
   ]) {
     const c = loadTrip(() => ({ query: STAY_Q, providers, items: [], links: stayLinks(STAY_Q) }));
-    // návod (Render, XOTELO=off, LITEAPI_KEY) je pro provozovatele, ne pro toho, kdo hledá ubytování
-    c.window.showSetupGuide = () => assert.fail('návod pro provozovatele');
     c.S.trip = pragueTrip();
     c.window.Trip.render();
     await tick();
     const html = sp(c.__els['#stayBody'].innerHTML);
     assert.ok(html.includes(head), `${providers.map((p) => p.id)}: ${html.slice(0, 200)}`);
-    assert.doesNotMatch(html, /stayGuide|Hotely s cenou|volitelné/);
+    // rady k nastavení serveru (Render, XOTELO=off, LITEAPI_KEY) jsou pro provozovatele, ne pro toho, kdo hledá ubytování
+    assert.doesNotMatch(html, /stayGuide|Hotely s cenou|volitelné|Render|XOTELO|LITEAPI_KEY/);
     if (!providers.some((p) => p.id === 'xotelo')) assert.doesNotMatch(html, /Ceny hotelů/);
     assert.match(html, /<\/div><\/div><div class="link-grid compact">/);
   }

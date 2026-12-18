@@ -36,3 +36,16 @@ test('trip.css: místo v Objevuj (.poi) a bod programu dne (.dp-item) s dlouhým
 test('flights.css: vysvětlivka „Co to znamená?“ v modré poznámce nepřebírá žlutou barvu varování', () => {
   assert.match(readFileSync(new URL('flights.css', dir), 'utf8'), /\.mc-note \.mc-why\{[^}]*color:inherit/);
 });
+
+// styl poznámky bez prvku je mrtvý – zelenou .note.good měl jen smazaný návod pro provozovatele (Zdroje cen)
+test('CSS: každá varianta poznámky .note.<třída> má v aplikaci prvek', () => {
+  const pub = new URL('../', dir);
+  const app = ['index.html', ...readdirSync(new URL('js/', pub)).filter(n => n.endsWith('.js')).map(n => `js/${n}`)]
+    .map(f => readFileSync(new URL(f, pub), 'utf8')).join('\n');
+  for (const f of readdirSync(dir).filter(n => n.endsWith('.css'))) {
+    for (const [, v] of readFileSync(new URL(f, dir), 'utf8').matchAll(/\.note\.([a-z-]+)/g)) {
+      // i class="note ${podmínka ? 'bad' : 'warn'}"; assert.ok, ať chyba nevypíše 2,7 MB zdrojů
+      assert.ok(new RegExp(`class="note\\b[^"]*\\b${v}\\b`).test(app), `${f}: .note.${v} nemá v aplikaci prvek`);
+    }
+  }
+});
