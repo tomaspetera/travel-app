@@ -414,9 +414,9 @@ export function assembleDay(win, goal, { start, leg, food, cands, kids, base }) 
     ...(kids ? { kids: kidsAlt(leg, food, cands, start, goal) } : {}),
     exposed: EXPOSED.has(goal.kind),
     ...(geometry ? { geometry, trailPct: leg.trailPct ?? null } : {}),
-    mapyUrl: geometry ? mapyUrl(s, geometry, 'hike') : mapyUrl(s, [], 'hike', [goal.lon, goal.lat]),
-    // tam a zpět: 9 bodů (lichý počet) – prostřední je cíl, s 8 by se trasa v Google Mapách otočila pod ním
-    googleUrl: geometry ? googleUrl(s, geometry, 'walking', s, 9) :googleUrl(s, [], 'walking', [goal.lon, goal.lat]),
+    // tam a zpět: body zvlášť z cesty tam a zpět a cíl uprostřed – i když se vrací jinudy a delší oklikou
+    mapyUrl: geometry ? mapyUrl(s, geometry, 'hike', s, [goal.lon, goal.lat]) : mapyUrl(s, [], 'hike', [goal.lon, goal.lat]),
+    googleUrl: geometry ? googleUrl(s, geometry, 'walking', s, 9, [goal.lon, goal.lat]) : googleUrl(s, [], 'walking', [goal.lon, goal.lat]),
   };
   const stats = [`${String(leg.km).replace('.', ',')} km`, leg.ascent != null ? `↗ ${leg.ascent} m` : '', minutes ? `~${walkTxt(minutes)} chůze` : 'odhad'].filter(Boolean).join(', ');
   day.items = [{ id: goal.id, name: `🥾 ${goal.name} – z: ${start.kind === 'base' ? base.label || 'ubytování' : start.name}`, lat: goal.lat, lon: goal.lon, category: 'nature', visitMin: minutes || 0, note: stats }];

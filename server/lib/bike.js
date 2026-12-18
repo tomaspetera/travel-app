@@ -127,21 +127,35 @@ export function samplePoints(geometry, n) {
   return out;
 }
 
+/**
+ * Body trasy tam a zpět přes cíl via [lon, lat]: geometrie se rozdělí v bodě nejbližším cíli, z každé poloviny
+ * (n − 1) / 2 bodů a cíl uprostřed. Rovnoměrně po celé délce by cíl padl doprostřed jen u souměrné trasy – když
+ * se vrací jinudy a delší oklikou, žádný bod na cíl nepadne a mapa vede jinudy. Bez via jako samplePoints.
+ */
+export function samplePointsVia(geometry, n, via) {
+  if (!via || geometry.length <= 2) return samplePoints(geometry, n);
+  let mid = 0;
+  let best = Infinity;
+  geometry.forEach((c, i) => { const d = haversineKm(c[1], c[0], via[1], via[0]); if (d < best) { best = d; mid = i; } });
+  const half = Math.floor((n - 1) / 2);
+  return [...samplePoints(geometry.slice(0, mid + 1), half), via, ...samplePoints(geometry.slice(mid), half)];
+}
+
 const ll = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`; // lon,lat
-/** Mapy.com: kind = typ kola nebo 'hike'; bez cíle okruh (cíl = start). */
-export function mapyUrl(start, geometry, kind, end = start) {
+/** Mapy.com: kind = typ kola nebo 'hike'; bez cíle okruh (cíl = start); via = cíl trasy tam a zpět (6 + cíl + 6 bodů). */
+export function mapyUrl(start, geometry, kind, end = start, via = null) {
   const routeType = kind === 'hike' ? HIKE.mapy : BIKES[kind]?.mapy || 'bike_mountain';
   const qs = new URLSearchParams({ mapset: 'outdoor', start: ll(start), end: ll(end), routeType });
-  const wp = samplePoints(geometry, 13);
+  const wp = samplePointsVia(geometry, 13, via);
   if (wp.length) qs.set('waypoints', wp.map(ll).join(';'));
   return `https://mapy.com/fnc/v1/route?${qs}`;
 }
-// n = počet průjezdních bodů (Google jich v prohlížeči bere nejvýš 9); u trasy tam a zpět lichý, ať je prostřední bod
-// v půlce délky – na cíli (sudý počet by se otočil před ním, jako Mapy.com se 13 body).
-export function googleUrl(start, geometry, travelmode = 'bicycling', end = start, n = 8) {
+// n = počet průjezdních bodů (Google jich v prohlížeči bere nejvýš 9); u trasy tam a zpět lichý a via = cíl,
+// ať je prostřední bod přímo na cíli (4 + cíl + 4).
+export function googleUrl(start, geometry, travelmode = 'bicycling', end = start, n = 8, via = null) {
   const latlon = (p) => `${p[1].toFixed(5)},${p[0].toFixed(5)}`;
   const qs = new URLSearchParams({ api: '1', origin: latlon(start), destination: latlon(end), travelmode });
-  const wp = samplePoints(geometry, n);
+  const wp = samplePointsVia(geometry, n, via);
   if (wp.length) qs.set('waypoints', wp.map(latlon).join('|'));
   return `https://www.google.com/maps/dir/?${qs}`;
 }

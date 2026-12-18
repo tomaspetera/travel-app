@@ -322,3 +322,21 @@ test('čas chůze v poznámce dne: krátká túra „45 min“, celé hodiny bez
   assert.equal(note(180), '2,4 km, ↗ 60 m, ~3 h chůze');
   assert.equal(note(403), '2,4 km, ↗ 60 m, ~6 h 43 min chůze');
 });
+
+test('tam a zpět jinudy (tam 2,2 km přímo, zpět 10,6 km oklikou): odkaz do Google Map i Mapy.com vede přes cíl', () => {
+  const win = { date: '2027-07-10', type: 'full', from: 540, to: 1080, budget: 475 };
+  const base = { label: 'Chata', lat: 50.7, lon: 15.7 };
+  const goal = { id: 'Q2', name: 'Rozhledna', kind: 'view', theme: 'view', lat: 50.72, lon: 15.7003 };
+  const start = { kind: 'base', name: base.label, lat: base.lat, lon: base.lon, km: 0, toGoal: 2.2 };
+  const line = (a, b, n) => Array.from({ length: n }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, 800]);
+  const geometry = [...line([15.7, 50.7], [15.7, 50.72], 10), ...line([15.7, 50.72], [15.76, 50.72], 20), ...line([15.76, 50.72], [15.76, 50.7], 10), ...line([15.76, 50.7], [15.7, 50.7], 20), [15.7, 50.7, 800]];
+  const h = H.assembleDay(win, goal, { start, leg: { km: 12.8, ascent: 200, descent: 200, minutes: 200, geometry }, food: [], cands: [], kids: false, base }).hike;
+  const g = new URL(h.googleUrl).searchParams.get('waypoints').split('|');
+  assert.equal(g.length, 9, 'Google bere nejvýš 9 bodů');
+  assert.equal(g[4], '50.72000,15.70030', 'cíl uprostřed, zaokrouhlený jako ostatní body');
+  const m = new URL(h.mapyUrl).searchParams.get('waypoints').split(';');
+  assert.equal(m.length, 13);
+  assert.equal(m[6], '15.70030,50.72000');
+  // cesta tam: body před cílem leží na přímé cestě (lon 15.7), ne na oklice
+  assert.ok(g.slice(0, 4).every((x) => x.endsWith(',15.70000')), g.join('|'));
+});
