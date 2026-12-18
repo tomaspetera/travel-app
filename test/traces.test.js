@@ -242,7 +242,13 @@ function browser({ help = null } = {}) {
   const hide = () => { doc.visibilityState = 'hidden'; fire('visibilitychange'); doc.visibilityState = 'visible'; };
   const traces = () => log.beacons.filter((b) => b.url === 'api/trace').map((b) => b.body);
   const counts = () => log.beacons.filter((b) => b.url === 'api/count').map((b) => b.body.e);
-  return { C: ctx.Count, log, hide, traces, counts, tick: (ms) => { now += ms; }, now: () => now };
+  // změna atlas_help v jiné kartě: úložiště se změní a přijde událost storage (key null = vyčištěné úložiště)
+  const other = (v, key = 'atlas_help') => {
+    if (v === null) delete log.stored.atlas_help; else log.stored.atlas_help = v;
+    const newValue = key === 'atlas_help' ? v : key === null ? null : 'x';
+    log.listen.filter((x) => x[1] === 'storage').forEach((x) => x[2]({ key, newValue }));
+  };
+  return { C: ctx.Count, log, hide, traces, counts, other, tick: (ms) => { now += ms; }, now: () => now };
 }
 
 test('count.js bez souhlasu: deep nic nepošle, žádný posluchač, nic v úložišti, rage se nepočítá', () => {
@@ -269,7 +275,7 @@ test('count.js souhlas: atlas_help až po klepnutí, deep pošle počet a přid�
   assert.deepEqual(b.log.stored, {}, 'před volbou nic');
   b.C.consent(true);
   assert.deepEqual(b.log.stored, { atlas_help: '1' });
-  assert.deepEqual(b.log.listen.map((x) => `${x[0]}:${x[1]}`).sort(), ['document:pointerup', 'document:visibilitychange', 'window:pagehide']);
+  assert.deepEqual(b.log.listen.map((x) => `${x[0]}:${x[1]}`).sort(), ['document:pointerup', 'document:visibilitychange', 'window:pagehide', 'window:storage']);
   b.tick(4000);
   assert.equal(b.C.deep('dash_search'), true);
   b.tick(3000);
@@ -303,7 +309,7 @@ test('count.js souhlas: atlas_help až po klepnutí, deep pošle počet a přid�
 test('count.js: po 30 minutách nečinnosti nová návštěva s novým ID; uložený souhlas platí od načtení', () => {
   const b = browser({ help: '1' });
   assert.equal(b.C.helping(), true);
-  assert.equal(b.log.listen.length, 3, 'posluchače hned');
+  assert.equal(b.log.listen.length, 4, 'posluchače hned');
   b.C.view('flights');
   b.tick(31 * 60e3);
   b.C.view('trip');
@@ -332,6 +338,32 @@ test('count.js odvolání: smaže záznam téhle návštěvy (del), přestane po
   b.C.hit('search_done');
   b.hide();
   assert.notEqual(b.traces()[2].id, id);
+});
+
+test('count.js odvolání v jiné kartě: i tahle karta přestane posílat a smaže záznam návštěvy', () => {
+  const b = browser({ help: '1' });
+  b.C.view('flights');
+  b.other('1', 'atlas_theme'); // jiný klíč nic nemění
+  assert.equal(b.C.helping(), true);
+  b.other('0');
+  assert.equal(b.C.helping(), false);
+  const [t] = b.traces();
+  assert.deepEqual(Object.keys(t).sort(), ['del', 'id'], 'záznam téhle návštěvy pryč');
+  assert.deepEqual(b.log.listen, [], 'nic se už neposlouchá');
+  b.C.hit('buy_click');
+  b.C.view('trip');
+  b.hide();
+  assert.deepEqual(b.counts(), ['view_flights'], 'po odvolání žádný počet');
+  assert.equal(b.traces().length, 1, 'ani záznam');
+  assert.deepEqual(b.log.stored, { atlas_help: '0' }, 'volbu jiné karty nepřepisuje');
+  // vyčištěné úložiště = bez souhlasu
+  const c = browser({ help: '1' });
+  c.other(null, null);
+  assert.equal(c.C.helping(), false);
+  // zapnutí v jiné kartě se tu neprojeví – bez souhlasu se neposlouchá ani storage
+  const d = browser();
+  d.other('1');
+  assert.equal(d.C.helping(), false);
 });
 
 test('count.js rage: 3 klepnutí do 1 s na tentýž prvek = rage_<sekce> jednou za shluk, nejvýš 5×; pole a stepper ne', () => {

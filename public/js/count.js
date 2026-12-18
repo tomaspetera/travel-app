@@ -103,6 +103,13 @@
     document[f]('pointerup', onTap, { passive: true, capture: true });
     document[f]('visibilitychange', onHide);
     window[f]('pagehide', send);
+    window[f]('storage', onStorage);
+  }
+  // Vypnutí v jiné kartě nebo okně (localStorage je společný, helpOn ne): tahle karta by jinak posílala počty a záznam
+  // dál až do obnovení stránky – po odvolání souhlasu. Zapnutí jinde se tu neprojeví (souhlas platí od načtení).
+  function onStorage(ev) {
+    // key null = vyčištěné úložiště (newValue pak null – bez souhlasu)
+    if (ev && (ev.key === 'atlas_help' || ev.key === null) && ev.newValue !== '1') apply(false);
   }
 
   const onceSeen = new Set();
@@ -128,6 +135,9 @@
   function consent(on) {
     on = Boolean(on);
     try { localStorage.setItem('atlas_help', on ? '1' : '0'); } catch (err) { /* soukromé okno: platí do zavření */ }
+    apply(on);
+  }
+  function apply(on) {
     if (on === helpOn) return;
     helpOn = on;
     listen(on);
