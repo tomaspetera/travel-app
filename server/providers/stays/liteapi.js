@@ -69,7 +69,7 @@ export function cheapestRate(entry) {
     let cand = null;
     if (rt.offerRetailRate?.amount) {
       const p = atLeastSsp(rt.offerRetailRate, rt.suggestedSellingPrice);
-      cand = { amount: p.amount, currency: p.currency, rate: rt.rates?.[0] };
+      if (p) cand = { amount: p.amount, currency: p.currency, rate: rt.rates?.[0] }; // záporná cena z API + SSP → null, ne pád
     } else {
       const perRoom = new Map(); // occupancyNumber → nejlevnější sazba (už s ohledem na SSP sazby)
       for (const r of rt.rates || []) {

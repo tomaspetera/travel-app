@@ -33,6 +33,7 @@ test('LiteAPI: cena nikdy pod doporučenou prodejní cenou (SSP) – nabídka za
   assert.equal(offer({ amount: 400, currency: 'EUR' }, { amount: 380, currency: 'EUR' }).amount, 400, 'SSP nižší → cena');
   assert.equal(offer({ amount: 400, currency: 'EUR' }, undefined).amount, 400, 'bez SSP jako dřív');
   assert.equal(offer({ amount: 400, currency: 'EUR' }, { amount: 0, currency: 'EUR' }).amount, 400, 'SSP 0 jako dřív');
+  assert.equal(offer({ amount: -5, currency: 'EUR' }, { amount: 450, currency: 'EUR' }), null, 'nesmyslná cena z API → bez nabídky, ne pád');
   // jiná měna: porovnání v Kč, vrátí se vyšší i s měnou
   const eur = { amount: 400, currency: 'EUR' };
   const usdHi = { amount: Math.ceil((toCzk(400, 'EUR') * 1.2) / toCzk(1, 'USD')), currency: 'USD' };
