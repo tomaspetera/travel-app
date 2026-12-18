@@ -112,7 +112,8 @@ export function splitNights(total, weights) {
   const n = Math.min(weights.length, Math.max(0, Math.round(total)));
   const w = weights.slice(0, n).map((x) => (Number.isFinite(x) && x > 0 ? x : 1));
   const out = w.map(() => 1);
-  for (let left = Math.round(total) - n; left > 0; left--) {
+  // bez míst (n = 0) není komu noci přidat – jinak by out[0]++ vrátilo [NaN]
+  for (let left = n ? Math.round(total) - n : 0; left > 0; left--) {
     let best = 0;
     for (let i = 1; i < n; i++) if (w[i] / out[i] > w[best] / out[best]) best = i;
     out[best]++;
