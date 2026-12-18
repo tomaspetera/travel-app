@@ -134,6 +134,10 @@ test('normalizeQuery: validace a výchozí hodnoty', () => {
   assert.throws(() => normalizeQuery({}), /odkud/);
   const q = normalizeQuery({ from: ['ap:VIE'], dateFrom: '2000-01-01', dateTo: '2000-01-05', nightsMin: 9, nightsMax: 2, adults: 50, outDays: [5, 9, 'x'] });
   assert.ok(q.dateFrom >= ymdPlus(-1), 'minulost se posune na dnešek');
+  // začátek za hranicí 360 dní se ořízne stejně jako konec – rozsah nikdy nevyjde obrácený
+  const far = normalizeQuery({ from: ['ap:VIE'], dateFrom: ymdPlus(400), dateTo: ymdPlus(410) });
+  assert.ok(far.dateFrom <= far.dateTo, `${far.dateFrom} – ${far.dateTo}`);
+  assert.equal(far.dateFrom, far.dateTo);
   assert.equal(q.nightsMin, 2);
   assert.equal(q.nightsMax, 9);
   assert.equal(q.adults, 9);
