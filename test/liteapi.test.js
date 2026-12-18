@@ -34,6 +34,10 @@ test('LiteAPI: cena nikdy pod doporučenou prodejní cenou (SSP) – nabídka za
   assert.equal(offer({ amount: 400, currency: 'EUR' }, undefined).amount, 400, 'bez SSP jako dřív');
   assert.equal(offer({ amount: 400, currency: 'EUR' }, { amount: 0, currency: 'EUR' }).amount, 400, 'SSP 0 jako dřív');
   assert.equal(offer({ amount: -5, currency: 'EUR' }, { amount: 450, currency: 'EUR' }), null, 'nesmyslná cena z API → bez nabídky, ne pád');
+  // nesmyslná cena bez SSP nevytlačí platnou nabídku jiného typu pokoje (hotel by se zahodil jako bez ceny)
+  assert.equal(cheapestRate({ roomTypes: [{ offerRetailRate: { amount: -5, currency: 'EUR' } }, { offerRetailRate: { amount: 300, currency: 'EUR' } }] }).amount, 300);
+  // záporná sazba pokoje a SSP u typu pokoje → bez nabídky, ne pád celého hledání
+  assert.equal(cheapestRate({ roomTypes: [{ suggestedSellingPrice: { amount: 450, currency: 'EUR' }, rates: [{ retailRate: { total: [{ amount: -5, currency: 'EUR' }] } }] }] }), null);
   // jiná měna: porovnání v Kč, vrátí se vyšší i s měnou
   const eur = { amount: 400, currency: 'EUR' };
   const usdHi = { amount: Math.ceil((toCzk(400, 'EUR') * 1.2) / toCzk(1, 'USD')), currency: 'USD' };
