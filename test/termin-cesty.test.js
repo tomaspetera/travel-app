@@ -186,8 +186,10 @@ test('retimeSaved: Můj rozpočet zůstane i s novým termínem (klíč = cíl a
   T.retimeSaved(c.S.trips[0], { start: '2027-04-10', end: '2027-04-13', adults: '2' });
   assert.equal(c.S.trips[0].budget, '30000', 'v Mých cestách');
   assert.equal(JSON.parse(mem.atlas_budget)['PTLisabon:2027-04-10'].czk, 30000, 've Shrnutí');
-  // rozpočet zadaný už pro nový den se nepřepíše
-  mem.atlas_budget = JSON.stringify({ 'PTLisabon:2027-04-10': { czk: 30000, at: 1 }, 'PTLisabon:2027-05-01': { czk: 12000, at: 2 } });
-  T.retimeSaved(c.S.trips[0], { start: '2027-05-01', end: '2027-05-04', adults: '2' });
-  assert.equal(c.S.trips[0].budget, '12000');
+  assert.deepEqual(Object.keys(JSON.parse(mem.atlas_budget)), ['PTLisabon:2027-04-10'], 'rozpočet se přestěhoval, starý den bez něj');
+  // rozpočet zvýšený na novém termínu a návrat na původní den: platí nová částka, ne starší pod původním dnem
+  mem.atlas_budget = JSON.stringify({ 'PTLisabon:2027-03-27': { czk: 30000, at: 1 }, 'PTLisabon:2027-04-10': { czk: 35000, at: 2 } });
+  T.retimeSaved(c.S.trips[0], { start: '2027-03-27', end: '2027-04-01', adults: '2' });
+  assert.equal(c.S.trips[0].budget, '35000');
+  assert.deepEqual(Object.keys(JSON.parse(mem.atlas_budget)), ['PTLisabon:2027-03-27']);
 });

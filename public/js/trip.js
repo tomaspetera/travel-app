@@ -541,9 +541,16 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     for (const x of Object.keys(s).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
     try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* plné nebo zakázané úložiště – rozpočet jen do obnovení stránky */ }
   }
-  // nový termín / jiný let mění klíč (den cesty tam): Můj rozpočet jde s cestou – jinak by zmizel ze Shrnutí a uložení
-  // by v Mých cestách přepsalo rozpočet cenou cesty; rozpočet zadaný už pro nový den zůstane
-  const carryBudget = (key, czk, t) => { if (czk > 0 && budgetKey(t) !== key && !budgetOf(t)) setBudget(t, czk); };
+  // nový termín, jiný let i vlak / bus jiný den mění klíč (den cesty tam): Můj rozpočet se s cestou přestěhuje – jinak
+  // by zmizel ze Shrnutí a uložení by v Mých cestách přepsalo rozpočet cenou cesty; starý klíč pryč, ať návrat na
+  // původní den nevrátí starou částku
+  const carryBudget = (key, czk, t) => {
+    if (!(czk > 0) || budgetKey(t) === key) return;
+    const s = budgetStore();
+    delete s[key];
+    try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* jako setBudget */ }
+    setBudget(t, czk);
+  };
   /* ---------- doprava po úsecích trasy: autem, nebo vlakem / busem (auto jen na část trasy) ---------- */
   const legEnd = b => (b ? b.id : '');
   /**
@@ -1650,10 +1657,11 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
 
   /** Zapne/vypne vlak/bus (ov = nový t.overland, null = zpět k letu) a srovná termíny ubytování, programu a auta. */
   function setOverland(t, ov) {
-    const before = JSON.stringify(stayDates(t)), times = tripTimes(t), k0 = window.PreTrip ? PreTrip.tripKey(t) : '';
+    const before = JSON.stringify(stayDates(t)), times = tripTimes(t), k0 = window.PreTrip ? PreTrip.tripKey(t) : '', bk = budgetKey(t), bud = budgetOf(t);
     // vlak/bus jen tam místo zpátečního letu: pobyt zůstane stejně dlouhý (ne výchozí noci cesty jen tam)
     if (ov && !ov.back && backLeg(t)) t.nightsOneWay = Math.min(30, Math.max(1, stayDates(t).nights));
     if (ov) t.overland = ov; else if (t.overland) t.overland.on = false;
+    carryBudget(bk, bud, t);
     // odškrtnutí „Co zařídit a co sbalit“ jsou pod klíčem s datem cesty tam – zůstanou u cesty i s jiným dnem
     if (k0) PreTrip.copyDone(k0, PreTrip.tripKey(t));
     // Hlášení je jen jedno: upozornění na zahozený hotel (níže) ho musí přepsat, ne naopak.
