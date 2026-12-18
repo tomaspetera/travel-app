@@ -17,7 +17,7 @@ const AREAS = [
   'Průvodce Cestou – trasa, ubytování, auto, program, shrnutí (public/js/trip.js, server/lib/stays.js, server/lib/stayplan.js)',
   'Objevuj – místa, výlety, celá země, trasy pěšky a na kole (public/js/places.js, server/lib/poi.js, server/lib/mapy.js)',
   'Přehled – radar cen, hlídání cen, Od minula, Co je nového, odložené nabídky (public/js/app.js, public/js/alerts.js, public/js/since.js, public/js/pins.js)',
-  'Zdroje cen na serveru – Ryanair, Wizz Air, Kiwi.com, Travelpayouts, Xotelo: chyby, časové limity, mezipaměť (server/providers/, server/lib/)',
+  'Zdroje cen na serveru – Travelpayouts (v čistém režimu jediný zapnutý zdroj letenek), LiteAPI, kurzy a počasí: chyby, časové limity, mezipaměť (server/providers/, server/lib/)',
   'Data – data/*.json (doprava z letiště do města, země, vstupní podmínky): rozpory, zastaralé údaje, chybějící hodnoty, testy k nim',
   'Vzhled – CSS pro telefon (public/css/atlas.css, flights.css, trip.css) a počítač (public/css/desktop*.css): přetékání, nekonzistence',
 ];
@@ -37,7 +37,7 @@ const tasks = {
 const prompt = `${tasks[mode] || tasks.task}
 
 Pravidla: drž se CLAUDE.md. Malé, ověřené změny ve stylu okolního kódu. K opravě logiky přidej nebo uprav test v test/
-a spusť \`npm test\` – musí projít. Na živou aplikaci (https://atlas-letenky.onrender.com) smíš jen GET /api/health a
+a spusť \`npm test\` – musí projít. Na živou aplikaci (https://letsi.cz) smíš jen GET /api/health a
 /api/places, nikdy /api/search. Commity, větve a PR nedělej – udělá je workflow z tvých změn v souborech.
 
 Na úplný konec napiš shrnutí česky: nejdřív řádek „# Název změny“ (bude to název PR, do 80 znaků; popiš, co se
@@ -48,7 +48,7 @@ neopravil, s důvodem. Když jsi nic neměnil, název začni „Beze změn:“.`
 const allowedTools = [
   'Read', 'Edit', 'Write', 'Glob', 'Grep',
   'Bash(npm test)', 'Bash(node --test:*)', 'Bash(git status)', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git show:*)',
-  'WebFetch(domain:atlas-letenky.onrender.com)',
+  'WebFetch(domain:letsi.cz)',
 ];
 
 let result = null;
@@ -85,3 +85,5 @@ const h = lines.findIndex((l) => /^#\s+\S/.test(l));
 const title = (h >= 0 ? lines[h].replace(/^#\s+/, '') : lines[0]).trim();
 const body = (h >= 0 ? [...lines.slice(0, h), ...lines.slice(h + 1)] : lines.slice(1)).join('\n').trim();
 writeFileSync(out, `${title}\n\n${body}\n\n---\n_Claude (Agent SDK, ${result.num_turns} kroků, ~${(result.total_cost_usd || 0).toFixed(2)} $ z kreditu API)_\n`);
+// shrnutí i do logu běhu – běh bez změn ho jinak nikam neuloží (workflow vypíše jen název) a nálezy by se ztratily
+console.log(`::group::Shrnutí\n${title}\n\n${body}\n::endgroup::`);
