@@ -21,13 +21,14 @@ export class StayQueryError extends Error {
   }
 }
 
+const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 export function normalizeStayQuery(raw = {}) {
   const checkin = String(raw.checkin || '');
   const checkout = String(raw.checkout || '');
-  if (!isYmd(checkin) || !isYmd(checkout)) throw new StayQueryError('Chybí datum příjezdu nebo odjezdu.');
-  // Neexistující den (30. 2., 13. měsíc) isYmd pustí – Date ho přetočí do dalšího měsíce; noci by se spočítaly
-  // z přetočeného data, ale do odkazů na weby (Booking, Google Hotels…) a na Xotelo by šel neplatný termín.
-  if (addDays(checkin, 0) !== checkin || addDays(checkout, 0) !== checkout) throw new StayQueryError('Neplatné datum příjezdu nebo odjezdu.');
+  if (!YMD_RE.test(checkin) || !YMD_RE.test(checkout)) throw new StayQueryError('Chybí datum příjezdu nebo odjezdu.');
+  // Neexistující den (30. 2., 13. měsíc): do odkazů na weby (Booking, Google Hotels…) a na Xotelo by šel neplatný termín.
+  if (!isYmd(checkin) || !isYmd(checkout)) throw new StayQueryError('Neplatné datum příjezdu nebo odjezdu.');
   if (checkin < addDays(todayYmd(), -1)) throw new StayQueryError('Datum příjezdu je v minulosti.');
   // horní mez: hotely prodávají nejvýš ~rok a půl dopředu; 9999-12-01 by jen poslalo zbytečný dotaz na Xotelo a neplatné odkazy
   if (checkin > addDays(todayYmd(), 550)) throw new StayQueryError('Datum příjezdu je moc daleko – ubytování jde hledat nejvýš rok a půl dopředu.');

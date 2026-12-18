@@ -10,7 +10,8 @@ process.env.RYANAIR_ENABLED = '1';
 process.env.WIZZ_ENABLED = '1';
 process.env.KIWI_ENABLED = '1';
 process.env.TRAVELPAYOUTS_TOKEN = '';
-const { search, nearbyDays, nearbyOf } = await import('../server/lib/search.js');
+const { search, nearbyDays, nearbyOf, normalizeQuery } = await import('../server/lib/search.js');
+const { isYmd } = await import('../server/lib/dates.js');
 const { resetKiwi, kiwiBlocked } = await import('../server/providers/kiwi.js');
 const { setRates, FALLBACK_EUR } = await import('../server/lib/fx.js');
 
@@ -438,4 +439,12 @@ test('flexibilní termín ke konkrétnímu cíli: Kiwi seznamem všech letišť 
   } finally {
     stub.restore();
   }
+});
+
+test('neexistující den (30. 2., 29. 2. mimo přestupný rok, 13. měsíc) není platné datum – ani u přesného data odletu a návratu', () => {
+  for (const d of ['2027-02-29', '2027-02-30', '2027-04-31', '2027-13-01', '2027-00-10', '2027-01-00', '2027-01-32']) assert.equal(isYmd(d), false, d);
+  for (const d of ['2028-02-29', '2027-02-28', '2027-12-31', '2028-01-01']) assert.equal(isYmd(d), true, d);
+  // dřív prošlo a Date ho přetočilo do dalšího měsíce: k aerolinkám by šel neplatný termín, výsledek by s ním nesouhlasil
+  assert.throws(() => normalizeQuery({ from: ['ap:PRG'], to: ['ap:BCN'], exactOut: '2099-02-30' }), /Zadej datum odletu/);
+  assert.throws(() => normalizeQuery({ from: ['ap:PRG'], to: ['ap:BCN'], trip: 'return', exactOut: ymdPlus(10), exactBack: '2099-13-01' }), /Zadej datum návratu/);
 });

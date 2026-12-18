@@ -37,8 +37,10 @@ export function parseYmd(s) {
   return new Date(dayMs(s));
 }
 
+// Neexistující den (30. 2., 29. 2. mimo přestupný rok, 13. měsíc) Date.UTC přetočí do dalšího měsíce – platný je jen
+// den, který po převodu tam a zpět vyjde stejně (jinak by k aerolinkám šel neplatný termín, viz normalizeQuery).
 export function isYmd(s) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(parseYmd(s).getTime());
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(parseYmd(s).getTime()) && ymd(parseYmd(s)) === s;
 }
 
 /**
