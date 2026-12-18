@@ -51,8 +51,11 @@ export function priceStats(entries) {
   };
 }
 
-/** Pozice ceny mezi ostatními nabídkami: 0 = nejlevnější, 100 = nejdražší (shodné ceny napůl). */
-export function positionIn(sorted, czk) {
+/**
+ * Pozice ceny mezi nabídkami v seznamu (bez nabídky samotné): 0 = nejlevnější, 100 = nejdražší (shodné ceny napůl).
+ * inList = nabídka sama v seznamu je (nabídka zdroje); bez něj se to odhadne podle shodné ceny.
+ */
+export function positionIn(sorted, czk, inList) {
   let less = 0;
   let same = 0;
   for (const x of sorted) {
@@ -60,8 +63,9 @@ export function positionIn(sorted, czk) {
     else if (x === czk) same++;
   }
   // nabídka zdroje je v seznamu jednou – mezi „ostatní“ nepatří; kombinace dvou letenek ani buňka mřížky v něm
-  // nejsou (statistika je jen z nabídek zdrojů) a srovnávají se se všemi; 0 a 100 jen bez levnější / dražší nabídky
-  const self = same > 0 ? 1 : 0;
+  // nejsou (statistika je jen z nabídek zdrojů) a srovnávají se se všemi, i když některá nabídka stojí stejně;
+  // 0 a 100 jen bez levnější / dražší nabídky
+  const self = Math.min(same, inList ?? 1);
   const others = sorted.length - self;
   if (!others) return null;
   const more = others - less - (same - self);
@@ -117,14 +121,15 @@ export function levelOf(trip, stats) {
 /**
  * Je to dobrá cena? → { level: 'low' | 'normal' | 'high', basis: 'search' | 'distance' | 'mixed', reason, ref, vsRef, pos, n }.
  * ref = průměrná cena na vzdálenost (Kč/os.), vsRef = o kolik % je letenka dražší (+) / levnější (−) než ref,
- * pos = pozice mezi ostatními nabídkami hledání (0 nejlevnější … 100 nejdražší; sorted = seřazené ceny), n = počet nabídek.
+ * pos = pozice mezi ostatními nabídkami hledání (0 nejlevnější … 100 nejdražší; sorted = seřazené ceny), n = počet nabídek;
+ * inList = nabídka sama je v sorted (viz positionIn).
  */
-export function priceLevelOf(trip, stats, sorted = null) {
+export function priceLevelOf(trip, stats, sorted = null, inList) {
   const czk = trip.flightCzk;
   const ref = refOf(trip);
   const vsRef = Math.round((czk / ref - 1) * 100);
   const n = stats ? stats.n : 0;
-  const pos = sorted ? positionIn(sorted, czk) : null;
+  const pos = sorted ? positionIn(sorted, czk, inList) : null;
   const [level, basis] = levelOf(trip, stats);
   const distTxt = distanceText(distanceLevel(trip), vsRef);
   let reason;

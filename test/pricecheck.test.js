@@ -8,7 +8,8 @@ import { levelOf, positionIn, priceLevelOf, priceStats, quantile, refOf } from '
 import { ymdPlus } from './helpers.js';
 
 process.env.ATLAS_MOCK = '1';
-const { search } = await import('../server/lib/search.js');
+const { buildGroups, search } = await import('../server/lib/search.js');
+const { makeTrip } = await import('../server/lib/fares.js');
 
 const ctx = { window: {} };
 vm.runInNewContext(readFileSync(new URL('../public/js/pricecheck.js', import.meta.url), 'utf8'), ctx);
@@ -48,6 +49,26 @@ test('positionIn: 0 jen nejlevnější, 100 jen nejdražší, shodné ceny napů
   assert.equal(positionIn([1000, 2000], 1500), 50);
   assert.equal(positionIn([1000], 1500), 100);
   assert.equal(positionIn([], 1500), null);
+  // kombinace se stejnou cenou jako nabídka zdroje: tu nabídku ze srovnání nevynechá (inList = false)
+  assert.equal(positionIn([1000, 1000, 1000, 1400, 2000], 1400, false), 70);
+  assert.equal(positionIn([1000, 1000, 1000, 1400, 2000], 1400, true), 75, 'nabídka zdroje se se sebou nesrovnává');
+  assert.equal(positionIn([1500], 1500, false), 50, 'jediná nabídka zdroje stojí stejně – shodné ceny napůl');
+  assert.equal(positionIn([1500], 1500, true), null);
+  assert.equal(priceLevelOf(trip(1400), null, [1000, 1000, 1000, 1400, 2000], false).pos, 70);
+});
+
+test('buildGroups: kombinace se stejnou cenou jako nabídka zdroje se srovnává se všemi nabídkami', async () => {
+  const leg = (provider, from, to, date, czk) => ({ provider, from, to, date, dep: `${date}T08:00`, arr: `${date}T10:30`, czk, stops: 0, carrier: provider === 'ryanair' ? 'FR' : 'W6' });
+  const own = [1000, 1000, 1000, 1400, 2000].map((czk, i) => makeTrip(leg('ryanair', 'PRG', 'BCN', ymdPlus(20 + i), czk / 2), leg('ryanair', 'BCN', 'PRG', ymdPlus(24 + i), czk / 2)));
+  const mix = makeTrip(leg('ryanair', 'PRG', 'BCN', ymdPlus(30), 700), leg('wizzair', 'BCN', 'PRG', ymdPlus(34), 700));
+  const q = { dateFrom: ymdPlus(10), dateTo: ymdPlus(40), bags: 'none', seats: 1 };
+  const { flat } = await buildGroups(own, { q, originSet: new Set(['PRG']), groundOf: () => 0, mixed: [mix] });
+  assert.equal(flat.length, 6);
+  assert.equal(flat.find((t) => t.provider === 'mix').priceLevel.pos, 70, 'kombinace za 1 400 Kč: 3 levnější, 1 stejně drahá, 1 dražší z 5 nabídek');
+  assert.equal(flat.find((t) => t.provider === 'ryanair' && t.flightCzk === 1400).priceLevel.pos, 75, 'nabídka zdroje za 1 400 Kč: mezi 4 ostatními');
+  const one = await buildGroups([own[3]], { q, originSet: new Set(['PRG']), groundOf: () => 0, mixed: [mix] });
+  assert.equal(one.flat.find((t) => t.provider === 'mix').priceLevel.pos, 50, 'jediná nabídka zdroje stojí stejně – k porovnání je');
+  assert.equal(one.flat.find((t) => t.provider === 'ryanair').priceLevel.pos, null);
 });
 
 test('priceLevelOf: hledání rozhoduje kvantily, málo nabídek → průměrná cena na vzdálenost', () => {
