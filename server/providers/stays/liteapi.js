@@ -51,27 +51,45 @@ export function occupancies(q) {
 /**
  * Nejlevnější nabídka hotelu z odpovědi /hotels/rates. Nabídka (roomType) platí pro všechny pokoje:
  * offerRetailRate je cena za všechny; jinak se sečtou sazby jednotlivých pokojů (occupancyNumber).
+ * Cena nikdy není nižší než doporučená prodejní cena (suggestedSellingPrice, SSP) – pod ní se hotel podle
+ * podmínek LiteAPI veřejně nabízet nesmí. SSP je u nabídky součet za všechny sazby, u sazby pole jako retailRate.total.
  */
 export function cheapestRate(entry) {
-  const total = (r) => (Array.isArray(r.retailRate?.total) ? r.retailRate.total[0] : r.retailRate?.total);
+  const first = (v) => (Array.isArray(v) ? v[0] : v);
+  const czk = (p) => toCzk(p.amount, p.currency || 'EUR') ?? p.amount;
+  // vyšší z ceny a SSP (i s měnou); SSP chybí / 0 → cena; jiná měna → porovnání v Kč
+  const atLeastSsp = (price, ssp) => {
+    if (!(ssp?.amount > 0)) return price;
+    if (!(price?.amount > 0)) return null;
+    const same = (ssp.currency || 'EUR') === (price.currency || 'EUR');
+    return (same ? ssp.amount > price.amount : czk(ssp) > czk(price)) ? { amount: ssp.amount, currency: ssp.currency } : price;
+  };
   let best = null;
   for (const rt of entry?.roomTypes || []) {
     let cand = null;
-    if (rt.offerRetailRate?.amount) cand = { amount: rt.offerRetailRate.amount, currency: rt.offerRetailRate.currency, rate: rt.rates?.[0] };
-    else {
-      const perRoom = new Map(); // occupancyNumber → nejlevnější sazba
+    if (rt.offerRetailRate?.amount) {
+      const p = atLeastSsp(rt.offerRetailRate, rt.suggestedSellingPrice);
+      cand = { amount: p.amount, currency: p.currency, rate: rt.rates?.[0] };
+    } else {
+      const perRoom = new Map(); // occupancyNumber → nejlevnější sazba (už s ohledem na SSP sazby)
       for (const r of rt.rates || []) {
-        const t = total(r);
+        const t = atLeastSsp(first(r.retailRate?.total), first(r.retailRate?.suggestedSellingPrice));
         if (!t?.amount) continue;
         const k = r.occupancyNumber ?? 1;
-        if (!perRoom.has(k) || t.amount < perRoom.get(k).t.amount) perRoom.set(k, { r, t });
+        if (!perRoom.has(k) || czk(t) < czk(perRoom.get(k).t)) perRoom.set(k, { r, t });
       }
       if (perRoom.size) {
         const parts = [...perRoom.values()];
-        cand = { amount: parts.reduce((s, x) => s + x.t.amount, 0), currency: parts[0].t.currency, rate: parts[0].r };
+        const cur = parts[0].t.currency;
+        // sazby pokojů v různých měnách (jedna dorovnaná na SSP v jiné měně) se sčítají v Kč
+        const sum = parts.every((x) => (x.t.currency || 'EUR') === (cur || 'EUR'))
+          ? { amount: parts.reduce((s, x) => s + x.t.amount, 0), currency: cur }
+          : { amount: parts.reduce((s, x) => s + czk(x.t), 0), currency: 'CZK' };
+        const p = atLeastSsp(sum, rt.suggestedSellingPrice);
+        cand = { amount: p.amount, currency: p.currency, rate: parts[0].r };
       }
     }
-    if (cand && (!best || cand.amount < best.amount)) best = cand;
+    if (cand && (!best || czk(cand) < czk(best))) best = cand;
   }
   return best;
 }
