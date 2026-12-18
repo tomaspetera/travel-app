@@ -191,6 +191,25 @@ test('traces(): čtení, které předběhl flush() s odvoláním, se do mezipam�
   assert.equal((await t.traces(7)).visits.length, 0, 'další čtení už bez odvolané návštěvy');
 });
 
+test('traces(): čtení, které předběhl zápis nové dávky, se do mezipaměti neuloží – nová návštěva nechybí 10 minut', async () => {
+  const mem = memoryTraces();
+  let gate = null;
+  const store = { ...mem, read: async (keys) => { const r = await mem.read(keys); if (gate) await gate; return r; } };
+  const t = makeTraces(store, { now: () => T0 });
+  t.add(cleanTrace({ id: ID, s: [[0, 'view_flights']] }));
+  await t.flush();
+  let open;
+  gate = new Promise((r) => { open = r; });
+  const slow = t.traces(7);
+  await new Promise((r) => setImmediate(r));
+  t.add(cleanTrace({ id: 'ef56ab78', s: [[0, 'app_open']] }));
+  await t.flush();
+  open();
+  gate = null;
+  assert.equal((await slow).visits.length, 1, 'čtení z doby před zápisem');
+  assert.equal((await t.traces(7)).visits.length, 2, 'další čtení už s novou návštěvou');
+});
+
 test('POST /api/trace: 204 vždy (i zahozený záznam), jen POST, tělo nad 4 KB 413, 30 za 10 minut z adresy', async () => {
   const post = (body, ip = '203.0.113.50') => fetch(`${base}/api/trace`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip }, body });
   assert.equal((await post(JSON.stringify({ id: ID, s: [[0, 'app_open']] }))).status, 204);
