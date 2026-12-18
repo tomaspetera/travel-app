@@ -88,12 +88,16 @@
     return Object.fromEntries(e.sort((a, b) => b[1].at - a[1].at).slice(0, BUDGET_MAX));
   }
   // Rozpočty ze zálohy k těm v zařízení: Sloučit částku, která tu už je, nepřepíše, Nahradit (replace) ano; nové
-  // přibudou, dokud je místo – rozpočty zařízení obnova nesmaže.
+  // přibudou a zůstane BUDGET_MAX nejnovějších jako u setBudget v trip.js (plné zařízení by jinak novější ze zálohy
+  // tiše zahodilo). Rozpočty zařízení se nečistí: #myBudget nemá horní mez a částku nad limit zálohy by obnova smazala.
   function budgetMerge(mine, inc, { replace = false } = {}) {
-    const o = cleanBudget(mine);
-    for (const [k, x] of Object.entries(cleanBudget(inc))) if (Object.hasOwn(o, k) ? replace : Object.keys(o).length < BUDGET_MAX) o[k] = x;
-    return o;
+    const o = obj(mine) ? { ...mine } : {};
+    for (const [k, x] of Object.entries(cleanBudget(inc))) if (replace || !Object.hasOwn(o, k)) o[k] = x;
+    const at = k => (obj(o[k]) && fin(o[k].at) ? o[k].at : 0);
+    return Object.fromEntries(Object.keys(o).sort((a, b) => at(b) - at(a)).slice(0, BUDGET_MAX).map(k => [k, o[k]]));
   }
+  // kolik rozpočtů ze zálohy po sloučení opravdu přibude (u plného zařízení jen ty novější)
+  const budgetNew = (mine, inc) => { const m = obj(mine) ? mine : {}; return Object.keys(budgetMerge(m, inc)).filter(k => !Object.hasOwn(m, k)).length; };
 
   /* ---------- pročištění cizího vstupu ---------- */
   const PLACE_ID = /^(ap|metro|geo|cc|ct|rg):[^<>"'`\n]{1,110}$/;
@@ -403,7 +407,7 @@
     const ds = mergeDests(cur, inc), pm = pinsMerge(cur, inc, d);
     return {
       trips,
-      budget: Object.keys(budgetMerge(cur.budget, inc.budget)).length - Object.keys(cleanBudget(cur.budget)).length, // nové rozpočty cest
+      budget: budgetNew(cur.budget, inc.budget), // nové rozpočty cest
       watch: { add: Math.min(fresh.length, room), same: inc.watch.length - fresh.length, over: Math.max(0, fresh.length - room) },
       visited: { add: inc.visited.filter(c => !vis.has(c)).length },
       home: { take: Boolean(inc.home) && !cur.home, differs: Boolean(inc.home && cur.home) && !homeSame },
