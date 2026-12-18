@@ -2005,6 +2005,8 @@
     exSeq++; // místa prozkoumaného místa, která se ještě načítají, přehled nepřepíšou
     forget();
     ex.place = p; ex.country = c; ex.radius = COUNTRY;
+    // hory a příroda znovu pěšky jako při výběru (openPlace) – prozkoumané město plán vrátilo na program ve městě
+    natureMode(p);
     remember();
     const sel = $('#exRad'); if (sel) sel.value = COUNTRY;
     const qi = $('#exQ'); if (qi) qi.value = qLabel();
