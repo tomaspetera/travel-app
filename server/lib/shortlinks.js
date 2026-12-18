@@ -80,22 +80,25 @@ export function cachedStore(store, { max = 300, missMs = 10 * 60e3, now = Date.n
 const txt = (v, n) => (typeof v === 'string' ? v.replace(/[\x00-\x1f\x7f<>"`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n).replace(/[\uD800-\uDBFF]$/, '') : '');
 // i platný měsíc a den – podvržený odkaz s „2026-13-01“ by jinak dal náhled „Řím undefined“
 const ymd = (v) => (typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : null);
-/** „3.–8. 11.“, přes měsíc „28. 10.–3. 11.“, jen odlet „od 3. 11.“ */
+/** „3.–8. 11.“, přes měsíc „28. 10.–3. 11.“, jen odlet „od 3. 11.“, jeden den „3. 11.“ */
 export function datesTxt(a, b) {
   if (!a) return '';
   const d = (s) => +s.slice(8, 10), m = (s) => +s.slice(5, 7);
   if (!b || b < a) return `od ${d(a)}. ${m(a)}.`;
+  if (b === a) return `${d(a)}. ${m(a)}.`;
   return m(a) === m(b) && a.slice(0, 4) === b.slice(0, 4) ? `${d(a)}.–${d(b)}. ${m(a)}.` : `${d(a)}. ${m(a)}.–${d(b)}. ${m(b)}.`;
 }
 
 /** Náhled odkazu z obsahu: { title, desc, place } – place = název místa pro fotku. */
 export function metaOf(kind, o) {
   if (kind === 'trip') {
-    const f = o && o.flight ? o.flight : {}, ov = o && o.overland ? o.overland : null;
+    // vlak / bus jen zapnutý (trip.js ovOn): po „Radši letět“ cesta t.overland s on: false nese dál – i s jiným termínem
+    const f = o && o.flight ? o.flight : {}, ov = o && o.overland && o.overland.on === true ? o.overland : null;
     const bases = o && o.route && o.route.fixed === 'flights' && Array.isArray(o.route.bases) ? o.route.bases.map((b) => txt(b && b.name, 40)).filter(Boolean) : [];
     const place = txt(o && o.dest && o.dest.label, 60) || bases[0] || '';
     const name = bases.length > 1 ? bases.join(' → ') : place;
-    const out = ymd((ov && ov.out && ov.out.date) || (f.out && f.out.date)), back = ymd((ov && ov.back && ov.back.date) || (f.back && f.back.date));
+    // zpět u zapnutého vlaku jen z něj (trip.js backLeg): vlak jen tam a zpáteční let je cesta jen tam, ne „2.–8. 11.“
+    const out = ymd((ov && ov.out && ov.out.date) || (f.out && f.out.date)), back = ymd(ov ? ov.back && ov.back.date : f.back && f.back.date);
     return { title: txt(`${name || 'Cesta'} ${datesTxt(out, back)}`, 90), desc: 'Let, ubytování a program po dnech – otevři cestu v Letsi a ulož si ji.', place };
   }
   const place = txt(o && o.dest, 60), name = txt(o && o.name, 70) || place || 'Plán cesty';
