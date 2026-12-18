@@ -50,7 +50,7 @@ tedy prvních 64 bitů) a časy posledních požadavků z ní.
 
 > Kde v kódu: `server/lib/ratelimit.js` (třída `RateLimiter`, okno 10 min, strop 5 000 adres, `prune`, `sweep` každých
 > `sweepMs` = 30 s – smaže adresy, jejichž poslední požadavek vypadne z okna),
-> `server/index.js` funkce `rateLimited()` a seznam limitů (`clientErrs`, `shareHits` a `statsFails` s oknem 60 min,
+> `server/index.js` funkce `rateLimited()` a seznam limitů (`clientErrs`, `shareHits`, `traceIds` a `statsFails` s oknem 60 min,
 > `countPairs` s klíčem adresa|událost),
 > `server/lib/security.js` funkce `clientIp()` a `ipKey()` (IPv6 → /64, adresa z hlavičky `CF-Connecting-IP`),
 > `render.yaml` (`plan: 0.5c-512mb`, server neusíná – paměť se maže při restartu nebo nasazení). Zápis na disk server nemá (`writeFile`/`appendFile` se v `server/`
@@ -420,9 +420,10 @@ Zásady můžeme upravit, když se změní aplikace nebo předpisy. Aktuální z
 
 1. **Doba uchování IP adresy.** V kódu vyřešeno: úklid (`RateLimiter.sweep` v `server/lib/ratelimit.js`, každých
    30 s) smaže adresu nejpozději po uplynutí okna od posledního požadavku – 10 minut, u hlášení chyb, nových krátkých
-   odkazů a špatného klíče ke statistikám 60 minut. Okno „O aplikaci a soukromí“ říká „nejdéle hodinu od posledního
+   odkazů, nových záznamů návštěvy (bod 3.7) a špatného klíče ke statistikám 60 minut. Okno „O aplikaci a soukromí“ říká „nejdéle hodinu od posledního
    požadavku (u hledání 10 minut)“. Stačí to takto?
-2. **Hlášení chyb bez souhlasu.** Odesílá se automaticky hned při načtení (`errlog.js` v `<head>`). Obsah je očištěný,
+2. **Hlášení chyb bez souhlasu.** Skript se načte hned se stránkou (`errlog.js` v `<head>`), aby zachytil i chybu při
+   startu; hlášení ale odchází jen při nezachycené chybě (nejvýš 1 za 10 s a 20 za návštěvu). Obsah je očištěný,
    ale požadavek nese IP adresu a v logu Renderu se dá spojit s řádkem hlášení podle času. Stačí oprávněný zájem
    a informace v zásadách, nebo je třeba hlášení vypnout do souhlasu? Text chyby se čistí jen od e-mailů a čísel –
    jména nebo jiné texty, které uživatel napsal, by v chybové zprávě teoreticky zůstat mohly.

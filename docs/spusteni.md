@@ -39,7 +39,7 @@ proměnné jsou i v `render.yaml`, aby je synchronizace Blueprintu nevrátila.
 | `KIWI_ENABLED` | `0` | vypne Kiwi.com (hledání i „Ověřit cenu živě“) |
 | `XOTELO` | `off` | vypne ceny hotelů z TripAdvisoru přes Xotelo |
 | `LITEAPI_KEY` | smazat (nebo nechat testovací `sand_…` / `sandbox_…`) | testovací klíč nic neukazuje; ostrý klíč (`prod_…`) by spolu s `LITEAPI_WHITELABEL` zapnul ceny hotelů, které v čistém režimu nemají být (bez white-labelu se nepoužije – README, Ceny hotelů) |
-| `REGIOJET_LIVE` | nenastavovat (výchozí = vypnuto) | živé spoje RegioJetu jsou od 28. 11. 2026 ve výchozím stavu vypnuté; zapnout `1` až po smlouvě v partnerském programu RegioJetu. Stav ukazuje `/api/health` (`regiojet`) a O aplikaci (živě, nebo „jen jako odkazy“) |
+| `REGIOJET_LIVE` | nenastavovat (výchozí = vypnuto) | živé spoje RegioJetu jsou od 28. 11. 2026 ve výchozím stavu vypnuté; zapnout `1` až po smlouvě v partnerském programu RegioJetu a po napojení jeho oficiálního API (dnešní kód volá neveřejné rozhraní webu). Stav ukazuje `/api/health` (`regiojet`) a O aplikaci (živě, nebo „jen jako odkazy“) |
 | `ROUTE_PRICES` | nenastavovat (výchozí = vypnuto) | nejnižší cena z mezipaměti Aviasales na stránkách tras `/letenky/praha-<cíl>`; nastavit `1` až poté, co cenu (texty pruhu, stáří ceny, zavazadla) schválí právník. Od 23. 10. 2027 se cena neukáže ani s `1` (nařízení EU 2026/2202). Stav ukazuje `/api/health` (`routePrices`) |
 
 ### Musí být nastavené (už dnes zkontrolovat)
@@ -88,10 +88,12 @@ služba nevypne) – sledovat Render → Usage.
 - [x] RegioJet: živé spoje vypnuté (výchozí stav v kódu, rozhodnutí 28. 11. 2026).
 - [ ] **RegioJet – přihláška do partnerského programu** (majitel): e-mail na partners@regiojet.cz (Letsi, letsi.cz,
       chceme nabízet spoje a jízdenky RegioJetu za provizi přes jejich API). Napojení podle RegioJetu trvá asi 3–4 týdny.
-      Po smlouvě Claude napojí oficiální API a na Renderu se nastaví `REGIOJET_LIVE=1`.
+      Po smlouvě Claude napojí oficiální API a na Renderu se nastaví `REGIOJET_LIVE=1`; zároveň upravit vysvětlivku
+      panelu spojů (`gp-note` v `public/js/ground.js`), která dnes říká, že RegioJet je jen odkaz.
 - [ ] **LiteAPI – před ostrým klíčem** (tak to Letsi popsalo v dotazu na podporu LiteAPI, prosinec 2026): cena hotelu
       = vyšší z `offerRetailRate` a `suggestedSellingPrice` (`cheapestRate()` v `server/providers/stays/liteapi.js`
-      dnes bere jen `offerRetailRate`) a odkaz na white-label podle odpovědi LiteAPI (s `offerId` z `/hotels/rates`,
+      dnes bere `offerRetailRate`, bez něj součet `retailRate.total` po pokojích, `suggestedSellingPrice` nikde –
+      spodní hranice SSP musí platit v obou větvích) a odkaz na white-label podle odpovědi LiteAPI (s `offerId` z `/hotels/rates`,
       `whiteLabelUrl()`), obojí s testem. Dokud to kód nedělá, ostrý `LITEAPI_KEY` ani `LITEAPI_WHITELABEL` nenastavovat
       – dnešní kód by s nimi ceny hned zapnul (`liteapiLive()`).
 - Zkouška nanečisto odpadla – čistý režim je zapnutý naostro od 30. 11. 2026.

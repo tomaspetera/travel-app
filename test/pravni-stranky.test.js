@@ -168,7 +168,7 @@ test('právní texty: žádné [doplnit …] ani [datum] mimo Otázky pro advok�
   for (const [f, md] of DOCS) {
     assert.doesNotMatch(md.split(/^## Otázky pro advokáta/m)[0], /\[doplnit|\[datum\]/, f);
     assert.ok(md.split('\n').includes(`Účinné od: ${EFFECTIVE[f]}`), f);
-    assert.doesNotMatch(md, /bezplatn\S* instanc/, `${f}: Render už není bezplatná instance`);
+    assert.doesNotMatch(md, /bezplatn\S*\s+instanc/, `${f}: Render už není bezplatná instance`);
     assert.doesNotMatch(mainOf(legalPage(md, { operator: 'Jan Novák, IČO 1', email: 'a@b.cz' })), /doplníme/, `${f}: s údaji z prostředí nic „doplníme“`);
   }
 });
