@@ -107,6 +107,8 @@ test('karta nabídky: nákup pod cenou nad „Je to dobrá cena?“, Naplánovat
   assert.match(css, /@media\(max-width:560px\)\{[\s\S]*?\.pbox \.tr-buyw\{flex-basis:100%\}\n  \.pbox \.tr-buy\{flex-direction:row\}/);
   assert.match(css, /@media\(max-width:380px\)\{\n  \.tr-act \.tr-buy,\.pbox \.tr-buy\{flex-wrap:wrap;min-width:0\}/);
   assert.match(css, /\.tr-buyw \.btn\{min-height:44px\}/);
+  // věta o stornu u dvou letenek vlastním řádkem – bez bloku by se přilepila k nadpisu („…kup oběKdyž se…“)
+  assert.match(css, /\.buy-two-why\{display:block;font-weight:400;color:var\(--muted\);text-wrap:pretty\}/);
 });
 
 test('vzhled Letsi: nákup plným tlačítkem Noc (v tmavém Pistácie s Nocí), ne barvou prodejce', () => {
