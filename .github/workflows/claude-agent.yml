@@ -102,6 +102,9 @@ jobs:
             if [ -n "$ISSUE_NUMBER" ]; then gh issue comment "$ISSUE_NUMBER" --body-file "$S"; fi
             exit 0
           fi
+          # pokusy agenta (test/zz-*, git je ignoruje) do kontroly nepatří – schválně selhávající ukázka chyby se starým
+          # kódem by jinak shodila npm test a hotová oprava by se zahodila
+          rm -f test/zz-*
           npm test
           BR="claude/${MODE}-${ISSUE_NUMBER:+$ISSUE_NUMBER-}$(date -u +%Y%m%d)-${GITHUB_RUN_ID}" # číslo běhu: souběžné běhy ve stejné minutě by si větev přepsaly
           git config user.name "github-actions[bot]"
