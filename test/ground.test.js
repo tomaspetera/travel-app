@@ -200,6 +200,14 @@ test('estimate: na východě levné vlaky i dál než 450 km, na západě draž�
   const got = P('Göteborg', 'SE', 57.7, 11.97);
   const osl = P('Oslo', 'NO', 59.91, 10.75);
   assert.equal(G.landKm(got, osl), G.estimate(got, osl).km, 'uvnitř Skandinávie vzdušnou čarou');
+  // Finsko: z Pobaltí přes Finský záliv jen trajekt, po souši přes Tornio na severu Švédska
+  const hel = P('Helsinky', 'FI', 60.17, 24.94);
+  const tll = G.estimate(P('Tallinn', 'EE', 59.44, 24.75), hel);
+  assert.equal(tll.ok, false, 'Tallinn–Helsinky není vlakem za 1,5 h');
+  assert.match(tll.why, /po souši přes sever Švédska/);
+  const oulu = G.estimate(P('Luleå', 'SE', 65.58, 22.15), P('Oulu', 'FI', 65.01, 25.47));
+  assert.ok(oulu.ok && G.landKm(P('Luleå', 'SE', 65.58, 22.15), P('Oulu', 'FI', 65.01, 25.47)) < 300, 'Luleå–Oulu přes Tornio, ne přes Øresund');
+  assert.equal(G.landKm(hel, P('Turku', 'FI', 60.45, 22.27)), G.estimate(hel, P('Turku', 'FI', 60.45, 22.27)).km, 'uvnitř Finska vzdušnou čarou');
 });
 
 test('worth: srovnání s letadlem od dveří ke dveřím – čas, krátká cesta, výrazně levněji', () => {
