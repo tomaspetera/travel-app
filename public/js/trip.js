@@ -3897,8 +3897,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       if (ovl && ovl.arrival && ovl.arrival.km >= 1) rows.push([ov.out.date, trIcon(tr, ovl.arrival), `${esc(ov.to.label)} → ${esc(r.bases[0].name)} · ${legTxt(ovl.arrival, tr)} (${estTxt(ovl.arrival, tr)})${esc(borderTxt(ovl.arrival))}`]);
       r.bases.forEach((b, i) => {
         // hotel z okolí (malé místo bez hotelů na TripAdvisoru): „Stanze Barocche (Modica)“ – spí se jinde než v místě
-        // (první místo po nočním příletu: až v den příletu, pod cestou z letiště – jako u jednoho místa)
-        rows.push([i === 0 ? [dates[0].checkin, arrivalAt(outLeg(t)).slice(0, 10)].sort()[1] : dates[i].checkin, '🏨', `<b>${esc(b.name)}</b> · ${nightsTxt(b.nights)} · ${esc(hotelName(b.stay) ? hotelName(b.stay) + nearOf(b.stay) : b.stay && b.stay.mode === 'skip' ? 'ubytování neřeším' : 'ubytování zatím nevybráno')}`]);
+        // (místo po nočním příletu – první, u trasy podle letů i další: až v den příletu, pod cestou z letiště – jako
+        // u jednoho místa; let mezi místy v 0:30 ukázal ubytování v Barceloně večer předem nad „vyraž na letiště“ v Římě)
+        const inDay = i === 0 ? arrivalAt(outLeg(t)).slice(0, 10) : fly && mid[i - 1] ? arrivalAt(mid[i - 1]).slice(0, 10) : '';
+        rows.push([[dates[i].checkin, inDay].sort()[1], '🏨', `<b>${esc(b.name)}</b> · ${nightsTxt(b.nights)} · ${esc(hotelName(b.stay) ? hotelName(b.stay) + nearOf(b.stay) : b.stay && b.stay.mode === 'skip' ? 'ubytování neřeším' : 'ubytování zatím nevybráno')}`]);
         // den cesty bez programu (přílet pozdě večer, odjezd ráno) jako v kroku Program – bez řádku „volno“
         const bp = basePlan(t, i);
         // prázdný den odjezdu / přejezdu: „volno do odjezdu“ / „volno do přejezdu“ (nad „vyraž na letiště“ nebo přejezdem)
