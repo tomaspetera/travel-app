@@ -1247,13 +1247,14 @@ test('„praha londyn 2 dospělí a dítě“: dvě místa bez z/do ve větě s 
   const { suggest } = await import('../server/lib/places.js');
   const F = readFileSync(new URL('../public/js/flights.js', import.meta.url), 'utf8');
   const code = F.match(/^ {2}function placeCtx\([\s\S]*?^ {2}async function smartSplit\([\s\S]*?^ {2}\}$/m)[0] + '\nglobalThis.T = { smartResolve, smartOpts };';
-  const fetch = async (url) => { const q = new URL(url, 'http://x/').searchParams.get('q'); return { ok: true, json: async () => ({ items: await suggest(q, { remote: false }) }) }; };
+  // vlastní data (remote=0) ze serveru, geokódování nic nenajde (skutečné neznámé místo)
+  const fetch = async (url) => { const u = new URL(url, 'http://x/'); const local = u.searchParams.get('remote') === '0'; return { ok: true, json: async () => ({ items: local ? await suggest(u.searchParams.get('q'), { remote: false }) : [] }) }; };
   const ctx = { Smart, SearchHelp: H, PRESETS: presets, health: null, today: () => '2026-12-18', enc: encodeURIComponent, httpErr: async () => new Error('http'), fetch, URL };
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
-  const run = async (q) => {
+  const run = async (q, geo = true) => {
     const hit = { sm: Smart.parse(q, ctx.T.smartOpts()), to: [], from: [], miss: [] };
-    await ctx.T.smartResolve(hit, '', undefined, false);
+    await ctx.T.smartResolve(hit, '', undefined, geo);
     return JSON.parse(JSON.stringify([hit.from.map((x) => x.label), hit.to.map((x) => x.label), hit.miss, hit.sm.patch.adults ?? null]));
   };
   assert.deepEqual(await run('praha londyn 2 dospeli a dite'), [['Praha'], ['Londýn'], [], 2]);
@@ -1261,4 +1262,7 @@ test('„praha londyn 2 dospělí a dítě“: dvě místa bez z/do ve větě s 
   // jedno místo z víc slov se nedělí, z/do ve větě platí jako dřív
   assert.deepEqual((await run('z prahy do londyna 2 dospeli')).slice(0, 3), [['Praha'], ['Londýn'], []]);
   assert.deepEqual((await run('do rima v breznu')).slice(0, 3), [[], ['Řím'], []]);
+  // rychlý náhled bez geokódování nedělí: „Kutná Hora“ v něm není, a ne Kutaisi → Černá Hora
+  assert.deepEqual((await run('kutna hora v breznu', false)).slice(0, 3), [[], [], ['kutna hora']]);
+  assert.deepEqual((await run('praha londyn 2 dospeli a dite', false)).slice(0, 3), [[], [], ['praha londyn']]);
 });
