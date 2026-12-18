@@ -5035,13 +5035,16 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
         searchUrl: url(b.searchUrl), stay: stay(b.stay), plan: plan(b.plan), ...(Number.isInteger(b.gid) && b.gid > 0 && b.gid < 1e10 ? { gid: b.gid } : {}),
       };
     };
-    const bases = (Array.isArray(r.bases) ? r.bases.slice(0, MAX_BASES) : []).map(base).filter(Boolean);
+    // přejezdy patří k pořadí míst: po vyřazeném (nebo oříznutém) místě by přejezd A → B platil pro A → C a cesta
+    // z letiště pro jiné první / poslední místo – ty se pak v kroku Trasa dopočítají znovu
+    const all = Array.isArray(r.bases) ? r.bases.map((b, i) => (i < MAX_BASES ? base(b, i) : null)) : [];
+    const bases = all.filter(Boolean);
     const transport = r.transport === 'transit' ? 'transit' : 'car';
     if (bases.length < 2) return { mode: 'single', transport, bases: [], transfers: [], legs: {}, exclude: [], candidates: [], notes: [] };
     // doprava jednotlivých úseků (kombinovaná trasa): id míst ('' = letiště / město příjezdu) a autem / vlakem
     const legId = v => v === '' || (typeof v === 'string' && /^[\w:.,-]{1,100}$/.test(v));
     const legModes = Array.isArray(r.legModes) ? r.legModes.filter(x => obj(x) && legId(x.a) && legId(x.b) && ['car', 'transit'].includes(x.m)).slice(0, MAX_BASES + 1).map(x => ({ a: x.a, b: x.b, m: x.m })) : [];
-    const transfers = Array.isArray(r.transfers) ? r.transfers.slice(0, bases.length - 1).map(leg) : [];
+    const transfers = Array.isArray(r.transfers) && all.every(Boolean) ? r.transfers.slice(0, bases.length - 1).map(leg) : [];
     // trasa podle letů: přejezdy z místa na letiště jiného města (klíč g<místo><letiště>, false = nepovedl se)
     const gaps = obj(r.gaps) ? Object.fromEntries(Object.entries(r.gaps).filter(([k]) => /^g\d[A-Z0-9]{3}$/.test(k)).slice(0, MAX_BASES)
       .map(([k, v]) => [k, v === false ? false : leg(v)]).filter(([, v]) => v !== null)) : {};
@@ -5049,7 +5052,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       mode: r.mode === 'multi' ? 'multi' : 'single', transport, ...(legModes.length ? { legModes } : {}), bases, ...(r.fixed === 'flights' ? { fixed: 'flights', ...(Object.keys(gaps).length ? { gaps } : {}) } : {}),
       // chybějící nebo poškozené přejezdy se v kroku Trasa dopočítají
       transfers: transfers.length === bases.length - 1 && transfers.every(Boolean) ? transfers : [],
-      legs: { arrival: leg(obj(r.legs) ? r.legs.arrival : null), departure: leg(obj(r.legs) ? r.legs.departure : null) }, groundLegs,
+      legs: { arrival: leg(obj(r.legs) && all[0] ? r.legs.arrival : null), departure: leg(obj(r.legs) && all.at(-1) ? r.legs.departure : null) }, groundLegs,
       arrival: airport(r.arrival), departure: airport(r.departure),
       want: [2, 3, 4].includes(r.want) ? r.want : null,
       exclude: Array.isArray(r.exclude) ? r.exclude.filter(x => typeof x === 'string' && x.length <= 100).slice(0, 30) : [],
