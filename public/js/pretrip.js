@@ -1003,7 +1003,7 @@
       if (e.target && e.target.matches && e.target.matches('#preTrip details.pt-packd')) packOpen = e.target.open;
     }, true);
     // beforeprint i u Ctrl+P / „Uložit jako PDF“ z prohlížeče, nejen u tlačítka Vytisknout – jinak by se vytisklo „23 položek ▾“;
-    // druhé beforeprint před afterprint (prohlížeč ho umí poslat znovu) nesmí přepsat seznam k sbalení
+    // druhé beforeprint před afterprint (prohlížeč ho umí poslat znovu) nesmí přepsat seznam ke sbalení
     let refold = null;
     window.addEventListener('beforeprint', () => { if (!refold) refold = unfold(document.querySelector('#view-trip')); });
     window.addEventListener('afterprint', () => { if (refold) refold(); refold = null; document.body.classList.remove('pt-print'); });

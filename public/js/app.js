@@ -1258,7 +1258,7 @@ function renderWhatsNew() {
   el.innerHTML = `<h2 class="wc-h">Vítej! Najdu levné letenky a poskládám z nich celou cestu.</h2>
     <p class="faint wc-how" style="font-size:12.5px;margin:-6px 0 12px">${wcHow(null)}</p>
     <ol class="wc-steps">
-      <li><span class="wc-n">1</span><div><b>Napiš, odkud a kam</b><small>město, „kamkoliv“, nebo celou větu – třeba „k moři v květnu do 5000“</small></div></li>
+      <li><span class="wc-n">1</span><div><b>Napiš, odkud a kam</b><small>město, „kamkoliv“ nebo celou větu – třeba „k moři v květnu do 5000“</small></div></li>
       <li><span class="wc-n">2</span><div><b>Vyber let</b><small>nahoře jsou nejvýhodnější podle ceny a časů, cestu na letiště ukážu zvlášť</small></div></li>
       <li><span class="wc-n">3</span><div><b>Poskládej cestu</b><small>ubytování, auto, program a shrnutí s odkazy k rezervaci</small></div></li>
     </ol>
@@ -1290,7 +1290,7 @@ function helpCard(el) {
   el.hidden = false;
   // krátce (dlouhý odstavec byl největší věc na Přehledu a působil podezřele); plné znění pod Podrobnosti v O aplikaci
   el.innerHTML = `<h3 class="help-h">Pomůžeš mi aplikaci vylepšit?</h3>
-    <p class="help-t">Zaznamenám jen, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy co píšeš, kam jedeš, ceny ani jméno či IP adresu. Smaže se do 31 dnů a platí, dokud to nevypneš v Další nebo v O aplikaci a soukromí; zapnutím potvrzuješ, že ti je aspoň 15 let.</p>
+    <p class="help-t">Zaznamenám jen, které obrazovky otevíráš a jaké hlavní akce děláš – nikdy, co píšeš, kam jedeš, ceny ani jméno či IP adresu. Smaže se do 31 dnů a platí, dokud to nevypneš v Další nebo v O aplikaci a soukromí; zapnutím potvrzuješ, že ti je aspoň 15 let.</p>
     <div class="row wrap" style="gap:8px;align-items:center"><button type="button" class="btn" data-help="1">Zapnout</button><button type="button" class="btn" data-help="0">Ne, díky</button><button type="button" class="linkbtn" id="helpMore">Podrobnosti</button></div>`;
   $$('[data-help]', el).forEach(b => b.onclick = () => {
     const on = b.dataset.help === '1';

@@ -1101,7 +1101,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   }
   const askHtml = (lead = 'Kam chceš jet?') => `<form class="card trip-ask" id="tripAsk"><label class="trip-ask-l">${lead}</label>
           <div class="trip-ask-row"><div class="place-input" id="tripAskTo"></div><button class="btn primary" type="submit">Najít lety</button></div>
-          <small class="faint">Město, „kamkoliv“, nebo celá věta – „Řím na víkend ve dvou“. Z nabídek pak vybereš let a průvodce pokračuje.</small></form>`;
+          <small class="faint">Město, „kamkoliv“ nebo celá věta – „Řím na víkend ve dvou“. Z nabídek pak vybereš let a průvodce pokračuje.</small></form>`;
   // Kam chceš jet? – rovnou hledání letů (věta jako ✨ v Letech, odkud domov / minulé hledání)
   function askWire() {
     const F = window.Flights;
@@ -2666,7 +2666,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       const esim = past ? [] : listOf(j.esim).filter(e => e && listOf(e.links).length), delay = overland ? [] : listOf(j.delay);
       const names = esim.map(e => ccName(e.cc)).join(', ');
       el.innerHTML = (esim.length ? `<div class="card step-card sum-partner"><h3>${ikona('jazyk')} Internet v zahraničí</h3>
-          <div class="muted" style="font-size:13px">Roaming jako doma platí v EU, Norsku, Islandu, Lichtenštejnsku, Moldavsku a na Ukrajině. ${esc(names)} mezi ně nepatří – data přes roaming tam bývají drahá (ceník má tvůj operátor). Levněji často vyjde datová eSIM koupená předem online (telefon ji musí umět).</div>
+          <div class="muted" style="font-size:13px">Roaming jako doma platí v EU, Norsku, Lichtenštejnsku, Moldavsku, na Islandu a na Ukrajině. ${esc(names)} mezi ně nepatří – data přes roaming tam bývají drahá (ceník má tvůj operátor). Levněji často vyjde datová eSIM koupená předem online (telefon ji musí umět).</div>
           ${linkGrid(esim.flatMap(e => e.links), '#1d4ed8')}</div>` : '')
         + (delay.length ? `<div class="card step-card sum-partner"><h3>${ikona('cas')} Zpoždění nebo zrušení letu</h3>
           <div class="muted" style="font-size:13px">Let přiletěl o 3+ hodiny později, nebo ho zrušili? Podle nařízení EU 261/2004 máš obvykle nárok na náhradu 250–600\u00a0€ podle délky letu – u letů z EU a u letů do EU s evropskou aerolinkou, ne při mimořádných okolnostech (třeba bouřka) ani u zrušení oznámeného aspoň 14 dní předem (nebo později, když ti nabídnou náhradní let v podobném čase). Nárok si můžeš uplatnit sám u aerolinky, nebo ho za poplatek vyřídí služba:</div>

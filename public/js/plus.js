@@ -135,7 +135,7 @@
   }
   // kind → [text tlačítka, nadpis okna, co by to dělalo]; události plus_<kind>_shown a plus_<kind>_click v EVENTS
   const SOON_KIND = {
-    similar: ['Naplánuj podobnou · Plus brzy', 'Naplánuj podobnou', 'Cestu zkopíruješ jedním klepnutím na nový termín: trasa, noci, program po dnech, vlastní věci k sbalení i rozpočet. Ceny se načtou znovu.'],
+    similar: ['Naplánuj podobnou · Plus brzy', 'Naplánuj podobnou', 'Cestu zkopíruješ jedním klepnutím na nový termín: trasa, noci, program po dnech, vlastní věci ke sbalení i rozpočet. Ceny se načtou znovu.'],
     pack: ['Uložit jako šablonu · Plus brzy', 'Moje balicí seznamy', 'Seznam si uložíš jako šablonu (Moře, Hory s dětmi…) a vlastní položky ti zůstanou pro další cesty. Každý z party dostane svůj seznam k odškrtání.'],
   };
   /** Tlačítko pro kind z SOON_KIND; key = která věc (cesta) – zobrazení se počítá jednou za načtení pro kind a key. */

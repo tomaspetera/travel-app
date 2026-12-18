@@ -6195,7 +6195,7 @@
       ${old ? `<div class="note warn pin-note">⚠️ <div>${old === 1 ? '1 cena je starší než 24 h – před nákupem ji ověř.' : `${old} ${old <= 4 ? 'ceny jsou' : 'cen je'} starší než 24 h – před nákupem je ověř.`}</div></div>` : ''}
       <div class="pin-cards">${rk.rows.map(card).join('')}</div>
       <div class="pin-foot"><button type="button" class="btn sm" id="pinShare">${ikona('sdilet')} Poslat k výběru</button>${pinBusy || todo.length ? `<button type="button" class="btn sm" id="pinVerify"${pinBusy ? ' disabled' : ''}>${pinBusy ? '<span class="spin dark"></span> Ověřuji…' : `${ikona('znovu')} Ověřit ceny (${todo.length})`}</button><span class="faint pin-vn">přes Kiwi.com, nejvýš 3 nejstarší ceny</span>` : ''}</div>
-      <textarea class="pin-txt" id="pinTxt" rows="8" readonly hidden aria-label="Text k zkopírování"></textarea></div>`);
+      <textarea class="pin-txt" id="pinTxt" rows="8" readonly hidden aria-label="Text ke zkopírování"></textarea></div>`);
     const sc = $('.pin-cards', m), byK = k => list.find(p => p.k === k);
     if (keep) { sc.scrollLeft = sx; m.scrollTop = sy; }
     else {
