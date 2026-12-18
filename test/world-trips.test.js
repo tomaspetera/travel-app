@@ -64,6 +64,19 @@ test('pod mapou: poznámka s klepnutím na zemi → navštívená; bez chybějí
   assert.match(readFileSync(new URL('../public/css/atlas.css', import.meta.url), 'utf8'), /\.map-trips\[hidden\]\{display:none\}/, '.note má display:flex');
 });
 
+test('počty navštívených: starší uložený kód mimo data zemí se nepočítá (seznam ho neukáže, nejde odebrat)', () => {
+  const run = (vis, list) => {
+    const ctx = { visited: new Set(vis), COUNTRIES: list, byIso: Object.fromEntries(list.map((c) => [c.iso2, c])), TOT: 197 };
+    vm.createContext(ctx);
+    vm.runInContext(`${grab('function stats()', '\n}\n')}\n}\nthis.stats = stats;`, ctx);
+    return plain(ctx.stats());
+  };
+  const list = [{ iso2: 'AT', cont: 'Evropa' }, { iso2: 'JP', cont: 'Asie' }];
+  assert.deepEqual(run(['AT', 'GI', 'cz', 'JP'], list), { count: 2, pct: 1, conts: 2 });
+  assert.deepEqual(run([], list), { count: 0, pct: 0, conts: 0 });
+  assert.equal(run(['AT', 'GI'], []).count, 2, 'data zemí se nenačetla: počet jako dřív');
+});
+
 const countries = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 function hits(q) {
   const ctx = { COUNTRIES: countries, norm: (x) => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim() };
