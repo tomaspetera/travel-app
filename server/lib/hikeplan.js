@@ -377,6 +377,8 @@ export function kidsAlt(leg, food, cands, start, goal) {
 }
 
 /* ---------- den a plán ---------- */
+// „45 min“, „3 h“, „6 h 43 min“ (jako minTxt v places.js) – krátká túra dne příjezdu ne „0 h 45 min“, celé hodiny ne „3 h 0 min“
+const walkTxt = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
 /** Den plánu: okno, cíl, start, trasa (nebo odhad), obtížnost, občerstvení, varianty a položka pro plánovač cesty. */
 export function assembleDay(win, goal, { start, leg, food, cands, kids, base }) {
   const day = { date: win.date, type: win.type, from: toHm(win.from), to: toHm(win.to), budget: win.budget, ...(win.arrival ? { arrival: true } : {}), ...(win.departure ? { departure: true } : {}) };
@@ -415,7 +417,7 @@ export function assembleDay(win, goal, { start, leg, food, cands, kids, base }) 
     mapyUrl: geometry ? mapyUrl(s, geometry, 'hike') : mapyUrl(s, [], 'hike', [goal.lon, goal.lat]),
     googleUrl: geometry ? googleUrl(s, geometry, 'walking') : googleUrl(s, [], 'walking', [goal.lon, goal.lat]),
   };
-  const stats = [`${String(leg.km).replace('.', ',')} km`, leg.ascent != null ? `↗ ${leg.ascent} m` : '', minutes ? `~${Math.floor(minutes / 60)} h ${minutes % 60} min chůze` : 'odhad'].filter(Boolean).join(', ');
+  const stats = [`${String(leg.km).replace('.', ',')} km`, leg.ascent != null ? `↗ ${leg.ascent} m` : '', minutes ? `~${walkTxt(minutes)} chůze` : 'odhad'].filter(Boolean).join(', ');
   day.items = [{ id: goal.id, name: `🥾 ${goal.name} – z: ${start.kind === 'base' ? base.label || 'ubytování' : start.name}`, lat: goal.lat, lon: goal.lon, category: 'nature', visitMin: minutes || 0, note: stats }];
   return day;
 }
