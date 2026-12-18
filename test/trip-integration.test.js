@@ -215,6 +215,12 @@ test('sanitizeTrip: program ze sdíleného odkazu – dny a místa jen jako obje
   assert.deepEqual(plain(t.plan.days), [day, { date: '2026-11-13', items: [] }, { date: '2026-11-14', items: [day.items[0]] }]);
   assert.doesNotThrow(() => Trip.stepDone(t, 'program'), 'null v dnech dřív shodilo tripPlan (d.date)');
   assert.equal(Trip.sanitizeTrip(JSON.parse(JSON.stringify({ ...raw, plan: { days: 'x' } }))).plan, null);
+  // den s datem, které není text (nebo bez data), a platný span: program platí a průběh cesty řadí dny podle data
+  const span = plain(Trip.progSpan(Trip.sanitizeTrip(JSON.parse(JSON.stringify(trip({ route: null }))))));
+  const odd = { ...raw, plan: { span, center: raw.plan.center, days: [{ date: 5, items: day.items }, { items: day.items }, { date: '2026-11-12', items: [{ name: { a: 1 }, lat: 48.2, lon: 16.37 }, { name: 'Bez polohy' }, day.items[0]] }] } };
+  const o = Trip.sanitizeTrip(JSON.parse(JSON.stringify(odd)));
+  assert.deepEqual(plain(o.plan.days), [{ date: '2026-11-12', items: [day.items[0]] }]);
+  assert.doesNotThrow(() => Trip.timeline(o), 'datum číslem shodilo průběh cesty (localeCompare) – Shrnutí zůstalo prázdné');
 });
 
 test('cena letu v průvodci: „hledáno …“ z času výsledku v kroku Let i ve Shrnutí, po dni u nezakoupeného letu „↻ Ověř cenu“ jen na klepnutí; odkaz čas nese, nesmysl zahodí', async () => {
