@@ -211,3 +211,32 @@ test('záložní odkaz na Booking.com (nabídky se nenačetly, Shrnutí): pokoje
   const kids = p({ adults: 2, children: 2, infants: 1 });
   assert.deepEqual([kids.group_adults, kids.group_children, kids.no_rooms], ['2', '3', '1'], 'rodina v jednom pokoji');
 });
+
+test('filtr hodnocení: nabídky z TripAdvisoru (0–5) mají stupnici /5, i když některý hotel hodnocení nemá', async () => {
+  const items = hotels();
+  for (const h of items) h.rating5 = h.rating / 2;
+  // nový hotel bez recenzí: hodnocení chybí v obou stupnicích (xotelo.js: rating i rating5 null)
+  Object.assign(items[7], { rating: null, rating5: null, adjRating: null });
+  const c = loadTrip(replyOf(items));
+  await open(c, romeTrip());
+  const seg = html(c).match(/<div class="seg" id="stayMin"[\s\S]*?<\/div>/)[0];
+  assert.deepEqual([...seg.matchAll(/data-v="\d" [^>]*>([^<]+)</g)].map((m) => m[1]), ['vše', '3,5+', '4+', '4,5+']);
+});
+
+test('vlastní let, který už začal: po půlnoci se nabídky hledají od nového dne, ne ze staré odpovědi', async () => {
+  const c = loadTrip(replyOf(hotels()));
+  const RealDate = Date;
+  let now = new RealDate(2026, 10, 13, 23, 50).getTime();
+  c.Date = class extends RealDate {
+    constructor(...a) { if (a.length) super(...a); else super(now); }
+    static now() { return now; }
+  };
+  const t = romeTrip();
+  t.flight.own = true;
+  const checkins = () => [...c.__urls].filter((u) => u.startsWith('api/stays?')).map((u) => new URLSearchParams(u.slice(10)).get('checkin'));
+  await open(c, t);
+  assert.deepEqual(checkins(), ['2026-11-13']);
+  now = new RealDate(2026, 10, 14, 0, 10).getTime();
+  c.window.Trip.render(); await tick(); await tick();
+  assert.deepEqual(checkins(), ['2026-11-13', '2026-11-14'], 'noc 13.–14. 11. už uběhla – cena za ni do pobytu nepatří');
+});
