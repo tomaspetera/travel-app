@@ -53,18 +53,19 @@ export function priceStats(entries) {
 
 /** Pozice ceny mezi ostatními nabídkami: 0 = nejlevnější, 100 = nejdražší (shodné ceny napůl). */
 export function positionIn(sorted, czk) {
-  const n = sorted.length;
-  if (n < 2) return null;
   let less = 0;
   let same = 0;
   for (const x of sorted) {
     if (x < czk) less++;
     else if (x === czk) same++;
   }
-  // sama nabídka je v seznamu jednou – mezi „ostatní“ nepatří; 0 a 100 jen bez levnější / dražší nabídky
-  const others = n - 1;
-  const more = others - less - Math.max(0, same - 1);
-  const pos = Math.round(((less + Math.max(0, same - 1) / 2) / others) * 100);
+  // nabídka zdroje je v seznamu jednou – mezi „ostatní“ nepatří; kombinace dvou letenek ani buňka mřížky v něm
+  // nejsou (statistika je jen z nabídek zdrojů) a srovnávají se se všemi; 0 a 100 jen bez levnější / dražší nabídky
+  const self = same > 0 ? 1 : 0;
+  const others = sorted.length - self;
+  if (!others) return null;
+  const more = others - less - (same - self);
+  const pos = Math.round(((less + (same - self) / 2) / others) * 100);
   return Math.min(more > 0 ? 99 : 100, Math.max(less > 0 ? 1 : 0, pos));
 }
 

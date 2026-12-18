@@ -43,6 +43,11 @@ test('positionIn: 0 jen nejlevnější, 100 jen nejdražší, shodné ceny napů
   assert.equal(positionIn(many, 1298), 99);
   assert.equal(positionIn([500, 500, 900], 500), 25);
   assert.equal(positionIn([500], 500), null);
+  // kombinace dvou letenek (mixTrips) ani buňka mřížky ve statistice nejsou – srovnávají se se všemi nabídkami
+  assert.equal(positionIn([1000, 1100, 1200, 1300, 5000], 1400), 80, 'dražší nabídka 5 000 Kč existuje – ne „nejdražší“');
+  assert.equal(positionIn([1000, 2000], 1500), 50);
+  assert.equal(positionIn([1000], 1500), 100);
+  assert.equal(positionIn([], 1500), null);
 });
 
 test('priceLevelOf: hledání rozhoduje kvantily, málo nabídek → průměrná cena na vzdálenost', () => {
