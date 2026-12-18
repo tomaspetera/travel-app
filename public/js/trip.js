@@ -4112,6 +4112,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       // cesta přes víc měst: každý let je samostatná letenka
       : fly ? allLegs(t).map(l => [`Letenka ${l.from} → ${l.to} ${fmtDate(l.date)} (${l.carrierName || l.provider})${curTxt(l)}`, l.bookUrl])
       : [[`Letenka tam (${f.out.carrierName || f.out.provider})${curTxt(f.out)}`, f.out.bookUrl], ...(f.back ? [[`Letenka zpět (${f.back.carrierName || f.back.provider})${curTxt(f.back)}`, f.back.bookUrl]] : [])];
+    // Tam a zpět dvěma odkazy výš = dvě samostatné letenky: ze dvou zdrojů, i z jednoho bez společného odkazu (Aviasales
+    // ze dvou jednosměrných cen); „druhá aerolinka“ jen u dvou aerolinek – jako štítek „2 aerolinky“ na kartě (flights.js)
+    const twoTix = !ov && !f.own && f.back && (f.back.provider !== f.out.provider || !f.bookUrl);
+    const twoAir = twoTix && (f.back.provider !== f.out.provider || Boolean(f.out.carrier && f.back.carrier && f.out.carrier !== f.back.carrier));
     // Vlak/bus: jízdenka tam a zpět (RegioJet u vybraného spoje, jinak první odkaz – RegioJet, FlixBus, IDOS).
     const groundSteps = ov ? [[ov.out, 'tam', ov.from.label, ov.to.label, ov.links && ov.links.out], [ov.back, 'zpět', ov.to.label, ov.from.label, ov.links && ov.links.back]]
       .filter(x => x[0]).map(([g, what, a, b, links], i) => ({ id: `ground${i}:${g.date}`, label: `Jízdenka ${what}: ${a} → ${b} (${fmtDate(g.date)}${g.dep ? ' ' + hhmm(g.dep) : ''}${g.source === 'regiojet' ? ', ' + gWho(g) : ''})`, url: gUrl(g, links) })) : null;
@@ -4152,7 +4156,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
         ${steps.length ? '' : '<div class="faint" style="font-size:13px">Letenku už máš – ubytování a auto se sem přidají, až je vybereš.</div>'}
         ${steps.some(s => affUrl(s.url)) ? SPONSOR_NOTE : ''}
         ${fly ? '<div class="note warn" style="margin-top:10px">⚠️ <div>Každý let je samostatná letenka – při zpoždění jednoho letu další aerolinka nečeká.</div></div>'
-          : !ov && f.back && f.back.provider !== f.out.provider ? '<div class="note warn" style="margin-top:10px">⚠️ <div>Lety tam a zpět jsou dvě samostatné letenky – při zpoždění prvního letu druhá aerolinka nečeká.</div></div>' : ''}
+          : twoTix ? `<div class="note warn" style="margin-top:10px">⚠️ <div>Lety tam a zpět jsou dvě samostatné letenky – ${twoAir ? 'při zpoždění prvního letu druhá aerolinka nečeká' : 'když se jeden let zruší, druhý se sám nestornuje'}.</div></div>` : ''}
       ${onTrip || past ? '</details>' : ''}</div></div>
       <div class="row wrap sum-acts" style="gap:8px;margin:0 0 14px">
         <button class="btn primary" id="sumShare">${ikona('sdilet')} Sdílet cestu</button>

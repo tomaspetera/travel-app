@@ -113,8 +113,8 @@ for (const p of h.providers) console.log(p.id.padEnd(14), p.enabled ? "zapnuto" 
    - O aplikaci: „Ceny letenek jsou orientační – co za posledních 48 h našli jiní na Aviasales. K nákupu tě pošlu
      tam.“, Letenky jen Travelpayouts / Aviasales, Ubytování bez TripAdvisoru, Vlak a bus podle `REGIOJET_LIVE`,
      správce a e-mail vyplněné;
-   - Zdroje cen (počítač, levý panel): „Ceny orientačně · 2 zdroje“ (Aviasales a OpenStreetMap; RegioJet se mezi
-     zdroje cen nepočítá);
+   - Zdroje cen (počítač, levý panel): „Ceny orientačně · 1 zdroj“ (Aviasales; OpenStreetMap je bez cen
+     a RegioJet se mezi zdroje cen nepočítá);
    - `/soukromi` a `/podminky` bez „doplníme“, s datem účinnosti.
 5. `https://letsi.cz/robots.txt`, `/sitemap.xml` (99 adres: aplikace, 2 právní texty, `/zeme`, 42 zemí, 12 měsíců,
    41 tras) a náhled odkazu (`og:image`) – dnes v pořádku, jen
