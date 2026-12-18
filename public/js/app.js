@@ -1736,21 +1736,22 @@ const Photos = (() => {
     const by = bu ? lk(bu, e.by, ' ph-by') : `<span class="ph-by">${esc(e.by)}</span>`;
     const lu = /^https:\/\/creativecommons\.org\/[^\s"'<>]*$/.test(e.lu || '') ? e.lu : '';
     // dlouhé jméno autora se zkrátí (…), zdroj („/ Unsplash“) i licence zůstanou celé
-    return `<span class="ph-cr"><span class="ph-i" role="button" tabindex="0" aria-label="Kdo fotil">i</span><span class="ph-pop"><span>Foto:</span>${by}${!src
+    return `<span class="ph-cr"><span class="ph-i" role="button" tabindex="0" aria-label="Kdo fotil" aria-expanded="false">i</span><span class="ph-pop"><span>Foto:</span>${by}${!src
       ? `<span class="ph-c">,</span>${lu ? lk(lu, e.lic) : `<span>${esc(e.lic)}</span>`}`
       : `<span>/</span>${lk(src[1], src[0])}`}</span></span>`;
   }
   // ⓘ otevře popisek (karta pod ním se neotevře); odkaz v popisku: nové okno; klepnutí jinam popisek zavře
-  // (karty bývají tlačítka – <a> v nich nejde)
+  // (karty bývají tlačítka – <a> v nich nejde). ⓘ je role="button": z klávesnice i mezerníkem, stav pro čtečku v aria-expanded
+  const credOpen = (c, on) => { c.classList.toggle('open', on); const b = $('.ph-i', c); if (b) b.setAttribute('aria-expanded', String(on)); };
   const openCredit = ev => {
     const t = ev.target && ev.target.closest ? ev.target : null;
     const i = t && t.closest('.ph-cr .ph-i'), a = t && t.closest('.ph-cr [data-href]');
-    if (ev.type === 'keydown' && ev.key !== 'Enter') return;
-    $$('.ph-cr.open').forEach(c => { if (!i || c !== i.parentNode) c.classList.remove('open'); });
+    if (ev.type === 'keydown' && ev.key !== 'Enter' && !(ev.key === ' ' && i)) return;
+    $$('.ph-cr.open').forEach(c => { if (!i || c !== i.parentNode) credOpen(c, false); });
     if (!i && !a) return;
     ev.preventDefault();
     ev.stopPropagation();
-    if (i) i.parentNode.classList.toggle('open');
+    if (i) credOpen(i.parentNode, !i.parentNode.classList.contains('open'));
     else window.open(a.dataset.href, '_blank', 'noopener');
   };
   document.addEventListener('click', openCredit, true);
