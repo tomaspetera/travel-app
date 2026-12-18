@@ -88,7 +88,7 @@ test('blok nákupu: věta o dvou letenkách, tlačítka, partnerský odkaz a poz
   const buyBlock = new Function('twoTix', 'affNote', 'bookButtons', 'buyNote', 'kidsNote', 'buyProvs', `${line}; return buyBlock;`)(
     twoTix, affNote, () => '<a class="btn sm book">B</a>', () => '<div class="buy-cur">💱</div>', () => '<div class="pax-buy">👶</div>', () => []);
   const t = { out: { from: 'PRG', to: 'BCN', date: '2027-02-01', bookUrl: 'https://tp.media/a' }, back: { from: 'BCN', to: 'PRG', date: '2027-02-05', bookUrl: 'https://tp.media/b' } };
-  assert.equal(buyBlock(t, {}), '<div class="tr-buyw"><div class="buy-two">2 samostatné letenky – kup obě</div><div class="tr-buy"><a class="btn sm book">B</a></div>'
+  assert.equal(buyBlock(t, {}), '<div class="tr-buyw"><div class="buy-two" title="Když se jeden let zruší, druhý se sám nestornuje">2 samostatné letenky – kup obě</div><div class="tr-buy"><a class="btn sm book">B</a></div>'
     + '<div class="buy-cur faint aff-note">Partnerský odkaz – Letsi může dostat provizi, cenu to&nbsp;nemění</div><div class="buy-cur">💱</div><div class="pax-buy">👶</div></div>');
 });
 

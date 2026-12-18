@@ -1070,15 +1070,40 @@ export async function search(raw, emit = () => {}, opts = {}) {
       const capped = all.slice(0, Math.min(16, limits.maxPairs || 16));
       if (all.length > capped.length) st.note = `prohledáno ${capped.length} ${zeN(all.length)} ${all.length} kombinací letišť`;
       for (const { o } of capped) askedFrom.add(o);
-      await runTasks(st, capped.map(({ o, d }) => async () => {
+      const got = capped.map(() => null); // kolik cest dvojice dala (null = dotaz selhal)
+      await runTasks(st, capped.map(({ o, d }, i) => async () => {
         const res = await p.explore({ origin: o, destination: d, dateFrom: q.dateFrom, dateTo: q.dateTo, ret, ...pax(q), directOnly: q.directOnly, share });
+        got[i] = 0;
         for (const t of res) {
           if (dateOk(t.out.date, t.back?.date, constraints) && depOk(t.out)) {
             trips.push(t);
             st.found++;
+            got[i]++;
           }
         }
       }));
+      // Zpáteční cenu mezipaměť často nemá, i když zná obě jednosměrné (Hurghada, Málaga): u dvojic bez zpáteční ceny
+      // lety tam a zpět po dnech (p.daily) – cesty z nich složí compose() jako u živých zdrojů (dvě samostatné letenky,
+      // každá svůj odkaz; noci, dny a filtry tamtéž). Zpět jen, když je let tam. Strop dvojic = počet letišť v okruhu
+      // (MAX_ORIGINS, 8) – všechna do cíle s jedním letištěm, a nejvýš 100 dotazů navíc (jako refineRoutes: ~12 s při
+      // TP_PACE): dotazy na dvojici = měsíce odletu + měsíce návratu (přesná data 1 + 1), 3 + 4 → 8 dvojic = 56,
+      // celý rok 13 + 14 → jen 3 dvojice (81); víc než 100 nevyjde nikdy (dvojic nejvýš 100 / dotazy na dvojici).
+      if (ret && p.daily) {
+        const perPair = p.callsPerRoute(q.dateFrom, q.dateTo) + p.callsPerRoute(backFrom, backTo);
+        const bare = capped.filter((_, i) => got[i] === 0).slice(0, Math.min(config.maxOrigins, Math.floor(100 / perPair)));
+        const before = st.error;
+        // výpadek dohledání = část dotazů selhala, zpáteční ceny výše platí dál (ne celý zdroj v chybě)
+        await runTasks(st, bare.map(({ o, d }) => async () => {
+          const out = await p.daily({ from: o, to: d, dateFrom: q.dateFrom, dateTo: q.dateTo, ...pax(q), directOnly: q.directOnly, share });
+          if (!out.some((l) => warmLeg(l) && depOk(l) && dateOk(l.date, null, constraints))) return;
+          const back = await p.daily({ from: d, to: o, dateFrom: backFrom, dateTo: backTo, ...pax(q), directOnly: q.directOnly, share });
+          outLegs.push(...out);
+          backLegs.push(...back);
+          st.found += out.length + back.length;
+        })).catch((e) => { st.error = errText(e, p.id); });
+        // selhaly-li už zpáteční dotazy, jejich hláška („2/16 dotazů selhalo…“) zůstane – dohledání by ji přepsalo
+        if (before) st.error = before;
+      }
       return;
     }
     // Pomalejší zdroje (Kiwi) a úseky cesty přes víc měst (rozpočet dvojic) jen pro pár nejvýznamnějších
