@@ -170,6 +170,6 @@ test('pravidla textů Letsi: v textech pro uživatele žádné „-uju“, „js
 });
 
 test('Lety: čip „jen nové země“ skloňuje (1 zemi, 2 země, 5 zemí) a tip ESTA má čárku před „i když“', () => {
-  assert.match(fl, /máš tam \$\{plural\(\(S\.visited \|\| \[\]\)\.length, 'zemi', 'země', 'zemí'\)\}/);
+  assert.match(fl, /máš tam \$\{plural\(visitedKnown\(\)\.length, 'zemi', 'země', 'zemí'\)\}/);
   assert.match(html, /\(obě, i když tam jen přestupuješ\)/);
 });
