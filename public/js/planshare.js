@@ -186,7 +186,7 @@
   const snapList = snap => (!snap ? [] : Array.isArray(snap.acts) ? snap.acts : obj(snap.days) ? Object.values(snap.days).filter(Array.isArray).flat() : []).filter(x => typeof x === 'string');
   // porovnání jako v odkazu: kamarádův plán i záznam prošly sanitize (bez uvozovek, ’ místo '), moje cesta má text, jak
   // jsem ho napsal – „Večeře v "Dishoom"“ je pořád táž aktivita
-  const ak = x => txt(x, 300), nk = x => txt(x || '', 3000, true);
+  const ak = x => txt(x, 300), nk = x => txt(x || '', 3000, true), ck = x => txt(x, 120);
   function merge(own, p) {
     // společný základ: moje odeslaná verze, kterou kamarád viděl (p.base → own.sentSnaps), jinak naposledy přijatá
     // (sharedSnap) – při střídavých úpravách tak jeho mazání a přesuny platí a moje nové aktivity zůstanou
@@ -227,8 +227,9 @@
       days[it.k] = [...(days[it.k] || []), it.x];
     }
     const ownCk = Array.isArray(own.checklist) ? own.checklist.filter(x => obj(x) && x.t) : [];
-    const hasCk = new Set(ownCk.map(x => x.t));
-    const checklist = [...ownCk, ...(p.checklist || []).filter(x => !hasCk.has(x.t)).map(x => ({ t: x.t, done: false, ...(x.id ? { id: x.id } : {}) }))];
+    // položka „Sbaleno“ jako aktivita: moje „Kniha 'Babička'“ je kamarádova „Kniha ’Babička’“ – jinak by se zdvojila
+    const hasCk = new Set(ownCk.map(x => ck(x.t)));
+    const checklist = [...ownCk, ...(p.checklist || []).filter(x => !hasCk.has(ck(x.t))).map(x => ({ t: x.t, done: false, ...(x.id ? { id: x.id } : {}) }))];
     const mine = own.notes || '', pn = p.notes || '';
     const prevNotes = snaps.map(sn => (typeof sn.notes === 'string' ? nk(sn.notes) : null)).filter(x => x != null), known = v => prevNotes.includes(nk(v));
     // minule připojené kamarádovy poznámky (přesně text ze záznamu – oba pocházejí z kamarádovy verze)

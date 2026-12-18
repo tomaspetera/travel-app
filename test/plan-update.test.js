@@ -42,6 +42,13 @@ test('aktualizace: termín, let, program a rozpočet od kamaráda; můj název, 
   assert.deepEqual(u.sharedSnap, { acts: ['Koloseum', 'Trastevere'], notes: 'sraz v 6:00' });
 });
 
+test('aktualizace: položka „Sbaleno“ s apostrofem nebo uvozovkami se nezdvojí (odkaz je mění na ’)', () => {
+  const ck = [{ t: "Kniha 'Babička'", done: true }, { t: 'Lístky na "Kolos"', done: false }];
+  const own = { ...plain(v1), checklist: ck, sharedSnap: PlanShare.snapOf(v1) };
+  const u = plain(PlanShare.merge(own, PlanShare.sanitize({ ...v2, checklist: ck })));
+  assert.deepEqual(u.checklist.map(x => [x.t, x.done]), [["Kniha 'Babička'", true], ['Lístky na "Kolos"', false]]);
+});
+
 test('aktualizace bez záznamu minulé verze (starší import, obnova ze zálohy): nic se nezahodí, jen přidá', () => {
   const own = { ...plain(v1), sid: undefined };
   const u = plain(PlanShare.merge(own, PlanShare.sanitize({ ...v2, sid: undefined })));
