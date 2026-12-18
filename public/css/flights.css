@@ -418,6 +418,9 @@ button.b:hover{filter:brightness(1.18);text-decoration:underline}
 .tr-buyw{display:flex;flex-direction:column;gap:6px;margin-top:8px;text-align:left}
 .tr-buyw .btn{min-height:44px}
 .buy-two{font-size:12.5px;font-weight:700;color:var(--text)}
+/* proč obě: vlastním řádkem pod nadpisem (dřív jen v title, na telefonu neviditelné); pretty – na 320 px nezbude
+   „nestornuje“ samo na řádku */
+.buy-two-why{display:block;font-weight:400;color:var(--muted);text-wrap:pretty}
 .btn.book{background:var(--pc,var(--accent));border-color:transparent;color:#fff;justify-content:center;white-space:normal;text-align:center;line-height:1.25}
 /* úzké tlačítko koupě se štítkem „partnerský odkaz“ (víc měst): štítek pod text, ne text na tři řádky vedle něj */
 .btn.book{flex-wrap:wrap;row-gap:4px}

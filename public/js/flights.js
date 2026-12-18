@@ -2693,7 +2693,8 @@
     if (!t.back) return btn(t.out.bookUrl, `${verb} u ${esc(shopName(t.out.provider))} ↗`, t.out.provider);
     return btn(t.out.bookUrl, `Tam: ${esc(shopName(t.out.provider))} ↗`, t.out.provider) + btn(t.back.bookUrl, `Zpět: ${esc(shopName(t.back.provider))} ↗`, t.back.provider);
   }
-  // Tam a Zpět jako dvě tlačítka = dvě samostatné letenky – bez věty nad nimi to nikde nestálo a lidé koupí jen let tam
+  // Tam a Zpět jako dvě tlačítka = dvě samostatné letenky – bez věty nad nimi to nikde nestálo a lidé koupí jen let tam;
+  // proč na tom záleží, je vidět rovnou pod ní (dřív jen v title – na telefonu ho nikdo neuvidí)
   const twoTix = t => Boolean(t.back && !t.bookUrl && !sameRound(t));
   // Partnerský odkaz (tp.media) drobně pod tlačítky koupě – jediné označení těch tlačítek (zákon o ochraně spotřebitele),
   // proto podle odkazu, ne podle /api/health: i uložená nabídka s tp.media nebo dřív, než health dorazí
@@ -2733,7 +2734,7 @@
   const buyProvs = t => (t.bookUrl ? [t.provider] : [t.out, t.back].filter(l => l && l.bookUrl).map(l => l.provider));
   // Nákup na kartě nabídky (výpis i 📌 Odložené) hned pod cenou: dřív byl světlý až pod „Naplánovat celou cestu“
   // a nejvýraznější odkaz karty vedl na Google Lety – přitom je to hlavní cíl uživatele. q = dotaz nabídky.
-  const buyBlock = (t, q) => `<div class="tr-buyw">${twoTix(t) ? '<div class="buy-two" title="Když se jeden let zruší, druhý se sám nestornuje">2 samostatné letenky – kup obě</div>' : ''}<div class="tr-buy">${bookButtons(t)}</div>${affNote([t.bookUrl, t.out.bookUrl, t.back && t.back.bookUrl])}${buyNote(t)}${kidsNote(q, buyProvs(t))}</div>`;
+  const buyBlock = (t, q) => `<div class="tr-buyw">${twoTix(t) ? '<div class="buy-two">2 samostatné letenky – kup obě<span class="buy-two-why">Když se jeden let zruší, druhý se sám nestornuje</span></div>' : ''}<div class="tr-buy">${bookButtons(t)}</div>${affNote([t.bookUrl, t.out.bookUrl, t.back && t.back.bookUrl])}${buyNote(t)}${kidsNote(q, buyProvs(t))}</div>`;
 
   /* ---------- zápis ceny v kartě nabídky a ověření ceny (čisté funkce – test/lety-cena-overit.test.js) ---------- */
   // Kam jít cenu ověřit: jen tam nebo zpět stejnou trasou jeden dotaz na Google Lety a Skyscanner; s návratem z jiného

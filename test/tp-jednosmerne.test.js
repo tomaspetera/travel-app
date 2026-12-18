@@ -81,7 +81,7 @@ test('zpáteční cena chybí → cesta ze dvou jednosměrných letenek: noci, k
     const html = buy.bookButtons(plain);
     assert.ok(html.includes(`href="${t.out.bookUrl.replace(/&/g, '&amp;')}"`) && html.includes('Tam: Aviasales ↗'), html);
     assert.ok(html.includes(`href="${t.back.bookUrl.replace(/&/g, '&amp;')}"`) && html.includes('Zpět: Aviasales ↗'), html);
-    assert.match(fl, /twoTix\(t\) \? '<div class="buy-two" title="Když se jeden let zruší, druhý se sám nestornuje">2 samostatné letenky – kup obě<\/div>'/);
+    assert.match(fl, /twoTix\(t\) \? '<div class="buy-two">2 samostatné letenky – kup obě<span class="buy-two-why">Když se jeden let zruší, druhý se sám nestornuje<\/span><\/div>'/);
     // štítek „2 aerolinky“ jako u živých zdrojů: tam Ryanair, zpět Wizz Air – i když jsou obě letenky z Aviasales
     const two = (x) => { const out = []; new Function('t', 'twoTix', 'out', AIRLINES2)(x, buy.twoTix, out); return out.join(''); };
     assert.equal(two(plain), '');
