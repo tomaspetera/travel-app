@@ -435,3 +435,31 @@ test('plovoucí lišta v kroku Let: kopie říká „Pokračovat: Trasa →“ a
   // hotová cesta (bez ⚡, běžné Pokračovat) se chová jako ostatní kroky: pod okrajem kopie je
   assert.equal(page(740, false).bar.hidden, false);
 });
+
+test('Shrnutí: dvě samostatné letenky i od jednoho zdroje (Aviasales tam a zpět zvlášť), „druhá aerolinka“ jen u dvou aerolinek', () => {
+  const c = load();
+  const t = begin(c), f = t.flight;
+  const note = () => (render(c, 'summary').match(/Lety tam a zpět jsou dvě samostatné letenky – ([^<]*)</) || [])[1] || null;
+  const DELAY = 'při zpoždění prvního letu druhá aerolinka nečeká.', STORNO = 'když se jeden let zruší, druhý se sám nestornuje.';
+  // jeden zdroj i aerolinka bez společného odkazu: v „Co zarezervovat“ Letenka tam a Letenka zpět zvlášť
+  assert.equal(note(), STORNO);
+  // Aviasales ze dvou jednosměrných cen, tam Ryanair a zpět Wizz Air – dřív bez varování (zdroj je jeden)
+  Object.assign(f, { provider: 'travelpayouts', combined: false });
+  Object.assign(f.out, { provider: 'travelpayouts', carrier: 'FR' });
+  Object.assign(f.back, { provider: 'travelpayouts', carrier: 'W6' });
+  assert.equal(note(), DELAY);
+  // dopravce zpět neznámý: dvě aerolinky netvrdit (jako štítek „2 aerolinky“ na kartě)
+  f.back.carrier = null;
+  assert.equal(note(), STORNO);
+  // dva zdroje jako dřív, i bez známého dopravce
+  f.back.provider = 'wizzair';
+  assert.equal(note(), DELAY);
+  // zpáteční cena se společným odkazem: jedna letenka, jeden odkaz „Koupit letenky“
+  Object.assign(f, { bookUrl: 'https://www.aviasales.com/search/PRG0101FCO05011', combined: true });
+  f.back.provider = 'travelpayouts';
+  assert.equal(note(), null);
+  // vlastní let je koupený – v „Co zarezervovat“ není, varování taky ne
+  Object.assign(f, { own: true, provider: 'own', bookUrl: null, combined: false });
+  f.out.provider = f.back.provider = 'own';
+  assert.equal(note(), null);
+});
