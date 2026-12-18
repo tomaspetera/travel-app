@@ -63,6 +63,7 @@ test('splitNights: součet vždy sedí, každé místo aspoň noc, důležitěj�
   assert.deepEqual(splitNights(6, [5, 5, 5]), [2, 2, 2], 'stejně významná místa stejně');
   assert.deepEqual(splitNights(3, [1, 9, 4, 4, 4]), [1, 1, 1], 'víc míst než nocí → jen tolik míst, kolik je nocí');
   assert.deepEqual(splitNights(4, [NaN, -1]), [2, 2], 'neplatná váha = 1');
+  assert.deepEqual(splitNights(3, []), [], 'žádné místo → žádné noci (ne [NaN])');
   assert.deepEqual([1, 2, 4, 5, 8, 9, 14].map(defaultCount), [1, 2, 2, 3, 3, 4, 4]);
 });
 
