@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stubFetch, ymdPlus } from './helpers.js';
 import { config } from '../server/config.js';
+import { toCzk } from '../server/lib/fx.js';
 import { liteapi, cheapestRate, mapHotels } from '../server/providers/stays/liteapi.js';
 import { normalizeStayQuery, searchStays } from '../server/lib/stays.js';
 
@@ -24,6 +25,51 @@ test('LiteAPI: nejlevnější tarif z různých tvarů odpovědi', () => {
   assert.equal(cheapestRate(RATES.data[0]).amount, 420);
   assert.equal(cheapestRate(RATES.data[1]).amount, 135);
   assert.equal(cheapestRate(RATES.data[2]), null);
+});
+
+test('LiteAPI: cena nikdy pod doporučenou prodejní cenou (SSP) – nabídka za všechny pokoje', () => {
+  const offer = (price, ssp) => cheapestRate({ roomTypes: [{ offerRetailRate: price, suggestedSellingPrice: ssp, rates: [{ boardName: 'BB' }] }] });
+  assert.deepEqual(offer({ amount: 400, currency: 'EUR' }, { amount: 450, currency: 'EUR', source: 'providerDirect' }), { amount: 450, currency: 'EUR', rate: { boardName: 'BB' } });
+  assert.equal(offer({ amount: 400, currency: 'EUR' }, { amount: 380, currency: 'EUR' }).amount, 400, 'SSP nižší → cena');
+  assert.equal(offer({ amount: 400, currency: 'EUR' }, undefined).amount, 400, 'bez SSP jako dřív');
+  assert.equal(offer({ amount: 400, currency: 'EUR' }, { amount: 0, currency: 'EUR' }).amount, 400, 'SSP 0 jako dřív');
+  assert.equal(offer({ amount: -5, currency: 'EUR' }, { amount: 450, currency: 'EUR' }), null, 'nesmyslná cena z API → bez nabídky, ne pád');
+  // jiná měna: porovnání v Kč, vrátí se vyšší i s měnou
+  const eur = { amount: 400, currency: 'EUR' };
+  const usdHi = { amount: Math.ceil((toCzk(400, 'EUR') * 1.2) / toCzk(1, 'USD')), currency: 'USD' };
+  const usdLo = { amount: Math.floor((toCzk(400, 'EUR') * 0.8) / toCzk(1, 'USD')), currency: 'USD' };
+  assert.deepEqual([offer(eur, usdHi).amount, offer(eur, usdHi).currency], [usdHi.amount, 'USD']);
+  assert.deepEqual([offer(eur, usdLo).amount, offer(eur, usdLo).currency], [400, 'EUR']);
+});
+
+test('LiteAPI: cena nikdy pod SSP – součet nejlevnějších sazeb po pokojích', () => {
+  const rate = (occ, amount, ssp, currency = 'EUR', sspCur = currency) => ({
+    occupancyNumber: occ, id: `${occ}-${amount}`,
+    retailRate: { total: [{ amount, currency }], ...(ssp != null && { suggestedSellingPrice: [{ amount: ssp, currency: sspCur, source: 'providerDirect' }] }) },
+  });
+  // pokoj 1: sazba 100 se SSP 130 je dražší než sazba 120 bez SSP → vybere se 120; pokoj 2: SSP nižší než cena
+  let r = cheapestRate({ roomTypes: [{ rates: [rate(1, 100, 130), rate(1, 120), rate(2, 90, 80)] }] });
+  assert.deepEqual([r.amount, r.currency, r.rate.id], [210, 'EUR', '1-120']);
+  // SSP sazby vyšší než cena → počítá se SSP
+  assert.equal(cheapestRate({ roomTypes: [{ rates: [rate(1, 100, 110), rate(2, 90, 95)] }] }).amount, 205);
+  // chybějící / nulové SSP jako dřív
+  assert.equal(cheapestRate({ roomTypes: [{ rates: [rate(1, 100), rate(2, 90, 0)] }] }).amount, 190);
+  // součet se porovná i s SSP celé nabídky
+  assert.equal(cheapestRate({ roomTypes: [{ suggestedSellingPrice: { amount: 250, currency: 'EUR' }, rates: [rate(1, 100), rate(2, 90)] }] }).amount, 250);
+  assert.equal(cheapestRate({ roomTypes: [{ suggestedSellingPrice: { amount: 150, currency: 'EUR' }, rates: [rate(1, 100), rate(2, 90)] }] }).amount, 190);
+  // SSP sazby v jiné měně: vyšší v Kč i s měnou
+  const usd = Math.ceil((toCzk(100, 'EUR') * 1.2) / toCzk(1, 'USD'));
+  r = cheapestRate({ roomTypes: [{ rates: [rate(1, 100, usd, 'EUR', 'USD')] }] });
+  assert.deepEqual([r.amount, r.currency], [usd, 'USD']);
+  // pokoje v různých měnách po dorovnání na SSP se sečtou v Kč
+  r = cheapestRate({ roomTypes: [{ rates: [rate(1, 100, usd, 'EUR', 'USD'), rate(2, 90)] }] });
+  assert.deepEqual([r.amount, r.currency], [toCzk(usd, 'USD') + toCzk(90, 'EUR'), 'CZK']);
+  // nejlevnější nabídka hotelu se vybírá až po dorovnání na SSP
+  r = cheapestRate({ roomTypes: [
+    { offerRetailRate: { amount: 100, currency: 'EUR' }, suggestedSellingPrice: { amount: 160, currency: 'EUR' } },
+    { rates: [rate(1, 140, 150)] },
+  ] });
+  assert.equal(r.amount, 150);
 });
 
 test('LiteAPI: hotely v cílovém městě s cenou za noc, hodnocením a odkazem', async () => {
