@@ -116,8 +116,10 @@ const paxOf = (p) => (p && typeof p === 'object' ? { adults: p.adults || 1, chil
 /** Převod jednoho „outbound/inbound“ objektu z farfnd na Leg. */
 export function parseFareLeg(f, pax = 1) {
   if (!f || !f.price || !(f.price.value > 0)) return null;
-  const from = f.departureAirport.iataCode;
-  const to = f.arrivalAirport.iataCode;
+  // Neúplná položka (bez letiště nebo data odletu) se přeskočí – jinak by výjimka zahodila všechny ostatní lety odpovědi.
+  const from = f.departureAirport?.iataCode;
+  const to = f.arrivalAirport?.iataCode;
+  if (!from || !to || typeof f.departureDate !== 'string') return null;
   const fn = f.flightNumber || '';
   return makeLeg({
     provider: 'ryanair',
@@ -137,14 +139,14 @@ export function parseFareLeg(f, pax = 1) {
 }
 
 export function parseOneWay(json, pax = 1) {
-  return (json?.fares || []).map((x) => parseFareLeg(x.outbound, pax)).filter(Boolean).map((leg) => makeTrip(leg));
+  return (json?.fares || []).map((x) => parseFareLeg(x?.outbound, pax)).filter(Boolean).map((leg) => makeTrip(leg));
 }
 
 export function parseRoundTrip(json, pax = 1) {
   const out = [];
   for (const x of json?.fares || []) {
-    const o = parseFareLeg(x.outbound, pax);
-    const b = parseFareLeg(x.inbound, pax);
+    const o = parseFareLeg(x?.outbound, pax);
+    const b = parseFareLeg(x?.inbound, pax);
     if (!o || !b) continue;
     const trip = makeTrip(o, b);
     trip.bookUrl = bookingUrl({ from: o.from, to: o.to, dateOut: o.date, dateIn: b.date, ...paxOf(pax) });
@@ -156,7 +158,7 @@ export function parseRoundTrip(json, pax = 1) {
 export function parseCheapestPerDay(json, from, to, pax = 1) {
   const out = [];
   for (const f of json?.outbound?.fares || []) {
-    if (!f.price || !(f.price.value > 0) || f.soldOut || f.unavailable) continue;
+    if (!f || !f.price || !(f.price.value > 0) || f.soldOut || f.unavailable) continue;
     out.push(makeLeg({
       provider: 'ryanair', carrier: 'FR', carrierName: 'Ryanair', from, to,
       dep: f.departureDate || `${f.day}T00:00:00`, arr: f.arrivalDate,
