@@ -351,6 +351,20 @@ test('🧳 znovu uložená cesta bez dat „Před cestou“ (ještě se načíta
   assert.deepEqual(plain(c.S.trips[0].checklist.map((x) => x.t)), ['Pas']);
 });
 
+test('🧳 Můj rozpočet zadaný ve Shrnutí se dostane i do Mých cest (dřív psaní do pole samoukládání nespustilo)', () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const timers = [];
+  const c = load({ localStorage, setTimeout: (f) => { timers.push(f); return timers.length; }, clearTimeout() {} });
+  render(c, vie({ step: 'summary' }));
+  c.window.Trip.saveToPlanner({ quiet: true });
+  timers.length = 0;
+  c.__els['#myBudget'].value = '25000';
+  c.__els['#myBudget'].oninput();
+  assert.equal(timers.length, 1, 'uložení do Mých cest naplánované');
+  timers[0]();
+  assert.equal(c.S.trips[0].budget, '25000');
+});
+
 test('🧳 Shrnutí: „Hotovo – zpět na Moje cesty“ uloží hned (na přání) a ukáže Moje cesty; sdílená „💾 Uložit do Mých cest“', () => {
   const c = load();
   const h = render(c, vie({ step: 'summary' }));
