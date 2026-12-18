@@ -475,7 +475,7 @@ načíst“ s krátkým důvodem česky (výpadek, omezuje počet dotazů, odmí
 Pojistka (jako u Kiwi): po chybě seznamu hotelů nebo po 3 chybách cen za sebou (timeout, 5xx) se Xotelo na 2 min
 vynechá (při opakování déle, nejvýš 10 min), po 429 na dobu z `Retry-After` (výchozí 5 min), po 401/403 na 30 min –
 hledání pak hned vrátí odkazy (a co je v mezipaměti) místo čekání na timeouty a dalších dotazů na API, které už omezuje.
-Zdroje cen to ukážou („blokováno“, „Zapnuté, ale teď nefunguje“). Neznámé místo Xotelo vrací
+Zdroje cen to ukážou („teď nejde“). Neznámé místo Xotelo vrací
 jako prázdný seznam (200), takže 401/403 nebo odpověď s chybou se nikdy nebere jako „místo bez hotelů“ a neukládá se.
 `XOTELO=off` ho vypne úplně.
 

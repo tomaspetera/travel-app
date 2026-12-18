@@ -1,6 +1,6 @@
 // Lety v „čistém režimu“ (ceny jen z mezipaměti Aviasales; Ryanair, Wizz Air a Kiwi vypnuté na serveru): živé ověření
 // jen když jde (liveOn podle /api/health), „orientační“ místo „z cache“ u ceny i ve větě nad výsledky a radarem,
-// čas hledání nevydávaný za stáří ceny, patička a návod Zdroje cen podle zapnutých zdrojů, opatrný štítek a rada.
+// čas hledání nevydávaný za stáří ceny, patička podle zapnutých zdrojů, opatrný štítek a rada.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ function cut(from, to) {
 }
 // zdroje podle /api/health a štítky orientační ceny – čisté funkce z flights.js
 const src = cut('  // Uživatel čte „orientační“', '  /* ---------- živé ověření cen z mezipaměti');
-const F = new Function('health', 'esc', 'SearchHelp', `${src}; return { liveOn, liveFoot, srcOkHtml, cacheMark, priceSrc, radarOrient, cacheTag, CACHE_NOTE };`);
+const F = new Function('health', 'esc', 'SearchHelp', `${src}; return { liveOn, liveFoot, cacheMark, priceSrc, radarOrient, cacheTag, CACHE_NOTE };`);
 const mod = (health = null) => F(health, esc, SearchHelp);
 // ikona Letsi (stejná kopie jako ve flights.js) – štítek super ceny ji má místo 🔥
 const ikona = n => `<span class="ico i-${n}" aria-hidden="true"></span>`;
@@ -100,16 +100,12 @@ test('čas hledání není stáří ceny: „hledáno 15:15“, radar „Načten
   assert.equal(SearchHelp.ageNote(SearchHelp.resultAge(Date.now() - 3 * 36e5, Date.now()), false).endsWith('– ceny se mezitím mohly změnit.'), true);
 });
 
-test('patička a návod Zdroje cen podle toho, co /api/health hlásí jako zapnuté', () => {
+test('patička podle toho, co /api/health hlásí jako zapnuté', () => {
   assert.equal(mod(CLEAN).liveFoot(), 'Ceny jsou orientační – před nákupem je ověř u prodejce.');
   assert.equal(mod(ALL).liveFoot(), 'Živé ceny (Ryanair, Wizz Air) se mohou do rezervace změnit; orientační ceny ověř.');
   assert.equal(mod(hp(['wizzair'])).liveFoot(), 'Živé ceny (Wizz Air) se mohou do rezervace změnit.');
   assert.equal(mod(null).liveFoot(), 'Živé ceny (Ryanair, Wizz Air) se mohou do rezervace změnit; orientační ceny ověř.', 'bez /api/health jako dřív');
   assert.equal(fl.match(/\$\{liveFoot\(\)\} Kurz:/g).length, 2, 'patička výpisu i cesty přes víc měst');
-  assert.equal(mod(CLEAN).srcOkHtml(), 'Ceny letů jsou z hledání na Aviasales (Travelpayouts) za posledních 48 hodin. U každé nabídky je odkaz na ověření.');
-  assert.equal(mod(ALL).srcOkHtml(), '<b>Všechny aerolinky jsou zapnuté</b> – Ryanair a Wizz Air živě, ostatní přes Travelpayouts / Aviasales, živé ceny k vybranému letu přes Kiwi.com. Tady není co nastavovat.', 'vše zapnuté: text jako dřív');
-  assert.equal(mod(hp(['ryanair', 'travelpayouts'])).srcOkHtml(), '<b>Všechny aerolinky jsou zapnuté</b> – Ryanair živě, ostatní přes Travelpayouts / Aviasales. Tady není co nastavovat.');
-  assert.match(fl, /\$\{tpOn \? `<div class="note good" style="margin-bottom:12px">✓ <div>\$\{srcOkHtml\(\)\}<\/div><\/div>` : `/);
 });
 
 test('orientační cena: místo „Super cena“ „pod běžnou cenou“, rada začíná výhradou', () => {
