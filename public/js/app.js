@@ -725,7 +725,9 @@ $('#mapStyle').onclick = () => { S.mapStyle = S.mapStyle === 'dark' ? 'light' : 
 // odznak u Mapy v panelu: „3 země“ – samotné „0“ nikdo nečetl jako počet navštívených zemí; bez nich žádný
 const visBadge = n => (n > 0 ? `${n} ${n <= 4 ? 'země' : 'zemí'}` : '');
 function stats() {
-  const v = [...visited]; const conts = new Set(v.map(i => byIso[i]?.cont).filter(Boolean));
+  // jen země z dat: kód, který v nich není (obnova zálohy bez načtených zemí, starší data), seznam navštívených
+  // v refreshStats neukáže a nejde odebrat – počet a procenta by s ním nesouhlasily; data se nenačetla → všechny
+  const v = [...visited].filter(i => byIso[i] || !COUNTRIES.length); const conts = new Set(v.map(i => byIso[i]?.cont).filter(Boolean));
   return { count: v.length, pct: Math.round(v.length / TOT * 100), conts: conts.size };
 }
 function refreshStats() {

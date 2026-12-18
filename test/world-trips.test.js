@@ -64,6 +64,40 @@ test('pod mapou: poznámka s klepnutím na zemi → navštívená; bez chybějí
   assert.match(readFileSync(new URL('../public/css/atlas.css', import.meta.url), 'utf8'), /\.map-trips\[hidden\]\{display:none\}/, '.note má display:flex');
 });
 
+test('počty navštívených: starší uložený kód mimo data zemí se nepočítá (seznam ho neukáže, nejde odebrat)', () => {
+  const run = (vis, list) => {
+    const ctx = { visited: new Set(vis), COUNTRIES: list, byIso: Object.fromEntries(list.map((c) => [c.iso2, c])), TOT: 197 };
+    vm.createContext(ctx);
+    vm.runInContext(`${grab('function stats()', '\n}\n')}\n}\nthis.stats = stats;`, ctx);
+    return plain(ctx.stats());
+  };
+  const list = [{ iso2: 'AT', cont: 'Evropa' }, { iso2: 'JP', cont: 'Asie' }];
+  assert.deepEqual(run(['AT', 'GI', 'cz', 'JP'], list), { count: 2, pct: 1, conts: 2 });
+  assert.deepEqual(run([], list), { count: 0, pct: 0, conts: 0 });
+  assert.equal(run(['AT', 'GI'], []).count, 2, 'data zemí se nenačetla: počet jako dřív');
+});
+
+test('jen nové země ve výsledcích: neznámý kód v navštívených neposune práh ani „máš tam N zemí“ (flights.js jako stats())', () => {
+  const F = readFileSync(new URL('../public/js/flights.js', import.meta.url), 'utf8');
+  const code = F.match(/^ {2}const visitedKnown = [^\n]*$/m)[0] + '\n' + F.match(/^ {2}function visitedNow\(\) \{[\s\S]*?^ {2}\}$/m)[0] + '\nthis.T = { visitedKnown, visitedNow };';
+  const run = (vis, list) => {
+    const ctx = { S: { visited: vis, home: { from: [{ cc: 'CZ' }] } }, COUNTRIES: list, byIso: Object.fromEntries(list.map((c) => [c.iso2, c])), SearchHelp: { NEW_MIN: 3 }, lastResult: null, flagCc: () => '' };
+    vm.createContext(ctx);
+    vm.runInContext(code, ctx);
+    return { known: plain(ctx.T.visitedKnown()), now: [...ctx.T.visitedNow()].sort() };
+  };
+  const list = ['AT', 'JP', 'IT', 'CZ'].map((iso2) => ({ iso2 }));
+  // dvě skutečné země a dva neznámé kódy: pod prahem 3 – bez domova, filtr se nenabídne
+  assert.deepEqual(run(['AT', 'GI', 'zz', 'JP'], list), { known: ['AT', 'JP'], now: ['AT', 'JP'] });
+  // tři skutečné: práh splněn, domovská země se počítá jako navštívená
+  assert.deepEqual(run(['AT', 'GI', 'JP', 'IT'], list).now, ['AT', 'CZ', 'IT', 'JP']);
+  assert.deepEqual(run(['AT', 'GI'], []).known, ['AT', 'GI'], 'data zemí se nenačetla: jako dřív');
+  // práh filtru i počet v titulku tlačítka berou stejný seznam
+  assert.match(F, /if \(view\.newOnly && visitedKnown\(\)\.length < SearchHelp\.NEW_MIN\) view\.newOnly = false;/);
+  assert.match(F, /máš tam \$\{plural\(visitedKnown\(\)\.length, 'zemi', 'země', 'zemí'\)\}/);
+  assert.doesNotMatch(F, /\(S\.visited \|\| \[\]\)\.length/, 'žádný počet ze surového seznamu');
+});
+
 const countries = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 function hits(q) {
   const ctx = { COUNTRIES: countries, norm: (x) => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim() };
