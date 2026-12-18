@@ -57,10 +57,12 @@ export function occupancies(q) {
 export function cheapestRate(entry) {
   const first = (v) => (Array.isArray(v) ? v[0] : v);
   const czk = (p) => toCzk(p.amount, p.currency || 'EUR') ?? p.amount;
-  // vyšší z ceny a SSP (i s měnou); SSP chybí / 0 → cena; jiná měna → porovnání v Kč
+  // vyšší z ceny a SSP (i s měnou); SSP chybí / 0 → cena; jiná měna → porovnání v Kč. Nesmyslná cena (0, záporná)
+  // → null i bez SSP: jinak by jako „nejlevnější“ vytlačila platnou nabídku (hotel by zmizel) a v součtu pokojů
+  // s SSP typu pokoje shodila celé hledání
   const atLeastSsp = (price, ssp) => {
-    if (!(ssp?.amount > 0)) return price;
     if (!(price?.amount > 0)) return null;
+    if (!(ssp?.amount > 0)) return price;
     const same = (ssp.currency || 'EUR') === (price.currency || 'EUR');
     return (same ? ssp.amount > price.amount : czk(ssp) > czk(price)) ? { amount: ssp.amount, currency: ssp.currency } : price;
   };
