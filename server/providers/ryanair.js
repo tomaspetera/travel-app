@@ -116,8 +116,10 @@ const paxOf = (p) => (p && typeof p === 'object' ? { adults: p.adults || 1, chil
 /** Převod jednoho „outbound/inbound“ objektu z farfnd na Leg. */
 export function parseFareLeg(f, pax = 1) {
   if (!f || !f.price || !(f.price.value > 0)) return null;
-  const from = f.departureAirport.iataCode;
-  const to = f.arrivalAirport.iataCode;
+  // Neúplná položka (bez letiště nebo data odletu) se přeskočí – jinak by výjimka zahodila všechny ostatní lety odpovědi.
+  const from = f.departureAirport?.iataCode;
+  const to = f.arrivalAirport?.iataCode;
+  if (!from || !to || !f.departureDate) return null;
   const fn = f.flightNumber || '';
   return makeLeg({
     provider: 'ryanair',

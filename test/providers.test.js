@@ -55,6 +55,18 @@ test('Ryanair: roundTripFares → cesta tam i zpět s rezervačním odkazem', ()
   assert.match(t.bookUrl, /isReturn=true/);
 });
 
+test('Ryanair: neúplná položka (bez letiště či data) se přeskočí, ostatní lety zůstanou', () => {
+  const ok = ONE_WAY.fares.find((x) => x.outbound.price?.value > 0).outbound;
+  const json = { fares: [
+    { outbound: { ...ok, departureAirport: undefined } },
+    { outbound: { ...ok, arrivalAirport: {} } },
+    { outbound: { ...ok, departureDate: null } },
+    { outbound: ok },
+  ] };
+  assert.equal(parseOneWay(json, 1).length, 1);
+  assert.equal(parseRoundTrip({ fares: [{ outbound: ok, inbound: { ...ok, arrivalAirport: undefined } }] }, 1).length, 0);
+});
+
 test('Ryanair: cheapestPerDay vynechá nedostupné a vyprodané dny', () => {
   const legs = parseCheapestPerDay(CHEAPEST_PER_DAY, 'VIE', 'BGY');
   assert.deepEqual(legs.map((l) => l.date), ['2026-11-01', '2026-11-03']);
