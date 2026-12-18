@@ -245,7 +245,7 @@
     rule(new RegExp(`za\\s+(?:(${NUM_RE})\\s*)?(tyden|tydny|tydnu|den|dny|dni|dnu)${W}`), m => {
       const n = m[1] ? num(m[1]) : 1, d = /^ty/.test(m[2]) ? n * 7 : n;
       if (!(d >= 1 && d <= 120)) return false;
-      dates = dates || { from: addDays(today, Math.max(0, d - 3)), to: addDays(today, d + 4), label: `za ${m[1] ? `${n} ` : ''}${m[2] === 'tyden' ? 'týden' : m[2].replace('tydn', 'týdn').replace('dni', 'dní')}` };
+      dates = dates || { from: addDays(today, Math.max(0, d - 3)), to: addDays(today, d + 4), label: `za ${m[1] ? `${n} ` : ''}${/^ty/.test(m[2]) ? (n === 1 ? 'týden' : n < 5 ? 'týdny' : 'týdnů') : (n === 1 ? 'den' : n < 5 ? 'dny' : 'dní')}` };
     });
     // „první / druhý / poslední víkend v prosinci“, „první týden v lednu“: jen ten týden měsíce (dřív z „první“ bylo místo
     // a termín celý měsíc). Víkend = odlet čt–so jako u „příští víkend“, týden = odlet v těch 7 dnech.
