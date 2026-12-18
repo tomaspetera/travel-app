@@ -227,6 +227,12 @@ test('sanitizeTrip: po vyřazeném místě trasy přejezdy nesedí na jiná mís
   last.route.transfers.push(last.route.transfers[1]);
   const l = Trip.sanitizeTrip(JSON.parse(JSON.stringify(last))).route;
   assert.deepEqual([l.legs.arrival.carMin, l.legs.departure, l.transfers.length], [60, null, 0]);
+  // trasa delší než 6 míst (MAX_BASES) se ořízne: cesta na letiště patřila sedmému místu, přejezdy se dopočítají
+  const many = multiTrip();
+  for (let i = 0; i < 4; i++) many.route.bases.splice(2, 0, { ...many.route.bases[1], id: `Q9${i}`, name: `Místo ${i}`, stay: null, plan: null });
+  many.route.transfers = Array(6).fill(many.route.transfers[0]);
+  const x = Trip.sanitizeTrip(JSON.parse(JSON.stringify(many))).route;
+  assert.deepEqual([x.bases.length, x.bases.at(-1).name, x.legs.arrival.carMin, x.legs.departure, x.transfers.length], [6, 'Místo 0', 60, null, 0]);
 });
 
 test('trip: program místa po změně trasy neplatí – shrnutí, kalendář ani plánovač ho nepoužijí', () => {
