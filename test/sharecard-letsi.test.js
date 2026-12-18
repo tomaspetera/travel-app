@@ -14,9 +14,10 @@ const LONG = { ...TRIP, dest: 'Santiago de Compostela', temp: null };
 
 /**
  * Nakreslí karty (ShareCard.render) do napodobeného plátna → záznam kreslení jako řádky textu.
- * brand: data-brand na <html>; loaded: rodiny, které document.fonts.check hlásí jako načtené; photo: fotka cíle.
+ * brand: data-brand na <html>; loaded: rodiny, které document.fonts.check hlásí jako načtené; photo: fotka cíle;
+ * photos: vlastní odpověď api/photos.
  */
-async function draw(d, { brand, loaded = [], photo = false } = {}) {
+async function draw(d, { brand, loaded = [], photo = false, photos = null } = {}) {
   const log = [], ids = new Map();
   const name = (v) => {
     if (v && typeof v === 'object') { if (!ids.has(v)) ids.set(v, `obj${ids.size}`); return ids.get(v); }
@@ -46,7 +47,7 @@ async function draw(d, { brand, loaded = [], photo = false } = {}) {
     setTimeout: (f, ms) => { const t = setTimeout(f, ms); t.unref(); return t; },
     Path2D: class { constructor(p) { this.p = p; } },
     Image: class { set src(u) { this.u = u; this.width = 960; this.height = 1200; setTimeout(() => this.onload(), 0); } get src() { return this.u; } },
-    fetch: async () => ({ json: async () => (photo ? { photos: { [d.dest]: 'https://images.pexels.com/p.jpg?w=960&h=1200' }, by: { [d.dest]: 'Jan' } } : { photos: {} }) }),
+    fetch: async () => ({ json: async () => (photos || (photo ? { photos: { [d.dest]: 'https://images.pexels.com/p.jpg?w=960&h=1200' }, by: { [d.dest]: 'Jan' } } : { photos: {} })) }),
     document: {
       documentElement: { dataset: brand ? { brand } : {} },
       fonts: { load: async () => [], check: (f) => loaded.some((n) => f.includes(n)) },
@@ -125,4 +126,37 @@ test('Letsi stahuje Unbounded a Onest místo Sory a Interu; ATLAS stahuje to co 
   };
   assert.deepEqual(asked(), ['800 100px Sora', '700 50px Sora', '800 30px Inter', '700 30px Inter', '600 22px Inter', '700 70px Caveat']);
   assert.deepEqual(asked('letsi'), ['800 100px Letsi', '700 50px Letsi', '800 30px Onest', '700 30px Onest', '600 22px Onest', '700 70px Caveat']);
+});
+
+test('dlouhý cíl na dva řádky: ani první řádek nepřeteče šířku pro cíl (Story 560, příspěvek 380)', async () => {
+  const log = await draw({ ...TRIP, dest: 'Thiruvananthapuram Kerala' }), font = {}, widths = {};
+  for (const l of log) {
+    const f = /^(c\d+)\.font="(\d+) (\d+)px/.exec(l);
+    if (f) font[f[1]] = +f[3];
+    const t = /^(c\d+)\.fillText\("(Thiruvananthapuram|Kerala)"/.exec(l);
+    // šířka jako v napodobeném measureText: znaky × velikost × 0,55
+    if (t) (widths[t[1]] ||= []).push([...t[2]].length * font[t[1]] * 0.55);
+  }
+  const all = Object.values(widths);
+  assert.equal(all.length, 2, 'cíl na Story i příspěvku');
+  assert.ok(all.every((w) => w.length === 2), 'na dva řádky');
+  const [st, po] = all.sort((a, b) => b[0] - a[0]);
+  assert.ok(Math.max(...st) <= 560, `Story: ${st}`);
+  assert.ok(Math.max(...po) <= 380, `příspěvek: ${po}`);
+});
+
+test('fotka z Commons: na kartě s autorem a licencí, bez nich karta bez fotky (podpis „Wikimedia Commons“ licenci nesplní)', async () => {
+  const U = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/F.jpg/960px-F.jpg';
+  const credits = (log) => log.filter((l) => l.includes('.fillText("foto: ')).map((l) => /fillText\(("[^"]*")/.exec(l)[1]);
+  const imgs = (log) => log.filter((l) => /\.drawImage\(obj\d+,/.test(l)).length;
+  const full = await draw(TRIP, { photos: { photos: { Madeira: U }, by: { Madeira: 'Jan Novák' }, lic: { Madeira: 'CC BY-SA 4.0' } } });
+  assert.deepEqual(credits(full), ['"foto: Jan Novák, CC BY-SA 4.0"', '"foto: Jan Novák, CC BY-SA 4.0"']);
+  assert.equal(imgs(full), 2);
+  // chybí autor nebo licence (i starší odpověď bez nich): fotku nedávat, karta se nakreslí bez ní – ne prázdná
+  for (const miss of [{ by: { Madeira: 'Jan Novák' } }, { lic: { Madeira: 'CC BY 4.0' } }, { by: { Madeira: 'Jan' }, lic: { Madeira: '' } }, {}]) {
+    const log = await draw(TRIP, { photos: { photos: { Madeira: U }, ...miss } });
+    assert.deepEqual(credits(log), []);
+    assert.equal(imgs(log), 0);
+    assert.equal(hash(log), hash(await draw(TRIP)));
+  }
 });

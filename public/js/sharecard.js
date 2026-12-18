@@ -139,10 +139,12 @@
       const host = (/^https:\/\/([^/]+)\//.exec(u) || [])[1];
       const sized = SRC[host] ? u.replace(/w=960&h=1200/, `w=${w}&h=${h}`) : u.replace('/960px-', '/1280px-');
       const by = txt(String((j.by || {})[label] || ''), 40), lic = txt(String((j.lic || {})[label] || ''), 24);
+      // Commons: autor a licence (CC BY, CC BY-SA je chtějí u každého použití fotky, i na obrázku ke sdílení) – bez
+      // nich fotku na kartu nedávat, podpis jen „Wikimedia Commons“ licenci nesplní (server je dnes posílá vždy)
+      if (!SRC[host] && !(by && lic)) return null;
       const pic = await img(sized);
       if (SRC[host] === 'Unsplash') unsplashUsed(String((j.dl || {})[label] || '')); // až když fotka na kartu opravdu jde
-      // Commons: autor a licence (CC BY, CC BY-SA je chtějí u každého použití fotky, i na obrázku ke sdílení)
-      return { img: pic, credit: SRC[host] ? `foto: ${by ? by + ' / ' : ''}${SRC[host]}` : `foto: ${by && lic ? `${by}, ${lic}` : 'Wikimedia Commons'}` };
+      return { img: pic, credit: `foto: ${SRC[host] ? `${by ? by + ' / ' : ''}${SRC[host]}` : `${by}, ${lic}`}` };
     } catch (e) {
       return null;
     }
@@ -260,7 +262,9 @@
     x.font = `800 ${kz}px ${T.head}`;
     let lines = wrap(x, d.dest, s.kamMax);
     const last = lines.length - 1;
-    if (x.measureText(lines[last]).width > s.kamMax) fit(x, lines[last], `800 {s}px ${T.head}`, kz, s.kamMax);
+    // zmenšit podle nejširšího řádku – i první může přetéct (dlouhé první slovo, wrap ho nerozdělí)
+    const widest = lines.reduce((a, ln) => (x.measureText(ln).width > x.measureText(a).width ? ln : a));
+    if (x.measureText(widest).width > s.kamMax) fit(x, widest, `800 {s}px ${T.head}`, kz, s.kamMax);
     x.fillStyle = T.ink; x.textAlign = 'right';
     lines.forEach((ln, i) => x.fillText(ln, R, bottom - (last - i) * kz * 0.98));
     const kw = Math.max(...lines.map(ln => x.measureText(ln).width));
