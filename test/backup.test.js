@@ -54,7 +54,7 @@ test('záloha → obnova do prázdného zařízení vrátí cesty, hlídání, d
   assert.deepEqual(plain(inc.home), { from: [BRQ], radius: 200, adults: 2 });
   assert.deepEqual(plain(inc.pretrip), { '1760000000000:2026-11-12:PT': { d: { 'pack:doc-pass': 1 }, at: 5 } });
   const df = B.diff(state(), inc, { watchKey: wk, deps });
-  assert.deepEqual(plain(df), { trips: { add: 1, same: 0, changed: 0 }, watch: { add: 1, same: 0, over: 0 }, visited: { add: 2 }, home: { take: true, differs: false }, dests: { fav: 0, mute: 0, over: 0 }, pins: { add: 0, newer: 0, same: 0, over: 0 }, pretrip: 1, refs: 0, share: 0, own: { add: 0, differs: 0, same: 0, over: 0 } });
+  assert.deepEqual(plain(df), { trips: { add: 1, same: 0, changed: 0 }, budget: 0, watch: { add: 1, same: 0, over: 0 }, visited: { add: 2 }, home: { take: true, differs: false }, dests: { fav: 0, mute: 0, over: 0 }, pins: { add: 0, newer: 0, same: 0, over: 0 }, pretrip: 1, refs: 0, share: 0, own: { add: 0, differs: 0, same: 0, over: 0 } });
   const m = B.merge(state(), inc, { watchKey: wk, deps });
   assert.equal(m.trips.length, 1);
   assert.equal(m.watch.length, 1);
@@ -146,7 +146,53 @@ test('cizí soubory a novější verze: srozumitelná chyba', () => {
   assert.throws(() => B.parse(JSON.stringify({ app: 'atlas', v: 2, data: {} }), deps), /novější verze Letsi/);
   assert.throws(() => B.parse(JSON.stringify({ app: 'atlas', v: 0, data: {} }), deps), /není záloha Letsi/);
   const empty = B.parse(JSON.stringify({ app: 'atlas', v: 1, data: {} }), deps);
-  assert.deepEqual(plain(empty), { at: null, trips: [], watch: [], home: null, visited: [], fav: [], mute: [], pretrip: {}, own: {}, pins: [] });
+  assert.deepEqual(plain(empty), { at: null, trips: [], watch: [], home: null, visited: [], fav: [], mute: [], pretrip: {}, own: {}, pins: [], budget: {} });
+});
+
+test('Můj rozpočet cesty jde se zálohou i 📲 přenosem (dřív se ztratil): Sloučit nepřepíše částku v zařízení, Nahradit ano', () => {
+  const budget = { 'PTLisabon:2026-11-12': { czk: 30000, at: 5 }, 'CNXi’an:2027-04-01': { czk: 45000, at: 6 } };
+  for (const pk of [B.pack, B.packSlim]) assert.deepEqual(plain(B.parse(pk(state({ budget })), deps).budget), budget);
+  const inc = B.parse(B.pack(state({ budget })), deps);
+  const mine = { 'PTLisabon:2026-11-12': { czk: 20000, at: 9 } };
+  assert.equal(B.diff(state({ budget: mine }), inc, { watchKey: wk, deps }).budget, 1, 'přibude jen Xi’an');
+  assert.equal(B.diff(state({ budget }), inc, { watchKey: wk, deps }).budget, 0);
+  assert.deepEqual(plain(B.budgetMerge(mine, inc.budget)), { 'PTLisabon:2026-11-12': { czk: 20000, at: 9 }, 'CNXi’an:2027-04-01': { czk: 45000, at: 6 } });
+  // Nahradit vezme částku ze zálohy, čas zůstane novější (rozpočet nesmí vypadnout jako nejstarší)
+  assert.deepEqual(plain(B.budgetMerge(mine, inc.budget, { replace: true })), { ...budget, 'PTLisabon:2026-11-12': { czk: 30000, at: 9 } });
+  // plné zařízení (20 rozpočtů): zůstane 20 nejnovějších jako v trip.js – novější ze zálohy přibude (a náhled ho
+  // počítá), starší se nevejde; dřív se nevešel žádný
+  const full = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`ATVídeň:2027-01-${String(i + 1).padStart(2, '0')}`, { czk: 1000 + i, at: i + 1 }]));
+  const incNew = B.parse(B.pack(state({ budget: { 'ESMadrid:2027-05-01': { czk: 9000, at: 50 }, 'ESSevilla:2027-05-02': { czk: 9000, at: 0 } } })), deps);
+  const { 'ATVídeň:2027-01-01': oldest, ...rest } = full;
+  assert.deepEqual(plain(B.budgetMerge(full, incNew.budget)), { ...rest, 'ESMadrid:2027-05-01': { czk: 9000, at: 50 } });
+  assert.equal(B.diff(state({ budget: full }), incNew, { watchKey: wk, deps }).budget, 1, 'přibude jen novější Madrid');
+  // rozpočet zařízení nad limit zálohy (#myBudget nemá max) obnova nesmaže
+  const big = { 'USNew York:2027-06-01': { czk: 2e8, at: 7 } };
+  assert.deepEqual(plain(B.budgetMerge(big, inc.budget)), { ...big, ...budget });
+  assert.deepEqual(plain(B.budgetMerge(big, inc.budget, { replace: true })), { ...big, ...budget });
+  // Nahradit na plném zařízení: přepsaná částka nevypadne kvůli staršímu času ze zálohy, nejstarší jiný rozpočet ano
+  const repl = B.parse(B.pack(state({ budget: { 'ATVídeň:2027-01-20': { czk: 7777, at: 1 }, 'ESMadrid:2027-05-01': { czk: 9000, at: 15 } } })), deps).budget;
+  const after = plain(B.budgetMerge(full, repl, { replace: true }));
+  assert.deepEqual(after['ATVídeň:2027-01-20'], { czk: 7777, at: 20 });
+  assert.equal(after['ESMadrid:2027-05-01'].czk, 9000);
+  assert.equal(Object.keys(after).length, 20);
+  assert.equal(after['ATVídeň:2027-01-01'], undefined, 'vypadne nejstarší');
+  // starší záloha bez rozpočtů jde obnovit dál
+  assert.deepEqual(plain(B.parse(JSON.stringify({ app: 'atlas', v: 1, data: { trips: [] } }), deps).budget), {});
+});
+
+test('Můj rozpočet ze zálohy je cizí vstup: jen kladné celé Kč rozumné velikosti, klíč do 80 znaků, nejvýš 20', () => {
+  const bad = { a: { czk: 1.5 }, b: { czk: -5 }, c: { czk: 2e8 }, ['x'.repeat(81)]: { czk: 100 }, 'd\n': { czk: 100 }, e: { czk: '100' }, f: 5, g: [1], ok: { czk: 100, at: 9e15, evil: '<b>' } };
+  const raw = JSON.stringify({ app: 'atlas', v: 1, data: { budget: bad } }).replace('"f":5', '"f":5,"__proto__":{"czk":100}');
+  const b = B.parse(raw, deps).budget;
+  assert.deepEqual(Object.keys(b), ['ok']);
+  assert.equal(b.ok.czk, 100);
+  assert.ok(b.ok.at <= Date.now(), 'čas z budoucnosti se zkrátí na teď');
+  assert.equal(Object.hasOwn(b.ok, 'evil'), false);
+  const many = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`k${i}`, { czk: 100, at: i + 1 }]));
+  const kept = Object.keys(B.parse(JSON.stringify({ app: 'atlas', v: 1, data: { budget: many } }), deps).budget);
+  assert.equal(kept.length, 20);
+  assert.ok(kept.includes('k29') && !kept.includes('k9'), 'nejnovější');
 });
 
 test('formulář hlídání: neznámé klíče jen jako jednoduché hodnoty, lety přes víc měst ověřené', () => {

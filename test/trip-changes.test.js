@@ -395,6 +395,27 @@ test('🧳 vlak na den jiné cesty do stejného cíle a „Radši letět“: roz
   assert.deepEqual([b['ATVídeň:2026-11-03'].czk, b['ATVídeň:2026-11-04'].czk], [25000, 40000]);
 });
 
+test('🧳 Můj rozpočet u cíle s apostrofem (Xi\'an) zůstane po uložení, otevření z Mých cest i obnově (dřív zmizel)', () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const c = load({ localStorage });
+  const t = vie({ step: 'summary', dest: { ...vie().dest, label: "Xi'an" } });
+  render(c, t);
+  c.__els['#myBudget'].value = '25000';
+  c.__els['#myBudget'].oninput();
+  // cesta z Mých cest, ze zálohy či sdílení prošla sanitizeTrip: apostrof je typografický
+  const s = c.window.Trip.sanitizeTrip(plain(t));
+  assert.equal(s.dest.label, 'Xi’an');
+  assert.match(render(c, s), /id="myBudget"[^>]*value="25000"/);
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].budget, '25000', 'v Mých cestách rozpočet, ne cena cesty');
+  // klíč uložený starší verzí (s apostrofem) se najde dál; smazaný rozpočet se z něj nevrátí
+  mem.atlas_budget = JSON.stringify({ "ATXi'an:2026-11-04": { czk: 30000, at: 1 } });
+  assert.match(render(c, s), /id="myBudget"[^>]*value="30000"/);
+  c.__els['#myBudget'].value = '';
+  c.__els['#myBudget'].oninput();
+  assert.deepEqual(JSON.parse(mem.atlas_budget), {});
+});
+
 test('🧳 Shrnutí: „Hotovo – zpět na Moje cesty“ uloží hned (na přání) a ukáže Moje cesty; sdílená „💾 Uložit do Mých cest“', () => {
   const c = load();
   const h = render(c, vie({ step: 'summary' }));

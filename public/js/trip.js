@@ -527,16 +527,22 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // Můj rozpočet cesty (localStorage, jen v tomhle prohlížeči, ne v odkazu na cestu): klíč = cíl a den cesty tam –
   // zůstane i po uložení do plánovače; jen posledních BUDGET_KEEP cest.
   const BUDGET_LS = 'atlas_budget', BUDGET_KEEP = 20;
+  // bez apostrofů a uvozovek: sanitizeTrip je z textů vyhodí nebo změní ' na ’ (cesta po uložení a otevření z Mých cest,
+  // ze zálohy, ze sdílení) – Xi'an i Xi’an musí dát stejný klíč, jinak rozpočet zmizí
+  const budgetNorm = s => String(s).replace(/[<>"'`‘’“”]/g, '').slice(0, 80);
   const budgetKey = t => {
     const out = ovOn(t) ? t.overland.out : t.flight && t.flight.out;
-    return `${(t.dest && (t.dest.cc || '') + (t.dest.label || '')) || ''}:${(out && out.date) || ''}`.slice(0, 80);
+    return budgetNorm(`${(t.dest && (t.dest.cc || '') + (t.dest.label || '')) || ''}:${(out && out.date) || ''}`);
   };
   function budgetStore() {
     try { const s = JSON.parse(localStorage.getItem(BUDGET_LS)); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch (e) { return {}; }
   }
-  const budgetOf = t => { const x = budgetStore()[budgetKey(t)]; return x && x.czk > 0 ? x.czk : 0; };
+  // klíč uložený před sjednocením (s apostrofem) se najde dál
+  const budgetHit = (s, k) => (Object.hasOwn(s, k) ? k : Object.keys(s).find(x => budgetNorm(x) === k));
+  const budgetOf = t => { const s = budgetStore(), h = budgetHit(s, budgetKey(t)), x = h && s[h]; return x && x.czk > 0 ? x.czk : 0; };
   function setBudget(t, czk) {
     const s = budgetStore(), k = budgetKey(t);
+    for (const x of Object.keys(s)) if (x !== k && budgetNorm(x) === k) delete s[x]; // starý klíč s apostrofem nahradí nový
     if (czk > 0) s[k] = { czk: Math.round(czk), at: Date.now() }; else delete s[k];
     for (const x of Object.keys(s).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
     try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* plné nebo zakázané úložiště – rozpočet jen do obnovení stránky */ }
@@ -546,6 +552,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // částka, která v novém klíči už je, i starý klíč zůstanou – můžou to být rozpočty jiné cesty do stejného cíle a dne
   // (sdílená cesta kamaráda, druhá varianta); dřív je stěhování přepsalo a smazalo
   const carryBudget = (key, czk, t) => { if (czk > 0 && budgetKey(t) !== key && !budgetOf(t)) setBudget(t, czk); };
+  // rozpočty ze zálohy a 📲 přenosu (backup.js je pročistí a sloučí) – false = plné nebo zakázané úložiště
+  function putBudgets(s) {
+    try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); return true; } catch (e) { return false; }
+  }
   /* ---------- doprava po úsecích trasy: autem, nebo vlakem / busem (auto jen na část trasy) ---------- */
   const legEnd = b => (b ? b.id : '');
   /**
@@ -5197,5 +5207,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     // vlastní položky a aktivity ze Shrnutí → „Sbaleno“ v Mých cestách (pretrip.js patch)
     autoSoon,
     // hlavička jako pruh, „Uloženo ✓“ a tlačítko Hotovo ve Shrnutí (testy)
-    miniHead, savedTxt, sumSaveLbl };
+    miniHead, savedTxt, sumSaveLbl,
+    // Můj rozpočet cesty v záloze a 📲 přenosu (backup.js)
+    budgets: budgetStore, putBudgets };
 })();
