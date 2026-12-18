@@ -1265,4 +1265,8 @@ test('„praha londyn 2 dospělí a dítě“: dvě místa bez z/do ve větě s 
   // rychlý náhled bez geokódování nedělí: „Kutná Hora“ v něm není, a ne Kutaisi → Černá Hora
   assert.deepEqual((await run('kutna hora v breznu', false)).slice(0, 3), [[], [], ['kutna hora']]);
   assert.deepEqual((await run('praha londyn 2 dospeli a dite', false)).slice(0, 3), [[], [], ['praha londyn']]);
+  // letiště z víc slov, které server zná, není odkud → kam (dřív Londýn → Londýn-Stansted, Paříž → Paříž-Orly)
+  for (const q of ['londyn stansted v breznu', 'pariz orly v breznu', 'london stansted 2 dospeli']) assert.notDeepEqual((await run(q)).slice(0, 2), [['Londýn'], ['Londýn-Stansted']], q);
+  assert.deepEqual((await run('londyn stansted v breznu')).slice(0, 2), [[], []]);
+  assert.deepEqual((await run('pariz orly v breznu')).slice(0, 2), [[], []]);
 });
