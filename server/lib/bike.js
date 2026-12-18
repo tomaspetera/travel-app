@@ -136,10 +136,12 @@ export function mapyUrl(start, geometry, kind, end = start) {
   if (wp.length) qs.set('waypoints', wp.map(ll).join(';'));
   return `https://mapy.com/fnc/v1/route?${qs}`;
 }
-export function googleUrl(start, geometry, travelmode = 'bicycling', end = start) {
+// n = počet průjezdních bodů (Google jich v prohlížeči bere nejvýš 9); u trasy tam a zpět lichý, ať je prostřední bod
+// v půlce délky – na cíli (sudý počet by se otočil před ním, jako Mapy.com se 13 body).
+export function googleUrl(start, geometry, travelmode = 'bicycling', end = start, n = 8) {
   const latlon = (p) => `${p[1].toFixed(5)},${p[0].toFixed(5)}`;
   const qs = new URLSearchParams({ api: '1', origin: latlon(start), destination: latlon(end), travelmode });
-  const wp = samplePoints(geometry, 8);
+  const wp = samplePoints(geometry, n);
   if (wp.length) qs.set('waypoints', wp.map(latlon).join('|'));
   return `https://www.google.com/maps/dir/?${qs}`;
 }

@@ -186,6 +186,10 @@ test('celý plán Krkonoše 3 dny z Pece pod Sněžkou (přílet 10:00, odjezd 1
   assert.ok(sn.hike.geometry.length <= 160);
   assert.match(sn.hike.mapyUrl, /^https:\/\/mapy\.com\/fnc\/v1\/route\?mapset=outdoor&start=15\.73330%2C50\.69170&end=15\.73330%2C50\.69170&routeType=foot_hiking&waypoints=/);
   assert.match(sn.hike.googleUrl, /travelmode=walking/);
+  // tam a zpět: obě mapy vedou až na vrchol (Google s 8 body se otočil ~0,5 km pod Sněžkou)
+  const wpNear = (url, sep, ll) => Math.min(...new URL(url).searchParams.get('waypoints').split(sep).map((x) => { const [a, b] = x.split(',').map(Number); return dist(sn.hike.goal, ll ? { lat: a, lon: b } : { lat: b, lon: a }); }));
+  assert.ok(wpNear(sn.hike.googleUrl, '|', true) < 0.15, `Google: ${wpNear(sn.hike.googleUrl, '|', true)} km od cíle`);
+  assert.ok(wpNear(sn.hike.mapyUrl, ';', false) < 0.15, `Mapy.com: ${wpNear(sn.hike.mapyUrl, ';', false)} km od cíle`);
   // položka pro plánovač cesty (shrnutí, kalendář, Dnes na cestě)
   assert.deepEqual(sn.items, [{ id: 'Q617511', name: '🥾 Sněžka – z: Pec pod Sněžkou', lat: 50.73611, lon: 15.74028, category: 'nature', visitMin: 403, note: '13,9 km, ↗ 934 m, ~6 h 43 min chůze' }]);
   const names = r.days.map((d) => d.hike.goal.name);
