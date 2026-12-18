@@ -9,9 +9,10 @@
   const PER_SESSION = 20;
   const EXT_RE = /(?:chrome|moz|safari(?:-web)?|ms-browser|edge)-extension:\/\/|webkit-masked-url:|^resource:\/\//i;
 
-  /** Adresa bez ?query a #hash; skript ATLASu jen jako cesta (js/app.js), ne celá adresa. */
+  /** Adresa bez ?query a #hash (celých, i s dvojtečkou uvnitř), jen koncové :řádek:sloupec zůstane; skript ATLASu
+      jen jako cesta (js/app.js), ne celá adresa. Kopie stripUrl v server/lib/clienterr.js – měnit obě. */
   function cleanUrl(s, origin) {
-    let out = String(s || '').replace(/([a-z][a-z0-9+.-]*:\/\/[^\s?#]*|\/[^\s?#]*)[?#][^\s:]*/gi, '$1');
+    let out = String(s || '').replace(/([a-z][a-z0-9+.-]*:\/\/[^\s?#]*|\/[^\s?#]*)[?#][^\s)]*?((?::\d+){0,2})(?![^\s)])/gi, '$1$2');
     if (origin) out = out.split(origin + '/').join('');
     return out;
   }
