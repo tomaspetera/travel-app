@@ -69,8 +69,9 @@ test('Shrnutí: pod Průběhem cesty věta o kartě Dnes na cestě – ne u prob
   const h = sum(lisbon());
   const tl = /<div class="card step-card sum-tl"><h3>[^]*?<\/h3>([^]*?)<\/div><div class="sum-side">/.exec(h);
   assert.ok(tl, 'karta Průběh cesty');
-  assert.ok(tl[1].endsWith(`<p class="faint sum-now">${NOW_HTML}</p>`), tl[1].slice(-300));
-  assert.equal((h.match(/sum-now/g) || []).length, 1);
+  // před cestou s tlačítkem náhledu karty (test/nahled-dnes-na-ceste.test.js)
+  assert.ok(tl[1].endsWith(`<p class="faint sum-now">${NOW_HTML} <button type="button" class="linkbtn" id="sumNowBtn" aria-expanded="false" aria-controls="sumNowBox">Ukázat náhled</button></p><div class="sum-nowbox" id="sumNowBox" hidden></div>`), tl[1].slice(-400));
+  assert.equal((h.match(/sum-now\b/g) || []).length, 1);
   // proběhlá cesta na Přehled nepřijde; sdílená až po „Uložit do Mých cest“
   for (const t of [lisbon({}, -30, -25), lisbon({ shared: { on: '2026-10-01' } })]) {
     const x = sum(t);

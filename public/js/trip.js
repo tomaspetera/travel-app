@@ -28,7 +28,8 @@
   // nevěděli a na program dne se ptali chatbota; upozornění Letsi neposílá, tak je neslibuje. Web Přehled v nabídce nemá –
   // jmenuje úvodní stránku (jako „Let“ v úvodu Cest; celá věta dvakrát, desktop-web.css .rh-app)
   const NOW_TXT = 'Od 2 dnů před odjezdem ti nahoře na Přehledu ukážu, co tě ten den čeká – i bez signálu.';
-  const NOW_HTML = `<span class="rh-app">${NOW_TXT}</span><span class="web-only rh-web" hidden>${NOW_TXT.replace('na Přehledu', 'na úvodní stránce')}</span>`;
+  const rhHtml = s => `<span class="rh-app">${s}</span><span class="web-only rh-web" hidden>${s.replace('na Přehledu', 'na úvodní stránce')}</span>`;
+  const NOW_HTML = rhHtml(NOW_TXT);
   // Chybová odpověď API bez vlastního textu serveru (502–504 z Renderu jako HTML při probouzení nebo přetížení) česky
   // (Pwa.statusMsg), ne „HTTP 503“ ani anglické „Unexpected token“
   const apiErr = (r, j) => new Error((j && j.error) || (r.ok ? 'Server poslal neúplnou odpověď – zkus to znovu.'
@@ -4129,8 +4130,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     const past = Boolean(pastHtml(t)), onTrip = !past && !t.shared && outLeg(t).date < fmtYMD(new Date());
     // Průběh cesty první (dřív poslední karta pod cenou, rezervacemi a „Před cestou“) – Shrnutí je hlavně plán po dnech;
     // na počítači byl vlevo nahoře už dřív (desktop-trip.css order:-1). Pod ním věta o kartě Dnes na cestě – ne u proběhlé
-    // a u cizí sdílené (na Přehled přijde až uložená)
-    const tlCard = `<div class="card step-card sum-tl"><h3>${ikona('kalendar')} Průběh cesty</h3>${tlHtml(tl)}${past || t.shared ? '' : `<p class="faint sum-now">${NOW_HTML}</p>`}</div>`;
+    // a u cizí sdílené (na Přehled přijde až uložená); do dne před odjezdem s náhledem karty – od dne odjezdu je skutečná
+    // karta na Přehledu a náhled zamrzlý o půlnoci by už neplatil (odpočet k letu, který odletěl)
+    const prev = outLeg(t).date <= fmtYMD(new Date()) ? ['', ''] : [' <button type="button" class="linkbtn" id="sumNowBtn" aria-expanded="false" aria-controls="sumNowBox">Ukázat náhled</button>', '<div class="sum-nowbox" id="sumNowBox" hidden></div>'];
+    const tlCard = `<div class="card step-card sum-tl"><h3>${ikona('kalendar')} Průběh cesty</h3>${tlHtml(tl)}${past || t.shared ? '' : `<p class="faint sum-now">${NOW_HTML}${prev[0]}</p>${prev[1]}`}</div>`;
     // sum-side: na počítači cena, rezervace a tlačítka vpravo vedle průběhu cesty (na telefonu bez vlivu – display:contents)
     host.innerHTML = `${autoNoteHtml(t, 'summary')}${tlCard}<div class="sum-side"><div class="sum-grid">
       <div class="card step-card"><h3>Cena cesty</h3>
@@ -4169,6 +4172,21 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
 `;
     // zkrácený průběh (jen telefon, CSS) → celý; řádek ubytování bez ceny / nevybraného → krok Ubytování (první místo bez něj)
     sumPartnersInto(t, { past, overland: Boolean(ov) });
+    // náhled karty Dnes na cestě (app.js nowPreview) ze záznamu v Mých cestách jako skutečná karta; ten se ukládá sám
+    // (autoSave do 1,2 s) – klepnutí dřív ho uloží hned. Fokus zůstane na tlačítku, náhled je hned za ním.
+    const nb = $('#sumNowBtn');
+    if (nb) nb.onclick = () => {
+      const box = $('#sumNowBox'), open = box.hidden;
+      if (open) {
+        if (autoT || !entryOf(t)) autoSave();
+        const h = entryOf(t) ? nowPreview(entryOf(t)) : '';
+        if (!h) return toast('Náhled teď nejde ukázat', 'err');
+        box.innerHTML = `<p class="faint sum-now">${rhHtml('<b>Náhled</b> – takhle to uvidíš na Přehledu na začátku 1. dne cesty')}</p>${h}`;
+      }
+      box.hidden = !open;
+      nb.setAttribute('aria-expanded', String(open));
+      nb.textContent = open ? 'Skrýt náhled' : 'Ukázat náhled';
+    };
     const ta = $('#tlAll'); if (ta) ta.onclick = () => { const w = $('#sumTl'); if (w && w.classList) w.classList.remove('tl-cut'); if (ta.remove) ta.remove(); };
     $$('[data-goto]', host).forEach(b => b.onclick = () => { deep('trip_gap'); if (multi) stayIdx = Math.max(0, r.bases.findIndex(x => !x.stay || noPricePick(x.stay))); setStep(b.dataset.goto); });
     // odškrtnutá (i zase zrušená) letenka: „↻ Ověř cenu“ u ceny letenek zmizí (vrátí se) hned

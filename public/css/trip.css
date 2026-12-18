@@ -736,7 +736,7 @@ table.cost tr.entry-tot td{font-weight:800;border-bottom:none}
 .sum-print{display:none}
 @media print{
   #view-trip .btn,#view-trip button,#view-trip .trip-next,#view-trip .trip-aside,#view-trip .mt-back,#view-trip .sum-acts,#view-trip .sum-support,
-  #view-trip .sum-go,#view-trip .sum-now,#view-trip .ad-tag,#view-trip .bud-in,#view-trip #budgetOut>.faint,#view-trip input:not([type=checkbox]){display:none !important}
+  #view-trip .sum-go,#view-trip .sum-now,#view-trip .sum-nowbox,#view-trip .ad-tag,#view-trip .bud-in,#view-trip #budgetOut>.faint,#view-trip input:not([type=checkbox]){display:none !important}
   .sum-print{display:block;font-size:12px;margin-top:6px}
   /* tmavý režim (color-scheme:dark): zaškrtávátka „Co zarezervovat“ by se vytiskla jako plné černé čtverce – vypadají odškrtnutá */
   #view-trip{color-scheme:light}
@@ -762,6 +762,11 @@ table.cost tr.entry-tot td{font-weight:800;border-bottom:none}
 .sum-new .linkbtn{font-size:13.5px}
 /* pod Průběhem cesty věta o kartě Dnes na cestě (trip.js NOW_TXT) – na papír nepatří */
 .sum-now{margin:10px 0 0;font-size:12.5px;line-height:1.4}
+/* „Ukázat náhled“ jako odkaz ve větě, cíl prstu aspoň 24 px; náhled karty (app.js nowPreview) čárkovaně, ať se nesplete
+   se skutečnou kartou, tlačítka v něm neaktivní */
+p.sum-now>.linkbtn{font-size:inherit;padding:4px 0}
+.sum-nowbox .now-card{margin:6px 0 0;border-style:dashed}
+.sum-nowbox button:disabled{opacity:.5;cursor:default}
 /* den v okně cesty bez aktivit (app.js openTrip): jen řádek s „+ přidat“, pole až po klepnutí */
 .day-block.bare{padding:10px 14px}
 .day-block.bare h4{margin-bottom:0}
