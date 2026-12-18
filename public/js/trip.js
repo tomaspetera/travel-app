@@ -2321,7 +2321,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // Jen vlastní let (Letenku už mám) – nalezený let je vždy budoucí, jeho termín zůstane, jak je.
   const stayFrom = (t, { checkin, checkout }, today = fmtYMD(new Date())) => (!t.flight.own ? { checkin, checkout }
     : checkout <= today ? null : checkin < today ? { checkin: today, checkout, from: true } : { checkin, checkout });
-  const stayKeyOf = t => { const { checkin, checkout } = stayDates(t); return `${t.dest.label}|${checkin}|${checkout}|${t.adults}${kidsN(t) ? `+${+t.children || 0}+${+t.infants || 0}` : ''}`; };
+  // s posunutým příjezdem (from) – po půlnoci jiný klíč, ať se nevezme odpověď s nocí, která už uběhla (jako baseStayQuery)
+  const stayKeyOf = t => { const { checkin, checkout } = stayFrom(t, stayDates(t)) || stayDates(t); return `${t.dest.label}|${checkin}|${checkout}|${t.adults}${kidsN(t) ? `+${+t.children || 0}+${+t.infants || 0}` : ''}`; };
   /** Dotaz na nabídky ubytování jednoho místa celý pobyt (krok Ubytování i ⚡ Poskládej): parametry pro api/stays a klíč. */
   function singleStayQuery(t) {
     const d = stayFrom(t, stayDates(t));
@@ -2952,7 +2953,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       : d.osmFallback ? `<div class="note info st-src" style="margin-bottom:10px">ℹ️ <div><b>${d.providers.some(p => p.id === 'xotelo') ? 'TripAdvisor tu ceny nemá' : 'Ceny hotelů tu nemám'}</b> – ${priceSrc ? `v místě jsou tato ubytování (${osmSrc}). Cenu ověř u partnera a zadej ji níže.`
         : `cenu na tvoje dny ukáže hledání u partnerů. Pod ním jsou ubytování v místě (${osmSrc}) – až si vybereš, zadej cenu níže.`}</div></div>` : '';
     // stupnice filtru podle zdroje: TripAdvisor 0–5 (3,5+ / 4+ / 4,5+ = 7+ / 8+ / 9+ na stupnici 0–10); bez hodnocení (OSM) bez filtru
-    const five = main.length > 0 && main.every(h => h.rating5 != null), rated = main.some(h => h.rating != null);
+    // podle hotelů s hodnocením – nový hotel z TripAdvisoru bez recenzí (rating i rating5 null) stupnici nemění
+    const rated = main.some(h => h.rating != null), five = rated && main.every(h => h.rating == null || h.rating5 != null);
     // ubytování v místě bez ceny: nejdřív 3, zbytek na požádání (jen pro tohle místo a termín)
     const osmLim = stayView.osm === d.key ? inTown.length : 3;
     const townHtml = inTown.length ? `<div class="st-town"><h4>V místě${base ? ` – ${esc(base)}` : ''} (bez ceny)</h4><div class="faint" style="font-size:12px;margin-bottom:8px">Ubytování: ${osmSrc}. Cenu a volno ověř u partnera a zadej ji níže.</div>
