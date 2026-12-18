@@ -1241,3 +1241,32 @@ test('výplň bez místa: „cena“, „destinace“, „city break“, „na l
   assert.deepEqual([P('na jeden týden').to, P('na jeden týden').patch.len], [[], 'week']);
   assert.deepEqual([P('v týdnu od 7. 12.').to, P('v týdnu od 7. 12.').patch.xOut], [[], '2026-12-07']);
 });
+
+test('„praha londyn 2 dospělí a dítě“: dvě místa bez z/do ve větě s lidmi nebo termínem → odkud a kam (flights.js smartResolve)', async () => {
+  // skutečné smartResolve … smartSplit z flights.js, místa z vlastních dat serveru (api/places bez geokódování)
+  const { suggest } = await import('../server/lib/places.js');
+  const F = readFileSync(new URL('../public/js/flights.js', import.meta.url), 'utf8');
+  const code = F.match(/^ {2}function placeCtx\([\s\S]*?^ {2}async function smartSplit\([\s\S]*?^ {2}\}$/m)[0] + '\nglobalThis.T = { smartResolve, smartOpts };';
+  // vlastní data (remote=0) ze serveru, geokódování nic nenajde (skutečné neznámé místo)
+  const fetch = async (url) => { const u = new URL(url, 'http://x/'); const local = u.searchParams.get('remote') === '0'; return { ok: true, json: async () => ({ items: local ? await suggest(u.searchParams.get('q'), { remote: false }) : [] }) }; };
+  const ctx = { Smart, SearchHelp: H, PRESETS: presets, health: null, today: () => '2026-12-18', enc: encodeURIComponent, httpErr: async () => new Error('http'), fetch, URL };
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx);
+  const run = async (q, geo = true) => {
+    const hit = { sm: Smart.parse(q, ctx.T.smartOpts()), to: [], from: [], miss: [] };
+    await ctx.T.smartResolve(hit, '', undefined, geo);
+    return JSON.parse(JSON.stringify([hit.from.map((x) => x.label), hit.to.map((x) => x.label), hit.miss, hit.sm.patch.adults ?? null]));
+  };
+  assert.deepEqual(await run('praha londyn 2 dospeli a dite'), [['Praha'], ['Londýn'], [], 2]);
+  assert.deepEqual((await run('praha barcelona 12.3.-19.3.')).slice(0, 3), [['Praha'], ['Barcelona'], []]);
+  // jedno místo z víc slov se nedělí, z/do ve větě platí jako dřív
+  assert.deepEqual((await run('z prahy do londyna 2 dospeli')).slice(0, 3), [['Praha'], ['Londýn'], []]);
+  assert.deepEqual((await run('do rima v breznu')).slice(0, 3), [[], ['Řím'], []]);
+  // rychlý náhled bez geokódování nedělí: „Kutná Hora“ v něm není, a ne Kutaisi → Černá Hora
+  assert.deepEqual((await run('kutna hora v breznu', false)).slice(0, 3), [[], [], ['kutna hora']]);
+  assert.deepEqual((await run('praha londyn 2 dospeli a dite', false)).slice(0, 3), [[], [], ['praha londyn']]);
+  // letiště z víc slov, které server zná, není odkud → kam (dřív Londýn → Londýn-Stansted, Paříž → Paříž-Orly)
+  for (const q of ['londyn stansted v breznu', 'pariz orly v breznu', 'london stansted 2 dospeli']) assert.notDeepEqual((await run(q)).slice(0, 2), [['Londýn'], ['Londýn-Stansted']], q);
+  assert.deepEqual((await run('londyn stansted v breznu')).slice(0, 2), [[], []]);
+  assert.deepEqual((await run('pariz orly v breznu')).slice(0, 2), [[], []]);
+});
