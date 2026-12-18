@@ -171,6 +171,64 @@ test('traces(): jen kroky bez ID a dne, období 7–30 dní, 30 dní jedním dot
   assert.equal(calls.length, 2);
 });
 
+test('traces(): čtení, které předběhl flush() s odvoláním, se do mezipaměti neuloží', async () => {
+  // dřív se uložilo i čtení, během kterého flush() návštěvu smazal – odvolaná byla v Cestách návštěv ještě 10 minut
+  const mem = memoryTraces();
+  let gate = null;
+  const store = { ...mem, read: async (keys) => { const r = await mem.read(keys); if (gate) await gate; return r; } };
+  const t = makeTraces(store, { now: () => T0 });
+  t.add(cleanTrace({ id: ID, s: [[0, 'view_flights']] }));
+  await t.flush();
+  let open;
+  gate = new Promise((r) => { open = r; });
+  const slow = t.traces(7);
+  await new Promise((r) => setImmediate(r));
+  t.add(cleanTrace({ id: ID, del: 1 }));
+  await t.flush();
+  open();
+  gate = null;
+  assert.equal((await slow).visits.length, 1, 'čtení z doby před smazáním');
+  assert.equal((await t.traces(7)).visits.length, 0, 'další čtení už bez odvolané návštěvy');
+});
+
+test('traces(): čtení, které předběhl zápis nové dávky, se do mezipaměti neuloží – nová návštěva nechybí 10 minut', async () => {
+  const mem = memoryTraces();
+  let gate = null;
+  const store = { ...mem, read: async (keys) => { const r = await mem.read(keys); if (gate) await gate; return r; } };
+  const t = makeTraces(store, { now: () => T0 });
+  t.add(cleanTrace({ id: ID, s: [[0, 'view_flights']] }));
+  await t.flush();
+  let open;
+  gate = new Promise((r) => { open = r; });
+  const slow = t.traces(7);
+  await new Promise((r) => setImmediate(r));
+  t.add(cleanTrace({ id: 'ef56ab78', s: [[0, 'app_open']] }));
+  await t.flush();
+  open();
+  gate = null;
+  assert.equal((await slow).visits.length, 1, 'čtení z doby před zápisem');
+  assert.equal((await t.traces(7)).visits.length, 2, 'další čtení už s novou návštěvou');
+});
+
+test('traces(): odvolaná návštěva zmizí hned, ne až po flush(), a mezipaměť se zahodí i po chybě mazání', async () => {
+  const mem = memoryTraces();
+  const t = makeTraces(mem, { now: () => T0 });
+  t.add(cleanTrace({ id: ID, s: [[0, 'view_flights']] }));
+  await t.flush();
+  assert.equal((await t.traces(7)).visits.length, 1);
+  t.add(cleanTrace({ id: ID, del: 1 }));
+  assert.equal((await t.traces(7)).visits.length, 0, 'čeká na smazání, ale už se neukazuje');
+  // Upstash HDEL provede, odpověď se ztratí (výjimka): mezipaměť nesmí dál držet smazanou návštěvu
+  const mem2 = memoryTraces();
+  const t2 = makeTraces({ ...mem2, del: async (g) => { await mem2.del(g); throw new Error('timeout'); } }, { now: () => T0 });
+  t2.add(cleanTrace({ id: ID, s: [[0, 'view_flights']] }));
+  await t2.flush();
+  assert.equal((await t2.traces(7)).visits.length, 1);
+  t2.add(cleanTrace({ id: ID, del: 1 }));
+  await t2.flush();
+  assert.equal((await t2.traces(7)).visits.length, 0);
+});
+
 test('POST /api/trace: 204 vždy (i zahozený záznam), jen POST, tělo nad 4 KB 413, 30 za 10 minut z adresy', async () => {
   const post = (body, ip = '203.0.113.50') => fetch(`${base}/api/trace`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip }, body });
   assert.equal((await post(JSON.stringify({ id: ID, s: [[0, 'app_open']] }))).status, 204);
