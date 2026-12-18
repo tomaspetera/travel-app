@@ -1589,6 +1589,9 @@
       const bad = mlProblem(f.legs);
       if (bad) { toast(bad.msg, 'err'); bad.el.focus(); return; }
     } else if (f.dateMode !== 'exact' && f.dTo < f.dFrom) { toast('Konec rozsahu je před začátkem', 'err'); $('#whenBtn').focus(); return; }
+    // celý termín minul (aplikace zůstala otevřená přes jeho konec – třeba dva dny prodlouženého víkendu): server by
+    // rozsah potichu zkrátil na dnešek (dates.js clampRange) a Kdy by dál ukazovalo starý termín
+    else if (f.dateMode !== 'exact' && f.dTo < today()) { toast('Termín už minul – vyber nový', 'err'); $('#whenBtn').focus(); return; }
     // server hledá nejvýš 360 dní dopředu (dates.js clampRange) – delší rozsah by potichu zkrátil a hlavička by ukázala
     // „26.11.–11.11.“ (359: server v UTC má po půlnoci našeho času ještě včerejšek)
     else if (f.dateMode !== 'exact' && f.dTo > addDays(today(), 359)) { toast('Konec rozsahu je příliš daleko (nejvýš rok dopředu)', 'err'); $('#whenBtn').focus(); return; }
