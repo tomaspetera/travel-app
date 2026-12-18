@@ -212,7 +212,7 @@
     const dirHtml = (which, date) => `<div class="gp-dir" data-gdir="${which}"><div class="gp-dh"><b>${which === 'out' ? 'Tam' : 'Zpět'}</b>
       <input type="date" class="input gp-date" value="${esc(date || '')}" min="${today}" aria-label="Datum ${which === 'out' ? 'tam' : 'zpět'}"></div><div class="gp-body"><div class="loading-row"><span class="spin dark"></span> Hledám spoje…</div></div></div>`;
     host.innerHTML = `<div class="gnd-panel">${dirHtml('out', opts.date)}${opts.back ? `<div class="gp-backbtn"><button type="button" class="btn sm" data-gback>↩ Ukázat i spoje zpět (${esc(dm(opts.back))})</button></div>` : ''}<div class="gp-links"></div>
-      <div class="faint gp-note">Odhad = přibližná doba a cena: běžně = co typicky zaplatíš, když musíš jet určitý den, od = nejnižší nalezená cena. RegioJet ukazuje skutečné spoje a ceny (načtené na tvůj pokyn), FlixBus, IDOS a Google Mapy jsou jen odkazy – ceny tam ověř.</div></div>`;
+      <div class="faint gp-note">Odhad = přibližná doba a cena: běžně = co typicky zaplatíš, když musíš jet určitý den, od = nejnižší nalezená cena. RegioJet, FlixBus, IDOS a Google Mapy jsou odkazy – spoje a ceny ověř tam.</div></div>`;
     const fill = async (which, date) => {
       const box = host.querySelector(`[data-gdir="${which}"] .gp-body`);
       if (!box) return;

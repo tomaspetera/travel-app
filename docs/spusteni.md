@@ -89,6 +89,11 @@ služba nevypne) – sledovat Render → Usage.
 - [ ] **RegioJet – přihláška do partnerského programu** (majitel): e-mail na partners@regiojet.cz (Letsi, letsi.cz,
       chceme nabízet spoje a jízdenky RegioJetu za provizi přes jejich API). Napojení podle RegioJetu trvá asi 3–4 týdny.
       Po smlouvě Claude napojí oficiální API a na Renderu se nastaví `REGIOJET_LIVE=1`.
+- [ ] **LiteAPI – před ostrým klíčem** (tak to Letsi popsalo v dotazu na podporu LiteAPI, prosinec 2026): cena hotelu
+      = vyšší z `offerRetailRate` a `suggestedSellingPrice` (`cheapestRate()` v `server/providers/stays/liteapi.js`
+      dnes bere jen `offerRetailRate`) a odkaz na white-label podle odpovědi LiteAPI (s `offerId` z `/hotels/rates`,
+      `whiteLabelUrl()`), obojí s testem. Dokud to kód nedělá, ostrý `LITEAPI_KEY` ani `LITEAPI_WHITELABEL` nenastavovat
+      – dnešní kód by s nimi ceny hned zapnul (`liteapiLive()`).
 - Zkouška nanečisto odpadla – čistý režim je zapnutý naostro od 30. 11. 2026.
 
 ## Den D (30. 11. 2026)

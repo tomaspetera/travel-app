@@ -2243,7 +2243,7 @@
         : `zpět jen na letiště, kde auto stojí; autem jen tam = odvoz – ${fuel} tam i zpět, bez parkování`})`;
     }
     const own = (res.origins || []).filter(o => o.ground && o.ground.own).map(o => o.iata);
-    return `doprava ${where} veřejnou dopravou je odhad (jízdenka vlak/bus do města letiště za běžnou cenu podle vzdálenosti a živých cen RegioJetu + MHD nebo vlak na letiště, případně přímý bus až na letiště s příplatkem za mezinárodní spoj${q.kmRate === 0.5 ? '; poloviční jízdné' : q.kmRate !== 1 ? `; odhad jízdného × ${String(q.kmRate).replace('.', ',')}` : ''}${own.length ? `; ${own.join(', ')} – vlastní cena z ✏️ Uprav cenu u letišť${q.kmRate !== 1 ? ', bez násobku' : ''}` : ''})`;
+    return `doprava ${where} veřejnou dopravou je odhad (jízdenka vlak/bus do města letiště za běžnou cenu podle vzdálenosti a cen dopravců změřených v říjnu 2026 + MHD nebo vlak na letiště, případně přímý bus až na letiště s příplatkem za mezinárodní spoj${q.kmRate === 0.5 ? '; poloviční jízdné' : q.kmRate !== 1 ? `; odhad jízdného × ${String(q.kmRate).replace('.', ',')}` : ''}${own.length ? `; ${own.join(', ')} – vlastní cena z ✏️ Uprav cenu u letišť${q.kmRate !== 1 ? ', bez násobku' : ''}` : ''})`;
   }
   /* ---------- cesta z letiště do města (server/lib/arrival.js; tabulka ověřená 10/2026, jinde odhad) ---------- */
   /** Štítky u nabídky – „🚌 z letiště BVA do Paříže 17,90 € (~440 Kč) · 1 h 15“, drahé nebo dlouhé varovně. */
@@ -3500,7 +3500,8 @@
     if (!x) return '';
     const ret = res.query.trip === 'return', hidden = groundHidden(res);
     const c = bannerCmp(res, hidden), t = c.t;
-    const src = `${x.regiojet ? 'RegioJet – živé ceny po kliknutí' : 'RegioJet tu nejezdí'}${x.flixbus ? ' · FlixBus – jen odkaz' : ''} · IDOS a Google Mapy – odkazy`;
+    // „živé ceny“ jen se zapnutými živými spoji (/api/health) – bez smlouvy s RegioJetem je to jen odkaz
+    const src = `${x.regiojet ? (provOn(health, 'regiojet') ? 'RegioJet – živé ceny po kliknutí' : 'RegioJet – jen odkaz') : 'RegioJet tu nejezdí'}${x.flixbus ? ' · FlixBus – jen odkaz' : ''} · IDOS a Google Mapy – odkazy`;
     if (!c.worth && t) {
       return `<div class="gnd-line">${ikona('vlak')} <div>Vlakem/busem ${esc(x.from)} → ${esc(x.to)} ~${esc(Ground.hm(x.min))} · ${ret ? 'tam i zpět ' : ''}${esc(Ground.priceTxt(x, ret ? 2 : 1))} – odhad, letadlo tu vychází lépe. <button type="button" class="linkbtn" data-gshow="1">Spoje a odkazy</button></div></div><div id="gndPanel"></div>`;
     }
