@@ -92,8 +92,9 @@
   // tiše zahodilo). Rozpočty zařízení se nečistí: #myBudget nemá horní mez a částku nad limit zálohy by obnova smazala.
   function budgetMerge(mine, inc, { replace = false } = {}) {
     const o = obj(mine) ? { ...mine } : {};
-    for (const [k, x] of Object.entries(cleanBudget(inc))) if (replace || !Object.hasOwn(o, k)) o[k] = x;
     const at = k => (obj(o[k]) && fin(o[k].at) ? o[k].at : 0);
+    // Nahradit přepíše částku, ale ne stáří: starší čas ze zálohy by přepsaný rozpočet u plného zařízení vyřadil úplně
+    for (const [k, x] of Object.entries(cleanBudget(inc))) if (!Object.hasOwn(o, k)) o[k] = x; else if (replace) o[k] = { ...x, at: Math.max(at(k), x.at) };
     return Object.fromEntries(Object.keys(o).sort((a, b) => at(b) - at(a)).slice(0, BUDGET_MAX).map(k => [k, o[k]]));
   }
   // kolik rozpočtů ze zálohy po sloučení opravdu přibude (u plného zařízení jen ty novější)

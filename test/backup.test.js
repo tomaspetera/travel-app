@@ -157,7 +157,8 @@ test('Můj rozpočet cesty jde se zálohou i 📲 přenosem (dřív se ztratil):
   assert.equal(B.diff(state({ budget: mine }), inc, { watchKey: wk, deps }).budget, 1, 'přibude jen Xi’an');
   assert.equal(B.diff(state({ budget }), inc, { watchKey: wk, deps }).budget, 0);
   assert.deepEqual(plain(B.budgetMerge(mine, inc.budget)), { 'PTLisabon:2026-11-12': { czk: 20000, at: 9 }, 'CNXi’an:2027-04-01': { czk: 45000, at: 6 } });
-  assert.deepEqual(plain(B.budgetMerge(mine, inc.budget, { replace: true })), budget);
+  // Nahradit vezme částku ze zálohy, čas zůstane novější (rozpočet nesmí vypadnout jako nejstarší)
+  assert.deepEqual(plain(B.budgetMerge(mine, inc.budget, { replace: true })), { ...budget, 'PTLisabon:2026-11-12': { czk: 30000, at: 9 } });
   // plné zařízení (20 rozpočtů): zůstane 20 nejnovějších jako v trip.js – novější ze zálohy přibude (a náhled ho
   // počítá), starší se nevejde; dřív se nevešel žádný
   const full = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`ATVídeň:2027-01-${String(i + 1).padStart(2, '0')}`, { czk: 1000 + i, at: i + 1 }]));
@@ -169,6 +170,13 @@ test('Můj rozpočet cesty jde se zálohou i 📲 přenosem (dřív se ztratil):
   const big = { 'USNew York:2027-06-01': { czk: 2e8, at: 7 } };
   assert.deepEqual(plain(B.budgetMerge(big, inc.budget)), { ...big, ...budget });
   assert.deepEqual(plain(B.budgetMerge(big, inc.budget, { replace: true })), { ...big, ...budget });
+  // Nahradit na plném zařízení: přepsaná částka nevypadne kvůli staršímu času ze zálohy, nejstarší jiný rozpočet ano
+  const repl = B.parse(B.pack(state({ budget: { 'ATVídeň:2027-01-20': { czk: 7777, at: 1 }, 'ESMadrid:2027-05-01': { czk: 9000, at: 15 } } })), deps).budget;
+  const after = plain(B.budgetMerge(full, repl, { replace: true }));
+  assert.deepEqual(after['ATVídeň:2027-01-20'], { czk: 7777, at: 20 });
+  assert.equal(after['ESMadrid:2027-05-01'].czk, 9000);
+  assert.equal(Object.keys(after).length, 20);
+  assert.equal(after['ATVídeň:2027-01-01'], undefined, 'vypadne nejstarší');
   // starší záloha bez rozpočtů jde obnovit dál
   assert.deepEqual(plain(B.parse(JSON.stringify({ app: 'atlas', v: 1, data: { trips: [] } }), deps).budget), {});
 });
