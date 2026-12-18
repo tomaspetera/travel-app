@@ -204,7 +204,8 @@
       for (const b of days) {
         const d = b.dataset.d, s = dayState(d, today, st.sel, st.xFlex), end = s.role === 'out' || s.role === 'back';
         for (const k of ['out', 'back', 'in', 'near']) b.classList.toggle(k, s.role === k);
-        b.classList.toggle('off', s.off);
+        // vybraný návrat a noci za dnes + 359 (pobyt až 45 nocí) patří k výběru – nešednout je; nový odlet z nich nezačne (off)
+        b.classList.toggle('off', s.off && !s.role);
         b.classList.toggle('pair', pair && end); // pás nocí začíná a končí uprostřed krajních dnů
         b.querySelector('small').textContent = s.role === 'out' ? 'tam' : s.role === 'back' ? 'zpět' : '';
         b.setAttribute('aria-disabled', String(s.off));

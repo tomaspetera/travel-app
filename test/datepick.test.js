@@ -36,6 +36,12 @@ test('dayState: při výběru návratu nejvýš 45 nocí (i za hranicí odletu),
   assert.equal(D.dayState(H.addDays(out, 45), T, sel).off, false, 'návrat 45 nocí po odletu jde i za dnes + 359');
   assert.equal(D.dayState(H.addDays(out, 46), T, sel).off, true);
   assert.equal(D.dayState('2026-12-10', T, sel).off, false, 'den před odletem jde – začne nový výběr');
+  // vybraný návrat za dnes + 359: klepnutí z něj nový odlet nezačne (off), ale kalendář ho nešedne jako nedostupný den
+  const far = { out, back: '2027-12-10', oneway: false };
+  assert.deepEqual(plain(D.dayState('2027-12-10', T, far)), { off: true, role: 'back' });
+  assert.deepEqual(plain(D.dayState('2027-12-01', T, far)), { off: true, role: 'in' });
+  assert.equal(D.tap(far, '2027-12-10', T), far);
+  assert.match(src('js/datepick.js'), /b\.classList\.toggle\('off', s\.off && !s\.role\)/);
   const s = { out: '2026-12-12', back: '2026-12-19', oneway: false };
   assert.equal(D.dayState('2026-12-12', T, s).role, 'out');
   assert.equal(D.dayState('2026-12-19', T, s).role, 'back');
