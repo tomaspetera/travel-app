@@ -208,6 +208,12 @@ test('estimate: na východě levné vlaky i dál než 450 km, na západě draž�
   const oulu = G.estimate(P('Luleå', 'SE', 65.58, 22.15), P('Oulu', 'FI', 65.01, 25.47));
   assert.ok(oulu.ok && G.landKm(P('Luleå', 'SE', 65.58, 22.15), P('Oulu', 'FI', 65.01, 25.47)) < 300, 'Luleå–Oulu přes Tornio, ne přes Øresund');
   assert.equal(G.landKm(hel, P('Turku', 'FI', 60.45, 22.27)), G.estimate(hel, P('Turku', 'FI', 60.45, 22.27)).km, 'uvnitř Finska vzdušnou čarou');
+  // Finsko–Norsko přes vlastní hranici v Laponsku, ne přes Tornio (Kirkenes–Ivalo dřív 842 km); Helsinky–Oslo dál daleko
+  const kir = P('Kirkenes', 'NO', 69.73, 30.05), iva = P('Ivalo', 'FI', 68.66, 27.55);
+  assert.ok(G.landKm(kir, iva) < 300 && G.landKm(kir, iva) === G.landKm(iva, kir), `Kirkenes–Ivalo ${G.landKm(kir, iva)} km`);
+  const tos = G.landKm(P('Tromsø', 'NO', 69.65, 18.96), P('Rovaniemi', 'FI', 66.5, 25.73));
+  assert.ok(tos > 400 && tos < 520, `Tromsø–Rovaniemi ${tos} km (oklikou přes Tornio 578)`);
+  assert.equal(G.estimate(hel, P('Oslo', 'NO', 59.91, 10.75)).ok, false, 'Helsinky–Oslo po souši přes 1 100 km');
 });
 
 test('worth: srovnání s letadlem od dveří ke dveřím – čas, krátká cesta, výrazně levněji', () => {

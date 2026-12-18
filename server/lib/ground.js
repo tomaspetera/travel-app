@@ -229,16 +229,20 @@ const NORDIC = new Set(['SE', 'NO']);
 // Do Finska vede pevná cesta jen přes Tornio–Haparandu na severu Švédska (z Pobaltí přes Finský záliv jen trajekt,
 // přes Rusko ne) – přímka Tallinn–Helsinky (82 km) by dala „vlakem ~1 h 25“.
 const TORNIO = { lat: 65.85, lon: 24.15, cc: 'SE' };
+// Finsko–Norsko mají vlastní hranici v Laponsku (Kilpisjärvi, Karigasniemi, Näätämö) – Ivalo–Kirkenes ne přes Tornio
+const FI_NO = [{ lat: 69.05, lon: 20.8 }, { lat: 69.4, lon: 25.85 }, { lat: 69.67, lon: 29.1 }];
 /**
  * Vzdálenost pro odhad (km): vzdušnou čarou, do Skandinávie přes Øresund (do Norska i přes Göteborg a Oslo),
- * do Finska přes Tornio.
+ * do Finska přes Tornio (z Norska i přes vlastní hranici v Laponsku).
  */
 export function landKm(a, b) {
   const km = haversineKm(a.lat, a.lon, b.lat, b.lon);
   const fa = String(a.cc || '').toUpperCase() === 'FI';
   if (fa !== (String(b.cc || '').toUpperCase() === 'FI')) {
     const [f, o] = fa ? [a, b] : [b, a];
-    return Math.round(Math.max(km, haversineKm(f.lat, f.lon, TORNIO.lat, TORNIO.lon) + landKm(TORNIO, o)));
+    let via = haversineKm(f.lat, f.lon, TORNIO.lat, TORNIO.lon) + landKm(TORNIO, o);
+    if (String(o.cc || '').toUpperCase() === 'NO') for (const p of FI_NO) via = Math.min(via, haversineKm(f.lat, f.lon, p.lat, p.lon) + haversineKm(p.lat, p.lon, o.lat, o.lon));
+    return Math.round(Math.max(km, via));
   }
   const na = NORDIC.has(String(a.cc || '').toUpperCase());
   const nb = NORDIC.has(String(b.cc || '').toUpperCase());
@@ -277,7 +281,7 @@ export function mountainsOn(a, b) {
  * Odhad cesty po zemi mezi dvěma místy ({ lat, lon, cc, rj? }): { ok, km, minutes, czk, typ, basis, why, hills? }.
  * czk = cena „od“ (nejnižší, jako dřív), typ = „běžně“ (podle ní se rozhoduje a srovnává s letadlem).
  * basis 'measured' = změřená cesta z/do Prahy, 'distance' = model podle vzdálenosti (přes hory – hills –
- * o čtvrtinu déle, do Skandinávie přes Øresund). km je vždy vzdušnou čarou. Vždy jen odhad.
+ * o čtvrtinu déle, do Skandinávie přes Øresund, do Finska přes Tornio). km je vždy vzdušnou čarou. Vždy jen odhad.
  */
 export function estimate(a, b) {
   if (!a || !b || ![a.lat, a.lon, b.lat, b.lon].every(Number.isFinite)) return null;
