@@ -156,7 +156,7 @@ test('odvolání {id, del:1}: pryč z paměti, HDEL dnes i včera až při flush
 
 test('odvolání po dvou půlnocích (aplikace otevřená přes noc a den): smaže návštěvu i v hashi dne, kdy začala', async () => {
   assert.deepEqual(cleanTrace({ id: ID, del: 1, a: 90 }), { id: ID, del: true, age: 90 });
-  for (const a of [-1, 1.5, '90', null]) assert.deepEqual(cleanTrace({ id: ID, del: 1, a }), { id: ID, del: true }, String(a));
+  for (const a of [-1, 1.5, '90', null, 1e13, 40 * 86400]) assert.deepEqual(cleanTrace({ id: ID, del: 1, a }), { id: ID, del: true }, String(a));
   // začátek 12. 1. ve 23:30, poslední kroky 13. 1. ve 23:20 (zápis do hashe 12. 1.), odvolání 14. 1. v 0:30
   const start = Date.UTC(2027, 0, 12, 23, 30);
   const visit = async () => {

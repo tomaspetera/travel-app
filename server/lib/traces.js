@@ -39,7 +39,8 @@ export function cleanTrace(b) {
   if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !/^[a-z0-9]{8}$/.test(b.id)) return null;
   // a = sekund od začátku návštěvy v prohlížeči (count.js): podle něj se pozná, ve kterých dnech může být zapsaná;
   // starší aplikace ho neposílá
-  if (b.del === 1) return Number.isInteger(b.a) && b.a >= 0 ? { id: b.id, del: true, age: b.a } : { id: b.id, del: true };
+  // a jen do doby života záznamů (+2 dny): dál nic uloženého není a obří a by dalo neplatné datum (RangeError → 500)
+  if (b.del === 1) return Number.isInteger(b.a) && b.a >= 0 && b.a <= TTL_SEC + 2 * 86400 ? { id: b.id, del: true, age: b.a } : { id: b.id, del: true };
   const s = b.s;
   if (!Array.isArray(s) || !s.length || s.length > MAX_STEPS) return null;
   let prev = 0;
