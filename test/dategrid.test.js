@@ -433,7 +433,7 @@ test('gridSummary: nejlevnější buňka česky (den v týdnu, datum, 1 noc / 2�
   assert.deepEqual(plain(s), { date: '2026-11-18', n: 4, cost: 1650, text: 'Nejlevněji: odlet st 18. 11., 4 noci' });
   assert.equal(H.gridSummary([['2026-11-21', 1, 900]]).text, 'Nejlevněji: odlet so 21. 11., 1 noc');
   assert.equal(H.gridSummary([['2026-11-22', 5, 900]]).text, 'Nejlevněji: odlet ne 22. 11., 5 nocí');
-  assert.equal(H.gridSummary([['2026-11-23', 0, 900]]).text, 'Nejlevněji: odlet po 23. 11., 0 nocí');
+  assert.equal(H.gridSummary([['2026-11-23', 0, 900]]).text, 'Nejlevněji: odlet po 23. 11., týž den', 'zpět týž den, ne „0 nocí“');
   assert.equal(H.gridSummary([['2026-12-01', 2, 900]]).text, 'Nejlevněji: odlet út 1. 12., 2 noci');
   const tie = H.gridSummary([['2026-11-20', 5, 1000], ['2026-11-19', 6, 1000], ['2026-11-19', 4, 1000]]);
   assert.deepEqual([tie.date, tie.n], ['2026-11-19', 4]);

@@ -57,7 +57,8 @@
   }
 
   const monthOf = d => +d.o.slice(5, 7);
-  const nightsTxt = n => `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`;
+  // návrat týž den (sanitize ho pustí) – „jednodenní“, ne „0 nocí“
+  const nightsTxt = n => (n === 0 ? 'jednodenní' : `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`);
   /** Velikost písma cíle na letence: krátký název velký, delší menší (dlouhý se zalomí do dvou řádků). */
   const kamSize = (label, base) => { const n = [...String(label)].length; return n <= 9 ? base : n <= 13 ? Math.round(base * 0.8) : Math.round(base * 0.6); };
 
@@ -507,6 +508,8 @@
   function termTxt(d) {
     if (!d.b) return { main: `od ${dmy(d.o)} ${d.o.slice(0, 4)}`, sub: `${dow(d.o)}` };
     const n = days(d.o, d.b);
+    // jednodenní: jedno datum a jeden den, ne „5. 3. – 5. 3.“ a „sobota až sobota“
+    if (!n) return { main: `${dmy(d.o)} ${d.o.slice(0, 4)}`, sub: `${nightsTxt(n)} · ${dow(d.o)}` };
     return { main: `${dmy(d.o)} – ${dmy(d.b)} ${d.b.slice(0, 4)}`, sub: `${nightsTxt(n)} · ${dow(d.o)} až ${dow(d.b)}` };
   }
   /** Okno pro kamaráda: kam a kdy, počasí v tom měsíci a hledání letů na stejný termín z jeho letiště (Flights.searchTo). */
