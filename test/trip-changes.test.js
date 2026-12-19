@@ -657,3 +657,17 @@ test('průběh cesty: přílet po půlnoci – ubytování pod cestou z letišt�
   const day = rows(render(c, vie({ step: 'summary', car: null, plan: null, arrival: { out: ao } })));
   assert.ok(day.some((x) => x.startsWith('st 4. 11. 🏨')) && !day.some((x) => /v noci spíš taxi/.test(x)), day.join('\n'));
 });
+
+test('zpáteční let týž den: hlavička, Trasa i Ubytování „týž den“ jako ve výsledcích, ne „0 nocí“', () => {
+  const c = load();
+  const back = leg('VIE', 'PRG', '2026-11-04', '21:10', '22:06', 'Europe/Vienna', 'Europe/Prague');
+  const t = vie({ stay: null, car: null, plan: null, flight: { ...vie().flight, back } });
+  assert.equal(c.window.Trip.stayDates(t).nights, 0);
+  for (const [step, h3] of [['route', 'Trasa pobytu'], ['stay', 'Ubytování · Vídeň']]) {
+    t.step = step;
+    const h = render(c, t), root = sp(c.__els['#tripRoot'].innerHTML);
+    assert.ok(h.includes(`${h3}</h3><div class="muted">st 4. 11. – st 4. 11. · týž den · `), `${step}: ${h.slice(0, 400)}`);
+    assert.match(root, /4\.11\.–4\.11\. · <span class="th-nn">týž den · <\/span>2 os\./);
+    assert.doesNotMatch(root + h, /0 nocí/);
+  }
+});
