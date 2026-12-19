@@ -59,6 +59,9 @@
   // server/lib/traces.js traceExcluded
   const skipStep = (e) => /^(price_|plus_|limit_|sesit_|mq_)/.test(e) || e === 'look_letsi';
   let tr = null;
+  // dřívější návštěvy téhle stránky, které už odešly ({ id, t0 }): odvolání souhlasu musí smazat i je, nejen tu
+  // poslední (po 30 minutách nečinnosti, třeba přes noc, vznikla nová)
+  let past = [];
   const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => '0123456789abcdefghijklmnopqrstuvwxyz'[b % 36]).join('');
   function send() {
     if (!tr || tr.steps.length <= tr.sent) return; // jen když přibyly kroky
@@ -68,7 +71,7 @@
   function step(e) {
     if (!helpOn || !e || skipStep(e)) return;
     const t = Date.now();
-    if (tr && t - tr.at > IDLE) { send(); tr = null; }
+    if (tr && t - tr.at > IDLE) { send(); if (tr.sent) past.push({ id: tr.id, t0: tr.t0 }); tr = null; }
     if (!tr) tr = { id: newId(), t0: t, at: t, steps: [], sent: 0 };
     tr.at = t;
     if (tr.steps.length < MAX_STEPS) tr.steps.push([Math.max(0, Math.round((t - tr.t0) / 1000)), e]);
@@ -143,8 +146,12 @@
     listen(on);
     if (on) step(last); // záznam začíná až teď – obrazovkou, na které člověk právě je, nic zpětně
     else {
-      if (tr) post('api/trace', JSON.stringify({ id: tr.id, del: 1 }));
+      // a = sekund od začátku návštěvy: server podle něj smaže záznam ve všech dnech, kdy mohl být zapsaný
+      // (server/lib/traces.js add) – aplikace mohla být otevřená přes několik půlnocí
+      const t = Date.now();
+      for (const x of tr ? past.concat(tr) : past) post('api/trace', JSON.stringify({ id: x.id, del: 1, a: Math.max(0, Math.round((t - x.t0) / 1000)) }));
       tr = null;
+      past = [];
     }
   }
 
