@@ -273,7 +273,7 @@ test('našeptávač v Objevuj a místo do trasy cesty: combobox jako Odkud/Kam �
   assert.match(placesJs, /const q = \$\('#exQ', root\), dd = \$\('#exDd', root\);\n\s*if \(window\.comboAria\) comboAria\(q, dd, 'Kam se chceš podívat'\);/);
   assert.match(tripJs, /const q = \$\('#rtQ'\), dd = \$\('#rtDd'\);\n\s*if \(!q\) return;\n\s*if \(window\.comboAria\) comboAria\(q, dd, 'Přidat místo do trasy'\);/);
   // klávesy: šipky (návrh, třída on), Enter (vybrat), Escape (zavřít)
-  for (const src of [placesJs, tripJs]) assert.match(src, /if \(e\.key === 'ArrowDown' \|\| e\.key === 'ArrowUp'\) \{ if \(!sugs\.length\) return; e\.preventDefault\(\); act = [^\n]*show\(\); \}\n\s*else if \(e\.key === 'Enter'\)[\s\S]{0,900}?else if \(e\.key === 'Escape'\) dd\.hidden = true;/);
+  for (const src of [placesJs, tripJs]) assert.match(src, /if \(e\.key === 'ArrowDown' \|\| e\.key === 'ArrowUp'\) \{ if \(!sugs\.length\) return; e\.preventDefault\(\); act = [^\n]*show\(\); \}\n\s*else if \(e\.key === 'Enter'\)[\s\S]{0,900}?else if \(e\.key === 'Escape'\) (?:dd\.hidden = true|hide\(\));/);
   const el = () => { const a = {}; return { a, hidden: true, id: '', opts: [], empty: null, setAttribute: (k, v) => { a[k] = String(v); }, getAttribute: (k) => a[k] ?? null, removeAttribute: (k) => { delete a[k]; } }; };
   const opt = (on) => ({ ...el(), classList: { contains: (k) => k === 'on' && on } });
   const said = [], obs = [];
