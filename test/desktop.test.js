@@ -174,7 +174,9 @@ test('klávesnice: karty a odkazy z <div>/<span> jdou Tabem vybrat a Enterem ote
   assert.match(kb[0], /el\.tabIndex = 0; el\.setAttribute\('role', 'button'\)/);
   assert.match(kb[0], /e\.target === el && \(e\.key === 'Enter' \|\| e\.key === ' '\)/);
   // karta země (Země, Doporučení, Tipy), odkaz v nadpisu sekce, cesta v Mých cestách
-  assert.match(appJs, /function bindDest\(sel\) \{[^\n]*kbClick\(el\)/);
+  // (karta s vnitřním tlačítkem – Najít lety v Doporučení – přes kbCard jen názvem, test/pristupnost-3 ovladani-2)
+  assert.match(appJs, /function bindDest\(sel\) \{[^\n]*kbCard\(el, '\.cname'\)/);
+  assert.match(appJs, /^function kbCard\(el, name\) \{[\s\S]*?kbClick\(/m);
   assert.match(appJs, /\$\$\('\.link\[data-go\]'\)\.forEach\(l => \{ l\.onclick = [^\n]*kbClick\(l\)/);
   assert.match(appJs, /\$\$\('\[data-mt\]', host\)\.forEach\(el => \{[\s\S]{0,700}?else kbClick\(el\);/, 'karta s vnitřním tlačítkem bez role=button – test/pristupnost-3');
   // Rychlé hledání / Nápady, ⭐ Moje cíle, Obnovit → a Zkontrolovat vše →

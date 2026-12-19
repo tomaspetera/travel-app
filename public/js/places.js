@@ -2926,8 +2926,9 @@
       if (trip || busy[seqKey]) replanSoon(seqKey);
     });
     // odkaz v kartě (Wikipedie, Google Maps) jen otevře odkaz – kartu nezaměří (dřív atribut onclick se stopPropagation v HTML – ten CSP nepustí)
-    // karty míst i z klávesnice (Tab, Enter) – kbClick z app.js
-    const kb = c => { if (typeof kbClick === 'function') kbClick(c); };
+    // karty míst i z klávesnice (Tab, Enter) – kbCard z app.js: karta s odkazy a tlačítky není sama tlačítkem, otevře ji
+    // název (.poi-name v seznamu, první <b> v položce plánu a výletu)
+    const kb = c => { if (typeof kbCard === 'function') kbCard(c, '.poi-name,b'); };
     $$('#exList [data-poi]', body).forEach(c => { c.onclick = e => { if (!e.target.closest('a')) focus(ex.items.find(i => i.id === c.dataset.poi), c, 'seznam'); }; kb(c); });
     const lm = $('#exListMore', body); if (lm) lm.onclick = () => { ex.listAll = true; $('#exList', body).classList.add('all'); lm.remove(); };
     $$('#exPlanOut [data-poi]', body).forEach(c => {
