@@ -640,3 +640,17 @@ test('po konci bezvízového režimu: Před cestou bez „bez víza“, filtr Be
   assert.equal(Entry.matches('KR', 'free'), true);
   assert.doesNotMatch(Entry.checklistHtml(['KR']), /ověř vstup/);
 });
+
+test('Moje cesty: ESTA i pro miminko jako Shrnutí průvodce (pax = sedadla, miminka z uložené cesty z průvodce)', () => {
+  // skutečné řádky z app.js (tripIsos … tripEntryHtml) v kontextu s načteným entry.js
+  const src = read('public/js/app.js').match(/^const tripIsos = [\s\S]*?^const tripEntryHtml = .*$/m);
+  assert.ok(src, 'app.js: tripEntryHtml');
+  vm.runInContext(src[0], ctx);
+  // 2 dospělí + 1 miminko do USA: průvodce uloží pax '2' (sedadla) a cestu s miminkem ve wizard
+  const t = { iso: 'US', start: '2026-12-01', end: '2026-12-10', pax: '2', wizard: { adults: 2, infants: 1 } };
+  const html = vm.runInContext('tripEntryHtml', ctx)(t);
+  assert.match(html, /3\sos\.\s≈\s2\s700\sKč/);
+  assert.equal(html, `<div style="margin-top:14px">${Entry.checklistHtml(['US'], { ret: '2026-12-10', pax: 3, via: [] })}</div>`);
+  // ručně založená cesta (bez průvodce) – jen pax
+  assert.match(vm.runInContext('tripEntryHtml', ctx)({ ...t, wizard: undefined }), /2\sos\.\s≈\s1\s800\sKč/);
+});
