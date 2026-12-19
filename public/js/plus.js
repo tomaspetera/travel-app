@@ -109,15 +109,16 @@
    */
   function gateFlow(trips, newTrip, today, io) {
     if (!needsGate(trips, newTrip, today)) { io.proceed(false); return null; }
-    let done = false;
+    let done = false, chosen = false;
     const go = () => { if (!done) { done = true; io.proceed(true); } };
     io.show(sheetHtml());
     io.hit('limit_shown');
     return {
+      // volba platí i po uložení při zavření aplikace (closed z pagehide) – list po návratu zůstal a musí jít zavřít
       choose(c) {
-        if (done) return;
-        if (c === 'plus') { io.hit('limit_plus'); go(); io.thanks(); }
-        else if (c === 'save') { io.close(); go(); }
+        if (chosen) return;
+        if (c === 'plus') { chosen = true; io.hit('limit_plus'); go(); io.thanks(); }
+        else if (c === 'save') { chosen = true; io.close(); go(); }
       },
       closed: go,
     };
@@ -361,12 +362,16 @@
   /**
    * Před vznikem nové cesty, kterou člověk vědomě ukládá (kind: 'form' | 'trip' | 'offer' – odkud). newTrip = nová
    * cesta (proběhlá se nepočítá → bez listu). Bez listu hned proceed(false) a → false; s listem → true a proceed(true)
-   * až po volbě nebo zavření listu.
+   * až po volbě, zavření listu nebo skrytí stránky (zavřená aplikace).
    */
   function gateNewTrip(kind, proceed, newTrip) {
     let sheet = null, obs = null;
+    // nová cesta je do proceed jen v uzávěru volajícího – zavřená nebo ukončená aplikace nad listem by ji ztratila,
+    // proto ji uložit už při skrytí stránky (jako flushNotes, flushRide); list zůstane jako otázka
+    const hide = e => { if (e.type === 'pagehide' || document.hidden) f.closed(); };
+    const off = () => { window.removeEventListener('pagehide', hide); document.removeEventListener('visibilitychange', hide); };
     const f = gateFlow(S.trips, newTrip, ymd(), {
-      proceed: asked => { if (obs) obs.disconnect(); proceed(asked); },
+      proceed: asked => { if (obs) obs.disconnect(); off(); proceed(asked); },
       show: html => { modalOpen(html, { x: true }); sheet = q('#modal .plus-sheet'); },
       hit,
       // „Ukládáš další cestu“ by pod poděkováním odporovalo – cesta se už uložila (proceed před thanks)
@@ -378,6 +383,8 @@
     // zavření bez volby (✕, klepnutí vedle, Zpět) i okno nahrazené jiným = nic nevybráno → cesta se uloží
     obs = new MutationObserver(() => { if (!q('#modalBg').classList.contains('show') || !sheet.isConnected) f.closed(); });
     obs.observe(q('#modalBg'), { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+    window.addEventListener('pagehide', hide);
+    document.addEventListener('visibilitychange', hide);
     return true;
   }
 
