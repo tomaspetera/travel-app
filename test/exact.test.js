@@ -445,6 +445,10 @@ test('neexistující den (30. 2., 29. 2. mimo přestupný rok, 13. měsíc) nen�
   for (const d of ['2027-02-29', '2027-02-30', '2027-04-31', '2027-13-01', '2027-00-10', '2027-01-00', '2027-01-32']) assert.equal(isYmd(d), false, d);
   for (const d of ['2028-02-29', '2027-02-28', '2027-12-31', '2028-01-01']) assert.equal(isYmd(d), true, d);
   // dřív prošlo a Date ho přetočilo do dalšího měsíce: k aerolinkám by šel neplatný termín, výsledek by s ním nesouhlasil
-  assert.throws(() => normalizeQuery({ from: ['ap:PRG'], to: ['ap:BCN'], exactOut: '2099-02-30' }), /Zadej datum odletu/);
-  assert.throws(() => normalizeQuery({ from: ['ap:PRG'], to: ['ap:BCN'], trip: 'return', exactOut: ymdPlus(10), exactBack: '2099-13-01' }), /Zadej datum návratu/);
+  assert.throws(() => normalizeQuery({ from: ['ap:PRG'], to: ['ap:BCN'], exactOut: '2099-02-30' }), /Neplatné datum odletu/);
+  assert.throws(() => normalizeQuery({ from: ['ap:PRG'], to: ['ap:BCN'], trip: 'return', exactOut: ymdPlus(10), exactBack: '2099-13-01' }), /Neplatné datum návratu/);
+  // zadaný, ale neexistující den není „chybí datum“; prázdné nebo nesmyslné pole ano
+  assert.throws(() => normalizeQuery({ from: ['ap:PRG'], to: ['ap:BCN'], exactOut: 'zítra' }), /Zadej datum odletu/);
+  assert.throws(() => normalizeQuery({ from: ['ap:PRG'], to: ['ap:BCN'], trip: 'return', exactOut: ymdPlus(10) }), /Zadej datum návratu/);
+  assert.throws(() => normalizeQuery({ trip: 'multi', legs: [{ from: ['ap:PRG'], to: ['ap:BCN'], date: '2099-02-31' }, { from: ['ap:BCN'], to: ['ap:PRG'], date: '2099-03-05' }] }), /Neplatné datum 1\. letu/);
 });
