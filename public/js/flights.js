@@ -529,8 +529,10 @@
       this.ctl = new AbortController();
       const signal = this.ctl.signal;
       this.tips = [];
+      // pozdní odpověď po odchodu z pole (klepnutí do Kam, Kdy…) už nabídku znovu neotevře – visela by přes formulář
+      const here = () => document.activeElement === this.input;
       const show = ({ hit, items }) => {
-        if (q !== this.input.value.trim()) return;
+        if (q !== this.input.value.trim() || !here()) return;
         this.hit = hit;
         this.sugs = items; this.active = this.hit || this.sugs.length ? 0 : -1; this.open();
       };
@@ -550,7 +552,7 @@
           this.noneSent = true;
           if (window.Count && Count.deep) Count.deep(this.origin ? 'place_none_from' : 'place_none_to');
         }
-      } catch (e) { if (e.name !== 'AbortError') { this.hit = null; this.sugs = []; this.open(e.offline ? 'offline' : true); } } // offline: pwa.js netError
+      } catch (e) { if (e.name !== 'AbortError' && here()) { this.hit = null; this.sugs = []; this.open(e.offline ? 'offline' : true); } } // offline: pwa.js netError
     }
     open(err) {
       const typeLbl = { airport: 'letiště', metro: 'město', city: 'město', country: 'země', region: 'oblast', place: 'místo', continent: 'světadíl' };
@@ -586,7 +588,8 @@
       if (!rows.length) say($('.pi-empty', this.dd).textContent); // „Nic nenalezeno…“ – v nabídce není co vybrat
       $$('.pi-opt', this.dd).forEach(o => o.onmousedown = e => { e.preventDefault(); this.choose(rows[+o.dataset.i]); });
     }
-    close() { this.noneSent = false; this.dd.hidden = true; this.input.setAttribute('aria-expanded', 'false'); this.input.removeAttribute('aria-activedescendant'); }
+    // zavřená nabídka (odchod z pole, Esc, výběr, zkrácený text): běžící hledání přerušit, ať ji pozdní odpověď neotevře
+    close() { if (this.ctl) this.ctl.abort(); this.noneSent = false; this.dd.hidden = true; this.input.setAttribute('aria-expanded', 'false'); this.input.removeAttribute('aria-activedescendant'); }
     /**
      * Text napsaný v poli, ale nevybraný z nabídky, a formulář odeslaný tlačítkem: věta → ✨ jako Enter ('run'),
      * název → první návrh ('pick'); nic → false (a hláška). Prázdné pole → 'none'.

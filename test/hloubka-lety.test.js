@@ -133,7 +133,7 @@ test('place_none_* v PlaceInput.fetch() po plném dohledání, ne v open(); př�
   const fetchBody = body(FL, '    async fetch() {', '\n    open(err) {');
   assert.match(fetchBody, /const r = await this\.lookup\(q, signal\);[\s\S]*if \(!r\.hit && !r\.items\.length && q === this\.input\.value\.trim\(\) && !this\.noneSent\)[\s\S]*Count\.deep\(this\.origin \? 'place_none_from' : 'place_none_to'\)/);
   assert.doesNotMatch(body(FL, '\n    open(err) {', '\n    close() {'), /place_none|Count\./);
-  assert.match(FL, /close\(\) \{ this\.noneSent = false;/);
+  assert.match(FL, /close\(\) \{ if \(this\.ctl\) this\.ctl\.abort\(\); this\.noneSent = false;/);
 });
 
 test('ostatní háčky na místě: hledání, věta, výsledky, nákup', () => {
