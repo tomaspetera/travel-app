@@ -278,7 +278,8 @@
   const DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
   const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč';
   const day = d => `${DOW[new Date(d + 'T12:00:00Z').getUTCDay()]} ${+d.slice(8, 10)}. ${+d.slice(5, 7)}.`;
-  const nightsTxt = n => `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`;
+  // zpět týž den jako ve výsledcích, ne „0 nocí“
+  const nightsTxt = n => (n === 0 ? 'týž den' : `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`);
   const nightsOf = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
   const flagOf = cc => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '');
   const legTxt = l => [l.hasTime && l.dep ? String(l.dep).slice(11, 16) : '', `${l.from} → ${l.to}`, l.stops ? `${l.stops}× přestup` : l.provider === 'travelpayouts' ? '' : 'přímý'].filter(Boolean).join(' ');

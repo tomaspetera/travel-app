@@ -119,7 +119,8 @@
   const DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
   const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč';
   const day = d => `${DOW[new Date(d + 'T12:00:00Z').getUTCDay()]} ${+d.slice(8, 10)}. ${+d.slice(5, 7)}.`;
-  const nightsTxt = n => `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`;
+  // zpět týž den jako ve výsledcích, ne „0 nocí“
+  const nightsTxt = n => (n === 0 ? 'týž den' : `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`);
   const legTxt = l => [l.dep ? l.dep.slice(11, 16) : '', `${l.from} → ${l.to}`, l.stops ? `${l.stops}× přestup` : l.stops === 0 ? 'přímý' : ''].filter(Boolean).join(' ');
   /** Krátký text nabídky: cíl a termín, cena, lety a aerolinka; odkaz přidá volající. */
   function text(o) {

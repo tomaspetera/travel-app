@@ -1804,7 +1804,8 @@
   const fastKey = (t, perHour = 250, accessMin = 0) => (t.tripCzk ?? t.perPersonCzk) + ((tripMinutes(t.out, t.distanceKm) + (t.back ? tripMinutes(t.back, t.distanceKm) : 0) + (Number(accessMin) || 0)) / 60) * perHour;
 
   /* ---------- mřížka termínů: den odletu × počet nocí (kalendář u flexibilního termínu) ---------- */
-  const nightsTxt = n => `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`;
+  // zpět týž den (sloupec 0 nocí) jako ve výběru data, ne „0 nocí“
+  const nightsTxt = n => (n === 0 ? 'týž den' : `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`);
   /**
    * Mřížka ze serveru (calendar.grid { nights: [od, do], cells: [[den odletu, noci, Kč/os.], …] }) pro tabulku; s trips
    * (filtry času a přestupů) z načtených nabídek, které jimi prošly – jen dny a noci mřížky serveru, gone = server cenu
