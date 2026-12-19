@@ -788,7 +788,8 @@ function nextTripStat() {
    průběhu cesty na dnešek (Trip.timeline – stejné jako ve shrnutí průvodce), ubytování, posun času, 🔖 rezervace.
    Vše z localStorage – funguje i bez signálu, žádné dotazy na server ani partnery (jen předpověď počasí MET Norway přes
    api/weather, uložená taky v localStorage – nowWx). */
-const okYmd = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'));
+// převod tam a zpět: Date.parse propustí i 2026-11-31 (= 1. 12.); na jednom řádku – testy ho berou z app.js po řádcích
+const okYmd = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 const ymdPlus = (ymd, n) => new Date(Date.parse(ymd + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 /** Místní čas 'YYYY-MM-DDTHH:MM' v zóně tz v okamžiku now (ms); bez známé zóny čas zařízení. */
 const wallAt = (tz, now) => {

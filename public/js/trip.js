@@ -4967,7 +4967,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   const tipLists = d => ({ ...(Array.isArray(d.closed) ? { closed: d.closed.filter(okObj) } : {}), ...(Array.isArray(d.rain) ? { rain: d.rain.filter(okObj) } : {}) });
   const okFin = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
   const okStr = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-  const okYmd = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) ? v : null;
+  // převod tam a zpět: Date.parse propustí i 2026-11-31 (= 1. 12.)
+  const okYmd = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v ? v : null;
   // den sdílení z odkazu: platné datum, ne z budoucnosti (hodiny jiného zařízení – den rezerva), jinak null
   const sharedDay = v => (okYmd(v) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v && v >= '2020-01-01' && v <= fmtYMD(new Date(Date.now() + 864e5)) ? v : null);
   const okDt = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(v.slice(0, 16)) && okYmd(v.slice(0, 10)) ? v.slice(0, 16) : null;
