@@ -17,6 +17,8 @@ export const MAX_BODY = 4096;
 export const TTL_SEC = 30 * 86400;
 const KEY = 'tr:';
 const DAY_MS = 86400e3;
+// odvolání neznámých ID (jiná instance, po restartu, zkoušení) smí do jednoho flush() přidat nejvýš tolik dní (HDEL)
+export const DEL_DAYS = 8;
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 // Do záznamu nesmí ochota platit a odpovědi na otázky (zásady 3.7): spojené s chováním jedné návštěvy by řekly víc,
@@ -34,7 +36,9 @@ export const TRACE_EVENTS = EVENTS.filter((e) => !traceExcluded(e));
  */
 export function cleanTrace(b) {
   if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !/^[a-z0-9]{8}$/.test(b.id)) return null;
-  if (b.del === 1) return { id: b.id, del: true };
+  // a = sekund od začátku návštěvy v prohlížeči (count.js): podle něj se pozná, ve kterých dnech může být zapsaná;
+  // starší aplikace ho neposílá
+  if (b.del === 1) return Number.isInteger(b.a) && b.a >= 0 ? { id: b.id, del: true, age: b.a } : { id: b.id, del: true };
   const s = b.s;
   if (!Array.isArray(s) || !s.length || s.length > MAX_STEPS) return null;
   let prev = 0;
@@ -148,15 +152,31 @@ export function makeTraces(store, { cap = CAP, hourCap = HOUR_CAP, flushMs = FLU
     add(t) {
       if (!t || !t.id) return false;
       if (t.del) {
-        // odvolání souhlasu: hned pryč z paměti, z úložiště při flush() (dnes a včera – návštěva mohla začít před
-        // půlnocí). Neznámých ID (jiná instance, po restartu) jen do stropu – jinak by zkoušení zabralo paměť.
+        // odvolání souhlasu: hned pryč z paměti, z úložiště při flush(). Návštěva je v hashi dne, kdy ji server poprvé
+        // dostal – nejvýš den po začátku návštěvy (cleanTrace: kroky do 86 400 s), odvolat ji ale jde i o dny později
+        // (aplikace otevřená přes dvě půlnoci). Se začátkem návštěvy (age) se maže v těchto dnech (10 minut rezerva
+        // na zpoždění), bez něj (starší aplikace) dnes a včera; k tomu den, který si server pamatuje (seen). Dny po
+        // době života (TTL) se nemažou. Neznámých ID (jiná instance, po restartu) jen do stropu – jinak by zkoušení
+        // zabralo paměť a vymyšlený začátek by stál HDEL za každý den.
         const mine = has(t.id);
+        const known = seenDay(t.id);
         pend.delete(t.id);
         for (const ids of seen.values()) ids.delete(t.id);
         if (!mine && delIds.size >= cap) return true;
-        delIds.add(t.id);
         const d = now();
-        for (const k of [KEY + dayOf(d), KEY + dayOf(d - DAY_MS)]) {
+        const days = new Set();
+        if (t.age === undefined) days.add(dayOf(d)).add(dayOf(d - DAY_MS));
+        else {
+          const start = d - t.age * 1000;
+          const to = dayOf(Math.min(d, start + DAY_MS + 10 * 60e3));
+          for (let x = start - 10 * 60e3; dayOf(x) <= to; x += DAY_MS) days.add(dayOf(x));
+        }
+        if (known) days.add(known);
+        const oldest = dayOf(d - TTL_SEC * 1000 - 2 * DAY_MS);
+        const keys = [...days].filter((x) => x >= oldest).map((x) => KEY + x);
+        if (!mine && dels.size + keys.filter((k) => !dels.has(k)).length > DEL_DAYS) return true;
+        delIds.add(t.id);
+        for (const k of keys) {
           if (!dels.has(k)) dels.set(k, new Set());
           dels.get(k).add(t.id);
         }

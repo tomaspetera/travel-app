@@ -10,7 +10,7 @@ process.env.ATLAS_MOCK = '1';
 const { createServer, _traces } = await import('../server/index.js');
 const { config } = await import('../server/config.js');
 const { EVENTS } = await import('../server/lib/counts.js');
-const { cleanTrace, makeTraces, memoryTraces, upstashTraces, TRACE_EVENTS, CAP, HOUR_CAP, TTL_SEC, MAX_STEPS } = await import('../server/lib/traces.js');
+const { cleanTrace, makeTraces, memoryTraces, upstashTraces, TRACE_EVENTS, CAP, HOUR_CAP, TTL_SEC, MAX_STEPS, DEL_DAYS } = await import('../server/lib/traces.js');
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -152,6 +152,54 @@ test('odvolání {id, del:1}: pryč z paměti, HDEL dnes i včera až při flush
   const broken = makeTraces({ kind: 'x', hlen: async () => { throw new Error('výpadek'); }, write: async () => assert.fail('nezapisovat'), read: async () => [], del: async () => {} }, { now: () => T0 });
   broken.add(cleanTrace({ id: ID, s: [[0, 'app_open']] }));
   await assert.doesNotReject(broken.flush());
+});
+
+test('odvolání po dvou půlnocích (aplikace otevřená přes noc a den): smaže návštěvu i v hashi dne, kdy začala', async () => {
+  assert.deepEqual(cleanTrace({ id: ID, del: 1, a: 90 }), { id: ID, del: true, age: 90 });
+  for (const a of [-1, 1.5, '90', null]) assert.deepEqual(cleanTrace({ id: ID, del: 1, a }), { id: ID, del: true }, String(a));
+  // začátek 12. 1. ve 23:30, poslední kroky 13. 1. ve 23:20 (zápis do hashe 12. 1.), odvolání 14. 1. v 0:30
+  const start = Date.UTC(2027, 0, 12, 23, 30);
+  const visit = async () => {
+    let now = start;
+    const store = memoryTraces();
+    const t = makeTraces(store, { now: () => now });
+    t.add(cleanTrace({ id: ID, s: [[0, 'view_dashboard']] }));
+    t.add(cleanTrace({ id: 'zz99zz99', s: [[0, 'view_dashboard']] }));
+    await t.flush();
+    now = Date.UTC(2027, 0, 13, 23, 20);
+    t.add(cleanTrace({ id: ID, s: [[0, 'view_dashboard'], [85800, 'view_flights']] }));
+    await t.flush();
+    now = Date.UTC(2027, 0, 14, 0, 30);
+    return { store, t, now };
+  };
+  const left = async (store) => [...(await store.read(['tr:2027-01-12']))[0].keys()];
+  // stejný server, starší aplikace bez a: den, kdy návštěva začala, si server pamatuje
+  const a = await visit();
+  a.t.add(cleanTrace({ id: ID, del: 1 }));
+  await a.t.flush();
+  assert.deepEqual(await left(a.store), ['zz99zz99'], 'záznam z prvního dne smazaný');
+  // po restartu (nové makeTraces, o návštěvě neví): podle začátku návštěvy od prohlížeče, jedno HDEL na den
+  const b = await visit();
+  const calls = [];
+  const t2 = makeTraces({ ...b.store, del: async (g) => { calls.push(g); return b.store.del(g); } }, { now: () => b.now });
+  t2.add(cleanTrace({ id: ID, del: 1, a: Math.round((b.now - start) / 1000) }));
+  await t2.flush();
+  assert.deepEqual(calls, [[['tr:2027-01-12', [ID]], ['tr:2027-01-13', [ID]]]]);
+  assert.deepEqual(await left(b.store), ['zz99zz99']);
+  // návštěva starší než doba života záznamů: není co mazat, žádný příkaz
+  const { store: up, calls: ups } = fakeUpstash(0);
+  const u = makeTraces(up, { now: () => b.now });
+  u.add(cleanTrace({ id: 'y0000000', del: 1, a: 60 * 86400 }));
+  await u.flush();
+  assert.equal(ups.length, 0);
+  // vymyšlené začátky neznámých ID: nejvýš DEL_DAYS dní (HDEL) na flush
+  for (let i = 0; i < 40; i++) u.add(cleanTrace({ id: `x${String(i).padStart(7, '0')}`, del: 1, a: i * 86400 }));
+  await u.flush();
+  assert.equal(ups.length, 1);
+  assert.equal(ups[0].cmds.length, DEL_DAYS);
+  // bez odvolání žádný příkaz navíc
+  await u.flush();
+  assert.equal(ups.length, 1);
 });
 
 test('traces(): jen kroky bez ID a dne, období 7–30 dní, 30 dní jedním dotazem a mezipaměť', async () => {
@@ -383,8 +431,9 @@ test('count.js odvolání: smaže záznam téhle návštěvy (del), přestane po
   b.C.deep('dash_search');
   b.hide();
   const id = b.traces()[0].id;
+  b.tick(5000);
   b.C.consent(false);
-  assert.deepEqual(b.traces()[1], { id, del: 1 });
+  assert.deepEqual(b.traces()[1], { id, del: 1, a: 5 }, 'se sekundami od začátku návštěvy');
   assert.deepEqual(b.log.stored, { atlas_help: '0' });
   assert.deepEqual(b.log.listen, []);
   assert.equal(b.C.deep('dash_search'), false);
@@ -398,6 +447,24 @@ test('count.js odvolání: smaže záznam téhle návštěvy (del), přestane po
   assert.notEqual(b.traces()[2].id, id);
 });
 
+test('count.js odvolání: smaže i dřívější návštěvu téže stránky (nová vznikla po nočním nečinnosti)', () => {
+  const b = browser({ help: '1' });
+  b.C.view('flights');
+  b.hide();
+  b.tick(8 * 3600e3); // přes půlnoc
+  b.C.view('trip');
+  b.hide();
+  const [first, second] = b.traces();
+  assert.notEqual(first.id, second.id);
+  b.tick(60e3);
+  b.C.consent(false);
+  assert.deepEqual(b.traces().slice(2), [{ id: first.id, del: 1, a: 8 * 3600 + 60 }, { id: second.id, del: 1, a: 60 }]);
+  // znovu zapnuté a vypnuté: staré návštěvy už se znovu nemažou
+  b.C.consent(true);
+  b.C.consent(false);
+  assert.equal(b.traces().filter((t) => t.id === first.id).length, 2);
+});
+
 test('count.js odvolání v jiné kartě: i tahle karta přestane posílat a smaže záznam návštěvy', () => {
   const b = browser({ help: '1' });
   b.C.view('flights');
@@ -406,7 +473,7 @@ test('count.js odvolání v jiné kartě: i tahle karta přestane posílat a sma
   b.other('0');
   assert.equal(b.C.helping(), false);
   const [t] = b.traces();
-  assert.deepEqual(Object.keys(t).sort(), ['del', 'id'], 'záznam téhle návštěvy pryč');
+  assert.deepEqual(Object.keys(t).sort(), ['a', 'del', 'id'], 'záznam téhle návštěvy pryč');
   assert.deepEqual(b.log.listen, [], 'nic se už neposlouchá');
   b.C.hit('buy_click');
   b.C.view('trip');
