@@ -223,9 +223,13 @@ export const priceBand = (a, b) => (DOMESTIC_CC.has(String(a?.cc || '').toUpperC
 
 // Do Švédska a Norska se z pevniny jede po souši přes Øresundský most (Kodaň–Malmö), do Norska dál přes
 // Göteborg a Oslo – přímka přes Baltské moře nebo Skagerrak by cestu zkrátila (Praha–Kalmar, Kristiansand).
+// Z Polska a Pobaltí (východně od Odry) se do Dánska, Švédska i Norska jede přes Německo (Berlín) – přímka
+// Gdaňsk–Kodaň vede přes moře (415 km, po souši kolem 1 000 km), Riga–Stockholm rovnou přes Baltské moře.
 const ORESUND = { lat: 55.6, lon: 12.85 };
 const NO_VIA = [{ lat: 57.7, lon: 11.97 }, { lat: 59.91, lon: 10.75 }]; // Göteborg, Oslo
+const BERLIN = { lat: 52.52, lon: 13.4 };
 const NORDIC = new Set(['SE', 'NO']);
+const EAST_BALTIC = new Set(['PL', 'LT', 'LV', 'EE']);
 // Do Finska vede pevná cesta jen přes Tornio–Haparandu na severu Švédska (z Pobaltí přes Finský záliv jen trajekt,
 // přes Rusko ne) – přímka Tallinn–Helsinky (82 km) by dala „vlakem ~1 h 25“.
 const TORNIO = { lat: 65.85, lon: 24.15, cc: 'SE' };
@@ -233,7 +237,7 @@ const TORNIO = { lat: 65.85, lon: 24.15, cc: 'SE' };
 const FI_NO = [{ lat: 69.05, lon: 20.8 }, { lat: 69.4, lon: 25.85 }, { lat: 69.67, lon: 29.1 }];
 /**
  * Vzdálenost pro odhad (km): vzdušnou čarou, do Skandinávie přes Øresund (do Norska i přes Göteborg a Oslo),
- * do Finska přes Tornio (z Norska i přes vlastní hranici v Laponsku).
+ * z Polska a Pobaltí do Dánska, Švédska a Norska navíc přes Berlín, do Finska přes Tornio (z Norska i přes vlastní hranici v Laponsku).
  */
 export function landKm(a, b) {
   const km = haversineKm(a.lat, a.lon, b.lat, b.lon);
@@ -244,13 +248,21 @@ export function landKm(a, b) {
     if (String(o.cc || '').toUpperCase() === 'NO') for (const p of FI_NO) via = Math.min(via, haversineKm(f.lat, f.lon, p.lat, p.lon) + haversineKm(p.lat, p.lon, o.lat, o.lon));
     return Math.round(Math.max(km, via));
   }
-  const na = NORDIC.has(String(a.cc || '').toUpperCase());
-  const nb = NORDIC.has(String(b.cc || '').toUpperCase());
-  if (na === nb) return Math.round(km);
-  const [x, y] = na ? [b, a] : [a, b];
+  const ca = String(a.cc || '').toUpperCase();
+  const cb = String(b.cc || '').toUpperCase();
+  const na = NORDIC.has(ca);
+  const nb = NORDIC.has(cb);
+  // x = výchozí místo na pevnině, y = cíl ve Švédsku a Norsku (z Polska a Pobaltí i v Dánsku)
+  let x, y;
+  if (na !== nb) [x, y] = na ? [b, a] : [a, b];
+  else if (!na && EAST_BALTIC.has(ca) && cb === 'DK') [x, y] = [a, b];
+  else if (!na && EAST_BALTIC.has(cb) && ca === 'DK') [x, y] = [b, a];
+  else return Math.round(km);
+  const cy = String(y.cc || '').toUpperCase();
+  const ways = [...(EAST_BALTIC.has(String(x.cc || '').toUpperCase()) ? [BERLIN] : []), ...(NORDIC.has(cy) ? [ORESUND] : []), ...(cy === 'NO' ? NO_VIA : []), y];
   let d = 0;
   let p = x;
-  for (const w of [ORESUND, ...(String(y.cc).toUpperCase() === 'NO' ? NO_VIA : []), y]) {
+  for (const w of ways) {
     d += haversineKm(p.lat, p.lon, w.lat, w.lon);
     p = w;
   }
@@ -293,7 +305,9 @@ export function estimate(a, b) {
   const land = landKm(a, b);
   if (land > MAX_KM) {
     const fi = [a, b].some((p) => String(p.cc || '').toUpperCase() === 'FI');
-    const how = land > km + 30 ? `~${land.toLocaleString('cs-CZ')} km po souši ${fi ? 'přes sever Švédska (jinak trajekt)' : 'přes Øresundský most'}` : `${km.toLocaleString('cs-CZ')} km vzdušnou čarou`;
+    // z Pobaltí do Dánska (Riga–Kodaň) se přes Øresund nejede
+    const se = [a, b].some((p) => NORDIC.has(String(p.cc || '').toUpperCase()));
+    const how = land > km + 30 ? `~${land.toLocaleString('cs-CZ')} km po souši ${fi ? 'přes sever Švédska (jinak trajekt)' : se ? 'přes Øresundský most' : 'přes Německo'}` : `${km.toLocaleString('cs-CZ')} km vzdušnou čarou`;
     return { ok: false, km, why: `${how} – vlakem nebo busem celý den a víc` };
   }
   if (km < 20) return { ok: false, km, why: 'Stejné místo – letadlo ani dálkový spoj tu nedává smysl' };
