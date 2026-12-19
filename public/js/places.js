@@ -172,7 +172,7 @@
   // vidět zůstane, co je potřeba hned (čas bez přestávek, ověř chaty a počasí) a atribuce dat
   const footMore = html => ` <details class="foot-more"><summary>Jak počítám</summary>${html}</details>`;
   // „Překlep? Asi myslíš:“ jen nad opravami (Kraków u „Krakv“); nesouvisející místa za nimi (Kråkvåg) pod vlastním řádkem
-  const sugHead = (sugs, i) => (sugs[i].fuzzy ? (i && sugs[i - 1].fuzzy ? '' : '<div class="pi-head">🔤 Překlep? Asi myslíš:</div>')
+  const sugHead = (sugs, i) => (sugs[i].fuzzy ? (i && sugs[i - 1].fuzzy ? '' : '<div class="pi-head">Překlep? Asi myslíš:</div>')
     : i && sugs[i - 1].fuzzy ? '<div class="pi-head">Další místa:</div>' : '');
   // err 'offline' (pwa.js netError – zařízení bez připojení): ne „nefunguje“ – čekat na server nemá smysl
   const sugHtml = (sugs, act, err) => (err === 'offline' ? '<div class="pi-empty">Jsi offline – návrhy míst se načtou po připojení k internetu</div>'

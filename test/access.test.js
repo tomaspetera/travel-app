@@ -186,7 +186,8 @@ test('🏠 vlastní cena na letiště (accessOverride): kontrola, místo odhadu 
   assert.equal(H.ownQs(null), '');
   assert.deepEqual([H.OWN_MAX, H.OWN_MAX_CZK], [A.OWN_MAX, A.OWN_MAX_CZK]);
   const l = H.accessLabel(plain(est));
-  assert.equal(l.text, '🏠 350 Kč/os. tam');
+  // domeček ikonou Letsi v tlačítku letiště (flights.js), ne emoji v textu
+  assert.deepEqual([l.text, l.own], ['350 Kč/os. tam', true]);
   assert.match(l.title, /^Veřejnou dopravou: vlastní cena 350 Kč na osobu jedním směrem \(zpět totéž\) místo odhadu ~240 Kč, cesta ~5\u00a0h 15\u00a0min \(odhad\)\./, 'odhad s násobkem 0,5');
   assert.doesNotMatch(l.title, /Odhad podle vzdálenosti/);
   // radar hledá s vlastními cenami stejně jako formulář (jiný klíč uloženého radaru)
