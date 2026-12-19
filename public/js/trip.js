@@ -950,9 +950,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     show(false); // Zpět telefonu vrátí k výsledkům, ze kterých let je (app.js viewHist)
   }
   /* ---------- ✈️ Letenku už mám: průvodce bez hledání letu ---------- */
-  // Kód letiště místa z našeptávače: letiště (iata), metropole (metro:LON), jinak první kód z popisku („letiště v okolí:
-  // BRQ, VIE“, „region · NAP“); nic → '???' jako u poškozeného letu v sanitizeTrip
-  const placeAp = p => (p && (p.iata || (/^(?:ap|metro):([A-Z0-9]{3})$/.exec(p.id || '') || [])[1] || (/\b[A-Z]{3}\b/.exec(p.sub || '') || [])[0])) || '???';
+  // Kód letiště místa z našeptávače: letiště (iata, ap:LIS), jinak první kód z popisku („letiště v okolí: BRQ, VIE“,
+  // „region · NAP“, u metropole „všechna letiště: FCO, CIA“ – kód metropole ROM není letiště, auto ani trasa by ho
+  // nenašly), metropole bez popisku kódem z id; nic → '???' jako u poškozeného letu v sanitizeTrip
+  const placeAp = p => (p && (p.iata || (/^ap:([A-Z0-9]{3})$/.exec(p.id || '') || [])[1] || (/\b[A-Z]{3}\b/.exec(p.sub || '') || [])[0] || (/^metro:([A-Z0-9]{3})$/.exec(p.id || '') || [])[1])) || '???';
   // Úsek letu „PRG → LIS“; vlastní let bez vyplněného Odkud nemá letiště domova ('') – jen „do LIS“, zpět „z LIS“
   const legPair = (a, b, sep = ' → ') => (a && b ? `${a}${sep}${b}` : a ? `z ${a}` : b ? `do ${b}` : '');
   /**
