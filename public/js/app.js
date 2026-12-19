@@ -982,7 +982,10 @@ function nowParts(x, now = Date.now()) {
   }
   return {
     wx,
-    rows, next: x.on ? all.find(r => r[0] === tomorrow) || null : null, past: x.on && x.tz ? pastRows(rows, wall.slice(11, 16), x.home) : rows.map(() => false),
+    // za letu hodiny cíle: přílet v řádku letu je v místním čase cíle (zóna cesty se přepne až po přistání) – let na západ
+    // byl jinak ztlumený jako proběhlý, ještě než přistál
+    rows, next: x.on ? all.find(r => r[0] === tomorrow) || null : null,
+    past: x.on && x.tz ? pastRows(rows, (air && air.l.toTz ? wallAt(air.l.toTz, now) : wall).slice(11, 16), x.home) : rows.map(() => false),
     place: pl ? pl.name : t.dest && t.dest !== '—' ? t.dest : t.name, from: pl0 && pl0.name !== pl.name ? pl0.name : '', verb: fly ? 'odlet' : 'odjezd', spoje: Boolean(ls.length || w || ft),
     // car = ten den s půjčeným autem → k navigaci do hotelu i Waze
     hotel: x.on && there && pl && pl.hotel && !hop ? { name: pl.hotel, ...(pl.near ? { near: pl.near } : {}), q: [pl.hotel, pl.city, pl.country].filter(Boolean).join(', '), ...(carOn ? { car: true } : {}) } : null,
