@@ -155,15 +155,16 @@ export async function loadShare(store, id) {
 
 // Náhled odkazu (WhatsApp, Messenger, Facebook) ukáže jen obrázek – autora ani licenci ne. Fotka z Commons s CC BY
 // nebo CC BY-SA by tak licenci nesplnila (jako obrázek ke sdílení v sharecard.js bez podpisu): z Commons jen CC0
-// a volné dílo (lic z cityPhotos), Pexels a Unsplash uvedení autora nevyžadují.
+// a volné dílo (lic z cityPhotos). Unsplash autora u fotky chce také (podmínky API, viz photos.js) a použití by se
+// nenahlásilo (download_location) – z Unsplash nic, i u starších uložených odkazů. Pexels uvedení autora nevyžaduje.
 const FREE_LIC = /^(CC0( 1\.0)?|Public domain)$/i;
 /**
- * Fotka města z api/photos ve výřezu náhledu odkazu 1200 × 630 (Pexels / Unsplash); Wikimedia širší náhled, jen
- * s licencí bez uvedení autora (lic). Jiná fotka → null (obecný náhled). Opakované volání adresu nezmění.
+ * Fotka města z api/photos ve výřezu náhledu odkazu 1200 × 630 (Pexels); Wikimedia širší náhled, jen s licencí
+ * bez uvedení autora (lic). Jiná fotka (i Unsplash) → null (obecný náhled). Opakované volání adresu nezmění.
  */
 export function ogPhoto(u, lic = '') {
   if (typeof u !== 'string' || !/^https:\/\/[^\s"'<>]+$/.test(u)) return null;
-  if (/^https:\/\/images\.(pexels|unsplash)\.com\//.test(u)) return u.replace(/w=\d+&h=\d+/, 'w=1200&h=630');
+  if (/^https:\/\/images\.pexels\.com\//.test(u)) return u.replace(/w=\d+&h=\d+/, 'w=1200&h=630');
   if (/^https:\/\/upload\.wikimedia\.org\//.test(u) && FREE_LIC.test(typeof lic === 'string' ? lic.trim() : '')) return u.replace('/960px-', '/1200px-');
   return null;
 }

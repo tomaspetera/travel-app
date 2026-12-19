@@ -127,6 +127,9 @@ test('náhled odkazu: fotka z Commons jen s CC0 nebo volným dílem, s CC BY obe
   // starší uložený odkaz: fotka z Commons bez licence (dřív i CC BY) → obecný náhled; Pexels zůstane
   const old = (img) => S.sharePage('Abcdefgh', { m: { title: 'Řím', img } }, 'https://l.cz', 'https://l.cz/og.png');
   assert.match(old('https://upload.wikimedia.org/a/1200px-X.jpg'), /og:image" content="https:\/\/l\.cz\/og\.png"/);
+  // Unsplash chce u fotky autora (podmínky API) a náhled ho neukáže → obecný náhled, i u staršího odkazu
+  assert.equal(S.ogPhoto('https://images.unsplash.com/photo-1?ixid=x&w=960&h=1200&fit=crop'), null);
+  assert.match(old('https://images.unsplash.com/photo-1?ixid=x&w=1200&h=630&fit=crop'), /og:image" content="https:\/\/l\.cz\/og\.png"/);
   assert.match(old('https://images.pexels.com/p.jpeg?w=1200&h=630'), /og:image" content="https:\/\/images\.pexels\.com\/p\.jpeg\?w=1200&amp;h=630"/);
   // pozvánka /j/ stejně
   assert.match(S.invitePage('zAbcdefgh', { title: 'x', desc: 'x', img: W }, 'https://l.cz', 'https://l.cz/og.png'), /og:image" content="https:\/\/l\.cz\/og\.png"/);
