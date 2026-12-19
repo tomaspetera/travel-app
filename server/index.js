@@ -331,7 +331,9 @@ export function searchKeys(raw) {
 function keepResult(body, recentKey, result) {
   if (recentKey && completeResult(result)) {
     const line = ndjsonLine({ type: 'result', result });
-    _recentSearches.set(recentKey, line, line.length * 2, Date.now(), { stale: body.radar === true });
+    // do stropu i klíč: je to celé tělo dotazu (až 64 KB i s poli navíc) a jinak by tisíce malých výsledků s velkým
+    // klíčem držely v paměti mnohem víc než config.searchResultMb
+    _recentSearches.set(recentKey, line, (recentKey.length + line.length) * 2, Date.now(), { stale: body.radar === true });
   }
   return result;
 }
