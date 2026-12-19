@@ -178,28 +178,45 @@ test('odvolání po dvou půlnocích (aplikace otevřená přes noc a den): sma�
   a.t.add(cleanTrace({ id: ID, del: 1 }));
   await a.t.flush();
   assert.deepEqual(await left(a.store), ['zz99zz99'], 'záznam z prvního dne smazaný');
-  // po restartu (nové makeTraces, o návštěvě neví): podle začátku návštěvy od prohlížeče, jedno HDEL na den
+  // po restartu (nové makeTraces, o návštěvě neví): dnes, včera a podle začátku návštěvy od prohlížeče, jedno HDEL na den
   const b = await visit();
   const calls = [];
   const t2 = makeTraces({ ...b.store, del: async (g) => { calls.push(g); return b.store.del(g); } }, { now: () => b.now });
   t2.add(cleanTrace({ id: ID, del: 1, a: Math.round((b.now - start) / 1000) }));
   await t2.flush();
-  assert.deepEqual(calls, [[['tr:2027-01-12', [ID]], ['tr:2027-01-13', [ID]]]]);
+  assert.deepEqual(calls, [[['tr:2027-01-14', [ID]], ['tr:2027-01-13', [ID]], ['tr:2027-01-12', [ID]]]]);
   assert.deepEqual(await left(b.store), ['zz99zz99']);
-  // návštěva starší než doba života záznamů: není co mazat, žádný příkaz
+  // návštěva starší než doba života záznamů: jen dnes a včera (jako bez a), žádný den navíc
   const { store: up, calls: ups } = fakeUpstash(0);
   const u = makeTraces(up, { now: () => b.now });
   u.add(cleanTrace({ id: 'y0000000', del: 1, a: 60 * 86400 }));
   await u.flush();
-  assert.equal(ups.length, 0);
+  assert.deepEqual(ups.map((c) => c.cmds), [[['HDEL', 'tr:2027-01-14', 'y0000000'], ['HDEL', 'tr:2027-01-13', 'y0000000']]]);
   // vymyšlené začátky neznámých ID: nejvýš DEL_DAYS dní (HDEL) na flush
   for (let i = 0; i < 40; i++) u.add(cleanTrace({ id: `x${String(i).padStart(7, '0')}`, del: 1, a: i * 86400 }));
   await u.flush();
-  assert.equal(ups.length, 1);
-  assert.equal(ups[0].cmds.length, DEL_DAYS);
+  assert.equal(ups.length, 2);
+  assert.equal(ups[1].cmds.length, DEL_DAYS);
   // bez odvolání žádný příkaz navíc
   await u.flush();
-  assert.equal(ups.length, 1);
+  assert.equal(ups.length, 2);
+});
+
+test('odvolání: pár vymyšlených odvolání nezablokuje skutečné – dnes a včera se maže vždy, strop jen pro dny navíc', async () => {
+  // návštěva začala a zapsala se včera v 9:00; po restartu o ní server neví a vymyšlená odvolání s dávnými začátky
+  // vyčerpají dny navíc. Odvolání nové aplikace (a) i starší (bez a) ji přesto smaže.
+  for (const a of [25 * 3600, undefined]) {
+    const store = memoryTraces();
+    const w = makeTraces(store, { now: () => Date.UTC(2027, 0, 19, 9) });
+    w.add(cleanTrace({ id: ID, s: [[0, 'view_dashboard']] }));
+    await w.flush();
+    const t = makeTraces(store, { now: () => Date.UTC(2027, 0, 20, 10) });
+    for (const d of [25, 22, 19, 16]) t.add(cleanTrace({ id: `x${d}00000`, del: 1, a: d * 86400 }));
+    t.add(cleanTrace({ id: ID, del: 1, a }));
+    assert.deepEqual((await t.traces(7)).visits, [], `ve Statistikách hned pryč (a = ${a})`);
+    await t.flush();
+    assert.deepEqual([...(await store.read(['tr:2027-01-19']))[0].keys()], [], `smazaná (a = ${a})`);
+  }
 });
 
 test('traces(): jen kroky bez ID a dne, období 7–30 dní, 30 dní jedním dotazem a mezipaměť', async () => {
