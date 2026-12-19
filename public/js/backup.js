@@ -197,8 +197,9 @@
     return Object.keys(o).length ? o : null;
   }
   // Vlastní záloha nese plán celý – delší limity než sdílený odkaz (poznámky, aktivity, „Sbaleno“).
-  // raw: texty beze změn (uvozovky, < >) – plánovač vše vypisuje přes esc()
-  const LIM = { act: 1000, acts: 100, ck: 300, ckLen: 300, notes: 20000, raw: true };
+  // raw: texty beze změn (uvozovky, < >) – plánovač vše vypisuje přes esc(); days: všechny dny, které plánovač
+  // zobrazí (dateRange v app.js, nejvýš 367)
+  const LIM = { act: 1000, acts: 100, ck: 300, ckLen: 300, notes: 20000, days: 367, raw: true };
   const VER_RE = /^[a-z0-9]{1,13}$/; // otisk verze sdíleného plánu (PlanShare.verOf)
   const PID = /^[a-z0-9]{6,24}$/;
   // 🔖 Rezervace u cesty (okno cesty v app.js): kódy letenek, potvrzení hotelu… – jen v zařízení a v záloze, do odkazů
