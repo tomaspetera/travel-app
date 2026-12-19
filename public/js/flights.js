@@ -3412,7 +3412,7 @@
         : ` – auto by stálo u ${c.to}: let tam odtud ${sgn(c.tripAdj)} proti řádku Tam`);
     const row = (side, which) => {
       const cells = SearchHelp.nearStrip(side, { minDate: which === 'back' ? res.query.exact.out : null });
-      return `<div class="nb-row"><span class="nb-lab">${which === 'out' ? '🛫 Tam' : '🛬 Zpět'}</span><div class="nb-days">${cells.map(c => {
+      return `<div class="nb-row"><span class="nb-lab">${which === 'out' ? ikona('odlet') + ' Tam' : ikona('prilet') + ' Zpět'}</span><div class="nb-days">${cells.map(c => {
         const d = new Date(c.date + 'T12:00:00');
         const tip = c.cost != null ? `${dayLabel(c.date)}: ${carRet ? '' : 'nejlevnější let '}od ${czk(c.cost)}/os.${c.carrierName ? ` (${c.carrierName}${c.stops ? ', s přestupem' : ''})` : ''}${carRet ? carTip(c, which) : c.parkCzk ? ` – vč. parkování na ${plural(c.parkDays, 'den', 'dny', 'dní')} ~${czk(c.parkCzk)}/os.` : ''}`
           : c.around ? `${dayLabel(c.date)}: nic nenalezeno` : c.disabled ? `${dayLabel(c.date)}: návrat před odletem nejde` : `${dayLabel(c.date)}: cenu zatím neznám – klikni a vyhledám`;
