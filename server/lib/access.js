@@ -25,6 +25,7 @@
 import { haversineKm } from './geo.js';
 import { toCzk } from './fx.js';
 import { airportsNear, getAirport } from './airports.js';
+import { daysBetween } from './dates.js';
 import { CHEAP_CC, CITIES, MEASURED, MOUNTAIN_SLOW, PRAHA_RJ, SPECIFIC, SPECIFIC_MIN, distanceModel, groundPlace, landKm, mountainsOn, priceBand } from './ground.js';
 import { COUNTRIES as FUEL_CC, DEFAULT_KWH_PER_100, DEFAULT_L_PER_100, EV_DC, EV_LABEL, fuelPrice } from './fuel.js';
 
@@ -451,6 +452,15 @@ export function carAccess(home, a, opts = {}) {
 
 /** Dní parkování pro cestu s N nocemi (odlet ráno, návrat večer = N + 1 započatých dní). */
 export const parkDays = (nights) => Math.max(1, Math.round(Number(nights) || 0) + 1);
+/**
+ * Nocí parkování u cesty tam a zpět: od odletu tam do dne příletu zpět (místní čas letiště doma) – noční let, který
+ * přiletí po půlnoci, nechá auto stát o den déle. Bez známého příletu (arr chybí, starší data) do dne odletu zpět.
+ * Stejně v prohlížeči (SearchHelp.parkNights).
+ */
+export function parkNights(out, back) {
+  const arr = /^\d{4}-\d{2}-\d{2}/.test(back.arr || '') ? String(back.arr).slice(0, 10) : null;
+  return daysBetween(out.date, arr && arr > back.date ? arr : back.date);
+}
 /**
  * Parkování u letiště za auto na `days` dní: základ + sazba za den (online předem, krátké stání je na den dražší).
  * Starší odpověď bez základu (parkBaseCzk) = jen sazba za den; parkBlockDays = cena parkBaseCzk za každých započatých
