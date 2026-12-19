@@ -14,7 +14,7 @@ const pick = (...names) => names.map((n) => {
 }).join('\n');
 const ctx = { URL };
 vm.createContext(ctx);
-vm.runInContext(pick('esc', 'safeUrl', 'czk', 'ico', 'stayChoice', 'stayChosenHtml'), ctx);
+vm.runInContext(pick('esc', 'safeUrl', 'czk', 'ico', 'ikona', 'stayChoice', 'stayChosenHtml'), ctx);
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const BK = 'https://www.booking.com/searchresults.cs.html?ss=Hostel+Backpackers+Barcelona%2C+Barcelona&checkin=2026-11-19&checkout=2026-11-25';
@@ -36,7 +36,7 @@ test('stayChoice: hotel z průvodce (název, cena, web), ručně zadané bez odk
 
 test('stayChosenHtml: vybraný hotel jako odkaz nad obecným hledáním, texty escapované, partnerský odkaz označený', () => {
   const h = ctx.stayChosenHtml(ctx.stayChoice({ mode: 'pick', name: '<b>Hotel "Ráj"</b>', totalCzk: 1000, url: BK }));
-  assert.match(h, /🏨 Tvoje ubytování/);
+  assert.match(h, /<div class="faint stay-h"><span class="ico i-ubytovani" aria-hidden="true"><\/span> Tvoje ubytování<\/div>/);
   assert.match(h, /<a class="result-link stay-own" href="https:\/\/www\.booking\.com\/searchresults\.cs\.html\?ss=Hostel\+Backpackers\+Barcelona%2C\+Barcelona&amp;checkin=2026-11-19&amp;checkout=2026-11-25" target="_blank" rel="noopener">/);
   assert.match(h, /&lt;b&gt;Hotel &quot;Ráj&quot;&lt;\/b&gt;/);
   assert.ok(h.indexOf('Tvoje ubytování') < h.indexOf('Nebo hledej jinde'));

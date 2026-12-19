@@ -262,7 +262,7 @@
         if (err && err.name === 'AbortError') return { url, aborted: true };
         // čekání na krátký odkaz prohlížeči „spotřebovalo“ klepnutí (Safari): sdílet dalším klepnutím na hlášce
         if (err && err.name === 'NotAllowedError' && !ready && typeof window.toast === 'function') {
-          window.toast('Odkaz je připravený', 'info', 8000, { label: '📤 Sdílet', run: () => navigator.share({ title, text, url }).then(() => { if (onShared) onShared(url); }, () => { }) });
+          window.toast('Odkaz je připravený', 'info', 8000, { label: 'Sdílet', ico: 'sdilet', run: () => navigator.share({ title, text, url }).then(() => { if (onShared) onShared(url); }, () => { }) });
           return { url, aborted: true };
         }
       }
