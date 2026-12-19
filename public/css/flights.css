@@ -1190,8 +1190,8 @@ body:has(.pwa-update:not([hidden])) .wake-bar{display:none}
 .pax-row .faint{font-size:12px;margin-top:2px}
 .pax-step{display:flex;align-items:center;gap:6px;flex:none}
 .pax-step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);font:600 22px/1 Inter,sans-serif;cursor:pointer}
-.pax-step button:disabled{opacity:.35;cursor:default}
-.pax-step button:not(:disabled):active{background:var(--surface-2)}
+.pax-step button:is(:disabled,[aria-disabled="true"]){opacity:.35;cursor:default}
+.pax-step button:not(:disabled,[aria-disabled="true"]):active{background:var(--surface-2)}
 .pax-step output{min-width:26px;text-align:center;font-weight:800;font-size:18px}
 .pax-foot{font-size:12px;margin:12px 0 14px}
 .pax-done{width:100%}
