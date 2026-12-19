@@ -257,6 +257,13 @@ test('tripNow + nowParts: večer po návratu domů má přednost zítřejší od
   assert.equal(plain(C.pastRows([['d', '📍', 'Program'], ['d', '🛫', 'PRG <b>23:10</b> → TFS 03:45 +1']], '10:00')).join(), 'false,false');
   assert.equal(plain(C.pastRows([['d', '🚆', 'Lisabon → Porto · 22:30 → ~01:15 +1']], '23:00')).join(), 'false');
   assert.equal(plain(C.pastRows([['d', '🛫', 'PRG 06:10 → TFS 09:45']], '10:00')).join(), 'true', 'přílet týž den dál proběhlý');
+  // let na západ (Tenerife o hodinu méně): přílet 09:45 je v čase cíle – v 10:00 pražského času letadlo ještě letí
+  const tfs = { name: 'Tenerife', dest: 'Tenerife', iso: 'ES', start: '2026-12-20', end: '2026-12-27', pax: '1', budget: '', flight: '', days: {}, notes: '', checklist: [],
+    legs: [{ from: 'PRG', to: 'TFS', date: '2026-12-20', dep: '2026-12-20T06:10', arr: '2026-12-20T09:45', arrEst: false, fromTz: 'Europe/Prague', toTz: 'Atlantic/Canary', carrier: 'Smartwings', flightNo: 'QS 1', durationMin: 275 }] };
+  const fly = at([tfs], '2026-12-20T09:00:00Z'), fk = fly.p.rows.findIndex((r) => r[1] === '🛫');
+  assert.deepEqual([fly.p.air && fly.p.air.min, fk >= 0, fly.p.past[fk]], [45, true, false], JSON.stringify(plain(fly.p.rows)));
+  const landed = at([tfs], '2026-12-20T09:50:00Z');
+  assert.equal(landed.p.past[landed.p.rows.findIndex((r) => r[1] === '🛫')], true, 'po přistání proběhlý');
   // hotel: ne doma před odletem, ano po přistání, ne po odletu zpět
   const hotel = (iso) => at([lis], iso).p.hotel && at([lis], iso).p.hotel.name;
   assert.deepEqual(['2026-11-12T03:00:00Z', '2026-11-12T07:00:00Z', '2026-11-12T09:10:00Z', '2026-11-17T09:30:00Z', '2026-11-17T10:05:00Z'].map(hotel), [null, null, 'Hotel Lisboa Centro', 'Hotel Lisboa Centro', null]);

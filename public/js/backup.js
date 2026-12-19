@@ -534,7 +534,8 @@
   const ymd = (ms = Date.now()) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const fileName = (ext = 'json') => `letsi-zaloha-${ymd()}.${ext}`;
   const dateTxt = ms => new Date(ms).toLocaleDateString('cs-CZ');
-  const daysAgo = ms => Math.floor((Date.now() - ms) / 864e5);
+  // kalendářní dny (od místní půlnoci), ne po 24 h – večerní záloha je ráno „včera“ (dřív „18. 12. (dnes)“ 19. 12.)
+  const daysAgo = ms => { const d = new Date(ms), n = new Date(Date.now()); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); };
   const agoTxt = ms => { const n = daysAgo(ms); return n <= 0 ? 'dnes' : n === 1 ? 'včera' : `před ${n} dny`; };
   const pl = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
   const homeTxt = h => (h && h.from && h.from.length ? `${h.from.map(p => p.label).join(', ')} +${h.radius} km` : '');

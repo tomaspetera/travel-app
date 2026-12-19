@@ -551,3 +551,14 @@ test('cesta z Objevuj: záloha nese druh výsledku (src) i jeho poznámky – �
   assert.ok(t.notes.includes(t.exploreNotes.bike), 'poznámky druhu jdou v poznámkách cesty najít a nahradit');
   assert.equal(B.parse(B.pack(state({ trips: [plan('X', '2026-11-12', { src: '<img>' })] })), deps).trips[0].src, undefined);
 });
+
+test('„Poslední záloha: 18. 12. 2026 (včera)“: dnes / včera podle kalendářních dní, ne po 24 h (datum a slovo si neodporují)', () => {
+  // okno zálohy potřebuje DOM – skutečné řádky daysAgo / agoTxt z backup.js s pevným „teď“ (19. 12. 8:00 místního času)
+  const lines = read('public/js/backup.js').match(/^ {2}const (daysAgo|agoTxt) = .*$/gm);
+  assert.equal(lines.length, 2);
+  const c = { Date: class extends Date { static now() { return new Date(2026, 11, 19, 8).getTime(); } } };
+  vm.createContext(c);
+  const ago = vm.runInContext(`${lines.join('\n')}; agoTxt`, c);
+  assert.deepEqual([new Date(2026, 11, 19, 0, 30), new Date(2026, 11, 18, 21), new Date(2026, 11, 17, 22), new Date(2026, 10, 19, 9)].map((d) => ago(d.getTime())),
+    ['dnes', 'včera', 'před 2 dny', 'před 30 dny']);
+});
