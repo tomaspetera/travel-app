@@ -430,6 +430,17 @@ test('rozpočet: „mám 5000“, „za 2 litry“ (= 2 000 Kč), eura kurzem ze
   assert.deepEqual(P('mám rád moře').to, []);
 });
 
+test('cena s haléři a centy: „do 49,99 €“ ~1 200 Kč (ne 99 €), „do 3000,- Kč“ bez místa „Kč“', () => {
+  assert.deepEqual([P('Řím do 49,99 €').patch.maxPrice, P('Řím do 49,99 €').to], ['1200', ['Řím']]);
+  assert.equal(P('Řím do 49.99 €').patch.maxPrice, '1200');
+  assert.equal(P('Řím do 99,90 eur').patch.maxPrice, '2500');
+  assert.deepEqual([P('Barcelona do 3000,- Kč').patch.maxPrice, P('Barcelona do 3000,- Kč').to], ['3000', ['Barcelona']]);
+  assert.deepEqual([P('Řím do 1299,50 Kč').patch.maxPrice, P('Řím do 1299,50 Kč').to], ['1299', ['Řím']]);
+  assert.deepEqual([P('Londýn 2500,- Kč').patch.maxPrice, P('Londýn 2500,- Kč').to], ['2500', ['Londýn']]);
+  // bez měny za částkou zůstává „do 3. 5.“ datum
+  assert.equal(P('Řím do 3. 5.').patch.maxPrice, undefined);
+});
+
 test('„Nové Město“: „město“ za slovem názvu patří k místu; samotné („do města“, „nějaké město u moře“) místo neurčuje', () => {
   assert.deepEqual(P('Nové Město').to, ['Nové Město']);
   assert.deepEqual(P('do Nového Města v květnu').to, ['Nového Města']);
