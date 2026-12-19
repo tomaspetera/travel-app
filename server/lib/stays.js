@@ -23,6 +23,15 @@ export class StayQueryError extends Error {
 
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// Anglický název z letiště (metropole), jen když cílem je jeho město nebo metropole (nebo cíl bez názvu). Cíl bez
+// letiště s nejbližším letištěm jinde („Letenku už mám“ do Olomouce s příletem OSR) by v odkazech hledal Ostravu.
+function airportCityEn(ap, city) {
+  if (!ap) return null;
+  const metro = ap.metro ? METRO_BY_CODE.get(ap.metro) : null;
+  const same = !city || [ap.cityCs, ap.city, metro?.cs, metro?.en].some((n) => n && normalize(n) === normalize(city));
+  return same ? metro?.en || ap.city : null;
+}
+
 export function normalizeStayQuery(raw = {}) {
   const checkin = String(raw.checkin || '');
   const checkout = String(raw.checkout || '');
@@ -69,7 +78,7 @@ export function normalizeStayQuery(raw = {}) {
   const cc = /^[A-Z]{2}$/.test(ccIn) ? ccIn : ap?.cc || (pos ? countryAt(lat, lon) : '');
   return {
     city,
-    cityEn: String(raw.cityEn || metro?.en || ap?.city || city).slice(0, 80),
+    cityEn: String(raw.cityEn || airportCityEn(ap, city) || city).slice(0, 80),
     country: String(raw.country || COUNTRY_BY_ISO.get(cc)?.cs || '').slice(0, 60),
     cc,
     iata: ap?.iata || null,
@@ -155,8 +164,9 @@ export async function searchStays(raw, { english = englishName, partners = null,
   const retry = String(raw.retry ?? '') === '1';
   const fresh = String(raw.fresh ?? '') === '1';
   // Místo bez anglického názvu (přidané ručně, z Wikidat bez článku): partneři i LiteAPI hledají anglicky
-  // („Boloňa“ → „Bologna“) – název z vlastního seznamu míst (GeoNames) v okolí místa.
-  if (!raw.cityEn && !q.iata && q.city && q.lat != null) {
+  // („Boloňa“ → „Bologna“) – název z vlastního seznamu míst (GeoNames) v okolí místa. Totéž u cíle, jehož letiště je
+  // v jiném městě (airportCityEn).
+  if (!raw.cityEn && !airportCityEn(getAirport(q.iata), q.city) && q.city && q.lat != null) {
     q.cityEn = (await english(q.city, q.lat, q.lon, q.cc, q.gid).catch(() => null)) || q.cityEn;
   }
   // ID místa u partnerů (Trip.com, Agoda, Hostelworld) se dohledá souběžně s hledáním hotelů – každý dotaz nejvýš
