@@ -1531,7 +1531,8 @@
   const holOf = y => holCache.get(y) || holCache.set(y, czHolidays(y)).get(y);
   const dowOf = d => new Date(d + 'T12:00:00Z').getUTCDay();
   const isFree = d => { const w = dowOf(d); return w === 0 || w === 6 || holOf(+d.slice(0, 4)).has(d); };
-  const isYmd = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+  // převod tam a zpět: samotný tvar propustí i 2026-02-31
+  const isYmd = d => { if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const x = new Date(d + 'T00:00:00Z'); return !isNaN(x) && x.toISOString().slice(0, 10) === d; };
   /**
    * Dny dovolené na cestu out → back (lety { date, hasTime, dep, arr }): pracovní dny (po–pá mimo svátky) od dne
    * odletu do dne návratu včetně. Odlet v pracovní den od after (16:00) je po práci, bez času odletu se den počítá celý.
