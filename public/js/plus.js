@@ -17,7 +17,8 @@
   const SOON = 'chystáme na jaro';
 
   const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const isYmd = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  // převod tam a zpět: samotný tvar propustí i 2026-02-31
+  const isYmd = s => { if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const d = new Date(s + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === s; };
   const dayMs = s => Date.parse(s + 'T12:00:00Z');
   const daysFrom = (a, b) => Math.round((dayMs(b) - dayMs(a)) / 864e5);
   const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

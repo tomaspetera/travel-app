@@ -207,6 +207,15 @@ test('formulář hlídání: neznámé klíče jen jako jednoduché hodnoty, let
   assert.equal(B.cleanForm({ from: [] }, ctx.PlanShare.txt), null, 'bez odletu nic hlídat nejde');
 });
 
+test('formulář hlídání: neexistující den (30. 2.) se zahodí jen u té položky, platná data zůstanou', () => {
+  const legs = [{ from: [BRQ], to: [{ id: 'ap:LIS', label: 'Lisabon' }], date: '2026-02-28' }, { from: [BRQ], to: [{ id: 'ap:LIS', label: 'Lisabon' }], date: '2026-02-30' }, { from: [BRQ], to: [{ id: 'ap:OPO', label: 'Porto' }], date: '2028-02-29' }];
+  const f = B.cleanForm({ from: [BRQ], trip: 'multi', legs, dFrom: '2026-04-31', dTo: '2026-05-10', depAfter: { date: '2026-06-31', time: '16:00' } }, ctx.PlanShare.txt);
+  assert.deepEqual(f.legs.map((l) => l.date), ['2026-02-28', '2028-02-29'], 'přestupný rok projde, 30. 2. ne');
+  assert.equal(f.dFrom, undefined);
+  assert.equal(f.dTo, '2026-05-10');
+  assert.equal(f.depAfter, null);
+});
+
 test('cesta bez tripId: pid ze zálohy – upravená na druhém zařízení je „změněná“, ne nová kopie', () => {
   const A = state({ trips: [plan('Porto', '2026-12-05')] });
   assert.equal(B.ensurePids(A.trips, 1e12), 1);

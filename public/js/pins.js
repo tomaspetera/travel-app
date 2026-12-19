@@ -10,7 +10,8 @@
   const fin = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
   const BAD_KEY = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
   const isIata = v => typeof v === 'string' && /^[A-Z0-9]{3}$/.test(v);
-  const isYmd = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z'));
+  // převod tam a zpět: Date.parse propustí i 2026-02-31 (= 3. 3.)
+  const isYmd = v => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
   const ENUM = { bags: ['none', 'cabin', 'checked'], groundMode: ['transit', 'car'], carFuel: ['diesel', 'petrol', 'ev'], deal: ['super', 'good', 'normal', 'pricey'] };
   const keyOf = id => { const m = /^(?:metro|ap):([A-Z0-9]{3})$/.exec(String(id || '')); return m ? m[1] : null; };
   const copy = v => JSON.parse(JSON.stringify(v));

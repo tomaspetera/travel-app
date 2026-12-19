@@ -27,7 +27,8 @@
   // next = nejvýš jaký odstup je na kartě „příštích …“ (radar hledá od dneška + 3)
   const ROLL = { off: 60, span: 180, min: 7, next: 3 };
   const ymdMs = d => Date.parse(d + 'T12:00:00Z');
-  const isYmd = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(ymdMs(d));
+  // převod tam a zpět: Date.parse propustí i 2026-02-31 (= 3. 3.)
+  const isYmd = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(ymdMs(d)) && new Date(ymdMs(d)).toISOString().slice(0, 10) === d;
   const plusDays = (d, n) => new Date(ymdMs(d) + n * 864e5).toISOString().slice(0, 10);
   const daysTo = (a, b) => Math.round((ymdMs(b) - ymdMs(a)) / 864e5);
   /** Platný klouzavý termín: celá čísla off 0–60 a span 7–180, nebo lw jen 'next' (s eve nanejvýš false). */

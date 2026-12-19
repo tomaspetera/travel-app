@@ -41,6 +41,14 @@ test('počítání cest: budoucí a bez data ano; proběhlá, z Objevuj, od jin�
   assert.deepEqual(list.map((t) => t.name), ['Vídeň', 'Léto v Portugalsku', 'Někdy Island'], 'nejbližší první, bez data na konci');
 });
 
+test('neexistující den (31. 11.) v uložené cestě se nebere jako termín', () => {
+  assert.equal(P.cardPick([{ ...future, start: '2026-11-31', end: '' }], T), null, 'dřív „Za 5 dní“ (jako 1. 12.)');
+  assert.equal(P.cardPick([{ ...future, start: '2026-11-30', end: '' }], T).days, 4);
+  assert.equal(P.termTxt({ start: '2027-02-30', end: '' }), 'bez termínu');
+  assert.match(P.termTxt({ start: '2027-02-27', end: '2027-02-30' }), /^od 27\.\s2\.$/);
+  assert.match(P.termTxt({ start: '2028-02-27', end: '2028-02-29' }), /^27\.–29\.\s2\.$/);
+});
+
 test('kdy se list limitu ukáže: jen když už jedna započítaná cesta je a nová by se počítala', () => {
   assert.equal(P.needsGate([], future, T), false, 'první cesta – nikdy');
   assert.equal(P.needsGate([past, explore, fromFriend, autoDraft], future, T), false, 'nic započítaného');
