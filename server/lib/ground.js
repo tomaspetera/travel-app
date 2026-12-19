@@ -225,9 +225,12 @@ export const priceBand = (a, b) => (DOMESTIC_CC.has(String(a?.cc || '').toUpperC
 // Göteborg a Oslo – přímka přes Baltské moře nebo Skagerrak by cestu zkrátila (Praha–Kalmar, Kristiansand).
 // Z Polska a Pobaltí (východně od Odry) se do Dánska, Švédska i Norska jede přes Německo (Berlín) – přímka
 // Gdaňsk–Kodaň vede přes moře (415 km, po souši kolem 1 000 km), Riga–Stockholm rovnou přes Baltské moře.
+// Z Pobaltí do Polska jen Suwalskou bránou mezi Kaliningradem a Běloruskem (Via Baltica i Rail Baltica přes Kaunas
+// do Varšavy) – přímka z Palangy nebo Rigy do Berlína i do Varšavy vede přes moře nebo Kaliningradskou oblast.
 const ORESUND = { lat: 55.6, lon: 12.85 };
 const NO_VIA = [{ lat: 57.7, lon: 11.97 }, { lat: 59.91, lon: 10.75 }]; // Göteborg, Oslo
 const BERLIN = { lat: 52.52, lon: 13.4 };
+const BALTIC_VIA = [{ lat: 54.9, lon: 23.9 }, { lat: 52.23, lon: 21.01 }]; // Kaunas, Varšava
 const NORDIC = new Set(['SE', 'NO']);
 const EAST_BALTIC = new Set(['PL', 'LT', 'LV', 'EE']);
 // Do Finska vede pevná cesta jen přes Tornio–Haparandu na severu Švédska (z Pobaltí přes Finský záliv jen trajekt,
@@ -237,7 +240,7 @@ const TORNIO = { lat: 65.85, lon: 24.15, cc: 'SE' };
 const FI_NO = [{ lat: 69.05, lon: 20.8 }, { lat: 69.4, lon: 25.85 }, { lat: 69.67, lon: 29.1 }];
 /**
  * Vzdálenost pro odhad (km): vzdušnou čarou, do Skandinávie přes Øresund (do Norska i přes Göteborg a Oslo),
- * z Polska a Pobaltí do Dánska, Švédska a Norska navíc přes Berlín, do Finska přes Tornio (z Norska i přes vlastní hranici v Laponsku).
+ * z Polska a Pobaltí do Dánska, Švédska a Norska navíc přes Berlín (z Pobaltí i přes Kaunas a Varšavu), do Finska přes Tornio (z Norska i přes vlastní hranici v Laponsku).
  */
 export function landKm(a, b) {
   const km = haversineKm(a.lat, a.lon, b.lat, b.lon);
@@ -259,7 +262,8 @@ export function landKm(a, b) {
   else if (!na && EAST_BALTIC.has(cb) && ca === 'DK') [x, y] = [b, a];
   else return Math.round(km);
   const cy = String(y.cc || '').toUpperCase();
-  const ways = [...(EAST_BALTIC.has(String(x.cc || '').toUpperCase()) ? [BERLIN] : []), ...(NORDIC.has(cy) ? [ORESUND] : []), ...(cy === 'NO' ? NO_VIA : []), y];
+  const cx = String(x.cc || '').toUpperCase();
+  const ways = [...(EAST_BALTIC.has(cx) ? [...(cx === 'PL' ? [] : BALTIC_VIA), BERLIN] : []), ...(NORDIC.has(cy) ? [ORESUND] : []), ...(cy === 'NO' ? NO_VIA : []), y];
   let d = 0;
   let p = x;
   for (const w of ways) {

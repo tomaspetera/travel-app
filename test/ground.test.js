@@ -209,6 +209,10 @@ test('estimate: na východě levné vlaky i dál než 450 km, na západě draž�
   assert.ok(G.landKm(rix, sto) > 1500, `Riga–Stockholm ${G.landKm(rix, sto)} km (přes Øresund rovnou z Rigy ~1 250)`);
   assert.match(G.estimate(rix, sto).why, /po souši přes Øresundský most/);
   assert.match(G.estimate(rix, cph).why, /po souši přes Německo/, 'do Dánska se přes Øresund nejede');
+  // z Litvy přes Kaunas a Varšavu (Suwalská brána) – přímka do Berlína i do Varšavy vede přes moře nebo Kaliningrad
+  const plq = P('Palanga', 'LT', 55.92, 21.07), kun = P('Kaunas', 'LT', 54.9, 23.9), mmx = P('Malmö', 'SE', 55.6, 13.0);
+  for (const [a, b] of [[plq, cph], [plq, mmx], [kun, cph], [kun, mmx]]) assert.equal(G.estimate(a, b).ok, false, `${a.label}–${b.label} ${G.landKm(a, b)} km po souši`);
+  assert.ok(G.landKm(plq, cph) > 1350, `Palanga–Kodaň ${G.landKm(plq, cph)} km (rovnou do Varšavy přes Kaliningrad ~1 280)`);
   // z Česka, Německa a západu beze změny
   const prk = G.estimate(PRAHA, cph);
   assert.equal(G.landKm(PRAHA, cph), prk.km, 'Praha–Kodaň vzdušnou čarou');
