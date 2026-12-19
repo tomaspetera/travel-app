@@ -48,7 +48,32 @@ test('stayChosenHtml: vybraný hotel jako odkaz nad obecným hledáním, texty e
 });
 
 test('okno cesty v plánovači: Ubytování předá vybraný hotel (jedno místo i každé místo trasy) do openStay', () => {
-  assert.match(APP, /openStay\(oneCity \? t\.dest : city, t\.start \|\| '', t\.end \|\| '', \+t\.pax \|\| 2, \{ chosen: stayChoice\(\(tripWiz\(t\) \|\| \{\}\)\.stay\) \}\)/);
-  assert.match(APP, /openStay\(bs\[i\]\.name, d\.checkin \|\| '', d\.checkout \|\| '', pax, \{ chosen: chosen\(i\) \}\)/);
+  assert.match(APP, /openStay\(oneCity \? t\.dest : city, t\.start \|\| '', t\.end \|\| '', g\.adults, \{ chosen: stayChoice\(\(tripWiz\(t\) \|\| \{\}\)\.stay\), kids: g\.children \+ g\.infants \}\)/);
+  assert.match(APP, /openStay\(bs\[i\]\.name, d\.checkin \|\| '', d\.checkout \|\| '', g\.adults, \{ chosen: chosen\(i\), kids: g\.children \+ g\.infants \}\)/);
   assert.match(APP, /\$\{opts\.chosen \? stayChosenHtml\(opts\.chosen\) : ''\}\$\{provLink\('Booking\.com'/);
+});
+
+test('Ubytování z Mých cest: Booking dostane dospělé a děti zvlášť a pokoje po dvou dospělých jako průvodce', () => {
+  // skutečné řádky z app.js: tripGuests a window.openStay; modalOpen jen zachytí HTML okna
+  const c = { URL, window: {}, modalOpen: (h) => { c.html = h; } };
+  vm.createContext(c);
+  const grab = (re, n) => { const m = APP.match(re); assert.ok(m, `app.js: ${n}`); return m[0]; };
+  vm.runInContext([pick('enc', 'esc', 'fmtDate', 'ico', 'provLink'), grab(/^const tripGuests = [\s\S]*?^\};$/m, 'tripGuests'), grab(/^window\.openStay = [\s\S]*?^\};$/m, 'openStay')].join('\n'), c);
+  const links = (t) => {
+    const g = vm.runInContext('tripGuests', c)(t);
+    c.window.openStay('Řím', '2027-03-01', '2027-03-05', g.adults, { kids: g.children + g.infants });
+    return { b: c.html.match(/https:\/\/www\.booking\.com\/[^"]*/)[0], a: c.html.match(/https:\/\/www\.airbnb\.cz\/[^"]*/)[0] };
+  };
+  // rodina z průvodce: pax '4' = sedadla, wizard zná 2 dospělé + 2 děti
+  const fam = links({ pax: '4', wizard: { adults: 2, children: 2 } });
+  assert.match(fam.b, /group_adults=2&no_rooms=1&group_children=2&/);
+  assert.match(fam.a, /adults=2&children=2$/);
+  assert.match(links({ pax: '2', wizard: { adults: 2, infants: 1 } }).b, /group_adults=2&no_rooms=1&group_children=1&/);
+  assert.match(links({ pax: '4', wizard: { adults: 4 } }).b, /group_adults=4&no_rooms=2&selected_currency/);
+  assert.match(links({ pax: '6', wizard: { adults: 6 } }).b, /group_adults=6&no_rooms=3&/);
+  // ručně založená cesta: pax jako dospělí; bez dětí odkaz jako dřív
+  const own = links({ pax: '2' });
+  assert.match(own.b, /group_adults=2&no_rooms=1&selected_currency=CZK$/);
+  assert.match(own.a, /adults=2$/);
+  assert.match(links({ pax: '9' }).b, /group_adults=9&no_rooms=5&/);
 });
