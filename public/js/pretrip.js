@@ -183,7 +183,7 @@
   }
 
   /* ---------- podnebí ---------- */
-  const climates = new Map(); // klíč místa → { data: { hi, lo, p } | null, done }
+  const climates = new Map(); // klíč místa → { data: { hi, lo, p } | null, done, err?, at? (čas výpadku) }
   const placeKey = p => (Number.isFinite(+p.lat) && Number.isFinite(+p.lon) && p.lat != null && p.lon != null ? `${(+p.lat).toFixed(1)},${(+p.lon).toFixed(1)}` : p.iata ? `iata:${p.iata}` : null);
   const okSeries = a => Array.isArray(a) && a.length === 12 && a.every(x => typeof x === 'number' && Number.isFinite(x));
   /** Místa cesty pro podnebí: místa trasy, cíl (vlakem město příjezdu), jinak letiště příletu. */
@@ -196,7 +196,10 @@
   }
   function fetchClimate(p) {
     const k = placeKey(p);
-    if (!k || climates.has(k) || typeof fetch !== 'function') return;
+    // po výpadku (err) znovu až po minutě – hned by překreslení po chybě (scheduleRefresh) zkoušelo dotaz dokola
+    // a bez nového pokusu by nainstalovaná aplikace bez obnovení stránky podnebí už nikdy neukázala (jako seasonOf v app.js)
+    const old = k && climates.get(k);
+    if (!k || (old && !(old.err && Date.now() - old.at > 6e4)) || typeof fetch !== 'function') return;
     const hit = { data: null, done: false };
     climates.set(k, hit);
     const url = k.startsWith('iata:') ? `api/climate?iata=${encodeURIComponent(p.iata)}` : `api/climate?lat=${(+p.lat).toFixed(3)}&lon=${(+p.lon).toFixed(3)}`;
@@ -204,7 +207,7 @@
     // seznam pro plánovač z něj nevznikne (z 400 by nevznikl nikdy a nová cesta by měla napořád jen obecný seznam)
     fetch(url).then(r => { if (r.status >= 500 || r.status === 429) throw new Error(`HTTP ${r.status}`); return r.ok ? r.json() : null; }).then(j => {
       hit.data = j && okSeries(j.hi) && okSeries(j.lo) && okSeries(j.p) ? { hi: j.hi, lo: j.lo, p: j.p } : null;
-    }, () => { hit.err = true; }).then(() => {
+    }, () => { hit.err = true; hit.at = Date.now(); }).then(() => {
       hit.done = true;
       scheduleRefresh();
     });
