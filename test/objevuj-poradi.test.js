@@ -382,8 +382,8 @@ test('✕ v plánu: po překreslení fokus na ✕ na stejném místě (poslední
   const P = src('places.js');
   assert.match(P, /dropMark\(host, b\); dropUndo\(st, b\.dataset\.drop, plan, run\); \}\);\n\s+dropRefocus\(host\);/);
   assert.match(P, /dropMark\(body, b\); dropUndo\(st, b\.dataset\.drop, ex\.plan, \(\) => replan\(\)\); \}\);\n\s+dropRefocus\(body\);/);
-  // karty [data-poi] v seznamu i v plánu přes kbClick z app.js
-  assert.match(P, /const kb = c => \{ if \(typeof kbClick === 'function'\) kbClick\(c\); \};/);
+  // karty [data-poi] v seznamu i v plánu přes kbCard z app.js (s odkazy a ✕ uvnitř tlačítkem jen název – pristupnost-3)
+  assert.match(P, /const kb = c => \{ if \(typeof kbCard === 'function'\) kbCard\(c, '\.poi-name,b'\); \};/);
   assert.match(P, /\$\$\('#exList \[data-poi\]', body\)\.forEach\(c => \{[^\n]*kb\(c\); \}\);/);
   assert.match(P, /\$\$\('#exPlanOut \[data-poi\]', body\)\.forEach\(c => \{[\s\S]{0,400}?kb\(c\);\n\s+\}\);/);
 });
