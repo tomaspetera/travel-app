@@ -57,7 +57,7 @@ test('jen tam, jedna letenka na obě cesty a Aviasales (přestupy neznámé)', (
   assert.equal(o.nights, undefined, 'noci jen u zpáteční');
   assert.deepEqual(o.out, { from: 'PRG', to: 'NAP', date: '2026-11-13', stops: null, air: 'W6' }, 'bez časů a bez „přímý“');
   assert.deepEqual(o.buy, [[t.bookUrl, 'travelpayouts', 'all']]);
-  assert.match(text(o), /^✈️ Neapol · pá 13\. 11\. · jen tam\n1 290 Kč\/os\. \(celkem 2 580 Kč za 2 os\.\)\ntam PRG → NAP · W6\n\(Letsi – cena se mohla změnit/);
+  assert.match(text(o), /^✈️ Neapol · pá 13\. 11\. · jen tam\n1 290 Kč\/os\. \(celkem 2 580 Kč za 2 os\.\)\nvč\. kabinového kufru\ntam PRG → NAP · W6\n\(Letsi – cena se mohla změnit/);
 });
 
 test('text do zprávy: termín, noci, cena, lety s časy a aerolinka', () => {
@@ -65,9 +65,21 @@ test('text do zprávy: termín, noci, cena, lety s časy a aerolinka', () => {
   assert.equal(text(o), [
     '✈️ Neapol · pá 13. 11. – ne 15. 11. · 2 noci',
     '1 290 Kč/os. (celkem 2 580 Kč za 2 os.)',
+    'vč. kabinového kufru',
     'tam 06:10 PRG → NAP přímý · zpět 21:40 NAP → PRG přímý · Ryanair',
     '(Letsi – cena se mohla změnit, ověř ji před nákupem)',
   ].join('\n'));
+});
+
+test('text do zprávy: cena i s odhadem kufru to říká (s částkou), bez zavazadel nic; starší odkaz bez částky', () => {
+  // letenka 1 690 + odhad kufru k odbavení 1 300 = 2 990 Kč/os.
+  const t = { ...T, flightCzk: 1690, bagCzk: 1300, perPersonCzk: 2990, totalCzk: 5980 };
+  const o = O.sanitize(O.fromPin(Pins.fromRow(t, G, { ...RES, query: { ...RES.query, bags: 'checked' } }, AT, AT)), AT);
+  assert.deepEqual([o.bags, o.czk, o.bag], ['checked', 2990, 1300]);
+  assert.match(text(o), /^2 990 Kč\/os\. \(celkem 5 980 Kč za 2 os\.\)\nvč\. kufru k odbavení \(odhad ~1 300 Kč\/os\.\)$/m);
+  assert.doesNotMatch(text({ ...o, bags: 'none', bag: undefined }), /kufr/);
+  assert.match(text({ ...o, bag: undefined }), /^vč\. kufru k odbavení$/m);
+  assert.equal(O.sanitize({ ...o, bag: -5 }, AT).bag, undefined, 'nesmysl pryč');
 });
 
 test('cizí odkaz: jen známá pole, bez HTML a skriptových odkazů, čas ceny ne z budoucnosti', () => {

@@ -302,17 +302,23 @@
     if (d.ground == null && d.arr == null) return null;
     return d.full ? `i s cestou ~${kc(d.total)}/os. (odhad dopravy na letiště a do města)` : `i s cestou aspoň ~${kc(d.total)}/os. (bez ${d.miss.map(k => PART[k]).join(' a ')})`;
   }
-  /** Text „Kam pojedeme?“: nabídky očíslované jako v 📌 Porovnat (sorted), s termínem, cenou, cenou i s cestou, lety,
-   *  stářím ceny a odkazem. */
+  /** Text „Kam pojedeme?“: nabídky očíslované jako v 📌 Porovnat (sorted), s termínem, cenou (i s kufrem – bagTxt
+   *  z offershare.js), cenou i s cestou, lety, stářím ceny a odkazem; při různém nastavení nabídek poznámka. */
   function shareText(list, { now = Date.now() } = {}) {
-    const out = ['✈️ Kam pojedeme? Vyber číslo (ceny za osobu):', ''];
-    sorted(list).forEach((p, i) => {
+    const xs = sorted(list);
+    // jiné nastavení (lidé, zavazadla, doprava) – stejná poznámka jako v 📌 Porovnat, ať partner nesrovnává nesrovnatelné
+    const mixed = new Set(xs.map(p => basis(p.q))).size > 1;
+    const out = ['✈️ Kam pojedeme? Vyber číslo (ceny za osobu):', ...(mixed ? ['ℹ️ Nabídky jsou spočítané pro jiný počet lidí, zavazadla nebo dopravu na letiště – porovnávej i cenu letenky.'] : []), ''];
+    xs.forEach((p, i) => {
       const r = p.kind === 'r' ? p.r : null, t = p.t, d1 = r ? r.d1 : t.out.date, d2 = r ? r.d2 : t.back && t.back.date;
       const n = d2 ? (!r && t.nights != null ? t.nights : nightsOf(d1, d2)) : null, pax = seatsOf(p.q), a = age(p.at, now), fl = flagOf(p.dest.cc), dt = doorTxt(door(p));
+      // cena je i s odhadem za zvolený kufr (perPersonCzk) – říct to, jinak vypadá dráž než nabídka bez kufru
+      const bag = !r && window.OfferShare ? window.OfferShare.bagTxt(p.q.bags, t.bagCzk) : null;
       // s dětmi: celkem za sedadla (děti platí jako dospělí), miminko na klíně bez poplatku aerolinky
       const kids = p.q.children ? ` vč. ${p.q.children} ${p.q.children === 1 ? 'dítěte' : 'dětí'}` : '', baby = p.q.infants ? ` + ${p.q.infants === 1 ? 'miminko' : `${p.q.infants} ${p.q.infants <= 4 ? 'miminka' : 'miminek'}`} (poplatek aerolinky navíc)` : '';
       out.push(`${i + 1}) ${p.dest.label}${fl ? ' ' + fl : ''} · ${d2 ? `${day(d1)} – ${day(d2)} · ${nightsTxt(n)}` : `${day(d1)} · jen tam`}`,
         `   ${kc(price(p))}/os.${pax > 1 || baby ? ` (celkem ${kc(r ? r.czk * pax : t.totalCzk)} za ${pax} os.${kids}${baby})` : ''}${p.demo ? ' (DEMO – vymyšlená cena)' : ''}`,
+        ...(bag ? [`   ${bag}`] : []),
         ...(dt ? [`   ${dt}`] : []),
         `   ${r ? `${r.from} → ${r.to}${d2 ? ` ↩ ${r.bf && r.bf !== r.to ? r.bf + ' → ' : ''}${r.bt || r.from}` : ''} · ${d2 ? 'zpáteční letenka' : 'letenka'}` : [`tam ${legTxt(t.out)}`, t.back ? `zpět ${legTxt(t.back)}` : '', who(t)].filter(Boolean).join(' · ')}`,
         ...(a ? [`   ${a.day ? `⚠ cena ${a.z} ${a.txt} – může být jiná` : `cena ${a.z} ${a.txt}`}`] : []),
