@@ -14,7 +14,13 @@ if (existsSync(envFile)) {
 }
 
 const env = process.env;
-const num = (v, d) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
+// Číslo z proměnné prostředí, jinak výchozí d: i z mezer (Number(' ') je 0 – SEARCH_RATE_LIMIT by vypnul limit) a ze
+// záporného čísla (limit −1 by odmítl každé hledání, PORT −1 shodil start). 0 zůstává (= bez limitu).
+export const num = (v, d) => {
+  const s = String(v ?? '').trim();
+  const n = Number(s);
+  return s !== '' && Number.isFinite(n) && n >= 0 ? n : d;
+};
 // Jedna obyčejná adresa (bez mezer, čárek a znaků, které by v mailto: odkazu přidaly další adresáty nebo hlavičky).
 export const cleanEmail = (v) => { const s = String(v || '').trim(); return /^[\w.+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/i.test(s) ? s : ''; };
 // Odkaz na platbu pro 💛 Podpořit ATLAS (SUPPORT_URL): jen platební odkaz Stripe (buy.stripe.com/…, Payment Link) bez
