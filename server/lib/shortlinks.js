@@ -128,9 +128,10 @@ export async function createShare(store, kind, json, { photo = async () => null,
   const z = zlib.deflateRawSync(json);
   if (z.length > MAX_ZIP) throw bad('Cesta je příliš velká.');
   const m = metaOf(kind, o);
-  let img = null;
-  try { img = m.place ? await photo(m.place) : null; } catch (e) { img = null; }
-  const rec = JSON.stringify({ k: kind, z: z.toString('base64'), m: { title: m.title, desc: m.desc, ...(img ? { img } : {}) }, t: now() });
+  // photo(place) → adresa nebo { img, lic }; licence (il) se uloží s fotkou – stránka /c/ ji při zobrazení hlídá znovu
+  let img = null, il = '';
+  try { const p = m.place ? await photo(m.place) : null; if (p && typeof p === 'object') { il = typeof p.lic === 'string' ? p.lic : ''; img = ogPhoto(p.img, il); } else img = ogPhoto(p, il); } catch (e) { img = null; }
+  const rec = JSON.stringify({ k: kind, z: z.toString('base64'), m: { title: m.title, desc: m.desc, ...(img ? { img, ...(il ? { il } : {}) } : {}) }, t: now() });
   for (let i = 0; i < 4; i++) {
     const key = id();
     if (await store.add('s:' + key, rec, TTL_DAYS * 86400)) return key;
@@ -152,11 +153,19 @@ export async function loadShare(store, id) {
   }
 }
 
-/** Fotka města z api/photos ve výřezu náhledu odkazu 1200 × 630 (Pexels / Unsplash); Wikimedia širší náhled. */
-export function ogPhoto(u) {
+// Náhled odkazu (WhatsApp, Messenger, Facebook) ukáže jen obrázek – autora ani licenci ne. Fotka z Commons s CC BY
+// nebo CC BY-SA by tak licenci nesplnila (jako obrázek ke sdílení v sharecard.js bez podpisu): z Commons jen CC0
+// a volné dílo (lic z cityPhotos), Pexels a Unsplash uvedení autora nevyžadují.
+const FREE_LIC = /^(CC0( 1\.0)?|Public domain)$/i;
+/**
+ * Fotka města z api/photos ve výřezu náhledu odkazu 1200 × 630 (Pexels / Unsplash); Wikimedia širší náhled, jen
+ * s licencí bez uvedení autora (lic). Jiná fotka → null (obecný náhled). Opakované volání adresu nezmění.
+ */
+export function ogPhoto(u, lic = '') {
   if (typeof u !== 'string' || !/^https:\/\/[^\s"'<>]+$/.test(u)) return null;
   if (/^https:\/\/images\.(pexels|unsplash)\.com\//.test(u)) return u.replace(/w=\d+&h=\d+/, 'w=1200&h=630');
-  return u.replace('/960px-', '/1200px-');
+  if (/^https:\/\/upload\.wikimedia\.org\//.test(u) && FREE_LIC.test(typeof lic === 'string' ? lic.trim() : '')) return u.replace('/960px-', '/1200px-');
+  return null;
 }
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -168,8 +177,9 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // by pak byl obecný z úvodní stránky místo cíle a termínu cesty.
 export const PREVIEW_BOT = /facebookexternalhit|facebookcatalog|meta-externalagent|WhatsApp|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Pinterest|SkypeUriPreview|Viber|Applebot|Googlebot|bingbot/i;
 export function sharePage(id, rec, base, fallbackImg, { bot = false } = {}) {
+  // starší uložený odkaz nese fotku z Commons bez licence (il) – i s CC BY; ta do náhledu nejde, jen obecný náhled
   const m = rec.m || {};
-  return previewPage({ url: `${base}/c/${id}`, to: `/#s=${id}`, title: m.title || 'Cesta z Letsi', desc: m.desc, img: m.img, wait: 'Otevírám cestu v Letsi…' }, fallbackImg, { bot });
+  return previewPage({ url: `${base}/c/${id}`, to: `/#s=${id}`, title: m.title || 'Cesta z Letsi', desc: m.desc, img: ogPhoto(m.img, m.il), wait: 'Otevírám cestu v Letsi…' }, fallbackImg, { bot });
 }
 
 /* ---------- Pozvánka „Jede někdo se mnou?“ /j/<data>: náhled odkazu bez úložiště ---------- */
@@ -199,7 +209,7 @@ export function inviteMeta(data) {
 }
 /** Stránka /j/<data>: náhled pozvánky a přesměrování do aplikace (jako /c/). */
 export function invitePage(data, m, base, fallbackImg, { bot = false } = {}) {
-  return previewPage({ url: `${base}/j/${data}`, to: `/#jed=${data}`, title: m.title, desc: m.desc, img: m.img, wait: 'Otevírám pozvánku v Letsi…' }, fallbackImg, { bot });
+  return previewPage({ url: `${base}/j/${data}`, to: `/#jed=${data}`, title: m.title, desc: m.desc, img: ogPhoto(m.img, m.il), wait: 'Otevírám pozvánku v Letsi…' }, fallbackImg, { bot });
 }
 
 /**
