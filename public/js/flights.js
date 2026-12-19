@@ -759,13 +759,15 @@
       <div class="faint pax-foot">Dítě platí sedadlo – u nízkonákladových aerolinek obvykle jako dospělý, cena celkem je proto za všechna sedadla. Miminko letí na klíně dospělého: aerolinka za něj účtuje poplatek za let, ten se doplní při nákupu. Nejvýš ${SearchHelp.PAX_MAX} sedadel.</div>
       <button type="button" class="btn primary pax-done" data-close>Hotovo</button></div>`);
     // stepery na místě (bez nového vykreslení okna – fokus zůstane na tlačítku); meze jako server: sedadel nejvýš 9,
-    // miminek nejvýš tolik co dospělých (ubraný dospělý vezme i miminko)
+    // miminek nejvýš tolik co dospělých (ubraný dospělý vezme i miminko). Na mezi aria-disabled, ne disabled: zakázané
+    // tlačítko by fokus ztratilo a Tab by v pasti okna skočil na Zavřít (jako Hotovo v datepick.js)
     const paint = () => {
       const p = paxNow(), max = { adults: SearchHelp.PAX_MAX - p.children, children: SearchHelp.PAX_MAX - p.adults, infants: p.adults }, min = { adults: 1, children: 0, infants: 0 };
       $$('#modal [data-pv]').forEach(o => { o.textContent = p[o.dataset.pv]; });
-      $$('#modal [data-px]').forEach(b => { const k = b.dataset.px; b.disabled = +b.dataset.d < 0 ? p[k] <= min[k] : p[k] >= max[k]; });
+      $$('#modal [data-px]').forEach(b => { const k = b.dataset.px; b.setAttribute('aria-disabled', String(+b.dataset.d < 0 ? p[k] <= min[k] : p[k] >= max[k])); });
     };
     $$('#modal [data-px]').forEach(b => b.onclick = () => {
+      if (b.getAttribute('aria-disabled') === 'true') return;
       const p = paxNow();
       p[b.dataset.px] += +b.dataset.d;
       setPax(p); paint();
@@ -1305,7 +1307,7 @@
       };
       host.innerHTML = originPreview.map((a, i) => {
         const l = SearchHelp.accessLabel(a.ground, { nights });
-        return `<button type="button" class="opill ${a.off ? 'off' : ''}${i >= 2 ? ' extra' : ''}" data-op="${a.iata}" title="${esc(a.name)}${a.seasonal ? ` · ${esc(a.seasonal)}` : ''}${l ? ` · ${esc(l.title)}` : a.ground ? ` · cesta ~${hm(a.ground.minutes)}` : ''}">
+        return `<button type="button" class="opill ${a.off ? 'off' : ''}${i >= 2 ? ' extra' : ''}" data-op="${a.iata}" aria-pressed="${!a.off}" title="${esc(a.name)}${a.seasonal ? ` · ${esc(a.seasonal)}` : ''}${l ? ` · ${esc(l.title)}` : a.ground ? ` · cesta ~${hm(a.ground.minutes)}` : ''}">
         <b>${a.iata}</b> <span class="n">${esc(a.city)}</span>${a.distKm ? ` <span>${a.distKm} km</span>` : ''}${l ? ` <span class="g">${esc(l.text)}</span>` : ''}</button>`;
       }).join('')
         + (originPreview.length > max ? `<span class="faint" style="font-size:12px" title="Přednost mají blízká letiště, odkud se hodně létá; malá letiště s pár linkami jen když zbude místo.">prohledá se ${max} – blízká a větší mají přednost</span>` : '');
@@ -1322,7 +1324,7 @@
       renderOwn();
       apSumPaint();
       syncFormUI();
-      $$('[data-op]', host).forEach(b => b.onclick = () => { const a = originPreview.find(x => x.iata === b.dataset.op); a.off = !a.off; b.classList.toggle('off', a.off); markOver(); renderOwn(); apSumPaint(); formEdited(); });
+      $$('[data-op]', host).forEach(b => b.onclick = () => { const a = originPreview.find(x => x.iata === b.dataset.op); a.off = !a.off; b.classList.toggle('off', a.off); b.setAttribute('aria-pressed', String(!a.off)); markOver(); renderOwn(); apSumPaint(); formEdited(); });
     } catch (e) { host.innerHTML = `<span class="faint">Náhled letišť nedostupný (${esc(e.message)})</span>`; renderOwn(); }
   }, 200);
 
@@ -2432,10 +2434,10 @@
       <div class="res-filters">
         <div class="rf-group rf-sort"><span class="faint">Řazení:</span><select id="sortSel" title="Řazení" aria-label="Řazení">
           ${sortOpts.map(o => `<option value="${o[0]}" ${view.sort === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
-        <div class="rf-group"><span class="faint">Letiště:</span>${res.origins.map(o => { const l = SearchHelp.accessLabel(o.ground, { nights: resNights(res) }); return `<button type="button" class="fchip ${view.excludeOrigins.has(o.iata) ? '' : 'on'}" data-fo="${o.iata}" title="${esc((o.name || '') + (o.hub ? ` – velké přestupní letiště pro dálkové lety (${o.distKm} km – cesta na letiště je u nabídek zvlášť)` : '') + (l ? ` · ${l.title}` : ''))}">${o.hub ? '✈︎ ' : ''}${o.iata}${SearchHelp.apName(o.iata, apNow) !== o.iata ? ` · ${esc(SearchHelp.apName(o.iata, apNow))}` : ''}${o.ground && o.ground.czk ? ` <small>· ${o.ground.mode === 'car' ? `autem ~${czk(Math.round(SearchHelp.carTrip(o.ground, resNights(res)).perPerson / 10) * 10)}` : `${o.ground.own ? ikona('domov') + ' ' : ''}cesta ~${czk(o.ground.czk)}`}</small>` : ''}</button>`; }).join('')}</div>
-        ${usedProviders.length > 1 ? `<div class="rf-group"><span class="faint">Prodejce:</span>${usedProviders.map(p => `<button type="button" class="fchip ${view.excludeCarriers.has(p) ? '' : 'on'}" data-fc="${p}"><i style="background:${provColor(p)}"></i>${esc(shopName(p))}</button>`).join('')}</div>` : ''}
+        <div class="rf-group"><span class="faint">Letiště:</span>${res.origins.map(o => { const l = SearchHelp.accessLabel(o.ground, { nights: resNights(res) }); return `<button type="button" class="fchip ${view.excludeOrigins.has(o.iata) ? '' : 'on'}" data-fo="${o.iata}" aria-pressed="${!view.excludeOrigins.has(o.iata)}" title="${esc((o.name || '') + (o.hub ? ` – velké přestupní letiště pro dálkové lety (${o.distKm} km – cesta na letiště je u nabídek zvlášť)` : '') + (l ? ` · ${l.title}` : ''))}">${o.hub ? '✈︎ ' : ''}${o.iata}${SearchHelp.apName(o.iata, apNow) !== o.iata ? ` · ${esc(SearchHelp.apName(o.iata, apNow))}` : ''}${o.ground && o.ground.czk ? ` <small>· ${o.ground.mode === 'car' ? `autem ~${czk(Math.round(SearchHelp.carTrip(o.ground, resNights(res)).perPerson / 10) * 10)}` : `${o.ground.own ? ikona('domov') + ' ' : ''}cesta ~${czk(o.ground.czk)}`}</small>` : ''}</button>`; }).join('')}</div>
+        ${usedProviders.length > 1 ? `<div class="rf-group"><span class="faint">Prodejce:</span>${usedProviders.map(p => `<button type="button" class="fchip ${view.excludeCarriers.has(p) ? '' : 'on'}" data-fc="${p}" aria-pressed="${!view.excludeCarriers.has(p)}"><i style="background:${provColor(p)}"></i>${esc(shopName(p))}</button>`).join('')}</div>` : ''}
         <div class="rf-group rf-price"><span class="faint">Max.</span><input type="range" id="fPrice" aria-label="Nejvyšší cena za osobu" min="${minP}" max="${Math.ceil(maxP / 100) * 100}" step="100" value="${view.maxPrice || Math.ceil(maxP / 100) * 100}"><b id="fPriceVal">${view.maxPrice ? czk(view.maxPrice) : 'bez limitu'}</b></div>
-        <button type="button" class="fchip ${view.onlyDeals ? 'on' : ''}" id="fDeals" title="Jen nabídky se Super cenou nebo Dobrou cenou">${ikona('super-cena')} jen výhodné</button>
+        <button type="button" class="fchip ${view.onlyDeals ? 'on' : ''}" id="fDeals" aria-pressed="${view.onlyDeals}" title="Jen nabídky se Super cenou nebo Dobrou cenou">${ikona('super-cena')} jen výhodné</button>
         ${nsplit && (view.newOnly || (nsplit.hidden && nsplit.keep)) ? `<button type="button" class="fchip ${view.newOnly ? 'on' : ''}" id="fNew" aria-pressed="${view.newOnly}" title="Jen země, které ještě nemáš na mapě navštívených (máš tam ${plural(visitedKnown().length, 'zemi', 'země', 'zemí')}; domovská země se počítá jako navštívená)">jen nové země</button>` : ''}
         ${prefNow.favIn && (view.favOnly || prefNow.favIn < groups.length) ? `<button type="button" class="fchip ${view.favOnly ? 'on' : ''}" id="fFav" aria-pressed="${view.favOnly}" title="Jen města, která máš v Moje cíle (ve výsledcích ${prefNow.favIn})">${ikona('oblibene')} jen moje cíle</button>` : ''}
         ${prefNow.mutedIn && !view.favOnly ? `<button type="button" class="fchip mute-chip" id="fMute" aria-pressed="${view.showMuted}" title="Města, která máš v Nezajímá mě – v Kamkoliv a v Kam letět levně se neukazují (seznam upravíš přes ⋯ u cíle → Upravit seznamy)">${ikona('skryt')} ${view.showMuted ? `ukázáno ${prefNow.mutedIn} · skrýt` : `skryto ${prefNow.muted} · ukázat`}</button>` : ''}
@@ -4011,7 +4013,7 @@
         if (!x && fOn && had.has(key)) { cells += `<div class="cd none gone" title="${esc(dayLabel(key))}: žádná z načtených nabídek neprošla ${by}"><span>${d}</span><b>✕</b></div>`; continue; }
         if (!x) { cells += `<div class="cd none"><span>${d}</span></div>`; continue; }
         const h = heat(x.cost);
-        cells += `<div class="cd ${clickable ? 'click' : ''} ${clickable && view.outDate === key ? 'sel' : ''}" ${clickable ? `data-day="${key}"` : ''} style="--h:${h}" title="${esc(tip(x, key))}"><span>${d}${mark ? mark(x) : ''}</span><b>${calNum(x.cost)}</b></div>`;
+        cells += `<div class="cd ${clickable ? 'click' : ''} ${clickable && view.outDate === key ? 'sel' : ''}" ${clickable ? `data-day="${key}" aria-pressed="${view.outDate === key}" aria-label="${esc(tip(x, key))}"` : ''} style="--h:${h}" title="${esc(tip(x, key))}"><span>${d}${mark ? mark(x) : ''}</span><b>${calNum(x.cost)}</b></div>`;
       }
       // --cr = řádky měsíce (nadpis + týdny): na počítači tolik řádků mřížky měsíců, pod krátký měsíc se vejde další
       const rows = 1 + Math.ceil((offset + d1 - Math.max(1, d0) + 1) / 7);
@@ -4230,13 +4232,14 @@
       const flexPatch = x ? { dateMode: 'flex', dFrom: [today(), addDays(lf.xOut, -14)].sort()[1], dTo: addDays(lf.xOut, 30), outDays: [], backDays: [], ...(n ? { len: 'custom', ...n } : {}) } : {};
       rerun({ ...flexPatch, to: [{ id: g.dest.id, label: g.dest.label, flag: flag(g.dest.cc) }] }, { cal: true });
     });
-    // den v kalendáři: všechny délky pobytu (z buňky mřížky téhož dne nejdřív na celý den, znovu = zrušit)
-    $$('[data-day]', host).forEach(c => c.onclick = () => {
+    // den v kalendáři: všechny délky pobytu (z buňky mřížky téhož dne nejdřív na celý den, znovu = zrušit); i z klávesnice –
+    // v Kamkoliv a u jednosměrných letů jiná cesta k výběru dne není
+    $$('[data-day]', host).forEach(c => { kbClick(c); c.onclick = () => {
       const d = c.dataset.day; view.outDate = view.outDate === d && view.nights == null ? null : d; view.nights = null; rerender(true);
       // Kamkoliv: cíle vybraného dne jsou pod kalendářem – když nejsou vidět, posunout na ně (na telefonu jsou o obrazovku níž)
       const h = view.outDate && $('.dest-cal', host) && $('.dc-head', host);
       if (h && h.getBoundingClientRect().top > innerHeight * 0.75) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    }; });
     $('#dcBack', host)?.addEventListener('toggle', e => { view.calBack = e.target.open; });
     // buňka mřížky termínů: odlet + počet nocí, znovu = zrušit; souhrn „Nejlevněji…“ navíc buňku v mřížce ukáže
     $$('[data-cell], [data-dgsum]', host).forEach(b => b.onclick = () => {
@@ -4270,7 +4273,7 @@
   // Prvek výpisu s fokusem (klávesnice) jako selektor platný i po překreslení: id, stálý klíč (filtr, pohled, cíl, let –
   // data-lsig, ne pořadí v data-leg), nebo tlačítko v řádku nabídky podle data-tid řádku (data-pick/pc/live jsou pořadí
   // v rowRegistry – po překreslení, třeba konečnými výsledky po průběžných, jiné).
-  const FOCUS_KEYS = ['tp', 'tarr', 'tst', 'fo', 'ofo', 'fc', 'v', 'mleg', 'ms', 'mcombo', 'cell', 'cgh', 'cg', 'exp', 'alldates', 'gchip', 'dp', 'cmore', 'lsig'];
+  const FOCUS_KEYS = ['tp', 'tarr', 'tst', 'fo', 'ofo', 'fc', 'v', 'mleg', 'ms', 'mcombo', 'cell', 'day', 'cgh', 'cg', 'exp', 'alldates', 'gchip', 'dp', 'cmore', 'lsig'];
   function focusSel(a) {
     if (a.id) return '#' + CSS.escape(a.id);
     const k = FOCUS_KEYS.find(k => a.dataset[k] != null);
@@ -5176,7 +5179,7 @@
     const known = Object.values(pr), best = known.length > 1 ? Math.min(...known.map(p => p.czk)) : null;
     const bestTxt = known.length < all.length ? ' – nejlevnější z víkendů s cenou' : all.length === 2 ? ' – nejlevnější z obou' : ' – nejlevnější ze všech';
     const at = t => { const d = new Date(t); return `${d.toDateString() === new Date().toDateString() ? '' : `${d.getDate()}. ${d.getMonth() + 1}. `}${d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}`; };
-    lwBox.innerHTML = all.map(x => { const p = pr[x.start]; return `<button type="button" class="fchip ${x.start === q.lw.start ? 'on' : ''}" data-lw="${x.start}" title="${esc(x.name)}${x.bridge ? ' – s jedním dnem volna' : ''}${p ? ` · nejlevnější v Kam letět levně ${czk(p.czk)}/os. (${at(p.at)})${p.czk === best ? bestTxt : ''}` : ' · cenu ukážu po klepnutí'}">${SearchHelp.dmRange(x.start, x.end)} <small>${esc(x.name)}</small>${p ? ` <span class="lw-p${p.czk === best ? ' best' : ''}">od ${czk(p.czk)}</span>` : ''}</button>`; }).join('');
+    lwBox.innerHTML = all.map(x => { const p = pr[x.start]; return `<button type="button" class="fchip ${x.start === q.lw.start ? 'on' : ''}" data-lw="${x.start}" aria-pressed="${x.start === q.lw.start}" title="${esc(x.name)}${x.bridge ? ' – s jedním dnem volna' : ''}${p ? ` · nejlevnější v Kam letět levně ${czk(p.czk)}/os. (${at(p.at)})${p.czk === best ? bestTxt : ''}` : ' · cenu ukážu po klepnutí'}">${SearchHelp.dmRange(x.start, x.end)} <small>${esc(x.name)}</small>${p ? ` <span class="lw-p${p.czk === best ? ' best' : ''}">od ${czk(p.czk)}</span>` : ''}</button>`; }).join('');
     $$('[data-lw]', lwBox).forEach(b => b.onclick = () => { if (b.dataset.lw !== q.lw.start) { S.radarHoliday = b.dataset.lw; save(); renderRadar(); } });
   }
   async function renderRadar(force) {

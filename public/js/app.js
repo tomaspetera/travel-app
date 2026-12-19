@@ -2360,8 +2360,9 @@ function mapFallback(msg) {
   const wrap = $('#mapWrap'); wrap.style.cssText = 'min-height:auto;overflow-y:auto;background:var(--card)';
   if (!mapKept) mapKept = [...wrap.childNodes];
   wrap.innerHTML = `<div style="padding:18px"><div class="note info" style="margin-bottom:14px">${ico('M12 16v-4M12 8h.01M12 2a10 10 0 100 20 10 10 0 000-20z')}<div>${msg} Země můžeš odškrtávat i tady v seznamu.</div></div><div id="fbList"></div></div>`;
-  $('#fbList').innerHTML = CONTS.map(ct => `<div style="margin-bottom:16px"><div style="font-weight:800;margin:6px 0 8px">${ct} <span class="faint" style="font-weight:600">(${CONT_TOT[ct]})</span></div><div class="row wrap" style="gap:6px">${COUNTRIES.filter(c => c.cont === ct).map(c => `<span class="pill ${visited.has(c.iso2) ? 'on' : ''}" data-fbiso="${c.iso2}">${flag(c.iso2)} ${c.cs}</span>`).join('')}</div></div>`).join('');
-  $$('[data-fbiso]').forEach(p => p.onclick = () => { const iso = p.dataset.fbiso; setVisited(iso, !visited.has(iso)); p.classList.toggle('on'); });
+  $('#fbList').innerHTML = CONTS.map(ct => `<div style="margin-bottom:16px"><div style="font-weight:800;margin:6px 0 8px">${ct} <span class="faint" style="font-weight:600">(${CONT_TOT[ct]})</span></div><div class="row wrap" style="gap:6px">${COUNTRIES.filter(c => c.cont === ct).map(c => `<span class="pill ${visited.has(c.iso2) ? 'on' : ''}" data-fbiso="${c.iso2}" aria-pressed="${visited.has(c.iso2)}">${flag(c.iso2)} ${c.cs}</span>`).join('')}</div></div>`).join('');
+  // i z klávesnice a se stavem pro čtečku (navštíveno jinak jen barvou)
+  $$('[data-fbiso]').forEach(p => { kbClick(p); p.onclick = () => { const iso = p.dataset.fbiso; setVisited(iso, !visited.has(iso)); p.classList.toggle('on'); p.setAttribute('aria-pressed', String(visited.has(iso))); }; });
 }
 
 /* ================= PLANNER ================= */
