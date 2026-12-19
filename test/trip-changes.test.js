@@ -395,6 +395,30 @@ test('🧳 vlak na den jiné cesty do stejného cíle a „Radši letět“: roz
   assert.deepEqual([b['ATVídeň:2026-11-03'].czk, b['ATVídeň:2026-11-04'].czk], [25000, 40000]);
 });
 
+test('🧳 Můj rozpočet uložené cesty po 20 novějších rozpočtech (↩ Jiný let jiné cesty) nevypadne – dřív ho uložení přepsalo cenou', () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const c = load({ localStorage });
+  mem.atlas_budget = JSON.stringify({ 'ATVídeň:2026-11-04': { czk: 40000, at: 1 } });
+  const mine = vie({ step: 'summary' });
+  render(c, mine);
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].budget, '40000');
+  // jiná cesta: výměny letu nechaly 20 novějších klíčů (carryBudget starý klíč nemaže)
+  const b = JSON.parse(mem.atlas_budget);
+  for (let i = 1; i <= 20; i++) b[`PTLisabon:2027-01-${String(i).padStart(2, '0')}`] = { czk: 20000, at: 10 + i };
+  mem.atlas_budget = JSON.stringify(b);
+  render(c, vie({ created: 3, step: 'summary', dest: { ...vie().dest, label: 'Linec' } }));
+  c.__els['#myBudget'].value = '25000';
+  c.__els['#myBudget'].oninput();
+  const s = JSON.parse(mem.atlas_budget);
+  assert.equal(s['ATVídeň:2026-11-04'].czk, 40000, 'rozpočet cesty z Mých cest zůstal');
+  assert.equal(s['ATLinec:2026-11-04'].czk, 25000);
+  assert.equal(Object.keys(s).filter((k) => k.startsWith('PT')).length, 20, 'ostatních dál jen BUDGET_KEEP');
+  render(c, mine);
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips.find((x) => x.tripId === mine.created).budget, '40000');
+});
+
 test('🧳 Můj rozpočet u cíle s apostrofem (Xi\'an) zůstane po uložení, otevření z Mých cest i obnově (dřív zmizel)', () => {
   const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
   const c = load({ localStorage });
