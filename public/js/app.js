@@ -982,9 +982,16 @@ function nowParts(x, now = Date.now()) {
       if (x.day < x.days && Trip.placeOn(w, tomorrow).name !== pl.name) add(tomorrow, tomorrow, 'zítra');
     } else if (x.until === 1) add(t.start, t.start, 'zítra');
   }
+  const past = x.on && x.tz ? pastRows(rows, wall.slice(11, 16), x.home) : rows.map(() => false);
+  // za letu řádek právě letícího letu neproběhl: přílet v něm je v místním čase cíle (zóna cesty se přepne až po
+  // přistání) – let na západ byl jinak ztlumený, ještě než přistál. Dřívější řádky jsou v čase odletu, ztlumené zůstanou.
+  if (air && x.on && x.tz && !x.home) {
+    const k = rows.findIndex(r => ['🛫', '✈️', '🛬'].includes(r[1]) && String(r[2]).replace(/<[^>]*>/g, '').startsWith(`${esc(air.l.from)} ${String(air.l.dep).slice(11, 16)} `));
+    if (k >= 0) past[k] = false;
+  }
   return {
     wx,
-    rows, next: x.on ? all.find(r => r[0] === tomorrow) || null : null, past: x.on && x.tz ? pastRows(rows, wall.slice(11, 16), x.home) : rows.map(() => false),
+    rows, next: x.on ? all.find(r => r[0] === tomorrow) || null : null, past,
     place: pl ? pl.name : t.dest && t.dest !== '—' ? t.dest : t.name, from: pl0 && pl0.name !== pl.name ? pl0.name : '', verb: fly ? 'odlet' : 'odjezd', spoje: Boolean(ls.length || w || ft),
     // car = ten den s půjčeným autem → k navigaci do hotelu i Waze
     hotel: x.on && there && pl && pl.hotel && !hop ? { name: pl.hotel, ...(pl.near ? { near: pl.near } : {}), q: [pl.hotel, pl.city, pl.country].filter(Boolean).join(', '), ...(carOn ? { car: true } : {}) } : null,
