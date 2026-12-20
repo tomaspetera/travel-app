@@ -228,7 +228,21 @@ const shareGets = new RateLimiter();
 // (500 000 měsíčně) vyčerpá nejdřív za ~10 dní místo za hodinu. Nad ním 503 (stránka /c/ bez náhledu, ale
 // s přesměrováním do aplikace) – čekání na jinou adresu nepomůže, tak ne 429.
 const shareGetsAll = new RateLimiter({ windowMs: 60 * 60e3 });
-export const _shareBudget = { perHour: 2000 }; // testy snižují
+// Totéž u nových odkazů: každý až ~63 kB na 400 dní, takže střídání sítí /64 (30 za hodinu z každé) by za hodinu
+// zaplnilo 256 MB zdarma a s nimi by přestaly jít otevírat odkazy i zápisy počtů. Celkem nejvýš 60 za hodinu
+// a 300 za den (běžné sdílení jsou jednotky až desítky denně): útok pak zaplní úložiště nejdřív za ~2 týdny.
+// Nad stropem 503 – aplikace pošle dlouhý odkaz (sharelink.js shortOff), sdílení tedy funguje dál. Denní strop je
+// prostý počet za den (UTC), ne RateLimiter: ten by s denním oknem porušil slib, že limity drží nejdéle hodinu.
+const shareAddsAll = new RateLimiter({ windowMs: 60 * 60e3 });
+const shareAddsDay = { day: '', n: 0 };
+const shareAddsOver = () => {
+  const day = new Date().toISOString().slice(0, 10);
+  if (shareAddsDay.day !== day) Object.assign(shareAddsDay, { day, n: 0 });
+  if (shareAddsDay.n >= _shareBudget.addsPerDay || shareAddsAll.hit('all', _shareBudget.addsPerHour) > 0) return true;
+  shareAddsDay.n++;
+  return false;
+};
+export const _shareBudget = { perHour: 2000, addsPerHour: 60, addsPerDay: 300 }; // testy snižují
 const shareGetLimited = (req, id) => !shareStore.has('s:' + id) && rateLimited(req, 60, shareGets);
 const shareGetsOver = (id) => !shareStore.has('s:' + id) && shareGetsAll.hit('all', _shareBudget.perHour) > 0;
 // Stránky /c/ a /j/ (náhled a přesměrování) nejsou stránka aplikace: verze, kterou žádný service worker nemá – starší
@@ -802,6 +816,7 @@ async function route(req, res) {
     if (req.method !== 'POST') return sendJson(req, res, 405, { error: 'Jen POST' }, { Allow: 'POST' });
     if (!shareStore) return sendJson(req, res, 503, { error: 'Krátké odkazy nejsou zapnuté.' });
     if (rateLimited(req, 30, shareHits)) return sendJson(req, res, 429, { error: 'Příliš mnoho odkazů – zkus to za chvíli.' });
+    if (shareAddsOver()) return sendJson(req, res, 503, { error: 'Krátké odkazy jsou teď přetížené – zkus to za chvíli.' });
     let b;
     try {
       // cesta jde jako text JSON uvnitř JSON: uvozovky se zdvojí (\") a diakritika má 2 bajty – limit těla s rezervou,
