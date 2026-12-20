@@ -437,6 +437,8 @@ test('cena s haléři a centy: „do 49,99 €“ ~1 200 Kč (ne 99 €), „do 
   assert.deepEqual([P('Barcelona do 3000,- Kč').patch.maxPrice, P('Barcelona do 3000,- Kč').to], ['3000', ['Barcelona']]);
   assert.deepEqual([P('Řím do 1299,50 Kč').patch.maxPrice, P('Řím do 1299,50 Kč').to], ['1299', ['Řím']]);
   assert.deepEqual([P('Londýn 2500,- Kč').patch.maxPrice, P('Londýn 2500,- Kč').to], ['2500', ['Londýn']]);
+  // s typografickou pomlčkou „,–“ a s tečkou „.-“ taky bez místa „Kč“
+  assert.deepEqual([P('Řím za 3 000,– Kč').patch.maxPrice, P('Řím za 3 000,– Kč').to, P('Řím do 1299.- Kč').patch.maxPrice, P('Řím do 1299.- Kč').to], ['3000', ['Řím'], '1299', ['Řím']]);
   // bez měny za částkou zůstává „do 3. 5.“ datum
   assert.equal(P('Řím do 3. 5.').patch.maxPrice, undefined);
   // centy pod minimem 300 Kč: strop žádný, ne „99 €“ / „50 €“ (2 500 / 1 300 Kč) z konce částky
