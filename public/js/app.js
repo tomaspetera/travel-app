@@ -2765,7 +2765,7 @@ function openTrip(i) {
   $('#tripEdit').onclick = () => editTrip(i);
   // termíny míst trasy počítá průvodce (routeStays – Trip.baseDates): klepnutí před jeho dostažením na něj počká
   // hotel vybraný v průvodci (cesta uložená z průvodce) první, obecné odkazy jen pod ním
-  const ts = $('#tripStay'); if (ts) ts.onclick = () => withMod('trip', () => { const g = tripGuests(t); routeStays(t) || openStay(oneCity ? t.dest : city, t.start || '', t.end || '', g.adults, { chosen: stayChoice((tripWiz(t) || {}).stay), kids: g.children + g.infants }); });
+  const ts = $('#tripStay'); if (ts) ts.onclick = () => withMod('trip', () => { const g = tripGuests(t); routeStays(t) || openStay(oneCity ? t.dest : city, t.start || '', t.end || '', g.adults, { chosen: stayChoice((tripWiz(t) || {}).stay), children: g.children, infants: g.infants }); });
   const tw = $('#tripWizard'); if (tw) tw.onclick = () => { modalClose(); withMod('trip', () => Trip.openSaved(t.wizard, t.tripId)); };
   const tv = $('#tripVisited');
   if (tv) tv.onclick = () => { const ccs = tripNotVisited(t); ccs.forEach(cc => setVisited(cc, true)); toast(`Na mapě navštívených: ${ccs.map(cc => byIso[cc].cs).join(', ')}`); openTrip(i); };
@@ -3215,7 +3215,7 @@ function routeStays(t) {
   const chosen = i => stayChoice(sw && sw.route && Array.isArray(sw.route.bases) && sw.route.bases[i] ? sw.route.bases[i].stay : null);
   modalOpen(`<div class="modal-hero"><div class="mh-bg"></div><button class="modal-close" data-close aria-label="Zavřít">${ico('M18 6L6 18M6 6l12 12')}</button><div class="modal-hero-inner"><h2 style="font-size:23px">Ubytování na trase</h2><div style="font-size:13px">${bs.length} ${bs.length <= 4 ? 'místa' : 'míst'} · vyber místo</div></div></div>
     <div class="modal-body"><div class="grid" style="gap:10px">${bs.map((b, i) => `<button type="button" class="result-link" data-rs="${i}" style="text-align:left;width:100%"><div class="lg" style="background:#003580">${i + 1}</div><div class="rl-b"><div class="rl-t">${esc(b.name)}</div><div class="rl-s">${ds[i] ? `${fmtDate(ds[i].checkin)} – ${fmtDate(ds[i].checkout)}` : ''}${b.stay && b.stay.name ? ` · vybráno: ${esc(b.stay.name)}` : ''}</div></div><div class="go">→</div></button>`).join('')}</div></div>`);
-  $$('[data-rs]').forEach(x => x.onclick = () => { const i = +x.dataset.rs, d = ds[i] || {}; openStay(bs[i].name, d.checkin || '', d.checkout || '', g.adults, { chosen: chosen(i), kids: g.children + g.infants }); });
+  $$('[data-rs]').forEach(x => x.onclick = () => { const i = +x.dataset.rs, d = ds[i] || {}; openStay(bs[i].name, d.checkin || '', d.checkout || '', g.adults, { chosen: chosen(i), children: g.children, infants: g.infants }); });
   return true;
 }
 /**
@@ -3246,13 +3246,15 @@ const HW_CONT = { Evropa: 'europe', Afrika: 'africa', Asie: 'asia', 'Severní Am
 const hwSlug = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const hwCityPage = (c, cityEn) => (c && HW_CONT[c.cont] && c.en && hwSlug(cityEn) ? `https://www.hostelworld.com/hostels/${HW_CONT[c.cont]}/${hwSlug(c.en)}/${hwSlug(cityEn)}/` : null);
 // opts: label = název do nadpisu (jinak city), hw = stránka města na Hostelworldu, chosen = ubytování vybrané v průvodci
-// (stayChoice) – první, obecné hledání pod ním, kids = děti a miminka (věk si Booking vyžádá)
+// (stayChoice) – první, obecné hledání pod ním, children / infants = děti 2–11 let a miminka (tripGuests)
 window.openStay = (city, start, end, adults = 2, opts = {}) => {
-  const n = Math.min(9, Math.max(1, Math.round(+adults) || 2)), k = Math.min(9, Math.max(0, Math.round(+opts.kids) || 0));
+  const cnt = x => Math.min(9, Math.max(0, Math.round(+x) || 0));
+  const n = Math.min(9, Math.max(1, Math.round(+adults) || 2)), c = cnt(opts.children), k = c + cnt(opts.infants);
   // pokoje po dvou dospělých (nejvýš 5) jako průvodce (trip.js bookingSearch) – 4 dospělí v jednom pokoji by na Bookingu
   // našli jen apartmány
   const b = `https://www.booking.com/searchresults.cs.html?ss=${enc(city)}${start ? `&checkin=${start}&checkout=${end || ''}` : ''}&group_adults=${n}&no_rooms=${Math.min(5, Math.ceil(n / 2))}${k ? `&group_children=${k}` : ''}&selected_currency=CZK`;
-  const a = `https://www.airbnb.cz/s/${enc(city)}/homes?${start ? `checkin=${start}&checkout=${end || ''}&` : ''}adults=${n}${k ? `&children=${k}` : ''}`;
+  // Airbnb jako průvodce (server links.js bedsOf): děti 2–11 k dospělým, miminko spí v postýlce a místo nezabírá
+  const a = `https://www.airbnb.cz/s/${enc(city)}/homes?${start ? `checkin=${start}&checkout=${end || ''}&` : ''}adults=${n + c}`;
   const h = opts.hw || 'https://www.hostelworld.com/';
   modalOpen(`<div class="modal-hero"><div class="mh-bg"></div><button class="modal-close" data-close aria-label="Zavřít">${ico('M18 6L6 18M6 6l12 12')}</button><div class="modal-hero-inner"><h2 style="font-size:23px">Ubytování · ${esc(opts.label || city)}</h2><div style="font-size:13px">${start ? fmtDate(start) + (end ? ' – ' + fmtDate(end) : '') : 'vyber si termín na webu'}</div></div></div><div class="modal-body"><div class="grid" style="gap:12px">${opts.chosen ? stayChosenHtml(opts.chosen) : ''}${provLink('Booking.com', 'Hotely, apartmány, penziony', b, '#003580', 'B.')}${provLink('Airbnb', 'Bydlení u místních', a, '#db304f', 'A')}${provLink('Hostelworld', opts.hw ? 'Hostely a levná lůžka – stránka města, termín zadej na webu' : 'Hostely a levná lůžka – město a termín zadej na webu', h, '#cc4800', 'H')}</div><div class="note info" style="margin-top:16px">${ico('M12 16v-4M12 8h.01M12 2a10 10 0 100 20 10 10 0 000-20z')}<div>Booking a Airbnb otevřou hledání s předvyplněnou destinací (a termínem, pokud je v cestě zadaný).</div></div></div>`);
 };
