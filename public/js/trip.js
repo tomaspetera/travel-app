@@ -2095,7 +2095,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     const t = T(), b = t.route.bases[i];
     if (!b) return;
     const n = b.nights + delta;
-    if (n < 1 || n > 30 || (delta > 0 && nightsLeft(t) <= 0)) return;
+    // nad 30 jen nepřidávat – místo s víc nocmi (starší uložená trasa) jde vždy zkrátit
+    if (n < 1 || (delta > 0 && (n > 30 || nightsLeft(t) <= 0))) return;
     const sig = carLegsSig(t);
     b.nights = n;
     reconcileStays(t, carLegsCheck(t, sig)); persist(); paintRoute();
@@ -2170,7 +2171,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       const prev = new Map(r.bases.map(b => [b.id, b])), sig = carLegsSig(t);
       r.bases = j.bases.map(b => {
         const p = prev.get(b.id);
-        return { ...pickCand(b), anchor: b.anchor || null, nights: b.nights, stay: p ? p.stay : null, plan: p ? p.plan : null, searchUrl: p ? p.searchUrl : null };
+        // nejvýš 30 nocí na místo (jako sanitizeTrip) – u pobytu 31–45 nocí s jediným nalezeným místem
+        // zbylé noci (nightsLeft) připadnou dalšímu přidanému místu
+        return { ...pickCand(b), anchor: b.anchor || null, nights: Math.min(30, b.nights), stay: p ? p.stay : null, plan: p ? p.plan : null, searchUrl: p ? p.searchUrl : null };
       });
       Object.assign(r, { transfers: j.transfers, legs: j.legs, arrival: j.arrival, departure: j.departure, candidates: (j.candidates || []).map(pickCand), notes: j.notes || [], want: j.want, demo: Boolean(j.demo), groundLegs: null });
       reconcileStays(t, carLegsCheck(t, sig)); persist(); paintRoute();
@@ -2186,7 +2189,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       if (m) m.onclick = () => {
         // Ručně: začni městem příletu a přidávej místa vyhledáním.
         const c = t.cityCenter || t.dest;
-        r.bases = [{ ...pickCand({ id: 'dest', name: t.dest.label.replace(/ \(.*\)$/, ''), lat: c.lat, lon: c.lon, cc: t.dest.cc, country: t.dest.country }), anchor: 'arrival', nights: stayDates(t).nights, stay: null, plan: null }];
+        r.bases = [{ ...pickCand({ id: 'dest', name: t.dest.label.replace(/ \(.*\)$/, ''), lat: c.lat, lon: c.lon, cc: t.dest.cc, country: t.dest.country }), anchor: 'arrival', nights: Math.min(30, stayDates(t).nights), stay: null, plan: null }];
         r.transfers = []; r.notes = [];
         persist(); paintRoute(); refreshTransfers();
       };

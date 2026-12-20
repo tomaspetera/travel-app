@@ -174,7 +174,7 @@ test('planStay: kontrola vstupu, body hledání u open-jaw, přepočet bez Wikid
   await assert.rejects(planStay(null, deps), StayPlanError);
   await assert.rejects(planStay({ arrival: 'XXX', nights: 4 }, deps), /letiště příletu/);
   await assert.rejects(planStay({ arrival: 'BGY', departure: 'ZZZ', nights: 4 }, deps), /letiště odletu/);
-  for (const nights of [0, 31, 'x', 2.5, null]) await assert.rejects(planStay({ arrival: 'BGY', nights }, deps), (e) => e instanceof StayPlanError && e.status === 400);
+  for (const nights of [0, 46, 'x', 2.5, null]) await assert.rejects(planStay({ arrival: 'BGY', nights }, deps), (e) => e instanceof StayPlanError && e.status === 400);
   for (const bases of [[], 'x', [{ name: 'A', lat: 95, lon: 1 }], [{ name: '', lat: 45, lon: 9 }], Array(7).fill({ name: 'A', lat: 45, lon: 9 })]) {
     await assert.rejects(planStay({ arrival: 'BGY', bases }, deps), /místa trasy/);
   }
