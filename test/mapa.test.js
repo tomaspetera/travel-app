@@ -1,4 +1,4 @@
-// Mapa kódu (docs/mapa.md) nesmí zastarat: každý soubor kódu, stylů, skriptů a dat a každá routa serveru v ní musí
+// Mapa kódu (docs/mapa.md) nesmí zastarat: každý soubor kódu, stylů, skriptů, dat a testů a každá routa serveru v ní musí
 // být zmíněná celou cestou – nová relace podle ní hledá místo procházení repozitáře (CLAUDE.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ test('docs/mapa.md zmiňuje každý soubor a každou routu serveru', () => {
   const files = [
     ...ls('server/', /\.js$/), ...ls('server/lib/', /\.js$/), ...ls('server/providers/', /\.js$/),
     ...ls('server/providers/stays/', /\.js$/), ...ls('public/js/', /\.js$/), ...ls('public/css/', /\.css$/),
-    ...ls('scripts/', /\.mjs$/), ...ls('data/', /\.json$/),
+    ...ls('scripts/', /\.mjs$/), ...ls('data/', /\.json$/), ...ls('test/', /\.js$/),
   ];
   const index = read('server/index.js');
   const routes = [...index.matchAll(/p === '(\/[^']+)'|p\.startsWith\('(\/[^']+)'\)/g)].map((m) => m[1] || m[2]);
