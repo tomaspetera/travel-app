@@ -76,21 +76,26 @@ test('Odkud/Kam: v poli se odpověď dál ukáže (náhled i plné hledání)', 
   assert.deepEqual(pi.sugs.map((s) => s.id), ['Brno']);
 });
 
-// Průvodce → Trasa → Přidat místo do trasy: api/geocode odpoví za 400 ms
+// Průvodce → Trasa → Přidat místo do trasy: api/geocode odpoví za 400 ms místem pojmenovaným podle dotazu
 function routeSearch() {
   const doc = { activeElement: null }, added = [];
   const q = node(), dd = node({ hidden: true });
+  let opts = [];
   const c = vm.createContext({
     document: doc, window: {}, esc: (s) => String(s), enc: encodeURIComponent, T: () => ({ dest: { cc: 'IT' } }),
-    $: (s) => ({ '#rtQ': q, '#rtDd': dd })[s], $$: () => [], addBase: (b) => added.push(b), setTimeout, clearTimeout, AbortController,
+    $: (s) => ({ '#rtQ': q, '#rtDd': dd })[s],
+    $$: () => (opts = [...dd.innerHTML.matchAll(/data-i="(\d+)"/g)].map((m) => ({ dataset: { i: m[1] } }))),
+    addBase: (b) => added.push(b), setTimeout, clearTimeout, AbortController,
     fetch: (url, { signal }) => new Promise((res, rej) => {
-      const t = setTimeout(() => res({ json: async () => ({ items: [{ label: 'Benátky', lat: 45.44, lon: 12.33 }] }) }), 400);
+      const label = new URL(url, 'http://x/').searchParams.get('q');
+      const t = setTimeout(() => res({ json: async () => ({ items: [{ label, lat: 45.44, lon: 12.33 }] }) }), 400);
       signal.addEventListener('abort', () => { clearTimeout(t); rej(Object.assign(new Error('abort'), { name: 'AbortError' })); });
     }),
   });
   vm.runInContext(`${fn(TR, 'wireRouteSearch')}; wireRouteSearch();`, c);
   const type = (v) => { doc.activeElement = q; q.value = v; q.oninput(); };
-  return { q, dd, doc, type };
+  const tap = (i) => opts[i].onmousedown({ preventDefault() {} });
+  return { q, dd, doc, type, tap, added };
 }
 
 test('Trasa: po odchodu z pole pozdní odpověď nabídku neotevře', async () => {
@@ -123,4 +128,17 @@ test('Trasa: v poli se odpověď ukáže', async () => {
   await wait(700);
   assert.equal(dd.hidden, false);
   assert.match(dd.innerHTML, /Benátky/);
+});
+
+test('Trasa: odpověď ke starému textu nezmění, co klepnutí na viditelný řádek přidá', async () => {
+  const { dd, type, tap, added } = routeSearch();
+  type('Ben');
+  await wait(700); // nabídka ukazuje „Ben“
+  type('Bená');
+  await wait(450); // dotaz „Bená“ běží
+  type('Benát');
+  await wait(250); // odpověď „Bená“ dorazí, dotaz „Benát“ ještě neskončil
+  assert.match(dd.innerHTML, /<b>Ben</);
+  tap(0);
+  assert.equal(added[0].name, 'Ben');
 });

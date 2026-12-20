@@ -2257,8 +2257,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
         try {
           const r = await fetch(`api/geocode?q=${enc(text)}&cc=${enc(T().dest.cc || '')}`, { signal: ctl.signal });
           const j = await r.json();
-          sugs = (j.items || []).filter(s => Number.isFinite(+s.lat) && Number.isFinite(+s.lon)).slice(0, 8); act = 0;
-          if (here()) show();
+          const items = (j.items || []).filter(s => Number.isFinite(+s.lat) && Number.isFinite(+s.lon)).slice(0, 8);
+          // sugs měnit jen s překreslením – klepnutí a Enter je čtou, jinak by přidaly jiné místo, než je vidět
+          if (!here()) return;
+          sugs = items; act = 0; show();
         } catch (e) { if (e.name !== 'AbortError' && here()) { sugs = []; show(); } }
       }, 220);
     };
