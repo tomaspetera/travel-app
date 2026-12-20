@@ -1844,7 +1844,7 @@ function destCard(c, score, why) {
 // Vstupní podmínky (entry.js): čip na kartě; data se načítají po startu, pak se čipy doplní (paintEntryChips).
 const entryChip = iso => (window.Entry && Entry.ready() ? Entry.cardChip(iso) : '');
 function paintEntryChips() { $$('.dest[data-iso]').forEach(el => { const m = $('.meta', el); if (m && !$('.ec', el)) m.insertAdjacentHTML('beforebegin', entryChip(el.dataset.iso)); }); }
-function bindDest(sel) { $$(sel + ' .dest[data-iso]').forEach(el => { el.onclick = () => openCountry(el.dataset.iso); kbClick(el); }); }
+function bindDest(sel) { $$(sel + ' .dest[data-iso]').forEach(el => { el.onclick = () => openCountry(el.dataset.iso); kbCard(el, '.cname'); }); }
 /**
  * Karta nebo odkaz z <div>/<span> s klikem (karta země, dlaždice Rychlého hledání, cesta v Plánovači, „Obnovit →“) i pro
  * klávesnici: Tab na ně skočí a Enter / mezerník je otevře jako klik – na počítači se k nim bez myši nedalo dostat
@@ -1855,6 +1855,16 @@ function kbClick(el) {
   if (!el) return;
   el.tabIndex = 0; el.setAttribute('role', 'button');
   el.onkeydown = e => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.click(); } };
+}
+/**
+ * Karta s tlačítkem nebo odkazem uvnitř (Najít lety v Doporučení; Wikipedie, chci vidět, Vyřadit z plánu v Objevuj)
+ * nesmí být sama tlačítkem: potomci role=button jsou pro čtečku prezentační, vnitřní tlačítko by nenabídla a dvojí klepnutí
+ * by otevřelo kartu. Tlačítkem je pak jen název karty (selektor name) – Enter na něm je klik, který bublá na kartu. Název
+ * zůstává tím, čím byl (ne nový element button), ať se vzhled ani zalomení řádku nezmění. Karta bez nich celá jako dřív.
+ */
+function kbCard(el, name) {
+  if (!el) return;
+  kbClick(($('a[href],button', el) && $(name, el)) || el);
 }
 
 /* ================= DOPORUČENÍ (pořadí a proč počítá recs.js) ================= */
