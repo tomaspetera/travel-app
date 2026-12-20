@@ -129,8 +129,9 @@ test('krátký spoj přes hranici: regionální jízdné s příplatkem, meziná
   assert.deepEqual(ks(OSTRAVA, 'KTW'), [['home', 30], ['intercity', 200], ['border', 30]]);
   assert.equal(transit(OSTRAVA, 'KTW').minutes, 110);
   assert.equal(transit(OSTRAVA, 'KTW').breakdown[1].label, 'Ostrava → letiště Katovice přímým busem (RegioJet, FlixBus)');
-  // Děčín → Drážďany 45 km, Břeclav → Vídeň 72 km: regionální jízdné + příplatek 50 Kč (dřív 90 / 130 Kč bez příplatku)
-  assert.deepEqual(ks(DECIN, 'DRS'), [['home', 30], ['intercity', 100], ['access', 90], ['border', 50]]);
+  // Děčín → Drážďany 45 km, Břeclav → Vídeň 72 km: regionální jízdné + příplatek 50 Kč (dřív 90 / 130 Kč bez příplatku);
+  // Děčín není v datech měst – bez „MHD na nádraží (Ústí nad Labem)“ 20 km odtud
+  assert.deepEqual(ks(DECIN, 'DRS'), [['intercity', 100], ['access', 90], ['border', 50]]);
   assert.deepEqual(ks(BRECLAV, 'VIE'), [['home', 30], ['intercity', 140], ['access', 140], ['border', 50]]);
   // Znojmo → Vídeň, České Budějovice → Linec ~76 km: běžná cena mezinárodního spoje jako na 115 km (190 Kč, konkrétní
   // spoj × 1,4 = 270 Kč), ne model protažený pod kalibraci (130 Kč)
@@ -338,6 +339,18 @@ test('veřejnou dopravou: Praha → Drážďany změřeně (bus ~400 Kč + S-Bah
   assert.deepEqual(transit({ lat: 49.7384, lon: 13.3736, label: 'Plzeň' }, 'DRS').breakdown.map((x) => x.k), ['home', 'intercity', 'access']);
   // PID: linka 59 + metro A, Airport Express 200 Kč (pid.cz, 6. 10. 2026)
   assert.match(transit(PRAHA, 'PRG').breakdown[0].label, /autobus linky 59 \+ metro A.*Airport Express 200 Kč/);
+});
+
+test('veřejnou dopravou: okraj města letiště jen MHD, jiné město pod svým jménem (ne nejbližší město z dat)', () => {
+  // Praha-Klánovice 16,6 km od středu: jízdenka PID, ne „MHD na nádraží (PID)“ + „Praha-Klánovice → Praha vlakem“
+  const kl = transit({ label: 'Praha-Klánovice', cc: 'CZ', lat: 50.0939, lon: 14.6683 }, 'PRG', { mode: 'transit' });
+  assert.ok(!kl.breakdown.some((x) => /→ Praha|MHD na nádraží/.test(x.label)), kl.breakdown.map((x) => x.label).join(' + '));
+  assert.ok(kl.czk <= 100, `Klánovice → PRG ${kl.czk} Kč`);
+  assert.equal(kl.local, true);
+  // Hradec Králové není v datech měst: ne „MHD na nádraží (Pardubice)“ 20 km odtud
+  const hk = transit({ label: 'Hradec Králové', cc: 'CZ', lat: 50.2092, lon: 15.8328 }, 'PRG', { mode: 'transit' });
+  assert.ok(!hk.breakdown.some((x) => /Pardubice/.test(x.label)), hk.breakdown.map((x) => x.label).join(' + '));
+  assert.match(hk.breakdown[0].label, /^Hradec Králové → Praha /);
 });
 
 test('autem: dálniční známky a mýtné jen v cizině, cesta přes sousední země', () => {

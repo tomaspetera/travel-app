@@ -238,7 +238,7 @@ function origin(home) {
   const a = home.iata ? getAirport(home.iata) : null;
   const c = a && ACCESS[a.iata];
   if (c && haversineKm(a.lat, a.lon, c[0], c[1]) <= 35) return { lat: c[0], lon: c[1], label: c[2], cc: a.cc };
-  return { lat: home.lat, lon: home.lon, label: home.label || '', cc: String(home.cc || '').toUpperCase() || ccNear(home) };
+  return { lat: home.lat, lon: home.lon, label: home.label || '', cc: String(home.cc || '').toUpperCase() || ccNear(home), iata: home.iata || null };
 }
 
 /**
@@ -303,20 +303,25 @@ export function transitAccess(home, a, { scale = 1, own = null } = {}) {
   const items = []; // rozpis (breakdown)
   let minutes;
   let typical = false; // běžná cena spoje do města letiště (FARE, MEASURED, model) – mezinárodní spoj už v ní je; ne regionální jízdné
+  const hp = toCity <= CITY_KM ? null : groundPlace(o);
   if (toCity <= CITY_KM) {
     items.push({ k: 'access', label: c.how, czk: c.czk, min: c.min });
     minutes = c.min + 10; // na zastávku
   } else if (km < NEAR_KM && km + 5 < toCity) {
     items.push({ k: 'regional', label: 'regionální bus / vlak rovnou na letiště', czk: regionalCzk(km), min: regionalMin(km) });
     minutes = regionalMin(km) + 10;
+  } else if (hp && haversineKm(hp.lat, hp.lon, c.lat, c.lon) <= 5) {
+    // okraj města letiště (Praha-Klánovice 16 km od středu): stačí jízdenka MHD, ne „vlakem do Prahy“ a MHD na nádraží;
+    // čas navíc za cestu z okraje (~2 min/km za hranicí 15 km)
+    items.push({ k: 'access', label: c.how, czk: c.czk, min: c.min });
+    minutes = c.min + 10 + 2 * (toCity - CITY_KM);
   } else {
-    const hp = groundPlace(o);
     const key = `${hp?.label}>${a.iata}`;
     // změřená cena spoje do města letiště (Praha → Drážďany), jinak model podle vzdálenosti – na letiště se jede
     // konkrétním spojem v danou hodinu, ne nejlevnějším dne: cena × SPECIFIC, čas × SPECIFIC_MIN (nejrychlejší spoj →
     // běžný); změřený konkrétní spoj (FARE s cenou) a jízdní řád (FARE) už to v sobě mají
     const f = FARE[key];
-    const raw = !f || f[0] == null ? intercity(o, { lat: c.lat, lon: c.lon, label: c.label, cc: a.cc }) : null;
+    const raw = !f || f[0] == null ? intercity(o, { lat: c.lat, lon: c.lon, label: c.label, cc: a.cc, iata: a.iata }) : null;
     const model = raw && !raw.regional ? { ...raw, czk: r10(raw.czk * SPECIFIC), min: f ? raw.min : raw.min * SPECIFIC_MIN } : raw;
     const ic = f ? { ...model, czk: f[0] ?? model.czk, min: f[1] } : model;
     // z domova na nádraží / autobusové nádraží MHD (Praha PID 30 min 39 Kč) – ve známém městě (s nádražím RegioJetu)
