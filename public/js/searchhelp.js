@@ -988,7 +988,8 @@
   /**
    * Cesta z domova na letiště odletu (g = ground ze serveru) pro štítek a popisek: veřejnou dopravou „~X Kč/os. tam“,
    * autem tam i zpět „~X Kč/os. vč. parkování na N dní“ (nights = délka cesty; Pardubice „…, parkování zdarma“), autem jen
-   * tam odvoz. → { text, title } | null (doprava vypnutá nebo neznámá). Texty jsou čisté – do HTML jen přes esc().
+   * tam odvoz. → { text, title, own? } | null (doprava vypnutá nebo neznámá). Texty jsou čisté – do HTML jen přes esc();
+   * own = vlastní cena uživatele (tlačítko letiště ji ukáže ikonou domova Letsi před textem – emoji v tlačítku ne).
    */
   function accessLabel(g, { nights = null } = {}) {
     if (!g || g.off || !(g.czk >= 0)) return null;
@@ -1024,7 +1025,7 @@
       };
     }
     // 🏠 vlastní cena uživatele místo odhadu (čas zůstává odhad)
-    if (g.own) return { text: `🏠 ${kc(g.czk)}/os. tam`, title: `Veřejnou dopravou: vlastní cena ${kc(g.czk)} na osobu jedním směrem (zpět totéž)${g.estCzk >= 0 ? ` místo odhadu ~${kc(g.estCzk)}` : ''}, cesta ~${hm(g.minutes)} (odhad). Změníš ji v Letech → Cestující, zavazadla a další → ✏️ Jezdíš levněji? Uprav cenu.` };
+    if (g.own) return { own: true, text: `${kc(g.czk)}/os. tam`, title: `Veřejnou dopravou: vlastní cena ${kc(g.czk)} na osobu jedním směrem (zpět totéž)${g.estCzk >= 0 ? ` místo odhadu ~${kc(g.estCzk)}` : ''}, cesta ~${hm(g.minutes)} (odhad). Změníš ji v Letech → Cestující, zavazadla a další → ✏️ Jezdíš levněji? Uprav cenu.` };
     const items = (g.breakdown || []).map(x => `${x.label} ~${kc(x.czk)}`);
     const sum = items.length > 1 ? `${items.join(' + ')} = ~${kc(g.czk)}` : items.length ? items[0] : `~${kc(g.czk)}`;
     return { text: `~${kc(g.czk)}/os. tam`, title: `Veřejnou dopravou: ${sum} na osobu jedním směrem (zpět totéž), ~${hm(g.minutes)}. Odhad podle vzdálenosti a ceníků dopravců (vlak / bus za běžnou cenu), ne jízdní řád.` };

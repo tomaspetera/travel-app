@@ -617,10 +617,11 @@ function lazyView(mod, root, render) {
     $('[data-lazy-retry]', el).onclick = () => { el.innerHTML = ''; lazyView(mod, root, render); };
   });
 }
-// act = { label, run }: tlačítko v hlášce (↩ Vrátit) – hláška pak vydrží déle, ať se na něj stihne klepnout
+// act = { label, run, ico }: tlačítko v hlášce (↩ Vrátit) – hláška pak vydrží déle, ať se na něj stihne klepnout;
+// ico = název ikony Letsi před popiskem (emoji v tlačítku ne)
 function toast(msg, kind, ms = 2600, act = null) {
   const t = $('#toast');
-  t.innerHTML = (kind === 'err' ? '⚠️ ' : kind === 'info' ? '👆 ' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`) + (act ? `<span>${esc(msg)}</span><button type="button" class="toast-act">${esc(act.label)}</button>` : esc(msg));
+  t.innerHTML = (kind === 'err' ? '⚠️ ' : kind === 'info' ? '👆 ' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`) + (act ? `<span>${esc(msg)}</span><button type="button" class="toast-act">${act.ico ? ikona(act.ico) + ' ' : ''}${esc(act.label)}</button>` : esc(msg));
   if (act) $('.toast-act', t).onclick = () => { t.classList.remove('show'); act.run(); };
   // s fokusem na ↩ Vrátit (Tab) počká – zmizelé tlačítko by fokus pustilo na začátek stránky
   const hide = () => { if (t.classList.contains('show') && t.contains(document.activeElement)) t._t = setTimeout(hide, 1000); else t.classList.remove('show'); };
@@ -2598,7 +2599,7 @@ function tripRides(t) {
 /** 🚆 Vlak / bus dne v itineráři: čas odjezdu z jízdenky, nástupiště, vůz / místo a kód – uloží se při změně pole (setRide). */
 function rideEd(r) {
   const f = (k, label, more = '') => `<label><span>${label}</span><input class="input" data-rf="${k}" value="${esc(r[k])}"${more} autocomplete="off" enterkeyhint="done"></label>`;
-  return `<div class="ride-ed" data-ride="${esc(r.key)}"><div class="ride-h">${r.kind === 'bus' ? '🚌' : '🚆'} <b>${esc(r.from)} → ${esc(r.to)}</b>${r.min ? ` <span class="faint">· ~${hmTxt(r.min)}</span>` : ''}</div>`
+  return `<div class="ride-ed" data-ride="${esc(r.key)}"><div class="ride-h">${ikona(r.kind === 'bus' ? 'autobus' : 'vlak')} <b>${esc(r.from)} → ${esc(r.to)}</b>${r.min ? ` <span class="faint">· ~${hmTxt(r.min)}</span>` : ''}</div>`
     + `<div class="ride-in">${f('dep', 'Odjezd', ' type="time"')}${f('plat', 'Nástupiště', ' maxlength="12"')}${f('seat', 'Vůz / místo', ' maxlength="30"')}${f('kod', 'Kód jízdenky', ' maxlength="40" autocapitalize="characters" spellcheck="false"')}</div></div>`;
 }
 /**
@@ -3230,7 +3231,7 @@ function stayChoice(s) {
 /** Vybrané ubytování nahoře v okně Ubytování: odkaz na hotel (na termín cesty), ručně zadané bez odkazu jen jako řádek. */
 function stayChosenHtml(c) {
   const body = `<div class="lg" style="background:#16a34a">✓</div><div class="rl-b"><div class="rl-t">${esc(c.name)}</div><div class="rl-s">${esc(c.sub)}${c.aff ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</div></div>`;
-  return `<div class="faint stay-h">🏨 Tvoje ubytování</div>${c.url
+  return `<div class="faint stay-h">${ikona('ubytovani')} Tvoje ubytování</div>${c.url
     ? `<a class="result-link stay-own" href="${esc(safeUrl(c.url))}" target="_blank" rel="${c.aff ? 'sponsored nofollow noopener' : 'noopener'}">${body}<div class="go">${ico('M5 12h14M13 6l6 6-6 6')}</div></a>`
     : `<div class="result-link stay-own">${body}</div>`}<div class="faint stay-h">Nebo hledej jinde</div>`;
 }
