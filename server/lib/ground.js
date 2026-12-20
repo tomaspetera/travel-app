@@ -671,12 +671,16 @@ export function groundQuery(sp) {
   const from = side('from', 'odjezdu');
   const to = side('to', 'cíle');
   const date = get('date') || null;
-  if (date && (!isYmd(date) || addDays(date, 0) !== date || date < addDays(todayYmd(), -1) || date > addDays(todayYmd(), 360))) throw new GroundError('Neplatné datum – YYYY-MM-DD, dnes až rok dopředu.');
+  if (date && (!isYmd(date) || addDays(date, 0) !== date)) throw new GroundError('Neplatné datum – takový den v kalendáři není (YYYY-MM-DD).');
+  if (date && date < addDays(todayYmd(), -1)) throw new GroundError('Datum je v minulosti.');
+  // Za rok dopředu jízdenky ještě nejsou v prodeji – ale let zpět jde hledat až dnes + 359 + 45 nocí (datepick.js),
+  // panel spojů zpět by místo odhadu ukázal chybu. Odhad a odkazy zůstanou, jen bez živých spojů (groundInfo).
+  const far = Boolean(date) && date > addDays(todayYmd(), 360);
   const ad = get('adults');
   if (ad != null && ad !== '' && (!/^\d{1,2}$/.test(ad) || Number(ad) < 1 || Number(ad) > 9)) throw new GroundError('Počet cestujících musí být číslo 1–9.');
   const adults = Number(ad) || 1;
   const pos = (k, max) => Math.min(max, Math.max(0, Number(get(k)) || 0));
-  return { from, to, date, adults, live: get('live') !== '0', flightCzk: pos('flightCzk', 1e6), flightMin: pos('flightMin', 3000), trips: get('trips') === '2' ? 2 : 1 };
+  return { from, to, date, far, adults, live: get('live') !== '0', flightCzk: pos('flightCzk', 1e6), flightMin: pos('flightMin', 3000), trips: get('trips') === '2' ? 2 : 1 };
 }
 
 /** Letadlo od dveří ke dveřím mezi dvěma body bez znalosti letu: nejbližší velká letiště a let podle vzdálenosti. */
@@ -715,7 +719,9 @@ export async function groundInfo(q, { allowLive = () => true } = {}) {
     demo: config.mock,
   };
   if (ok && q.date && q.live) {
-    if (!(a.rj && b.rj)) res.live = { ok: false, none: true, error: 'RegioJet mezi těmito městy nejezdí – spoje najdeš přes odkazy.' };
+    // off: prohlížeč si odpověď pamatuje (Ground.load) – dřív než za den se na tom nic nezmění
+    if (q.far) res.live = { ok: false, off: true, far: true, error: 'Jízdenky na vlak a bus se prodávají nejvýš rok dopředu – zatím platí odhad.' };
+    else if (!(a.rj && b.rj)) res.live = { ok: false, none: true, error: 'RegioJet mezi těmito městy nejezdí – spoje najdeš přes odkazy.' };
     else if (regiojetOn() && !config.mock && !regiojetCached(a.rj, b.rj, q.date) && !allowLive()) {
       res.live = { ok: false, busy: true, error: 'Příliš mnoho dotazů za krátkou dobu – platí odhad, spoje ověř přes odkaz.' };
     } else res.live = await regiojet(a.rj, b.rj, q.date, est);

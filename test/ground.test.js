@@ -600,10 +600,24 @@ test('groundQuery: místa z ID aplikace i z polohy, kontrola data a počtu cestu
   assert.equal(G.groundQuery(new URLSearchParams('from=VIE&to=BUD')).to.label, 'Budapešť');
   const bad = [
     'to=ap:VIE', 'from=ap:PRG', 'from=cc:CZ&to=ap:VIE', 'from=rg:kanary&to=ap:VIE', 'from=ap:XXX&to=ap:VIE', 'from=ap:PRG&toLat=99&toLon=10',
-    'from=ap:PRG&toLat=abc&toLon=10', `from=ap:PRG&to=ap:VIE&date=${ymdPlus(-5)}`, `from=ap:PRG&to=ap:VIE&date=${ymdPlus(400)}`, 'from=ap:PRG&to=ap:VIE&date=2026-13-40',
+    'from=ap:PRG&toLat=abc&toLon=10', `from=ap:PRG&to=ap:VIE&date=${ymdPlus(-5)}`, 'from=ap:PRG&to=ap:VIE&date=2026-13-40', 'from=ap:PRG&to=ap:VIE&date=2027-02-31',
     'from=ap:PRG&to=ap:VIE&adults=0', 'from=ap:PRG&to=ap:VIE&adults=10', 'from=ap:PRG&to=ap:VIE&adults=2x',
   ];
   for (const qs of bad) assert.throws(() => G.groundQuery(new URLSearchParams(qs)), G.GroundError, qs);
+  assert.throws(() => G.groundQuery(new URLSearchParams('from=ap:PRG&to=ap:VIE&date=2027-02-31')), /Neplatné datum – takový den/);
+  assert.throws(() => G.groundQuery(new URLSearchParams(`from=ap:PRG&to=ap:VIE&date=${ymdPlus(-5)}`)), /v minulosti/);
+  assert.equal(G.groundQuery(new URLSearchParams(`from=ap:PRG&to=ap:VIE&date=${ymdPlus(360)}`)).far, false);
+});
+
+test('groundInfo: spoje zpět za rokem (let zpět jde hledat až +359 + 45 nocí) = odhad a odkazy, ne chyba; RegioJet se neptá', async () => {
+  stub = stubFetch(() => ({ body: RJ_PRAHA_VIDEN }));
+  const q = G.groundQuery(new URLSearchParams(`from=ap:PRG&to=ap:VIE&date=${ymdPlus(400)}`));
+  assert.equal(q.far, true);
+  const r = await G.groundInfo(q, { allowLive: () => assert.fail('limit se nemá čerpat') });
+  assert.ok(r.est && r.links.length);
+  assert.deepEqual([r.live.ok, r.live.off, r.live.far], [false, true, true]);
+  assert.match(r.live.error, /nejvýš rok dopředu/);
+  assert.equal(stub.calls.length, 0);
 });
 
 test('groundInfo: limit dotazů z jedné IP se ptá jen před skutečným dotazem na RegioJet (ne z mezipaměti, ne vypnuto)', async () => {
