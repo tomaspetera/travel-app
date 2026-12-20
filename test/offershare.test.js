@@ -76,10 +76,24 @@ test('text do zprávy: cena i s odhadem kufru to říká (s částkou), bez zava
   const t = { ...T, flightCzk: 1690, bagCzk: 1300, perPersonCzk: 2990, totalCzk: 5980 };
   const o = O.sanitize(O.fromPin(Pins.fromRow(t, G, { ...RES, query: { ...RES.query, bags: 'checked' } }, AT, AT)), AT);
   assert.deepEqual([o.bags, o.czk, o.bag], ['checked', 2990, 1300]);
-  assert.match(text(o), /^2 990 Kč\/os\. \(celkem 5 980 Kč za 2 os\.\)\nvč\. kufru k odbavení \(odhad ~1 300 Kč\/os\.\)$/m);
+  // letenka zvlášť – poznámka u různých nastavení radí porovnat i ji
+  assert.match(text(o), /^2 990 Kč\/os\. \(celkem 5 980 Kč za 2 os\.\)\nvč\. kufru k odbavení: letenka 1 690 Kč \+ kufr ~1 300 Kč\/os\. \(odhad\)$/m);
   assert.doesNotMatch(text({ ...o, bags: 'none', bag: undefined }), /kufr/);
   assert.match(text({ ...o, bag: undefined }), /^vč\. kufru k odbavení$/m);
   assert.equal(O.sanitize({ ...o, bag: -5 }, AT).bag, undefined, 'nesmysl pryč');
+});
+
+test('text do zprávy: dopravce mimo ceník (bagEst) – kufr „nejspíš v ceně“, ne jistě', () => {
+  // neznámý dopravce: příplatek za kufr hrubě odhadnutý na 0 (server/lib/baggage.js) – karta píše „kufr nejspíš v ceně“
+  const t = { ...T, bagCzk: 0, bagEst: true };
+  const o = O.sanitize(JSON.parse(O.json(Pins.fromRow(t, G, { ...RES, query: { ...RES.query, bags: 'checked' } }, AT, AT))), AT);
+  assert.equal(o.bagEst, true, 'příznak přežije odkaz #offer=');
+  assert.match(text(o), /^1 290 Kč\/os\. \(celkem 2 580 Kč za 2 os\.\)\nkufr k odbavení nejspíš v ceně letenky \(hrubý odhad\)$/m);
+  assert.doesNotMatch(text(o), /vč\. kufru/);
+  assert.match(text({ ...o, bags: 'cabin' }), /^kabinový kufr nejspíš v ceně letenky \(hrubý odhad\)$/m);
+  assert.match(text({ ...o, czk: 2590, bag: 1300 }), /^vč\. kufru k odbavení: letenka 1 290 Kč \+ kufr ~1 300 Kč\/os\. \(hrubý odhad\)$/m);
+  assert.equal(O.sanitize({ ...o, bagEst: 'ano' }, AT).bagEst, undefined, 'jen true');
+  assert.equal(O.sanitize({ ...o, bags: 'none' }, AT).bagEst, undefined, 'bez zavazadel nic');
 });
 
 test('text do zprávy: zpáteční let týž den „týž den“, ne „0 nocí“', () => {
