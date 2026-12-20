@@ -25,6 +25,17 @@ export function emojiVNadpisech(src, f = '') {
   return out;
 }
 
+/** Nadpisy bez h-tagu: prvek s třídou nadpisu (…-h, …head – lcol-h, stay-h, ride-h, pi-head; oddíly Objevuj poi-sec,
+ *  řádky Tam / Zpět pruhu Nejbližší dny nb-lab) a jeho první text i v tučném <b> hned na začátku:
+ *  ['soubor:řádek: <div class="…-h">…'] */
+export function emojiVHlavickach(src, f = '') {
+  const out = [];
+  for (const m of src.matchAll(/<(?:div|span|b|strong)\b[^>]*class="[^"]*\b(?:[\w-]+-h|[\w-]*head|poi-sec|nb-lab)\b[^"]*"[^>]*>([^<]*(?:<b>[^<]*)?)/g)) {
+    if (emoji(m[1]).length) out.push(`${f}:${src.slice(0, m.index).split('\n').length}: ${m[0].slice(0, 120)}`);
+  }
+  return out;
+}
+
 /** Pole popisků `const JMÉNO = [ … ];` ze zdroje (i přes víc řádků). */
 const pole = (src, name) => {
   const i = src.indexOf(`const ${name} = [`);
@@ -50,6 +61,37 @@ test('nadpisy a tlačítka bez emoji: průvodce, Shrnutí, Objevuj, Lety, okna a
   assert.deepEqual(files.flatMap((f) => emojiVNadpisech(read(f), f)), []);
 });
 
+test('emojiVHlavickach(): nadpis karty a skupiny podle třídy, i v <b> na začátku; text mimo nadpis ne', () => {
+  const src = '<div class="lcol-h"><b>${x ? \'🛫 Tam\' : \'Zpět\'}</b></div>\n<div class="pi-head">🔤 Překlep?</div>\n<div class="note">⚠️ věta</div><div class="stay-h">${ikona(\'ubytovani\')} Tvoje</div>'
+    + '\n<div class="poi-sec"><b>🚗 V okolí</b></div><span class="nb-lab">${x ? \'🛫 Tam\' : \'Zpět\'}</span>';
+  assert.deepEqual(emojiVHlavickach(src, 'x').map((x) => x.split(': ')[0]), ['x:1', 'x:2', 'x:4', 'x:4']);
+});
+
+test('všechny stránky public/*.html a JS: nadpisy, tlačítka i nadpisy karet (…-h, …head) bez emoji', () => {
+  const files = [...readdirSync(new URL('../public/', import.meta.url)).filter((f) => f.endsWith('.html')),
+    ...readdirSync(new URL('../public/js/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `js/${f}`)];
+  assert.ok(files.includes('statistiky.html'));
+  assert.deepEqual(files.flatMap((f) => [...emojiVNadpisech(read(f), f), ...emojiVHlavickach(read(f), f)]), []);
+});
+
+test('tlačítka s popiskem z dat: Sdílet v hlášce (toast act.ico) a vlastní cena na letiště v tlačítku Odkud s ikonou Letsi', () => {
+  const app = read('js/app.js');
+  assert.match(app, /<button type="button" class="toast-act">\$\{act\.ico \? ikona\(act\.ico\) \+ ' ' : ''\}\$\{esc\(act\.label\)\}<\/button>/);
+  // popisky tlačítek v hlášce (label) bez emoji – hláška je escapuje, ikona jen přes ico
+  const labels = read('js/sharelink.js').match(/label: '[^']*'/g) || [];
+  assert.ok(labels.length);
+  assert.deepEqual(labels.flatMap(emoji), []);
+  assert.match(read('js/sharelink.js'), /\{ label: 'Sdílet', ico: 'sdilet', run:/);
+  for (const f of ['js/app.js', 'js/flights.js', 'js/places.js', 'js/trip.js', 'js/pretrip.js', 'js/backup.js']) {
+    assert.deepEqual([...read(f).matchAll(/toast\([^\n]*?\{ label: ('[^']*'|`[^`]*`)/g)].flatMap((m) => emoji(m[1])), [], f);
+  }
+  // SearchHelp.accessLabel: vlastní cena bez 🏠 v textu, tlačítko letiště (opill) dá ikonu domova
+  assert.ok(!read('js/searchhelp.js').includes('text: `🏠'));
+  assert.match(FL, /<span class="g">\$\{l\.own \? ikona\('domov'\) \+ ' ' : ''\}\$\{esc\(l\.text\)\}<\/span>/);
+  // sloupce letů tam / zpět ikonami odlet a přílet
+  assert.match(FL, /<div class="lcol-h"><b>\$\{side === 'out' \? ikona\('odlet'\) \+ ' Tam' : ikona\('prilet'\) \+ ' Zpět'\}<\/b>/);
+});
+
 test('tlačítka skládaná z popisků: krokovník, filtry a přepínače Objevuj, aktivity seznamu věcí bez emoji', () => {
   const trip = read('js/trip.js'), places = read('js/places.js'), pretrip = read('js/pretrip.js');
   // krokovník: druhá položka je název ikony Letsi, vykreslí ji ikona(); hotový krok ✓
@@ -59,7 +101,8 @@ test('tlačítka skládaná z popisků: krokovník, filtry a přepínače Objevu
   assert.match(trip, /<span>\$\{done\(i\) \? '✓' : ikona\(s\[1\]\)\}<\/span>\$\{s\[2\]\}<\/button>/);
   // přehled cesty vpravo (počítač): řádky jsou tlačítka kroků, ikona přes ikona()
   assert.match(trip, /<span class="ta-ico">\$\{ikona\(ico\)\}<\/span>/);
-  for (const n of ['INTERESTS', 'TRIP_INTERESTS', 'MODES', 'BIKE_KINDS', 'HIKE_KINDS', 'BIKE_TYPES', 'BIKE_SCENERY', 'BIKE_HILLS', 'TRANSPORTS']) {
+  // CC_CATS = čipy „Co hledáš?“ v přehledu země
+  for (const n of ['INTERESTS', 'TRIP_INTERESTS', 'MODES', 'BIKE_KINDS', 'HIKE_KINDS', 'BIKE_TYPES', 'BIKE_SCENERY', 'BIKE_HILLS', 'TRANSPORTS', 'CC_CATS']) {
     assert.deepEqual(emoji(pole(places, n)), [], n);
   }
   assert.deepEqual(emoji(pole(pretrip, 'ACTS')), [], 'ACTS');

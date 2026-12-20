@@ -60,7 +60,9 @@ test('ownFlightTrip: ruční zadání → stejný tvar { t, g, result } jako vyb
   assert.equal(m.t.out.from, '');
   assert.equal(m.result.home, null);
   assert.equal(m.result.query.adults, 1);
-  // metropole bez iata: kód z id
+  // metropole: hlavní letiště z popisku (kód metropole ROM není letiště – auto a trasa by hlásily „Neznámé letiště“),
+  // bez popisku kód z id
+  assert.equal(ownFlightTrip({ dest: { id: 'metro:ROM', label: 'Řím', sub: 'všechna letiště: FCO, CIA' }, out: day(3) }).t.out.to, 'FCO');
   assert.equal(ownFlightTrip({ dest: { id: 'metro:LON', label: 'Londýn' }, out: day(3) }).t.out.to, 'LON');
   // neplatné: bez cíle, bez data, návrat před odletem
   assert.equal(ownFlightTrip({ out: day(3) }), null);

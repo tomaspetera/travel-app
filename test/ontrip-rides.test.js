@@ -280,7 +280,7 @@ test('okno cesty během cesty: nahoře dnešní den (vlak, program) a 🔖 rezer
   assert.ok(live.indexOf('live') < live.indexOf('acts') && live.indexOf('live') < live.indexOf('entry') && !live.includes('refs'), 'rezervace v části „live“');
   // pole vlaku v itineráři: bez obsluh v HTML (CSP), čas jako type="time", hodnoty escapované
   const h = C.rideEd({ ...C.tripRides(t)[0], seat: '"><img src=x>' });
-  assert.ok(h.startsWith('<div class="ride-ed" data-ride="2026-10-26|Lisabon|Porto"><div class="ride-h">🚆 <b>Lisabon → Porto</b> <span class="faint">· ~2'), h);
+  assert.ok(h.startsWith('<div class="ride-ed" data-ride="2026-10-26|Lisabon|Porto"><div class="ride-h"><span class="ico i-vlak" aria-hidden="true"></span> <b>Lisabon → Porto</b> <span class="faint">· ~2'), h);
   assert.ok(h.includes('<input class="input" data-rf="dep" value="10:42" type="time" autocomplete="off" enterkeyhint="done">'), h);
   assert.ok(h.includes('data-rf="kod" value="CP7QX2" maxlength="40" autocapitalize="characters"'), h);
   assert.ok(!/<img|\son[a-z]+=/.test(h), h);

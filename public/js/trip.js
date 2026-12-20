@@ -79,7 +79,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   const arrHm = l => (l.arr && l.hasTime ? (l.arrEst ? '~' : '') + hhmm(l.arr) + plusDay(l.date, l.arr) : '');
   // odlet: let bez času (cena z mezipaměti, den Ryanairu) nemá vymyšlenou půlnoc
   const depHm = l => (l.hasTime === false ? '' : hhmm(l.dep));
-  const nightsTxt = n => n === 1 ? '1 noc' : n >= 2 && n <= 4 ? `${n} noci` : `${n} nocí`;
+  // zpáteční let týž den (server ho dovolí) jako ve výsledcích, ne „0 nocí“
+  const nightsTxt = n => n === 0 ? 'týž den' : n === 1 ? '1 noc' : n >= 2 && n <= 4 ? `${n} noci` : `${n} nocí`;
   const daysTxt = n => n === 1 ? '1 den' : n >= 2 && n <= 4 ? `${n} dny` : `${n} dní`;
   // „~32 min“, „1 h 5 min“: číslo a jednotka s pevnou mezerou – v průběhu cesty a trase se na úzkém telefonu jednotka
   // neodtrhne na další řádek (do kalendáře jde s obyčejnou mezerou – Ics)
@@ -525,7 +526,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   }
   const andList = xs => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} a ${xs[xs.length - 1]}` : xs[0] || '');
   // Můj rozpočet cesty (localStorage, jen v tomhle prohlížeči, ne v odkazu na cestu): klíč = cíl a den cesty tam –
-  // zůstane i po uložení do plánovače; jen posledních BUDGET_KEEP cest.
+  // zůstane i po uložení do plánovače; jen posledních BUDGET_KEEP cest (navíc cesty v Mých cestách a v průvodci).
   const BUDGET_LS = 'atlas_budget', BUDGET_KEEP = 20;
   // bez apostrofů a uvozovek: sanitizeTrip je z textů vyhodí nebo změní ' na ’ (cesta po uložení a otevření z Mých cest,
   // ze zálohy, ze sdílení) – Xi'an i Xi’an musí dát stejný klíč, jinak rozpočet zmizí
@@ -540,11 +541,19 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // klíč uložený před sjednocením (s apostrofem) se najde dál
   const budgetHit = (s, k) => (Object.hasOwn(s, k) ? k : Object.keys(s).find(x => budgetNorm(x) === k));
   const budgetOf = t => { const s = budgetStore(), h = budgetHit(s, budgetKey(t)), x = h && s[h]; return x && x.czk > 0 ? x.czk : 0; };
+  // rozpočty cest v Mých cestách a té v průvodci nevypadnou: ↩ Jiný let přidá klíč a starý nechá (carryBudget), takže
+  // pár výměn letu by jinak vytlačilo rozpočet uložené cesty a její další uložení by ho přepsalo cenou cesty.
+  // trips = cesty, jejichž rozpočty zůstanou (záloha a sloučení v backup.js dávají cesty ze zálohy)
+  const budgetKept = (trips = S.trips) => {
+    const keep = new Set([...(Array.isArray(trips) ? trips.map(x => x && x.wizard) : []), T()]
+      .filter(w => w && w.flight && w.dest).map(budgetKey));
+    return x => keep.has(budgetNorm(x));
+  };
   function setBudget(t, czk) {
-    const s = budgetStore(), k = budgetKey(t);
+    const s = budgetStore(), k = budgetKey(t), kept = budgetKept();
     for (const x of Object.keys(s)) if (x !== k && budgetNorm(x) === k) delete s[x]; // starý klíč s apostrofem nahradí nový
     if (czk > 0) s[k] = { czk: Math.round(czk), at: Date.now() }; else delete s[k];
-    for (const x of Object.keys(s).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
+    for (const x of Object.keys(s).filter(x => !kept(x)).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
     try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* plné nebo zakázané úložiště – rozpočet jen do obnovení stránky */ }
   }
   // nový termín, jiný let i vlak / bus jiný den mění klíč (den cesty tam): Můj rozpočet jde s cestou – jinak by zmizel ze
@@ -823,10 +832,12 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   /** Datum návratu: let zpět, jinak konec pobytu (cesta jen tam). */
   const returnDate = t => (backLeg(t) ? backLeg(t).date : stayDates(t).checkout);
 
-  /** Co je na cestě v průvodci rozpracované (trasa, ubytování, auto, program, odškrtnuté rezervace) – pro otázku před nahrazením. */
+  /** Co je na cestě v průvodci rozpracované (trasa, ubytování, auto, program, odškrtnuté rezervace, vlastní věci
+   *  v „Co sbalit“ – jsou jen v cestě, sama uložená bez nich by z Mých cest zmizela i s nimi) – pro otázku před nahrazením. */
   const progressOf = mine => [isMulti(mine) && 'trasu', (mine.stay || (isMulti(mine) && mine.route.bases.some(b => b.stay))) && 'ubytování', mine.car && mine.car.mode !== 'skip' && 'auto',
     (mine.plan || (isMulti(mine) && mine.route.bases.some(b => b.plan))) && 'program',
-    mine.booked && Object.values(mine.booked).some(Boolean) && 'odškrtnuté rezervace'].filter(Boolean);
+    mine.booked && Object.values(mine.booked).some(Boolean) && 'odškrtnuté rezervace',
+    mine.pretrip && Array.isArray(mine.pretrip.custom) && mine.pretrip.custom.length && 'vlastní věci k sbalení'].filter(Boolean);
   /** Otisk cesty pro sdílený odkaz: spoje, termín, lidé, ubytování, auto a trasa – stejný = tatáž cesta (vlastní odkaz). */
   const tripSig = x => JSON.stringify([
     [x.flight.out, ...midLegs(x), x.flight.back].map(l => (l ? [l.from, l.to, l.date, String(l.dep || '').slice(0, 16)] : null)),
@@ -950,9 +961,10 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     show(false); // Zpět telefonu vrátí k výsledkům, ze kterých let je (app.js viewHist)
   }
   /* ---------- ✈️ Letenku už mám: průvodce bez hledání letu ---------- */
-  // Kód letiště místa z našeptávače: letiště (iata), metropole (metro:LON), jinak první kód z popisku („letiště v okolí:
-  // BRQ, VIE“, „region · NAP“); nic → '???' jako u poškozeného letu v sanitizeTrip
-  const placeAp = p => (p && (p.iata || (/^(?:ap|metro):([A-Z0-9]{3})$/.exec(p.id || '') || [])[1] || (/\b[A-Z]{3}\b/.exec(p.sub || '') || [])[0])) || '???';
+  // Kód letiště místa z našeptávače: letiště (iata, ap:LIS), jinak první kód z popisku („letiště v okolí: BRQ, VIE“,
+  // „region · NAP“, u metropole „všechna letiště: FCO, CIA“ – kód metropole ROM není letiště, auto ani trasa by ho
+  // nenašly), metropole bez popisku kódem z id; nic → '???' jako u poškozeného letu v sanitizeTrip
+  const placeAp = p => (p && (p.iata || (/^ap:([A-Z0-9]{3})$/.exec(p.id || '') || [])[1] || (/\b[A-Z]{3}\b/.exec(p.sub || '') || [])[0] || (/^metro:([A-Z0-9]{3})$/.exec(p.id || '') || [])[1])) || '???';
   // Úsek letu „PRG → LIS“; vlastní let bez vyplněného Odkud nemá letiště domova ('') – jen „do LIS“, zpět „z LIS“
   const legPair = (a, b, sep = ' → ') => (a && b ? `${a}${sep}${b}` : a ? `z ${a}` : b ? `do ${b}` : '');
   /**
@@ -2242,25 +2254,34 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       dd.hidden = false;
       $$('.pi-opt', dd).forEach(o => o.onmousedown = e => { e.preventDefault(); pick(sugs[+o.dataset.i]); });
     };
+    // zavřená nabídka (odchod z pole, Esc, smazaný text): běžící dotaz přerušit, ať ji pozdní odpověď znovu neotevře
+    // (návrhy starého textu pod prázdným polem by po klepnutí přidaly místo do trasy)
+    const hide = () => { if (ctl) ctl.abort(); dd.hidden = true; };
     q.oninput = () => {
       clearTimeout(tm);
-      if (q.value.trim().length < 2) { dd.hidden = true; return; }
+      if (q.value.trim().length < 2) { hide(); return; }
       tm = setTimeout(async () => {
         if (ctl) ctl.abort();
         ctl = new AbortController();
+        const text = q.value.trim();
+        // ukázat jen v poli a k textu, na který odpověď je (jako Objevuj, places.js)
+        const here = () => document.activeElement === q && q.value.trim() === text;
         try {
-          const r = await fetch(`api/geocode?q=${enc(q.value.trim())}&cc=${enc(T().dest.cc || '')}`, { signal: ctl.signal });
+          const r = await fetch(`api/geocode?q=${enc(text)}&cc=${enc(T().dest.cc || '')}`, { signal: ctl.signal });
           const j = await r.json();
-          sugs = (j.items || []).filter(s => Number.isFinite(+s.lat) && Number.isFinite(+s.lon)).slice(0, 8); act = 0; show();
-        } catch (e) { if (e.name !== 'AbortError') { sugs = []; show(); } }
+          const items = (j.items || []).filter(s => Number.isFinite(+s.lat) && Number.isFinite(+s.lon)).slice(0, 8);
+          // sugs měnit jen s překreslením – klepnutí a Enter je čtou, jinak by přidaly jiné místo, než je vidět
+          if (!here()) return;
+          sugs = items; act = 0; show();
+        } catch (e) { if (e.name !== 'AbortError' && here()) { sugs = []; show(); } }
       }, 220);
     };
     q.onkeydown = e => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!sugs.length) return; e.preventDefault(); act = (act + (e.key === 'ArrowDown' ? 1 : -1) + sugs.length) % sugs.length; show(); }
       else if (e.key === 'Enter') { e.preventDefault(); if (sugs[act] && !dd.hidden) pick(sugs[act]); }
-      else if (e.key === 'Escape') dd.hidden = true;
+      else if (e.key === 'Escape') hide();
     };
-    q.onblur = () => setTimeout(() => { dd.hidden = true; }, 150);
+    q.onblur = () => setTimeout(hide, 150);
   }
 
   /* ---------- ubytování ---------- */
@@ -2400,16 +2421,21 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       return;
     }
     const { key, params } = q;
+    // Mezitím se změnil počet nocí (novější dotaz, t se mění na místě) nebo krok → tuhle odpověď ani chybu nepoužij:
+    // do staysData až po kontrole, jinak by starší odpověď přepsala novější a Vybrat uložil cenu za jiné noci.
+    const still = () => T() === t && t.step === 'stay' && stayKeyOf(t) === key;
     if (!staysData || staysData.key !== key || staysIncomplete(staysData)) {
+      let d;
       try {
-        staysData = await loadStays(key, params);
+        d = await loadStays(key, params);
       } catch (e) {
-        if (T() === t && t.step === 'stay') stayLoadFail(e);
+        if (still()) stayLoadFail(e);
         return;
       }
+      if (!still()) return;
+      staysData = d;
     }
-    // Mezitím se změnil počet nocí (novější dotaz) nebo krok → tuhle odpověď nevykresluj.
-    if (T() !== t || t.step !== 'stay' || !staysData || staysData.key !== key) return;
+    if (!still() || !staysData || staysData.key !== key) return;
     renderStays();
   }
 
@@ -3792,6 +3818,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     try { r = await autoBest(t, q); } finally { autoBusy = false; }
     if (T() !== t || t.step !== 'stay') return { away: true };
     if (t.stay || seq !== pickSeq) return t.stay ? {} : { away: true }; // mezitím vybral sám
+    // mezitím jiný počet nocí: cena by platila pro původní a uživatel zůstal v kroku (spinner ⚡ by svítil dál) → znovu pro nové noci
+    if (stayKeyOf(t) !== q.key) return autoStay(t);
     if (!r.h) return { stop: r.osmOnly ? 'Ceny hotelů tu nemám – vyber z ubytování v místě a doplň cenu. Auto a program zatím nechám.' : `${stayPricesOn() ? 'Ubytování s cenou se nepodařilo najít – vyber ho prosím ručně, nebo to zkus za chvíli' : stayMiss().replace(/^u/, 'U')}. Auto a program zatím nechám.` };
     t.stay = pickOf(r.h, stayDates(t).nights, q.params); unbook(t, 'stay');
     persist();
@@ -4967,7 +4995,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   const tipLists = d => ({ ...(Array.isArray(d.closed) ? { closed: d.closed.filter(okObj) } : {}), ...(Array.isArray(d.rain) ? { rain: d.rain.filter(okObj) } : {}) });
   const okFin = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
   const okStr = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-  const okYmd = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) ? v : null;
+  // převod tam a zpět: Date.parse propustí i 2026-11-31 (= 1. 12.)
+  const okYmd = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v ? v : null;
   // den sdílení z odkazu: platné datum, ne z budoucnosti (hodiny jiného zařízení – den rezerva), jinak null
   const sharedDay = v => (okYmd(v) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v && v >= '2020-01-01' && v <= fmtYMD(new Date(Date.now() + 864e5)) ? v : null);
   const okDt = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(v.slice(0, 16)) && okYmd(v.slice(0, 10)) ? v.slice(0, 16) : null;
@@ -5209,5 +5238,5 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     // hlavička jako pruh, „Uloženo ✓“ a tlačítko Hotovo ve Shrnutí (testy)
     miniHead, savedTxt, sumSaveLbl,
     // Můj rozpočet cesty v záloze a 📲 přenosu (backup.js)
-    budgets: budgetStore, putBudgets };
+    budgets: budgetStore, putBudgets, budgetKept };
 })();

@@ -223,9 +223,16 @@ export const priceBand = (a, b) => (DOMESTIC_CC.has(String(a?.cc || '').toUpperC
 
 // Do Švédska a Norska se z pevniny jede po souši přes Øresundský most (Kodaň–Malmö), do Norska dál přes
 // Göteborg a Oslo – přímka přes Baltské moře nebo Skagerrak by cestu zkrátila (Praha–Kalmar, Kristiansand).
+// Z Polska a Pobaltí (východně od Odry) se do Dánska, Švédska i Norska jede přes Německo (Berlín) – přímka
+// Gdaňsk–Kodaň vede přes moře (415 km, po souši kolem 1 000 km), Riga–Stockholm rovnou přes Baltské moře.
+// Z Pobaltí do Polska jen Suwalskou bránou mezi Kaliningradem a Běloruskem (Via Baltica i Rail Baltica přes Kaunas
+// do Varšavy) – přímka z Palangy nebo Rigy do Berlína i do Varšavy vede přes moře nebo Kaliningradskou oblast.
 const ORESUND = { lat: 55.6, lon: 12.85 };
 const NO_VIA = [{ lat: 57.7, lon: 11.97 }, { lat: 59.91, lon: 10.75 }]; // Göteborg, Oslo
+const BERLIN = { lat: 52.52, lon: 13.4 };
+const BALTIC_VIA = [{ lat: 54.9, lon: 23.9 }, { lat: 52.23, lon: 21.01 }]; // Kaunas, Varšava
 const NORDIC = new Set(['SE', 'NO']);
+const EAST_BALTIC = new Set(['PL', 'LT', 'LV', 'EE']);
 // Do Finska vede pevná cesta jen přes Tornio–Haparandu na severu Švédska (z Pobaltí přes Finský záliv jen trajekt,
 // přes Rusko ne) – přímka Tallinn–Helsinky (82 km) by dala „vlakem ~1 h 25“.
 const TORNIO = { lat: 65.85, lon: 24.15, cc: 'SE' };
@@ -233,7 +240,7 @@ const TORNIO = { lat: 65.85, lon: 24.15, cc: 'SE' };
 const FI_NO = [{ lat: 69.05, lon: 20.8 }, { lat: 69.4, lon: 25.85 }, { lat: 69.67, lon: 29.1 }];
 /**
  * Vzdálenost pro odhad (km): vzdušnou čarou, do Skandinávie přes Øresund (do Norska i přes Göteborg a Oslo),
- * do Finska přes Tornio (z Norska i přes vlastní hranici v Laponsku).
+ * z Polska a Pobaltí do Dánska, Švédska a Norska navíc přes Berlín (z Pobaltí i přes Kaunas a Varšavu), do Finska přes Tornio (z Norska i přes vlastní hranici v Laponsku).
  */
 export function landKm(a, b) {
   const km = haversineKm(a.lat, a.lon, b.lat, b.lon);
@@ -244,13 +251,22 @@ export function landKm(a, b) {
     if (String(o.cc || '').toUpperCase() === 'NO') for (const p of FI_NO) via = Math.min(via, haversineKm(f.lat, f.lon, p.lat, p.lon) + haversineKm(p.lat, p.lon, o.lat, o.lon));
     return Math.round(Math.max(km, via));
   }
-  const na = NORDIC.has(String(a.cc || '').toUpperCase());
-  const nb = NORDIC.has(String(b.cc || '').toUpperCase());
-  if (na === nb) return Math.round(km);
-  const [x, y] = na ? [b, a] : [a, b];
+  const ca = String(a.cc || '').toUpperCase();
+  const cb = String(b.cc || '').toUpperCase();
+  const na = NORDIC.has(ca);
+  const nb = NORDIC.has(cb);
+  // x = výchozí místo na pevnině, y = cíl ve Švédsku a Norsku (z Polska a Pobaltí i v Dánsku)
+  let x, y;
+  if (na !== nb) [x, y] = na ? [b, a] : [a, b];
+  else if (!na && EAST_BALTIC.has(ca) && cb === 'DK') [x, y] = [a, b];
+  else if (!na && EAST_BALTIC.has(cb) && ca === 'DK') [x, y] = [b, a];
+  else return Math.round(km);
+  const cy = String(y.cc || '').toUpperCase();
+  const cx = String(x.cc || '').toUpperCase();
+  const ways = [...(EAST_BALTIC.has(cx) ? [...(cx === 'PL' ? [] : BALTIC_VIA), BERLIN] : []), ...(NORDIC.has(cy) ? [ORESUND] : []), ...(cy === 'NO' ? NO_VIA : []), y];
   let d = 0;
   let p = x;
-  for (const w of [ORESUND, ...(String(y.cc).toUpperCase() === 'NO' ? NO_VIA : []), y]) {
+  for (const w of ways) {
     d += haversineKm(p.lat, p.lon, w.lat, w.lon);
     p = w;
   }
@@ -293,7 +309,9 @@ export function estimate(a, b) {
   const land = landKm(a, b);
   if (land > MAX_KM) {
     const fi = [a, b].some((p) => String(p.cc || '').toUpperCase() === 'FI');
-    const how = land > km + 30 ? `~${land.toLocaleString('cs-CZ')} km po souši ${fi ? 'přes sever Švédska (jinak trajekt)' : 'přes Øresundský most'}` : `${km.toLocaleString('cs-CZ')} km vzdušnou čarou`;
+    // z Pobaltí do Dánska (Riga–Kodaň) se přes Øresund nejede
+    const se = [a, b].some((p) => NORDIC.has(String(p.cc || '').toUpperCase()));
+    const how = land > km + 30 ? `~${land.toLocaleString('cs-CZ')} km po souši ${fi ? 'přes sever Švédska (jinak trajekt)' : se ? 'přes Øresundský most' : 'přes Německo'}` : `${km.toLocaleString('cs-CZ')} km vzdušnou čarou`;
     return { ok: false, km, why: `${how} – vlakem nebo busem celý den a víc` };
   }
   if (km < 20) return { ok: false, km, why: 'Stejné místo – letadlo ani dálkový spoj tu nedává smysl' };
@@ -653,12 +671,16 @@ export function groundQuery(sp) {
   const from = side('from', 'odjezdu');
   const to = side('to', 'cíle');
   const date = get('date') || null;
-  if (date && (!isYmd(date) || addDays(date, 0) !== date || date < addDays(todayYmd(), -1) || date > addDays(todayYmd(), 360))) throw new GroundError('Neplatné datum – YYYY-MM-DD, dnes až rok dopředu.');
+  if (date && (!isYmd(date) || addDays(date, 0) !== date)) throw new GroundError('Neplatné datum – takový den v kalendáři není (YYYY-MM-DD).');
+  if (date && date < addDays(todayYmd(), -1)) throw new GroundError('Datum je v minulosti.');
+  // Za rok dopředu jízdenky ještě nejsou v prodeji – ale let zpět jde hledat až dnes + 359 + 45 nocí (datepick.js),
+  // panel spojů zpět by místo odhadu ukázal chybu. Odhad a odkazy zůstanou, jen bez živých spojů (groundInfo).
+  const far = Boolean(date) && date > addDays(todayYmd(), 360);
   const ad = get('adults');
   if (ad != null && ad !== '' && (!/^\d{1,2}$/.test(ad) || Number(ad) < 1 || Number(ad) > 9)) throw new GroundError('Počet cestujících musí být číslo 1–9.');
   const adults = Number(ad) || 1;
   const pos = (k, max) => Math.min(max, Math.max(0, Number(get(k)) || 0));
-  return { from, to, date, adults, live: get('live') !== '0', flightCzk: pos('flightCzk', 1e6), flightMin: pos('flightMin', 3000), trips: get('trips') === '2' ? 2 : 1 };
+  return { from, to, date, far, adults, live: get('live') !== '0', flightCzk: pos('flightCzk', 1e6), flightMin: pos('flightMin', 3000), trips: get('trips') === '2' ? 2 : 1 };
 }
 
 /** Letadlo od dveří ke dveřím mezi dvěma body bez znalosti letu: nejbližší velká letiště a let podle vzdálenosti. */
@@ -697,7 +719,9 @@ export async function groundInfo(q, { allowLive = () => true } = {}) {
     demo: config.mock,
   };
   if (ok && q.date && q.live) {
-    if (!(a.rj && b.rj)) res.live = { ok: false, none: true, error: 'RegioJet mezi těmito městy nejezdí – spoje najdeš přes odkazy.' };
+    // off: prohlížeč si odpověď pamatuje (Ground.load) – dřív než za den se na tom nic nezmění
+    if (q.far) res.live = { ok: false, off: true, far: true, error: 'Jízdenky na vlak a bus se prodávají nejvýš rok dopředu – zatím platí odhad.' };
+    else if (!(a.rj && b.rj)) res.live = { ok: false, none: true, error: 'RegioJet mezi těmito městy nejezdí – spoje najdeš přes odkazy.' };
     else if (regiojetOn() && !config.mock && !regiojetCached(a.rj, b.rj, q.date) && !allowLive()) {
       res.live = { ok: false, busy: true, error: 'Příliš mnoho dotazů za krátkou dobu – platí odhad, spoje ověř přes odkaz.' };
     } else res.live = await regiojet(a.rj, b.rj, q.date, est);

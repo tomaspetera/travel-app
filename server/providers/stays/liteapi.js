@@ -56,15 +56,24 @@ export function occupancies(q) {
  */
 export function cheapestRate(entry) {
   const first = (v) => (Array.isArray(v) ? v[0] : v);
-  const czk = (p) => toCzk(p.amount, p.currency || 'EUR') ?? p.amount;
-  // vyšší z ceny a SSP (i s měnou); SSP chybí / 0 → cena; jiná měna → porovnání v Kč. Nesmyslná cena (0, záporná)
-  // → null i bez SSP: jinak by jako „nejlevnější“ vytlačila platnou nabídku (hotel by zmizel) a v součtu pokojů
-  // s SSP typu pokoje shodila celé hledání
+  // neznámý kurz → null, ne částka v cizí měně vydávaná za Kč
+  const czk = (p) => toCzk(p.amount, p.currency || 'EUR');
+  const sameCur = (a, b) => (a.currency || 'EUR') === (b.currency || 'EUR');
+  // a levnější než b; cena s neznámým kurzem nikdy nevyhraje nad cenou, kterou lze převést (hotel by pak bez ceny zmizel)
+  const cheaper = (a, b) => {
+    if (sameCur(a, b)) return a.amount < b.amount;
+    const x = czk(a);
+    const y = czk(b);
+    return x != null && (y == null || x < y);
+  };
+  // vyšší z ceny a SSP (i s měnou); SSP chybí / 0 → cena; jiná měna → porovnání v Kč, bez kurzu → null (nejde
+  // ověřit, že cena není pod SSP). Nesmyslná cena (0, záporná) → null i bez SSP: jinak by jako „nejlevnější“
+  // vytlačila platnou nabídku (hotel by zmizel) a v součtu pokojů s SSP typu pokoje shodila celé hledání
   const atLeastSsp = (price, ssp) => {
     if (!(price?.amount > 0)) return null;
     if (!(ssp?.amount > 0)) return price;
-    const same = (ssp.currency || 'EUR') === (price.currency || 'EUR');
-    return (same ? ssp.amount > price.amount : czk(ssp) > czk(price)) ? { amount: ssp.amount, currency: ssp.currency } : price;
+    if (!sameCur(ssp, price) && (czk(ssp) == null || czk(price) == null)) return null;
+    return (sameCur(ssp, price) ? ssp.amount > price.amount : czk(ssp) > czk(price)) ? { amount: ssp.amount, currency: ssp.currency } : price;
   };
   let best = null;
   for (const rt of entry?.roomTypes || []) {
@@ -78,20 +87,21 @@ export function cheapestRate(entry) {
         const t = atLeastSsp(first(r.retailRate?.total), first(r.retailRate?.suggestedSellingPrice));
         if (!t?.amount) continue;
         const k = r.occupancyNumber ?? 1;
-        if (!perRoom.has(k) || czk(t) < czk(perRoom.get(k).t)) perRoom.set(k, { r, t });
+        if (!perRoom.has(k) || cheaper(t, perRoom.get(k).t)) perRoom.set(k, { r, t });
       }
       if (perRoom.size) {
         const parts = [...perRoom.values()];
         const cur = parts[0].t.currency;
-        // sazby pokojů v různých měnách (jedna dorovnaná na SSP v jiné měně) se sčítají v Kč
-        const sum = parts.every((x) => (x.t.currency || 'EUR') === (cur || 'EUR'))
+        // sazby pokojů v různých měnách (jedna dorovnaná na SSP v jiné měně) se sčítají v Kč; bez kurzu některé
+        // z nich součet neznámý → nabídka bez ceny (null by se jinak v součtu tiše počítala jako 0 Kč)
+        const sum = parts.every((x) => sameCur(x.t, parts[0].t))
           ? { amount: parts.reduce((s, x) => s + x.t.amount, 0), currency: cur }
-          : { amount: parts.reduce((s, x) => s + czk(x.t), 0), currency: 'CZK' };
+          : parts.every((x) => czk(x.t) != null) ? { amount: parts.reduce((s, x) => s + czk(x.t), 0), currency: 'CZK' } : null;
         const p = atLeastSsp(sum, rt.suggestedSellingPrice);
-        cand = { amount: p.amount, currency: p.currency, rate: parts[0].r };
+        if (p) cand = { amount: p.amount, currency: p.currency, rate: parts[0].r };
       }
     }
-    if (cand && (!best || czk(cand) < czk(best))) best = cand;
+    if (cand && (!best || cheaper(cand, best))) best = cand;
   }
   return best;
 }

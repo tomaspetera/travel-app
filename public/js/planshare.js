@@ -89,16 +89,17 @@
 
   /** Bezpečná kopie plánu: jen známá pole, ověřená data, omezené délky a počty (lim: delší limity pro vlastní zálohu – backup.js). */
   function sanitize(raw, lim = {}) {
-    const L = { act: 300, acts: 40, ck: 80, ckLen: 120, notes: 3000, raw: false, ...lim };
+    const L = { act: 300, acts: 40, ck: 80, ckLen: 120, notes: 3000, days: 62, raw: false, ...lim };
     const T = (v, max, multiline = false) => txt(v, max, multiline, L.raw);
     if (!obj(raw)) throw new Error('neplatný plán');
     const start = isYmd(raw.start) ? raw.start : '';
     let end = start && isYmd(raw.end) && raw.end >= start ? raw.end : '';
     if (end && Date.parse(end) - Date.parse(start) > 366 * 864e5) end = '';
-    // Aktivity jen ve dnech cesty – jiné by plánovač stejně nezobrazil.
+    // Aktivity jen ve dnech cesty – jiné by plánovač stejně nezobrazil. Dny podle data: klíče jdou v pořadí vyplnění,
+    // ořez by jinak mohl vzít i první dny cesty
     const days = {};
     if (start && obj(raw.days)) {
-      for (const [d, items] of Object.entries(raw.days).slice(0, 62)) {
+      for (const [d, items] of Object.entries(raw.days).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).slice(0, L.days)) {
         if (!isYmd(d) || d < start || d > (end || start) || !Array.isArray(items)) continue;
         const list = items.slice(0, L.acts).map(x => T(x, L.act)).filter(Boolean);
         if (list.length) days[d] = list;

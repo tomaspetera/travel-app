@@ -10,7 +10,8 @@
   const fin = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
   const BAD_KEY = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
   const isIata = v => typeof v === 'string' && /^[A-Z0-9]{3}$/.test(v);
-  const isYmd = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T00:00:00Z'));
+  // převod tam a zpět: Date.parse propustí i 2026-02-31 (= 3. 3.)
+  const isYmd = v => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
   const ENUM = { bags: ['none', 'cabin', 'checked'], groundMode: ['transit', 'car'], carFuel: ['diesel', 'petrol', 'ev'], deal: ['super', 'good', 'normal', 'pricey'] };
   const keyOf = id => { const m = /^(?:metro|ap):([A-Z0-9]{3})$/.exec(String(id || '')); return m ? m[1] : null; };
   const copy = v => JSON.parse(JSON.stringify(v));
@@ -278,7 +279,8 @@
   const DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
   const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč';
   const day = d => `${DOW[new Date(d + 'T12:00:00Z').getUTCDay()]} ${+d.slice(8, 10)}. ${+d.slice(5, 7)}.`;
-  const nightsTxt = n => `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`;
+  // zpět týž den jako ve výsledcích, ne „0 nocí“
+  const nightsTxt = n => (n === 0 ? 'týž den' : `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`);
   const nightsOf = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
   const flagOf = cc => (/^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '');
   const legTxt = l => [l.hasTime && l.dep ? String(l.dep).slice(11, 16) : '', `${l.from} → ${l.to}`, l.stops ? `${l.stops}× přestup` : l.provider === 'travelpayouts' ? '' : 'přímý'].filter(Boolean).join(' ');

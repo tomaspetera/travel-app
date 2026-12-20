@@ -91,6 +91,9 @@ test('leaveDays: víkendy a svátky volno, odlet od 16:00 po práci, noční př
   assert.equal(H.leaveDays(out('2026-11-13T07:00'), null), null);
   assert.equal(H.leaveDays(out('2026-11-13T07:00'), back('2026-11-12T07:00')), null);
   assert.equal(H.leaveDays({ date: 'x' }, back('2026-11-15T20:00')), null);
+  // neexistující den ve správném tvaru (31. 11.) – dřív se počítal jako 1. 12. a ve výpisu byl „31. 11.“
+  assert.equal(H.leaveDays(out('2026-11-31T07:00'), back('2026-12-04T20:00')), null);
+  assert.equal(H.spanCal(out('2026-02-30T07:00')), null);
   assert.equal(H.leaveDays(out('2026-11-13T07:00'), back('2027-01-20T07:00')), null, 'přes 60 dní');
   // štítek
   const t = H.leaveTxt(nov);

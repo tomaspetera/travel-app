@@ -187,6 +187,9 @@ test('clean: cizí vstup – tvary, odkazy jen http(s), čas ne z budoucnosti, b
   assert.deepEqual(cr.r, { from: 'BRQ', to: 'NAP', d1: '2026-11-13', czk: 2100, t1: '', a2: '', prov: '', buy: [['https://kiwi.com/b', 'kiwi', 'out']] });
   assert.equal(cr.k, `r|BRQ|NAP|2026-11-13|-|-|-|${BASIS}`, 'návrat před odletem → jen tam');
   assert.equal(P.clean([{ ...rad, r: { ...rad.r, czk: 0 } }], opts).length, 0);
+  // neexistující den (31. 11.): zahodí se jen ta karta, ostatní zůstanou; neplatný návrat → jen tam
+  assert.deepEqual(plain(P.clean([{ ...rad, r: { ...rad.r, d1: '2026-11-31' } }, ok], opts)).map((p) => p.kind), ['f']);
+  assert.equal(plain(P.clean([{ ...rad, r: { ...rad.r, d2: '2026-11-31' } }], opts))[0].r.d2, undefined);
   // karta radaru ze starší verze (bez pv – cena i s dopravou, bez rozpisu) se zahodí
   assert.equal(P.clean([{ ...rad, pv: undefined }], opts).length, 0);
   // duplicity: novější cena vyhrává; nejvýš 12; nejvýš 40 položek na vstupu

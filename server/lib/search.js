@@ -9,7 +9,7 @@ import { mainAirport, monthClimate, warmAirports, warmShare, warmestHi } from '.
 import { bestOneWays, bestRoundTrips, calendarArray, dateOk, gridArray, oneWayCalendar } from './optimizer.js';
 import { fxInfo, loadRates, toCzk } from './fx.js';
 import { haversineKm } from './geo.js';
-import { accessOpts, carQuery, normalizeAccess, parkCzk, parkDays } from './access.js';
+import { accessOpts, carQuery, normalizeAccess, parkCzk, parkDays, parkNights } from './access.js';
 import { makeTrip, validTrip } from './fares.js';
 import { legBagEur } from './baggage.js';
 import { priceLevelOf, priceStats, refOf, referencePrice } from './pricelevel.js';
@@ -39,6 +39,9 @@ const int = (v, d, min, max) => {
 const depAfterOf = (x, a, b) => (x && isYmd(x.date) && x.date >= a && x.date <= b && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x.time))
   ? { date: x.date, time: String(x.time) } : null);
 const days = (arr) => (Array.isArray(arr) ? [...new Set(arr.map(Number).filter((n) => n >= 0 && n <= 6))] : []);
+// Datum ve tvaru YYYY-MM-DD, které isYmd odmítne = den, který neexistuje (31. 2., 13. měsíc) – hláška „Zadej datum“
+// by tvrdila, že chybí, i když ho člověk (odkaz, starší uložené hledání) zadal.
+const badDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const ids = (v) => (Array.isArray(v) ? v : v ? [v] : []).map(String).filter(Boolean).slice(0, 8);
 
 export function normalizeQuery(raw = {}) {
@@ -57,10 +60,10 @@ export function normalizeQuery(raw = {}) {
     const back = trip === 'return' ? String(raw.exactBack || '') : null;
     const flex = int(raw.flexDays, 0, 0, 3);
     const today = todayYmd();
-    if (!isYmd(out)) throw new UserError('Zadej datum odletu.');
+    if (!isYmd(out)) throw new UserError(badDay(out) ? 'Neplatné datum odletu – takový den v kalendáři není.' : 'Zadej datum odletu.');
     if (out < today) throw new UserError('Datum odletu je v minulosti.');
     if (out > addDays(today, 360)) throw new UserError('Datum odletu je příliš daleko (nejvýš rok dopředu).');
-    if (trip === 'return' && !isYmd(back)) throw new UserError('Zadej datum návratu.');
+    if (trip === 'return' && !isYmd(back)) throw new UserError(badDay(back) ? 'Neplatné datum návratu – takový den v kalendáři není.' : 'Zadej datum návratu.');
     if (back && back < out) throw new UserError('Návrat musí být stejný den nebo po odletu.');
     if (back && daysBetween(out, back) > 45) throw new UserError('Pobyt může mít nejvýš 45 nocí.');
     dateFrom = addDays(out, -flex) < today ? today : addDays(out, -flex);
@@ -178,7 +181,7 @@ function normalizeMulti(raw) {
     if (!to.length) throw new UserError(`Zadej, kam je ${n} let (město nebo letiště).`);
     if ([...from].sort().join() === [...to].sort().join()) throw new UserError(`${n} let má stejné místo odletu i cíl.`);
     const date = String(x.date || '');
-    if (!isYmd(date)) throw new UserError(`Zadej datum ${n} letu.`);
+    if (!isYmd(date)) throw new UserError(badDay(date) ? `Neplatné datum ${n} letu – takový den v kalendáři není.` : `Zadej datum ${n} letu.`);
     if (date < today) throw new UserError(`Datum ${n} letu je v minulosti.`);
     if (date > addDays(today, 360)) throw new UserError(`Datum ${n} letu je příliš daleko (nejvýš rok dopředu).`);
     const flex = int(x.flexDays, 0, 0, 3);
@@ -2096,8 +2099,8 @@ export async function buildGroups(trips, { q, originSet, groundOf, park = null, 
     if (!t.bookUrl && t.back) t.bookUrl = roundTripUrl(t, pax(q));
     const gOut = groundOf(t.out.from);
     const gBack = t.back ? groundOf(t.back.to) : 0;
-    // autem: parkování u letiště na celou cestu (podle počtu nocí) – v ceně dopravy, zvlášť i parkCzk
-    const pk = park && t.back ? park(t.out.from, daysBetween(t.out.date, t.back.date)) : 0;
+    // autem: parkování u letiště na celou cestu (do dne příletu zpět) – v ceně dopravy, zvlášť i parkCzk
+    const pk = park && t.back ? park(t.out.from, parkNights(t.out, t.back)) : 0;
     t.groundCzk = gOut + gBack + pk;
     if (pk) t.parkCzk = pk;
     // Zavazadla: odhad příplatku u každého dopravce tam i zpět; do ceny letenky ani do skóre výhodnosti nepatří.

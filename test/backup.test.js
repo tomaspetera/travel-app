@@ -207,6 +207,15 @@ test('formulář hlídání: neznámé klíče jen jako jednoduché hodnoty, let
   assert.equal(B.cleanForm({ from: [] }, ctx.PlanShare.txt), null, 'bez odletu nic hlídat nejde');
 });
 
+test('formulář hlídání: neexistující den (30. 2.) se zahodí jen u té položky, platná data zůstanou', () => {
+  const legs = [{ from: [BRQ], to: [{ id: 'ap:LIS', label: 'Lisabon' }], date: '2026-02-28' }, { from: [BRQ], to: [{ id: 'ap:LIS', label: 'Lisabon' }], date: '2026-02-30' }, { from: [BRQ], to: [{ id: 'ap:OPO', label: 'Porto' }], date: '2028-02-29' }];
+  const f = B.cleanForm({ from: [BRQ], trip: 'multi', legs, dFrom: '2026-04-31', dTo: '2026-05-10', depAfter: { date: '2026-06-31', time: '16:00' } }, ctx.PlanShare.txt);
+  assert.deepEqual(f.legs.map((l) => l.date), ['2026-02-28', '2028-02-29'], 'přestupný rok projde, 30. 2. ne');
+  assert.equal(f.dFrom, undefined);
+  assert.equal(f.dTo, '2026-05-10');
+  assert.equal(f.depAfter, null);
+});
+
 test('cesta bez tripId: pid ze zálohy – upravená na druhém zařízení je „změněná“, ne nová kopie', () => {
   const A = state({ trips: [plan('Porto', '2026-12-05')] });
   assert.equal(B.ensurePids(A.trips, 1e12), 1);
@@ -272,6 +281,19 @@ test('vlastní záloha nese plán celý – delší poznámky, aktivity a „Sba
   assert.equal(t.days['2026-11-12'][0].length, 400);
   assert.equal(t.checklist.length, 90);
   assert.equal(ctx.PlanShare.sanitize(long).notes.length, 3000, 'sdílený odkaz má limity dál');
+});
+
+test('záloha nese program dlouhé cesty celý (dřív jen 62 dní v pořadí vyplnění); sdílený odkaz první dny cesty', () => {
+  const ymd = (i) => new Date(Date.UTC(2027, 0, 5) + i * 864e5).toISOString().slice(0, 10);
+  const days = {};
+  for (let i = 69; i >= 0; i--) days[ymd(i)] = [`den ${i}`]; // vyplňováno od konce
+  const long = plan('10 týdnů', '2027-01-05', { end: '2027-03-31', days });
+  const t = B.parse(B.pack(state({ trips: [long] })), deps).trips[0];
+  assert.equal(Object.keys(t.days).length, 70);
+  assert.deepEqual(plain(t.days['2027-01-05']), ['den 0']);
+  const shared = Object.keys(ctx.PlanShare.sanitize(long).days);
+  assert.equal(shared.length, 62, 'sdílený odkaz má limit dál');
+  assert.equal(shared.sort()[0], '2027-01-05', 'ořez nebere první dny cesty');
 });
 
 test('vlastní záloha nemění texty plánu: uvozovky, < >, apostrofy zůstanou, řídicí a obracecí znaky ne', () => {
@@ -550,4 +572,15 @@ test('cesta z Objevuj: záloha nese druh výsledku (src) i jeho poznámky – �
   assert.deepEqual(plain(t.exploreNotes), { bike: notes, 'day-car': '' }, 'texty beze změny (jako poznámky cesty), neznámé klíče a ne-texty pryč');
   assert.ok(t.notes.includes(t.exploreNotes.bike), 'poznámky druhu jdou v poznámkách cesty najít a nahradit');
   assert.equal(B.parse(B.pack(state({ trips: [plan('X', '2026-11-12', { src: '<img>' })] })), deps).trips[0].src, undefined);
+});
+
+test('„Poslední záloha: 18. 12. 2026 (včera)“: dnes / včera podle kalendářních dní, ne po 24 h (datum a slovo si neodporují)', () => {
+  // okno zálohy potřebuje DOM – skutečné řádky daysAgo / agoTxt z backup.js s pevným „teď“ (19. 12. 8:00 místního času)
+  const lines = read('public/js/backup.js').match(/^ {2}const (daysAgo|agoTxt) = .*$/gm);
+  assert.equal(lines.length, 2);
+  const c = { Date: class extends Date { static now() { return new Date(2026, 11, 19, 8).getTime(); } } };
+  vm.createContext(c);
+  const ago = vm.runInContext(`${lines.join('\n')}; agoTxt`, c);
+  assert.deepEqual([new Date(2026, 11, 19, 0, 30), new Date(2026, 11, 18, 21), new Date(2026, 11, 17, 22), new Date(2026, 10, 19, 9)].map((d) => ago(d.getTime())),
+    ['dnes', 'včera', 'před 2 dny', 'před 30 dny']);
 });

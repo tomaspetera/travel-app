@@ -15,7 +15,8 @@
   const fin = v => typeof v === 'number' && Number.isFinite(v);
   const numOr = (v, lo, hi) => (fin(v) && v >= lo && v <= hi ? v : null);
   const intIn = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
-  const isYmd = s => typeof s === 'string' && /^(19|20|21)\d\d-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'));
+  // převod tam a zpět: Date.parse propustí i 2026-02-31 (= 3. 3.)
+  const isYmd = s => { if (typeof s !== 'string' || !/^(19|20|21)\d\d-\d{2}-\d{2}$/.test(s)) return false; const d = new Date(s + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === s; };
   const BAD_KEY = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
   const defTxt = (v, max, multi = false, raw = false) => (typeof v === 'string' || typeof v === 'number'
     ? (raw ? String(v).replace(/[\u202a-\u202e\u2066-\u2069]/g, '') : String(v).replace(/'/g, '’').replace(/[<>"`\u202a-\u202e\u2066-\u2069]/g, '')).replace(/\r\n?/g, '\n').replace(multi ? /[\x00-\x09\x0b-\x1f\x7f]/g : /[\x00-\x1f\x7f]/g, ' ').trim().slice(0, max)
@@ -32,7 +33,7 @@
   function pack(S, pretrip = {}, now = Date.now()) {
     return JSON.stringify({
       app: 'atlas', v: V, at: new Date(now).toISOString(),
-      data: { trips: S.trips || [], watch: S.watch || [], home: S.home || null, visited: S.visited || [], fav: S.fav || [], mute: S.mute || [], pretrip: pretrip || {}, own: cleanOwn(S.accessOwn), pins: S.pins || [], budget: cleanBudget(S.budget, now) },
+      data: { trips: S.trips || [], watch: S.watch || [], home: S.home || null, visited: S.visited || [], fav: S.fav || [], mute: S.mute || [], pretrip: pretrip || {}, own: cleanOwn(S.accessOwn), pins: S.pins || [], budget: cleanBudget(S.budget, now, S.trips) },
     });
   }
   /*
@@ -78,27 +79,35 @@
   }
   // Můj rozpočet cesty ze Shrnutí průvodce (Trip.budgets – localStorage atlas_budget, { klíč cíl a den: { czk, at } }):
   // bez něj by ho po obnově Shrnutí neukázalo a uložení cesty by rozpočet v Mých cestách přepsalo cenou cesty.
-  // Jen celé Kč 1 – 100 mil., klíč do 80 znaků, nejvýš BUDGET_MAX nejnovějších (jako BUDGET_KEEP v trip.js).
+  // Jen celé Kč 1 – 100 mil., klíč do 80 znaků, nejvýš BUDGET_MAX nejnovějších (jako BUDGET_KEEP v trip.js) a k nim
+  // rozpočty cest z trips (Trip.budgetKept jako setBudget) – jinak by je záloha i sloučení smazaly a uložení cesty
+  // by v Mých cestách přepsalo rozpočet cenou cesty.
   const BUDGET_MAX = 20, BUDGET_MAX_CZK = 1e8;
-  function cleanBudget(v, now = Date.now()) {
+  const keptOf = trips => (window.Trip && window.Trip.budgetKept ? window.Trip.budgetKept(trips) : () => false);
+  function cleanBudget(v, now = Date.now(), trips = []) {
     if (!obj(v)) return {};
+    const kept = keptOf(trips);
+    let n = 0;
     const e = Object.entries(v).slice(0, 100)
       .filter(([k, x]) => !BAD_KEY(k) && /^[^\x00-\x1f\x7f]{1,80}$/.test(k) && obj(x) && Number.isInteger(x.czk) && x.czk > 0 && x.czk <= BUDGET_MAX_CZK)
       .map(([k, x]) => [k, { czk: x.czk, at: fin(x.at) && x.at > 0 ? Math.min(x.at, now) : 0 }]);
-    return Object.fromEntries(e.sort((a, b) => b[1].at - a[1].at).slice(0, BUDGET_MAX));
+    return Object.fromEntries(e.sort((a, b) => b[1].at - a[1].at).filter(([k]) => kept(k) || n++ < BUDGET_MAX));
   }
   // Rozpočty ze zálohy k těm v zařízení: Sloučit částku, která tu už je, nepřepíše, Nahradit (replace) ano; nové
   // přibudou a zůstane BUDGET_MAX nejnovějších jako u setBudget v trip.js (plné zařízení by jinak novější ze zálohy
-  // tiše zahodilo). Rozpočty zařízení se nečistí: #myBudget nemá horní mez a částku nad limit zálohy by obnova smazala.
-  function budgetMerge(mine, inc, { replace = false } = {}) {
+  // tiše zahodilo), rozpočty cest z trips (cesty po sloučení) navíc. Rozpočty zařízení se nečistí: #myBudget nemá
+  // horní mez a částku nad limit zálohy by obnova smazala.
+  function budgetMerge(mine, inc, { replace = false, trips = [] } = {}) {
     const o = obj(mine) ? { ...mine } : {};
     const at = k => (obj(o[k]) && fin(o[k].at) ? o[k].at : 0);
+    const kept = keptOf(trips);
+    let n = 0;
     // Nahradit přepíše částku, ale ne stáří: starší čas ze zálohy by přepsaný rozpočet u plného zařízení vyřadil úplně
-    for (const [k, x] of Object.entries(cleanBudget(inc))) if (!Object.hasOwn(o, k)) o[k] = x; else if (replace) o[k] = { ...x, at: Math.max(at(k), x.at) };
-    return Object.fromEntries(Object.keys(o).sort((a, b) => at(b) - at(a)).slice(0, BUDGET_MAX).map(k => [k, o[k]]));
+    for (const [k, x] of Object.entries(cleanBudget(inc, Date.now(), trips))) if (!Object.hasOwn(o, k)) o[k] = x; else if (replace) o[k] = { ...x, at: Math.max(at(k), x.at) };
+    return Object.fromEntries(Object.keys(o).sort((a, b) => at(b) - at(a)).filter(k => kept(k) || n++ < BUDGET_MAX).map(k => [k, o[k]]));
   }
-  // kolik rozpočtů ze zálohy po sloučení opravdu přibude (u plného zařízení jen ty novější)
-  const budgetNew = (mine, inc) => { const m = obj(mine) ? mine : {}; return Object.keys(budgetMerge(m, inc)).filter(k => !Object.hasOwn(m, k)).length; };
+  // kolik rozpočtů ze zálohy po sloučení opravdu přibude (u plného zařízení jen ty novější a rozpočty cest z trips)
+  const budgetNew = (mine, inc, trips) => { const m = obj(mine) ? mine : {}; return Object.keys(budgetMerge(m, inc, { trips })).filter(k => !Object.hasOwn(m, k)).length; };
 
   /* ---------- pročištění cizího vstupu ---------- */
   const PLACE_ID = /^(ap|metro|geo|cc|ct|rg):[^<>"'`\n]{1,110}$/;
@@ -197,8 +206,9 @@
     return Object.keys(o).length ? o : null;
   }
   // Vlastní záloha nese plán celý – delší limity než sdílený odkaz (poznámky, aktivity, „Sbaleno“).
-  // raw: texty beze změn (uvozovky, < >) – plánovač vše vypisuje přes esc()
-  const LIM = { act: 1000, acts: 100, ck: 300, ckLen: 300, notes: 20000, raw: true };
+  // raw: texty beze změn (uvozovky, < >) – plánovač vše vypisuje přes esc(); days: všechny dny, které plánovač
+  // zobrazí (dateRange v app.js, nejvýš 367)
+  const LIM = { act: 1000, acts: 100, ck: 300, ckLen: 300, notes: 20000, days: 367, raw: true };
   const VER_RE = /^[a-z0-9]{1,13}$/; // otisk verze sdíleného plánu (PlanShare.verOf)
   const PID = /^[a-z0-9]{6,24}$/;
   // 🔖 Rezervace u cesty (okno cesty v app.js): kódy letenek, potvrzení hotelu… – jen v zařízení a v záloze, do odkazů
@@ -300,9 +310,10 @@
     const at = typeof raw.at === 'string' && !isNaN(Date.parse(raw.at)) ? Date.parse(raw.at) : null;
     const fav = dests(x.fav, d.txt); // město v obou seznamech zůstane ⭐
     const geo = o => (o ? { ...o, from: o.from.map(d.coarseGeo || (p => p)) } : o); // domov a hlídání vždy mají from
+    const trips = Array.isArray(x.trips) ? x.trips.slice(0, 300).filter(obj).map(t => cleanTrip(t, d)).filter(Boolean) : [];
     return {
       at,
-      trips: Array.isArray(x.trips) ? x.trips.slice(0, 300).filter(obj).map(t => cleanTrip(t, d)).filter(Boolean) : [],
+      trips,
       watch: Array.isArray(x.watch) ? x.watch.slice(0, 30).map(w => cleanWatch(w, d.txt)).filter(Boolean).map(w => ({ ...w, form: geo(w.form) })) : [],
       home: geo(cleanHome(x.home, d.txt)),
       visited: Array.isArray(x.visited) ? [...new Set(x.visited.filter(c => typeof c === 'string' && /^[A-Z]{2}$/.test(c)))].slice(0, 260) : [],
@@ -311,7 +322,7 @@
       own: cleanOwn(x.own),
       // 📌 odložené nabídky: s odletem v minulosti ne (starší záloha pole nemá)
       pins: d.pins ? d.pins.clean(x.pins, { today: d.today || ymd(), now: Date.now() }) : [],
-      budget: cleanBudget(x.budget), // starší záloha pole nemá
+      budget: cleanBudget(x.budget, Date.now(), trips), // starší záloha pole nemá
     };
   }
   // Vlastní ceny ze zálohy: přibudou letiště, která v zařízení nemají cenu (do 12); cena v zařízení se nepřepíše.
@@ -408,7 +419,7 @@
     const ds = mergeDests(cur, inc), pm = pinsMerge(cur, inc, d);
     return {
       trips,
-      budget: budgetNew(cur.budget, inc.budget), // nové rozpočty cest
+      budget: budgetNew(cur.budget, inc.budget, [...(cur.trips || []), ...inc.trips]), // nové rozpočty cest
       watch: { add: Math.min(fresh.length, room), same: inc.watch.length - fresh.length, over: Math.max(0, fresh.length - room) },
       visited: { add: inc.visited.filter(c => !vis.has(c)).length },
       home: { take: Boolean(inc.home) && !cur.home, differs: Boolean(inc.home && cur.home) && !homeSame },
@@ -534,7 +545,8 @@
   const ymd = (ms = Date.now()) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const fileName = (ext = 'json') => `letsi-zaloha-${ymd()}.${ext}`;
   const dateTxt = ms => new Date(ms).toLocaleDateString('cs-CZ');
-  const daysAgo = ms => Math.floor((Date.now() - ms) / 864e5);
+  // kalendářní dny (od místní půlnoci), ne po 24 h – večerní záloha je ráno „včera“ (dřív „18. 12. (dnes)“ 19. 12.)
+  const daysAgo = ms => { const d = new Date(ms), n = new Date(Date.now()); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); };
   const agoTxt = ms => { const n = daysAgo(ms); return n <= 0 ? 'dnes' : n === 1 ? 'včera' : `před ${n} dny`; };
   const pl = (n, a, b, c) => `${n} ${n === 1 ? a : n >= 2 && n <= 4 ? b : c}`;
   const homeTxt = h => (h && h.from && h.from.length ? `${h.from.map(p => p.label).join(', ')} +${h.radius} km` : '');
@@ -687,7 +699,7 @@
     if (window.PreTrip && PreTrip.mergeDone) PreTrip.mergeDone(inc.pretrip); // odškrtnutí patří k cestám – sloučit
     // rozpočty: částka z odkazu přepíše tu v zařízení, ostatní zůstanou (klíč cíl a den nepatří jen jedné cestě)
     const budBefore = budgetNow(), budNew = Object.keys(inc.budget || {}).length > 0;
-    if (budNew) budgetPut(budgetMerge(budBefore, inc.budget, { replace: true }));
+    if (budNew) budgetPut(budgetMerge(budBefore, inc.budget, { replace: true, trips: S.trips }));
     modalClose();
     const all = { homeChanged: true, own: true, dests: true, pins: true };
     repaint(all);
@@ -735,7 +747,7 @@
       return;
     }
     if (window.PreTrip && PreTrip.mergeDone) PreTrip.mergeDone(inc.pretrip);
-    if (df.budget) budgetPut(budgetMerge(budgetNow(), inc.budget));
+    if (df.budget) budgetPut(budgetMerge(budgetNow(), inc.budget, { trips: S.trips }));
     modalClose();
     repaint({ homeChanged, own: Boolean(df.own.add), dests: Boolean(df.dests.fav || df.dests.mute), pins: Boolean(df.pins.add || df.pins.newer) });
     const over = opts.overwrite ? df.trips.changed : 0;

@@ -210,7 +210,9 @@
       const pct = Math.round(((cur[1] - prev[1]) / prev[1]) * 100);
       trend = { dir: pct <= -CFG.trendPct ? 'down' : pct >= CFG.trendPct ? 'up' : 'flat', pct, prev: prev[1], cur: cur[1], days: Math.max(0, Math.round((cur[0] - prev[0]) / DAY)) };
     }
-    const days = x => Math.max(0, Math.floor((now - x) / DAY));
+    // „dnes“ / „včera“ (agoTxt) i „trasu sleduji N dní“ podle kalendářních dní – večer viděná cena je ráno už včerejší
+    // a sledování trasy nesmí vyjít kratší než stáří ceny („před 2 dny, trasu sleduji 1 den“)
+    const ago = x => calDays(x, now);
     // nejlevnější z téhož hledání (stejné noci, dny v týdnu, termín) – s ním se dá letenka srovnat napřímo;
     // i nejnižší cena opakovaného hledání do 6 h (o[3])
     const lowOf = o => Math.min(o[1], o[3] ?? o[1]);
@@ -219,10 +221,10 @@
     // levnější z jiného hledání téže trasy; nejnižší viděná cena, jejíž pozorování už vypadlo, je „dřív“ (hledání neznámé)
     const oth = low ? lowest(obs.filter(o => o[2] !== sc)) : null;
     const known = Math.min(low ? lowOf(low) : Infinity, oth ? lowOf(oth) : Infinity);
-    const other = !low ? null : r.min < known && r.min < lowOf(low) ? { czk: r.min, ago: days(r.at), kind: 'earlier' }
-      : oth && lowOf(oth) < lowOf(low) ? { czk: lowOf(oth), ago: days(oth[0]), kind: 'other' } : null;
-    return { min: r.min, ago: days(r.at), sinceDays: days(r.since), n: obs.length, trend,
-      ...(low ? { scopeMin: lowOf(low), scopeAgo: days(low[0]), other } : {}) };
+    const other = !low ? null : r.min < known && r.min < lowOf(low) ? { czk: r.min, ago: ago(r.at), kind: 'earlier' }
+      : oth && lowOf(oth) < lowOf(low) ? { czk: lowOf(oth), ago: ago(oth[0]), kind: 'other' } : null;
+    return { min: r.min, ago: ago(r.at), sinceDays: ago(r.since), n: obs.length, trend,
+      ...(low ? { scopeMin: lowOf(low), scopeAgo: ago(low[0]), other } : {}) };
   }
   /**
    * ⭐ Moje cíle na Přehledu: nejlevnější zpáteční letenka do cíle dest (klíč skupiny – město), kterou paměť zná – ze
@@ -239,7 +241,12 @@
       if (!m || m[2] !== dest || m[3] < month || !x || !(x.min > 0)) continue;
       if (!best || x.min < best.czk || (x.min === best.czk && x.at > best.at)) best = { czk: x.min, from: m[1], month: m[3], at: +x.at || 0 };
     }
-    return best && { ...best, ago: Math.max(0, Math.floor((now - best.at) / DAY)) };
+    return best && { ...best, ago: calDays(best.at, now) };
+  }
+  /** Kolik místních kalendářních dní uplynulo od at do now (0 = dnes, 1 = včera; budoucí 0). */
+  function calDays(at, now) {
+    const a = new Date(at), b = new Date(now);
+    return Math.max(0, Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / DAY));
   }
   function load(ls) {
     try { return clean(JSON.parse((ls || window.localStorage).getItem(STORE_KEY))); } catch (e) { return clean(null); }
