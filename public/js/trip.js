@@ -2401,16 +2401,21 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       return;
     }
     const { key, params } = q;
+    // Mezitím se změnil počet nocí (novější dotaz, t se mění na místě) nebo krok → tuhle odpověď ani chybu nepoužij:
+    // do staysData až po kontrole, jinak by starší odpověď přepsala novější a Vybrat uložil cenu za jiné noci.
+    const still = () => T() === t && t.step === 'stay' && stayKeyOf(t) === key;
     if (!staysData || staysData.key !== key || staysIncomplete(staysData)) {
+      let d;
       try {
-        staysData = await loadStays(key, params);
+        d = await loadStays(key, params);
       } catch (e) {
-        if (T() === t && t.step === 'stay') stayLoadFail(e);
+        if (still()) stayLoadFail(e);
         return;
       }
+      if (!still()) return;
+      staysData = d;
     }
-    // Mezitím se změnil počet nocí (novější dotaz) nebo krok → tuhle odpověď nevykresluj.
-    if (T() !== t || t.step !== 'stay' || !staysData || staysData.key !== key) return;
+    if (!still() || !staysData || staysData.key !== key) return;
     renderStays();
   }
 
@@ -3793,6 +3798,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     try { r = await autoBest(t, q); } finally { autoBusy = false; }
     if (T() !== t || t.step !== 'stay') return { away: true };
     if (t.stay || seq !== pickSeq) return t.stay ? {} : { away: true }; // mezitím vybral sám
+    // mezitím jiný počet nocí: cena by platila pro původní a uživatel zůstal v kroku (spinner ⚡ by svítil dál) → znovu pro nové noci
+    if (stayKeyOf(t) !== q.key) return autoStay(t);
     if (!r.h) return { stop: r.osmOnly ? 'Ceny hotelů tu nemám – vyber z ubytování v místě a doplň cenu. Auto a program zatím nechám.' : `${stayPricesOn() ? 'Ubytování s cenou se nepodařilo najít – vyber ho prosím ručně, nebo to zkus za chvíli' : stayMiss().replace(/^u/, 'U')}. Auto a program zatím nechám.` };
     t.stay = pickOf(r.h, stayDates(t).nights, q.params); unbook(t, 'stay');
     persist();

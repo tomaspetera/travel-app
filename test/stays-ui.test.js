@@ -240,3 +240,51 @@ test('vlastní let, který už začal: po půlnoci se nabídky hledají od nové
   c.window.Trip.render(); await tick(); await tick();
   assert.deepEqual(checkins(), ['2026-11-13', '2026-11-14'], 'noc 13.–14. 11. už uběhla – cena za ni do pobytu nepatří');
 });
+
+// Cesta jen tam: odpovědi api/stays pouštěné ručně (malé místo hledá i 15 s), mezitím změna počtu nocí ze 3 na 5
+function slowStays() {
+  const c = loadTrip(() => null), wait = [];
+  c.fetch = (u) => new Promise((res) => {
+    const p = new URLSearchParams(String(u).slice(10));
+    const n = Math.round((new Date(p.get('checkout')) - new Date(p.get('checkin'))) / 864e5);
+    const q = { ...Q, checkin: p.get('checkin'), checkout: p.get('checkout'), nights: n };
+    const items = rankStays([{ id: 'h1', provider: 'demo', name: 'Hotel h1', type: 'hotel', typeLabel: 'hotel', stars: null, rating: 8.5, reviews: 500, address: '', lat: 41.9, lon: 12.49, distanceKm: 1, photo: null,
+      priceTotalCzk: 2000 * n, pricePerNightCzk: 2000, freeCancellation: null, breakfast: null, bookUrl: 'https://www.booking.com/x', bookSponsored: false }]);
+    wait.push({ n, ok: () => res({ ok: true, status: 200, json: async () => ({ query: q, providers: [{ id: 'demo', name: 'Demo', ok: true, count: 1, ms: 1 }], items, links: stayLinks(q) }) }),
+      fail: () => res({ ok: false, status: 503, json: async () => { throw new Error('HTML'); } }) });
+  });
+  const release = async (n, how = 'ok') => { wait.find((w) => w.n === n)[how](); for (let i = 0; i < 5; i++) await tick(); };
+  return { c, wait, release };
+}
+const oneWay = () => romeTrip({ flight: { ...romeTrip().flight, back: null } });
+async function threeToFive(c) {
+  c.__els['#owNights'].value = '5';
+  c.__els['#owNights'].onchange();
+  await tick(); await tick();
+}
+
+for (const order of [[5, 3], [3, 5]]) {
+  test(`Ubytování jen tam: změna nocí 3 → 5 při načítání – starší odpověď (pořadí ${order}) nepřepíše nabídky ani cenu`, async () => {
+    const { c, wait, release } = slowStays();
+    const t = oneWay();
+    await open(c, t);
+    c.__all['[data-pick]'] = [{ dataset: { pick: '0', anyway: '1' } }];
+    await threeToFive(c);
+    assert.deepEqual(wait.map((w) => w.n), [3, 5]);
+    for (const n of order) await release(n);
+    assert.match(html(c), /10 000 Kč/);
+    assert.doesNotMatch(html(c), /6 000 Kč/, 'nabídky za 3 noci pod 5 nocemi');
+    c.__all['[data-pick]'][0].onclick();
+    assert.equal(t.stay.totalCzk, 10000, 'Vybrat uloží cenu za 5 nocí');
+  });
+}
+
+test('Ubytování jen tam: starší dotaz (3 noci) skončí chybou až po načtení nabídek na 5 nocí – chyba je nepřepíše', async () => {
+  const { c, release } = slowStays();
+  await open(c, oneWay());
+  await threeToFive(c);
+  await release(5);
+  await release(3, 'fail');
+  assert.match(html(c), /10 000 Kč/);
+  assert.doesNotMatch(html(c), /nepodařilo načíst/);
+});
