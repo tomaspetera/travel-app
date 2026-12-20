@@ -110,6 +110,34 @@ test('retimeSaved: jen posun (stejná délka) nechá program platný; cesta otev
   assert.equal(T.retimeSaved({ ...c.S.trips[0], wizard: { ...c.S.trips[0].wizard, flight: { ...c.S.trips[0].wizard.flight, own: false } } }, { start: '2027-05-01', end: '', adults: '1' }), null);
 });
 
+test('retimeSaved: posun o jiný počet dní než celé týdny – program podle otvírací doby se v kroku Program přeplánuje', () => {
+  const c = load(), T = c.window.Trip;
+  const PAR = { id: 'geo:48.86,2.35|Paříž', type: 'city', label: 'Paříž', cc: 'FR', lat: 48.86, lon: 2.35, sub: 'letiště v okolí: CDG' };
+  T.start({ ...T.ownFlightTrip({ dest: PAR, out: '2027-03-28', back: '2027-03-31', adults: 1 }), step: 'route' });
+  const t = c.S.trip, sp = T.progSpan(t);
+  // Louvre v pondělí – v úterý je zavřený (plánovač ho tam dal podle otvírací doby)
+  t.plan = { days: [{ date: '2027-03-29', kind: 'city', items: [{ id: 'louvre', name: 'Louvre', hoursNote: 'v úterý zavřeno' }] }, { date: '2027-03-30', kind: 'city', items: [{ id: 'eiffel', name: 'Eiffelova věž' }] }],
+    span: { start: sp.start, end: sp.end, arrivalTime: sp.arrivalTime || null, departureTime: sp.departureTime || null } };
+  c.S.trips = [];
+  T.saveToPlanner({ quiet: true });
+  // o den později: dny v týdnu jiné – program se ukáže podle dat, ale span nesedí, takže ho krok Program přeplánuje (keep)
+  assert.equal(T.retimeSaved(c.S.trips[0], { start: '2027-03-29', end: '2027-04-01', adults: '1' }), '');
+  const p = c.S.trip.plan, w = T.progSpan(c.S.trip);
+  assert.deepEqual(plain(p.days.map((d) => d.date)), ['2027-03-30', '2027-03-31']);
+  assert.ok(!p.span || p.span.start !== w.start || p.span.end !== w.end, 'span nesmí sedět s novým termínem');
+  assert.ok(T.stepDone(c.S.trip, 'program'), 'program dál platí podle dat (ukáže se, než ho krok Program přeplánuje)');
+  assert.deepEqual(plain(c.S.trips[0].days), { '2027-03-30': ['Louvre'], '2027-03-31': ['Eiffelova věž'] });
+  // o týden později: dny v týdnu stejné – program dál platí beze změny
+  T.start({ ...T.ownFlightTrip({ dest: PAR, out: '2027-03-28', back: '2027-03-31', adults: 1 }), step: 'route' });
+  c.S.trip.plan = { days: [{ date: '2027-03-29', kind: 'city', items: [{ id: 'louvre', name: 'Louvre' }] }], span: { start: sp.start, end: sp.end, arrivalTime: sp.arrivalTime || null, departureTime: sp.departureTime || null } };
+  c.S.trips = [];
+  T.saveToPlanner({ quiet: true });
+  T.retimeSaved(c.S.trips[0], { start: '2027-04-04', end: '2027-04-07', adults: '1' });
+  const w7 = T.progSpan(c.S.trip);
+  assert.deepEqual(plain(c.S.trip.plan.span), { start: w7.start, end: w7.end, arrivalTime: w7.arrivalTime || null, departureTime: w7.departureTime || null });
+  assert.deepEqual(plain(c.S.trip.plan.days.map((d) => d.date)), ['2027-04-05']);
+});
+
 test('retimeSaved: ručně zadané ubytování zůstane, při jiném počtu nocí hláška ať zkontroluje cenu; auto zadat znovu', () => {
   const c = load(), T = c.window.Trip;
   T.start({ ...T.ownFlightTrip({ dest: LIS, out: '2027-03-27', back: '2027-04-01', adults: 2 }), step: 'route' });
