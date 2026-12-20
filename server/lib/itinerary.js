@@ -614,27 +614,54 @@ export function planItinerary(pois, opts) {
     return { ...p, fromPrevKm: Math.round(km * 10) / 10, fromPrevMin: Math.round((km / speed) * 60), transit: ship || km > transitKm(kids), ...(ship ? { boat: true } : {}), ...(note ? { hoursNote: note } : {}) };
   });
   const capOf = new Map(caps.map((c) => [c.date, c]));
+  // pořadí trasy; den ve městě raději končí vyhlídkou nebo náměstím a zoo nebo muzeum nezačíná před zavírací dobou
+  const routeOf = (d, items) => (d.kind === 'city' && items.length
+    ? eveningOrder(center, orderRoute(center, items), { from: capOf.get(d.date).from, kids }) : orderRoute(center, items));
+  const timeOf = (d, r) => dayTimeline(r, { start: center, from: capOf.get(d.date).from, kids });
+  // Časový rozpočet dne: prohlídky + chůze (nad 3 km MHD) + hodina na oběd se musí vejít do okna dne (do 20:00,
+  // v den odletu do 3 h před ním; čtvrthodina rezerva). Co přeteče, vypadne – nejméně významné místo, ne připnuté
+  // a nejznámější, dokud jde vyhodit jiné. I poslední místo: Koloseum v 9:26 v den odletu ve 13:00 by končilo
+  // v 10:56, kdy už má být člověk na cestě na letiště.
+  const dropped = [];
+  for (const d of days.filter((x) => x.kind === 'city' && x.items.length)) {
+    const { to } = capOf.get(d.date);
+    let r = routeOf(d, d.items);
+    let tl = timeOf(d, r);
+    while (tl.end > to + 15 && r.length) {
+      const free = r.filter((p) => !p.pinned);
+      let pool = free.some((p) => !must.has(p.id)) ? free.filter((p) => !must.has(p.id)) : free;
+      // po ✕ napřed místo, které do dne přibylo, ne to, které tam uživatel už viděl
+      if (kept && pool.some((p) => !kept.has(p.id))) pool = pool.filter((p) => !kept.has(p.id));
+      // připnuté jen jako poslední místo dne (nic jiného k vyhození) – víc připnutých se do dne vejít musí
+      if (!pool.length && r.length > 1) break;
+      if (!pool.length) pool = r;
+      const out = pool.reduce((m, p) => (weight(p) < weight(m) ? p : m));
+      if (out.pinned || must.has(out.id)) dropped.push({ p: out, d });
+      r = routeOf(d, r.filter((p) => p !== out));
+      tl = timeOf(d, r);
+    }
+    d.items = r;
+  }
+  // Nejznámější a připnuté, co z dne vypadlo: do jiného dne ve městě, kde se časově vejde (a je otevřeno), jinak
+  // z programu ven s upozorněním – ať nezmizí potichu. Krátký den (přílet, odlet) jen s místy do 4 km jako výš.
+  for (const { p, d } of dropped) {
+    const target = days.find((x) => {
+      if (x === d || x.kind !== 'city' || shutOn(p, x.date)) return false;
+      if (x.cap < full * 0.7 && haversineKm(center.lat, center.lon, p.lat, p.lon) > 4) return false;
+      return timeOf(x, routeOf(x, [...x.items, p])).end <= capOf.get(x.date).to + 15;
+    });
+    if (target) target.items = routeOf(target, [...target.items, p]);
+    else {
+      const last = days.at(-1);
+      const when = d === days[0] && d !== last ? 'v den příletu' : d === last && d !== days[0] ? 'v den odletu' : 'ten den';
+      warnings.push(`${p.name}: ${when} na něj není čas – v programu není.`);
+    }
+  }
   for (const d of days) {
     const city = d.kind === 'city' && d.items.length > 0;
-    const { from, to } = capOf.get(d.date);
-    // pořadí trasy; den ve městě raději končí vyhlídkou nebo náměstím a zoo nebo muzeum nezačíná před zavírací dobou
-    const route = (items) => (city ? eveningOrder(center, orderRoute(center, items), { from, kids }) : orderRoute(center, items));
-    let r = route(d.items);
+    const r = city ? d.items : routeOf(d, d.items);
     if (city) {
-      // Časový rozpočet dne: prohlídky + chůze (nad 3 km MHD) + hodina na oběd se musí vejít do okna dne (do 20:00,
-      // v den odletu do 3 h před ním; čtvrthodina rezerva). Co přeteče, vypadne – nejméně významné místo, ne připnuté
-      // a nejznámější, dokud jde vyhodit jiné.
-      let tl = dayTimeline(r, { start: center, from, kids });
-      while (tl.end > to + 15 && r.length > 1) {
-        const free = r.filter((p) => !p.pinned);
-        let pool = free.some((p) => !must.has(p.id)) ? free.filter((p) => !must.has(p.id)) : free;
-        // po ✕ napřed místo, které do dne přibylo, ne to, které tam uživatel už viděl
-        if (kept && pool.some((p) => !kept.has(p.id))) pool = pool.filter((p) => !kept.has(p.id));
-        if (!pool.length) break;
-        const out = pool.reduce((m, p) => (weight(p) < weight(m) ? p : m));
-        r = route(r.filter((p) => p !== out));
-        tl = dayTimeline(r, { start: center, from, kids });
-      }
+      const tl = timeOf(d, r);
       d.items = legs(r).map((p, i) => ({ ...p, at: hm(tl.at[i]) }));
       if (tl.lunch >= 0) d.lunch = { after: tl.lunch, at: hm(tl.lunchAt) };
       d.end = hm(tl.end);
