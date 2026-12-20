@@ -1245,6 +1245,24 @@ test('vlastní položky: přidat, pročistit, nejvýš 30, smazat i s odškrtnut
   assert.deepEqual(plain(t.pretrip.acts), ['beach']);
 });
 
+test('vlastní položky v cestě bez hotelu a programu: jiný let ji nechá v Mých cestách (dřív zmizela i s položkami bez ptaní)', () => {
+  const w = wizard(memStorage());
+  let asks = 0;
+  w.c.confirm = () => { asks++; return true; };
+  const t = tokyo();
+  w.c.S.trip = t;
+  assert.equal(w.P.addCustom(t, 'Léky na alergii'), '');
+  w.Trip.saveToPlanner({ quiet: true });
+  assert.equal(w.c.S.trips[0].auto, true);
+  const l = (from, to, date) => ({ ...leg(from, to, date), carrier: 'DA', carrierName: 'Demo Air', provider: 'demo-air', bookUrl: 'https://air.example/' });
+  const fl = { id: 'x', out: l('PRG', 'LIS', '2027-04-10'), back: l('LIS', 'PRG', '2027-04-14'), flightCzk: 3000, groundCzk: 0, bagCzk: 0, arrCzk: 0, perPersonCzk: 1500, totalCzk: 3000, provider: 'demo-air', combined: false, nights: 4 };
+  w.Trip.start({ t: fl, g: { dest: { key: 'LIS', id: 'metro:LIS', label: 'Lisabon', cc: 'PT', country: 'Portugalsko', lat: 38.7, lon: -9.1 } }, result: { origins: [], query: { adults: 2, bags: 'none' }, home: null, arrivals: {} } });
+  assert.equal(w.c.S.trip.dest.label, 'Lisabon');
+  assert.equal(asks, 0, 'uložená cesta zůstane bez ptaní');
+  assert.deepEqual(w.c.S.trips.map((x) => `${x.dest} ${x.auto}`), ['Tokio undefined']);
+  assert.ok(w.c.S.trips[0].checklist.some((x) => x.t === 'Léky na alergii'));
+});
+
 test('sdílený odkaz na cestu do jednoho místa: program bez popisů, fotek a „dalších míst“, souřadnice na 5 míst, let jen s tím, co čte průvodce', async () => {
   const poi = (i) => ({ id: `Q${i}`, name: `Místo ${i}`, lat: 41.38 + i / 1e3 + 1.234567e-7, lon: 2.17 + i / 1e3, category: 'museum', visitMin: 60, fromPrevKm: 0.4, fromPrevMin: 5, transit: false,
     description: 'muzeum', extract: 'x'.repeat(400), image: 'https://upload.wikimedia.org/' + 'y'.repeat(150), url: 'https://cs.wikipedia.org/wiki/M', sitelinks: 40, score: 12.5 });

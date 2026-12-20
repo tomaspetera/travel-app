@@ -77,7 +77,7 @@ Navigační mapa repozitáře: kde co je a jak to spolu souvisí, aby se kód da
 - Kolo a pěšky (okruh, vlakem tam) → `server/lib/bike.js`: `bikeLoop()`, `hikeLoop()`, `bikeFromStation()`, `trailheadsNear()`, `parseRoute()`
 - Výlety z místa (den / okruh) → `server/lib/roadtrip.js`: `planTrips()`, `bestDayLoop()`, `planLoop()`, `splitDays()`; `public/js/places.js`: `makeTrip()`
 - ⚡ Poskládej celou cestu za mě → `public/js/trip.js`: `autoTrip()`, `autoStay()`, `autoPrograms()`, `autoPlan()`; bez cen hotelů na serveru `noPriceCand()`
-- Shrnutí, cena, rozpočet, průběh cesty → `public/js/trip.js`: `summaryStep()`, `costs()`, `budgetHtml()`, `timeline()`, `leaveBy()`; průběh po dnech `tlDays()`, `tlHtml()`; chybějící ubytování v součtu `stayGap()`, `totalLbl()`; tisk `printNote()` a `@media print` v `public/css/trip.css`
+- Shrnutí, cena, rozpočet, průběh cesty → `public/js/trip.js`: `summaryStep()`, `costs()`, `budgetHtml()`, `timeline()`, `leaveBy()`; průběh po dnech `tlDays()`, `tlHtml()`; chybějící ubytování v součtu `stayGap()`, `totalLbl()`; Můj rozpočet uložených cest se nemaže (`setBudget()`, i v záloze přes `budgetKept()` → `public/js/backup.js` `cleanBudget()`, `budgetMerge()`); tisk `printNote()` a `@media print` v `public/css/trip.css`
 - Průvodce v čistém režimu (co server podle `/api/health` umí) → `public/js/trip.js`: `healthSoon()`, `liveOn()`, `stayPricesOn()`, `flightCached()`; ✓ v liště kroků `stepDone()`
 - Co zařídit a co sbalit → `public/js/pretrip.js`: `html()`, `contextOf()`, `todos()`, `pack()`, `setDone()`, `reminders()`
 - Vstupní podmínky → `public/js/entry.js`: `cardChip()`, `flightChip()`, `detailHtml()`, `checklistHtml()`, `transitHtml()`

@@ -526,7 +526,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   }
   const andList = xs => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} a ${xs[xs.length - 1]}` : xs[0] || '');
   // Můj rozpočet cesty (localStorage, jen v tomhle prohlížeči, ne v odkazu na cestu): klíč = cíl a den cesty tam –
-  // zůstane i po uložení do plánovače; jen posledních BUDGET_KEEP cest.
+  // zůstane i po uložení do plánovače; jen posledních BUDGET_KEEP cest (navíc cesty v Mých cestách a v průvodci).
   const BUDGET_LS = 'atlas_budget', BUDGET_KEEP = 20;
   // bez apostrofů a uvozovek: sanitizeTrip je z textů vyhodí nebo změní ' na ’ (cesta po uložení a otevření z Mých cest,
   // ze zálohy, ze sdílení) – Xi'an i Xi’an musí dát stejný klíč, jinak rozpočet zmizí
@@ -541,11 +541,19 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // klíč uložený před sjednocením (s apostrofem) se najde dál
   const budgetHit = (s, k) => (Object.hasOwn(s, k) ? k : Object.keys(s).find(x => budgetNorm(x) === k));
   const budgetOf = t => { const s = budgetStore(), h = budgetHit(s, budgetKey(t)), x = h && s[h]; return x && x.czk > 0 ? x.czk : 0; };
+  // rozpočty cest v Mých cestách a té v průvodci nevypadnou: ↩ Jiný let přidá klíč a starý nechá (carryBudget), takže
+  // pár výměn letu by jinak vytlačilo rozpočet uložené cesty a její další uložení by ho přepsalo cenou cesty.
+  // trips = cesty, jejichž rozpočty zůstanou (záloha a sloučení v backup.js dávají cesty ze zálohy)
+  const budgetKept = (trips = S.trips) => {
+    const keep = new Set([...(Array.isArray(trips) ? trips.map(x => x && x.wizard) : []), T()]
+      .filter(w => w && w.flight && w.dest).map(budgetKey));
+    return x => keep.has(budgetNorm(x));
+  };
   function setBudget(t, czk) {
-    const s = budgetStore(), k = budgetKey(t);
+    const s = budgetStore(), k = budgetKey(t), kept = budgetKept();
     for (const x of Object.keys(s)) if (x !== k && budgetNorm(x) === k) delete s[x]; // starý klíč s apostrofem nahradí nový
     if (czk > 0) s[k] = { czk: Math.round(czk), at: Date.now() }; else delete s[k];
-    for (const x of Object.keys(s).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
+    for (const x of Object.keys(s).filter(x => !kept(x)).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
     try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* plné nebo zakázané úložiště – rozpočet jen do obnovení stránky */ }
   }
   // nový termín, jiný let i vlak / bus jiný den mění klíč (den cesty tam): Můj rozpočet jde s cestou – jinak by zmizel ze
@@ -824,10 +832,12 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   /** Datum návratu: let zpět, jinak konec pobytu (cesta jen tam). */
   const returnDate = t => (backLeg(t) ? backLeg(t).date : stayDates(t).checkout);
 
-  /** Co je na cestě v průvodci rozpracované (trasa, ubytování, auto, program, odškrtnuté rezervace) – pro otázku před nahrazením. */
+  /** Co je na cestě v průvodci rozpracované (trasa, ubytování, auto, program, odškrtnuté rezervace, vlastní věci
+   *  v „Co sbalit“ – jsou jen v cestě, sama uložená bez nich by z Mých cest zmizela i s nimi) – pro otázku před nahrazením. */
   const progressOf = mine => [isMulti(mine) && 'trasu', (mine.stay || (isMulti(mine) && mine.route.bases.some(b => b.stay))) && 'ubytování', mine.car && mine.car.mode !== 'skip' && 'auto',
     (mine.plan || (isMulti(mine) && mine.route.bases.some(b => b.plan))) && 'program',
-    mine.booked && Object.values(mine.booked).some(Boolean) && 'odškrtnuté rezervace'].filter(Boolean);
+    mine.booked && Object.values(mine.booked).some(Boolean) && 'odškrtnuté rezervace',
+    mine.pretrip && Array.isArray(mine.pretrip.custom) && mine.pretrip.custom.length && 'vlastní věci k sbalení'].filter(Boolean);
   /** Otisk cesty pro sdílený odkaz: spoje, termín, lidé, ubytování, auto a trasa – stejný = tatáž cesta (vlastní odkaz). */
   const tripSig = x => JSON.stringify([
     [x.flight.out, ...midLegs(x), x.flight.back].map(l => (l ? [l.from, l.to, l.date, String(l.dep || '').slice(0, 16)] : null)),
@@ -5228,5 +5238,5 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     // hlavička jako pruh, „Uloženo ✓“ a tlačítko Hotovo ve Shrnutí (testy)
     miniHead, savedTxt, sumSaveLbl,
     // Můj rozpočet cesty v záloze a 📲 přenosu (backup.js)
-    budgets: budgetStore, putBudgets };
+    budgets: budgetStore, putBudgets, budgetKept };
 })();

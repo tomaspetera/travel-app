@@ -283,6 +283,19 @@ test('vlastní záloha nese plán celý – delší poznámky, aktivity a „Sba
   assert.equal(ctx.PlanShare.sanitize(long).notes.length, 3000, 'sdílený odkaz má limity dál');
 });
 
+test('záloha nese program dlouhé cesty celý (dřív jen 62 dní v pořadí vyplnění); sdílený odkaz první dny cesty', () => {
+  const ymd = (i) => new Date(Date.UTC(2027, 0, 5) + i * 864e5).toISOString().slice(0, 10);
+  const days = {};
+  for (let i = 69; i >= 0; i--) days[ymd(i)] = [`den ${i}`]; // vyplňováno od konce
+  const long = plan('10 týdnů', '2027-01-05', { end: '2027-03-31', days });
+  const t = B.parse(B.pack(state({ trips: [long] })), deps).trips[0];
+  assert.equal(Object.keys(t.days).length, 70);
+  assert.deepEqual(plain(t.days['2027-01-05']), ['den 0']);
+  const shared = Object.keys(ctx.PlanShare.sanitize(long).days);
+  assert.equal(shared.length, 62, 'sdílený odkaz má limit dál');
+  assert.equal(shared.sort()[0], '2027-01-05', 'ořez nebere první dny cesty');
+});
+
 test('vlastní záloha nemění texty plánu: uvozovky, < >, apostrofy zůstanou, řídicí a obracecí znaky ne', () => {
   const p = plan('Test „uvozovky“ a <b>tag</b>', '2026-11-12', { notes: 'Hotel "Roma" <i>\u202eobráceně', days: { '2026-11-12': ["Fontána di Trevi – hoď minci 'pro štěstí'"] }, genName: 'Řím "A"' });
   const t = B.parse(B.pack(state({ trips: [p] })), deps).trips[0];
