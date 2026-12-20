@@ -104,18 +104,23 @@ function railFare(e, a, b, air) {
 /** Kolik míst navrhnout podle délky pobytu (každé místo aspoň 1 noc, delší pobyt víc míst). */
 export const defaultCount = (nights) => (nights < 2 ? 1 : nights <= 4 ? 2 : nights <= 8 ? 3 : 4);
 
+/** Nejvíc nocí na jednom místě – víc průvodce v prohlížeči jednomu místu přidat nedovolí. */
+export const MAX_BASE_NIGHTS = 30;
+
 /**
  * Rozdělení nocí podle váhy (D'Hondt): každé místo 1 noc, další noci postupně tomu s nejvyšší
  * váhou / počtem nocí. Součet vždy sedí, důležitější místo nemá méně nocí než méně důležité.
+ * Místo s cap nocemi dostane další, jen když jsou plná všechna (součet má přednost).
  */
-export function splitNights(total, weights) {
+export function splitNights(total, weights, cap = Infinity) {
   const n = Math.min(weights.length, Math.max(0, Math.round(total)));
   const w = weights.slice(0, n).map((x) => (Number.isFinite(x) && x > 0 ? x : 1));
   const out = w.map(() => 1);
   // bez míst (n = 0) není komu noci přidat – jinak by out[0]++ vrátilo [NaN]
   for (let left = n ? Math.round(total) - n : 0; left > 0; left--) {
-    let best = 0;
-    for (let i = 1; i < n; i++) if (w[i] / out[i] > w[best] / out[best]) best = i;
+    const full = out.every((x) => x >= cap);
+    let best = -1;
+    for (let i = 0; i < n; i++) if ((full || out[i] < cap) && (best < 0 || w[i] / out[i] > w[best] / out[best])) best = i;
     out[best]++;
   }
   return out;
@@ -163,7 +168,8 @@ export function suggestRoute(candidates, opts) {
     return m.get(b);
   };
   const nights = Math.max(0, Math.round(opts.nights || 0));
-  const want = Math.min(4, nights, Math.max(1, Math.round(opts.count || defaultCount(nights))));
+  // nad 30 nocí aspoň 2 místa, ať žádné nemá přes MAX_BASE_NIGHTS
+  const want = Math.min(4, nights, Math.max(1, Math.ceil(nights / MAX_BASE_NIGHTS), Math.round(opts.count || defaultCount(nights))));
   const exclude = new Set((opts.exclude || []).map(String));
   const far = (p, q) => haversineKm(p.lat, p.lon, q.lat, q.lon) >= GAP_KM;
   const valid = candidates.filter((c) => c && Number.isFinite(c.lat) && Number.isFinite(c.lon) && Number.isFinite(c.score) && !exclude.has(String(c.id)));
@@ -223,7 +229,7 @@ export function suggestRoute(candidates, opts) {
   else if (!seq) notes.push('V dosahu se nenašlo další vhodné místo na přespání – přidej místo ručně, nebo zůstaň na jednom místě.');
   else if (seq.length < want) notes.push(`Na ${want} místa se v rozumné vzdálenosti nenašlo dost vhodných měst – navrhuji ${seq.length}.`);
   const route = seq || [A];
-  const split = splitNights(nights, route.map((b) => nightWeight(b.score)));
+  const split = splitNights(nights, route.map((b) => nightWeight(b.score)), MAX_BASE_NIGHTS);
   const used = new Set(route);
   return {
     bases: route.map((b, i) => baseOut(b, split[i] ?? 1)),
@@ -352,7 +358,8 @@ export async function planStay(raw, { mock = false, towns = findTowns, demoTowns
   }
 
   const nights = num(raw.nights);
-  if (!Number.isInteger(nights) || nights < 1 || nights > 30) throw new StayPlanError('Počet nocí musí být 1 až 30.');
+  // jako hledání letů a ubytování (search.js, stays.js); na jedno místo nejvýš MAX_BASE_NIGHTS (suggestRoute)
+  if (!Number.isInteger(nights) || nights < 1 || nights > 45) throw new StayPlanError('Počet nocí musí být 1 až 45.');
   const count = raw.count == null || raw.count === '' ? null : Math.min(4, Math.max(2, Math.round(num(raw.count) || 2)));
   const exclude = Array.isArray(raw.exclude) ? raw.exclude.filter((x) => typeof x === 'string').slice(0, 50) : [];
   const city = await anchorCity(arrAp, raw.city, { mock, geo });
