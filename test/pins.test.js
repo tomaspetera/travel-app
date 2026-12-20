@@ -331,11 +331,15 @@ test('shareText: odhad kufru v ceně zvlášť, různé nastavení nabídek s po
   const nap = row(trip({ flightCzk: 1690, bagCzk: 1300, perPersonCzk: 2990, totalCzk: 5980 }), res(trip(), { query: { ...Q, bags: 'checked' } }));
   const bri = row(trip({ id: 'bari', out: { ...OUT, to: 'BRI' }, back: { ...BACK, from: 'BRI' }, flightCzk: 2400, perPersonCzk: 2400, totalCzk: 4800 }));
   const txt = P.shareText([nap, bri], { now: NOW });
-  assert.match(txt, /^ {3}2\s990 Kč\/os\. \(celkem 5\s980 Kč za 2 os\.\)\n {3}vč\. kufru k odbavení \(odhad ~1\s300 Kč\/os\.\)$/m);
-  assert.equal((txt.match(/kufr/g) || []).length, 1, 'u nabídky bez zavazadel nic');
+  // letenka zvlášť: poznámka níž radí porovnat i ji (Bari bez kufru má letenku přímo v ceně)
+  assert.match(txt, /^ {3}2\s990 Kč\/os\. \(celkem 5\s980 Kč za 2 os\.\)\n {3}vč\. kufru k odbavení: letenka 1\s690 Kč \+ kufr ~1\s300 Kč\/os\. \(odhad\)$/m);
+  assert.equal(txt.split('\n').filter(l => /kufr/.test(l)).length, 1, 'u nabídky bez zavazadel nic');
   // kabinový kufr v ceně letenky (příplatek 0): bez odhadu
   const cab = row(trip({ bagCzk: 0 }), res(trip(), { query: { ...Q, bags: 'cabin' } }));
   assert.match(P.shareText([cab], { now: NOW }), /^ {3}1\s890 Kč\/os\. \(celkem 3\s780 Kč za 2 os\.\)\n {3}vč\. kabinového kufru$/m);
+  // dopravce mimo ceník: nulový příplatek je jen hrubý odhad – „nejspíš v ceně“ jako na kartě výsledku
+  const est = row(trip({ bagCzk: 0, bagEst: true }), res(trip(), { query: { ...Q, bags: 'checked' } }));
+  assert.match(P.shareText([est], { now: NOW }), /^ {3}1\s890 Kč\/os\. \(celkem 3\s780 Kč za 2 os\.\)\n {3}kufr k odbavení nejspíš v ceně letenky \(hrubý odhad\)$/m);
   assert.match(txt.split('\n')[1], /^ℹ️ Nabídky jsou spočítané pro jiný počet lidí, zavazadla nebo dopravu na letiště/);
   // stejné nastavení: bez poznámky
   assert.equal(P.shareText([bri], { now: NOW }).split('\n')[1], '');

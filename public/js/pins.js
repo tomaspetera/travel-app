@@ -315,7 +315,7 @@
       const r = p.kind === 'r' ? p.r : null, t = p.t, d1 = r ? r.d1 : t.out.date, d2 = r ? r.d2 : t.back && t.back.date;
       const n = d2 ? (!r && t.nights != null ? t.nights : nightsOf(d1, d2)) : null, pax = seatsOf(p.q), a = age(p.at, now), fl = flagOf(p.dest.cc), dt = doorTxt(door(p));
       // cena je i s odhadem za zvolený kufr (perPersonCzk) – říct to, jinak vypadá dráž než nabídka bez kufru
-      const bag = !r && window.OfferShare ? window.OfferShare.bagTxt(p.q.bags, t.bagCzk) : null;
+      const bag = !r && window.OfferShare ? window.OfferShare.bagTxt(p.q.bags, t.bagCzk, t.bagEst, t.perPersonCzk - (t.bagCzk || 0)) : null;
       // s dětmi: celkem za sedadla (děti platí jako dospělí), miminko na klíně bez poplatku aerolinky
       const kids = p.q.children ? ` vč. ${p.q.children} ${p.q.children === 1 ? 'dítěte' : 'dětí'}` : '', baby = p.q.infants ? ` + ${p.q.infants === 1 ? 'miminko' : `${p.q.infants} ${p.q.infants <= 4 ? 'miminka' : 'miminek'}`} (poplatek aerolinky navíc)` : '';
       out.push(`${i + 1}) ${p.dest.label}${fl ? ' ' + fl : ''} · ${d2 ? `${day(d1)} – ${day(d2)} · ${nightsTxt(n)}` : `${day(d1)} · jen tam`}`,

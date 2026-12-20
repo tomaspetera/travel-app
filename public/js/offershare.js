@@ -87,6 +87,8 @@
     if (fin(raw.total, o.czk, 1e8)) o.total = Math.round(raw.total);
     // odhad příplatku za kufr na osobu (v czk už je); starší odkazy ho nemají
     if (o.bags !== 'none' && fin(raw.bag, 0, Math.min(o.czk, 1e6))) o.bag = Math.round(raw.bag);
+    // příplatek jen hrubě odhadnutý (dopravce mimo ceník) – text pak nic netvrdí jistě
+    if (o.bags !== 'none' && raw.bagEst === true) o.bagEst = true;
     if (o.back && Number.isInteger(raw.nights) && raw.nights >= 0 && raw.nights <= 366) o.nights = raw.nights;
     if (raw.demo === true) o.demo = true;
     return o;
@@ -99,7 +101,7 @@
     const t = p.t, buy = t.bookUrl ? [[t.bookUrl, t.provider, 'all']] : !t.back ? [[t.out.bookUrl, t.out.provider, 'all']] : [[t.out.bookUrl, t.out.provider, 'out'], [t.back.bookUrl, t.back.provider, 'back']];
     return {
       dest: { id: p.dest.id, label: p.dest.label, cc: p.dest.cc }, out: legOf(t.out), back: t.back ? legOf(t.back) : null,
-      czk: t.perPersonCzk, pax: p.q.adults + (p.q.children || 0), ...(p.q.children ? { ch: p.q.children } : {}), ...(p.q.infants ? { inf: p.q.infants } : {}), total: t.totalCzk, nights: t.nights, at: p.at, bags: p.q.bags, bag: t.bagCzk, buy, ...(p.demo ? { demo: true } : {}),
+      czk: t.perPersonCzk, pax: p.q.adults + (p.q.children || 0), ...(p.q.children ? { ch: p.q.children } : {}), ...(p.q.infants ? { inf: p.q.infants } : {}), total: t.totalCzk, nights: t.nights, at: p.at, bags: p.q.bags, bag: t.bagCzk, ...(t.bagEst ? { bagEst: true } : {}), buy, ...(p.demo ? { demo: true } : {}),
     };
   }
   /** JSON nabídky do odkazu (pročištěný stejně jako při načtení). */
@@ -125,15 +127,19 @@
   const nightsTxt = n => (n === 0 ? 'týž den' : `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`);
   const legTxt = l => [l.dep ? l.dep.slice(11, 16) : '', `${l.from} → ${l.to}`, l.stops ? `${l.stops}× přestup` : l.stops === 0 ? 'přímý' : ''].filter(Boolean).join(' ');
   /**
-   * Řádek „vč. kufru k odbavení (odhad ~1 300 Kč/os.)“: cena je i s příplatkem za zvolená zavazadla – příjemce by jinak
-   * porovnával s nabídkou bez kufru a u prodejce viděl jen letenku (nařízení 1008/2008, čl. 23). Bez zavazadel null.
+   * Řádek „vč. kufru k odbavení: letenka 1 690 Kč + kufr ~1 300 Kč/os. (odhad)“: cena je i s příplatkem za zvolená
+   * zavazadla – příjemce by jinak porovnával s nabídkou bez kufru a u prodejce viděl jen letenku (nařízení 1008/2008,
+   * čl. 23); letenka zvlášť, ať jde porovnat i s nabídkou spočítanou bez kufru. est = dopravce mimo ceník (bagEst):
+   * nulový příplatek je jen hrubý odhad, tak „nejspíš v ceně“ jako na kartě výsledku. Bez zavazadel null.
    * Sdílí ho Pins.shareText.
    */
-  const BAG_IN = { cabin: 'kabinového kufru', checked: 'kufru k odbavení' };
-  const bagTxt = (bags, czk) => (BAG_IN[bags] ? `vč. ${BAG_IN[bags]}${czk > 0 ? ` (odhad ~${kc(czk)}/os.)` : ''}` : null);
+  const BAG_IN = { cabin: 'kabinového kufru', checked: 'kufru k odbavení' }, BAG_NOM = { cabin: 'kabinový kufr', checked: 'kufr k odbavení' };
+  const bagTxt = (bags, czk, est, ticket) => (!BAG_IN[bags] ? null : czk > 0
+    ? `vč. ${BAG_IN[bags]}: letenka ${kc(ticket)} + kufr ~${kc(czk)}/os. (${est ? 'hrubý ' : ''}odhad)`
+    : est ? `${BAG_NOM[bags]} nejspíš v ceně letenky (hrubý odhad)` : `vč. ${BAG_IN[bags]}`);
   /** Krátký text nabídky: cíl a termín, cena (i s kufrem), lety a aerolinka; odkaz přidá volající. */
   function text(o) {
-    const air = [...new Set([o.out, o.back].filter(Boolean).map(l => l.air).filter(Boolean))].join(' + '), bag = bagTxt(o.bags, o.bag);
+    const air = [...new Set([o.out, o.back].filter(Boolean).map(l => l.air).filter(Boolean))].join(' + '), bag = bagTxt(o.bags, o.bag, o.bagEst, o.czk - (o.bag || 0));
     return [
       `✈️ ${o.dest.label} · ${o.back ? `${day(o.out.date)} – ${day(o.back.date)}${o.nights != null ? ` · ${nightsTxt(o.nights)}` : ''}` : `${day(o.out.date)} · jen tam`}`,
       `${kc(o.czk)}/os.${(o.pax > 1 || o.inf) && o.total ? ` (celkem ${kc(o.total)} za ${o.pax} os.${o.ch ? ` vč. ${o.ch} ${o.ch === 1 ? 'dítěte' : 'dětí'}` : ''}${o.inf ? ` + ${o.inf === 1 ? 'miminko' : `${o.inf} ${o.inf <= 4 ? 'miminka' : 'miminek'}`} (poplatek aerolinky navíc)` : ''})` : ''}${o.demo ? ' (DEMO – vymyšlená cena)' : ''}`,
