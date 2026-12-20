@@ -70,6 +70,11 @@ test('text do zprávy: termín, noci, cena, lety s časy a aerolinka', () => {
   ].join('\n'));
 });
 
+test('text do zprávy: zpáteční let týž den „týž den“, ne „0 nocí“', () => {
+  const o = O.sanitize({ ...JSON.parse(O.json(rec())), back: { ...JSON.parse(O.json(rec())).back, date: '2026-11-13' }, nights: 0 }, AT);
+  assert.match(text(o), /^✈️ Neapol · pá 13\. 11\. – pá 13\. 11\. · týž den\n/);
+});
+
 test('cizí odkaz: jen známá pole, bez HTML a skriptových odkazů, čas ceny ne z budoucnosti', () => {
   const o = O.sanitize({
     v: 1, dest: { id: 'javascript:alert(1)', label: '<img src=x onerror=alert(1)>Řím', cc: 'it', evil: 1 },

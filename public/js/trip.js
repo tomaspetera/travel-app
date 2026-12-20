@@ -79,7 +79,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   const arrHm = l => (l.arr && l.hasTime ? (l.arrEst ? '~' : '') + hhmm(l.arr) + plusDay(l.date, l.arr) : '');
   // odlet: let bez času (cena z mezipaměti, den Ryanairu) nemá vymyšlenou půlnoc
   const depHm = l => (l.hasTime === false ? '' : hhmm(l.dep));
-  const nightsTxt = n => n === 1 ? '1 noc' : n >= 2 && n <= 4 ? `${n} noci` : `${n} nocí`;
+  // zpáteční let týž den (server ho dovolí) jako ve výsledcích, ne „0 nocí“
+  const nightsTxt = n => n === 0 ? 'týž den' : n === 1 ? '1 noc' : n >= 2 && n <= 4 ? `${n} noci` : `${n} nocí`;
   const daysTxt = n => n === 1 ? '1 den' : n >= 2 && n <= 4 ? `${n} dny` : `${n} dní`;
   // „~32 min“, „1 h 5 min“: číslo a jednotka s pevnou mezerou – v průběhu cesty a trase se na úzkém telefonu jednotka
   // neodtrhne na další řádek (do kalendáře jde s obyčejnou mezerou – Ics)

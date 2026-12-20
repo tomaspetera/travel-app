@@ -256,7 +256,8 @@
   // „1× přestup (MUC 1 h 35 min)“ – kde a jak dlouho, známe-li časy úseků (Kiwi)
   const stopsTxt = l => `${l.stops}× přestup${(l.layovers || []).length ? ` (${l.layovers.map(x => `${x.at || ''} ${hm(x.min)}`.trim()).join(', ')})` : ''}`;
   const yymmdd = s => s.slice(2, 10).replace(/-/g, '');
-  const nightsTxt = n => n === 1 ? '1 noc' : n >= 2 && n <= 4 ? `${n} noci` : `${n} nocí`;
+  // zpáteční let týž den (server ho dovolí) jako ve výběru data, ne „0 nocí“
+  const nightsTxt = n => n === 0 ? 'týž den' : n === 1 ? '1 noc' : n >= 2 && n <= 4 ? `${n} noci` : `${n} nocí`;
   const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
   const provName = id => PROV[id]?.name || id;
   const provColor = id => PROV[id]?.color || '#64748b';
