@@ -741,7 +741,14 @@
   const toHm = m => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
   // Varovat, když je návrat později než 15 min před západem slunce (za šera už se špatně jede i jde).
   const SUN_MARGIN = 15;
-  const afterDark = (ret, sunset) => { const r = toMin(ret), ss = toMin(sunset); return r != null && ss != null && r > ss - SUN_MARGIN; };
+  // Západ brzy po půlnoci (Island, sever Skandinávie v červnu – Weather.sunsets vrací „00:04“) je až další den,
+  // jinak by každý návrat odpoledne vyšel „po setmění“. Dřív než ve 4:00 slunce nikde nezapadá.
+  const SUN_NEXT_DAY = 4 * 60;
+  const afterDark = (ret, sunset) => {
+    const r = toMin(ret); let ss = toMin(sunset);
+    if (ss != null && ss < SUN_NEXT_DAY) ss += 1440;
+    return r != null && ss != null && r > ss - SUN_MARGIN;
+  };
   // Kolo a pěšky nemají čas startu: počítá se 9:00 (u „vlakem tam“ nejdřív vlak – ~60 km/h po trati, ta je ~1,3× delší
   // než vzdušná čára, + 15 min na nádraží), pak čas v sedle / chůze a ~15 % na přestávky.
   const ROUTE_START = 9 * 60;

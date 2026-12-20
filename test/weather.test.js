@@ -132,6 +132,9 @@ test('západ slunce: výpočet v zóně místa, zóna z odpovědi předpovědi n
   // bez sítě: nevím (žádné varování raději než špatné)
   const [none] = await W.sunsets([{ lat: 35, lon: 139, date: '2026-12-01' }], { fetchFn: async () => { throw new Error('offline'); } });
   assert.equal(none, null);
+  // Reykjavík v červnu zapadá po půlnoci: „00:04“ (places.js afterDark to bere jako další den)
+  const [rek] = await W.sunsets([{ lat: 64.15, lon: -21.94, date: '2027-06-21' }], { fetchFn: async () => okJson({ places: [{ tz: 'Atlantic/Reykjavik' }] }) });
+  assert.match(rek, /^00:0\d$/);
 });
 
 test('předpověď pro výsledky hledání: jeden dotaz na celý dosah, místa v libovolném pořadí z paměti', async () => {
