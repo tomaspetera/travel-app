@@ -106,19 +106,23 @@ const namesOf = (s) => {
 /**
  * Město z dat ke zvolenému místu: stejný název (český nebo místní) do 60 km (letiště „Vídeň“ → město Vídeň,
  * i přes hranici: letiště Basilej je ve Francii), jinak nejbližší město téže země do 30 km (letiště Lutych
- * nesmí dostat Maastricht v Nizozemsku). Bez shody null.
+ * nesmí dostat Maastricht v Nizozemsku). Místo s vlastním jménem, které není letiště (Hradec Králové, Postupim),
+ * jen do 8 km – jinak by karta i odkazy IDOS a Google Map vedly z Pardubic nebo Berlína. Bez shody null.
  */
 export function cityNear(p) {
   if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon) || !CITIES.length) return null;
   const names = namesOf(p.label || p.name);
   const cc = String(p.cc || '').toUpperCase();
+  // letiště leží za městem (Lutych 10 km, Kolín/Bonn 15 km), poloha bez jména („Moje poloha“) nemá vlastní název
+  const own = !p.iata && !/^ap:/.test(p.id || '') && names.length && !names.includes('moje poloha');
+  const near = own ? 8 : 30;
   let best = null;
   let bestD = Infinity;
   for (const c of CITIES) {
     if (Math.abs(c.lat - p.lat) > 1 || Math.abs(c.lon - p.lon) > 1.6) continue;
     const d = haversineKm(p.lat, p.lon, c.lat, c.lon);
     const same = names.some((n) => n === c._n || n === c._l);
-    const score = same && d <= 60 ? d - 1000 : d <= 30 && (!cc || c.cc === cc) ? d : Infinity;
+    const score = same && d <= 60 ? d - 1000 : d <= near && (!cc || c.cc === cc) ? d : Infinity;
     if (score < bestD) {
       bestD = score;
       best = c;
@@ -720,9 +724,10 @@ const geoId = (p) => `geo:${p.lat.toFixed(4)},${p.lon.toFixed(4)}|${String(p.lab
 export function groundForDest({ home = null, from = null, dest, trip = null, trips = [], accessOf = () => 0 }) {
   if (!dest || !Number.isFinite(dest.lat) || !Number.isFinite(dest.lon)) return null;
   const outAp = trip ? getAirport(trip.out.from) : null;
-  const a = home || (outAp ? groundPlace({ label: outAp.cityCs, cc: outAp.cc, lat: outAp.lat, lon: outAp.lon }) : null);
+  const a = home || (outAp ? groundPlace({ label: outAp.cityCs, cc: outAp.cc, lat: outAp.lat, lon: outAp.lon, iata: outAp.iata }) : null);
   if (!a) return null;
-  const b = groundPlace({ label: dest.label, cc: dest.cc, lat: dest.lat, lon: dest.lon });
+  // id: cíl „ap:BGY“ leží na letišti, ne ve městě – k městu z dat smí dál než místo se jménem
+  const b = groundPlace({ id: dest.id, label: dest.label, cc: dest.cc, lat: dest.lat, lon: dest.lon });
   if (!b) return null;
   const est = estimate(a, b);
   if (!est || !est.ok) return null;

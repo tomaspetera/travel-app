@@ -372,6 +372,22 @@ test('groundPlace: letiště a města z výsledků → město z dat (ID RegioJet
   assert.deepEqual([cgn.label, cgn.loc, cgn.rj, Boolean(cgn.fb)], ['Kolín nad Rýnem', 'Köln', 241620000, true]);
   assert.deepEqual(G.links(prg, cgn, '2026-11-20').map((l) => l.id), ['regiojet', 'flixbus', 'idos', 'google']);
   assert.equal(new URL(G.links(prg, cgn, '2026-11-20').find((l) => l.id === 'idos').url).searchParams.get('t'), 'Köln');
+  // místo se jménem mimo data: vlastní název a poloha, ne město 15–30 km odtud (Pardubice, Berlín, Pula)
+  const hk = G.groundPlace({ label: 'Hradec Králové', cc: 'CZ', lat: 50.2092, lon: 15.8328 });
+  assert.deepEqual([hk.label, hk.lat, hk.rj, hk.fb], ['Hradec Králové', 50.2092, null, null]);
+  const hkLinks = G.links(hk, vie, '2026-11-20');
+  assert.deepEqual(hkLinks.map((l) => l.id), ['idos', 'google']);
+  assert.match(hkLinks.find((l) => l.id === 'idos').url, /f=Hradec\+Kr%C3%A1lov%C3%A9/);
+  assert.equal(new URL(hkLinks.find((l) => l.id === 'google').url).searchParams.get('origin'), 'Hradec Králové, Czechia');
+  for (const [label, cc, lat, lon] of [['Postupim', 'DE', 52.3906, 13.0645], ['Rovinj', 'HR', 45.0812, 13.6387], ['Sopoty', 'PL', 54.4416, 18.5601]]) {
+    assert.equal(G.groundPlace({ label, cc, lat, lon }).label, label);
+  }
+  // okraj města (podle jména) a letiště cíle z výsledků (ap:) dál k městu z dat i s ID RegioJetu
+  assert.equal(G.groundPlace({ label: 'Praha-Klánovice', cc: 'CZ', lat: 50.0939, lon: 14.6683 }).rj, G.PRAHA_RJ);
+  // (letiště Altenrhein → St. Gallen 13 km)
+  const ach = G.pointOf('ACH');
+  assert.equal(G.groundPlace(ach).label, 'St.Gallen');
+  assert.equal(G.groundPlace({ id: 'ap:ACH', label: ach.label, cc: ach.cc, lat: ach.lat, lon: ach.lon }).label, 'St.Gallen');
 });
 
 /* ---------- živé spoje RegioJetu ---------- */
