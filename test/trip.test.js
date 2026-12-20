@@ -196,6 +196,31 @@ test('affiliate: bez čísla projektu (trs) zůstávají odkazy přímé; s ním
   }
 });
 
+test('stays: cíl bez letiště („Letenku už mám“ do Olomouce, přílet OSR) hledá v odkazech svoje město, ne Ostravu', async () => {
+  const olo = { city: 'Olomouc', cc: 'CZ', iata: 'OSR', lat: 49.5955, lon: 17.2518, checkin: ymdPlus(20), checkout: ymdPlus(55), adults: 2 };
+  assert.notEqual(normalizeStayQuery(olo).cityEn, 'Ostrava');
+  const asked = [];
+  const r = await searchStays(olo, { english: async (...a) => { asked.push(a[0]); return 'Olomouc'; } });
+  assert.deepEqual(asked, ['Olomouc']);
+  assert.match(r.links.find((l) => l.id === 'booking').url, /ss=Olomouc%2C/);
+  // město letiště nebo metropole dál bere anglický název z letiště, bez dohledávání
+  assert.equal(normalizeStayQuery({ ...olo, city: 'Řím', iata: 'FCO', lat: null, lon: null }).cityEn, 'Rome');
+  assert.equal(normalizeStayQuery({ ...olo, city: 'Lisabon', iata: 'LIS', lat: null, lon: null }).cityEn, 'Lisbon');
+  await searchStays({ ...olo, city: 'Ostrava', checkout: ymdPlus(56) }, { english: async (...a) => { asked.push(a[0]); return null; } });
+  assert.deepEqual(asked, ['Olomouc']);
+  // popisek bez závorky („Kréta“ u letiště „Kréta (Heraklion)“) je dál město letiště → Heraklion, ne „Kréta, Greece“
+  assert.equal(normalizeStayQuery({ ...olo, city: 'Kréta', cc: 'GR', iata: 'HER', lat: 35.3397, lon: 25.1803 }).cityEn, 'Heraklion');
+  // region bez polohy (Toskánsko, přílet FLR): anglický název dohledat nejde → město letiště, ne český region
+  assert.equal(normalizeStayQuery({ ...olo, city: 'Toskánsko', cc: '', iata: 'FLR', lat: null, lon: null }).cityEn, 'Florence');
+});
+
+test('auto: kód metropole z uložené cesty (ROM) → její první letiště, ne „Neznámé letiště“', () => {
+  const q = normalizeCarQuery({ pickup: 'ROM', from: `${ymdPlus(20)}T09:00`, to: `${ymdPlus(23)}T09:00` });
+  assert.equal(q.pickup, 'FCO');
+  assert.equal(q.dropoff, 'FCO');
+  assert.equal(normalizeCarQuery({ pickup: 'VCE', dropoff: 'LON', from: `${ymdPlus(20)}T09:00`, to: `${ymdPlus(23)}T09:00` }).dropoff, 'LHR');
+});
+
 test('stays: pokoje po dvou, poloha letiště se nebere jako centrum, delší pobyt jen s odkazy', async () => {
   const base = { city: 'Vídeň', iata: 'VIE', checkin: ymdPlus(20), checkout: ymdPlus(23) };
   assert.equal(normalizeStayQuery({ ...base, adults: 6 }).rooms, 3);
