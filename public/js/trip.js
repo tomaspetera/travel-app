@@ -540,15 +540,19 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // klíč uložený před sjednocením (s apostrofem) se najde dál
   const budgetHit = (s, k) => (Object.hasOwn(s, k) ? k : Object.keys(s).find(x => budgetNorm(x) === k));
   const budgetOf = t => { const s = budgetStore(), h = budgetHit(s, budgetKey(t)), x = h && s[h]; return x && x.czk > 0 ? x.czk : 0; };
+  // rozpočty cest v Mých cestách a té v průvodci nevypadnou: ↩ Jiný let přidá klíč a starý nechá (carryBudget), takže
+  // pár výměn letu by jinak vytlačilo rozpočet uložené cesty a její další uložení by ho přepsalo cenou cesty.
+  // trips = cesty, jejichž rozpočty zůstanou (záloha a sloučení v backup.js dávají cesty ze zálohy)
+  const budgetKept = (trips = S.trips) => {
+    const keep = new Set([...(Array.isArray(trips) ? trips.map(x => x && x.wizard) : []), T()]
+      .filter(w => w && w.flight && w.dest).map(budgetKey));
+    return x => keep.has(budgetNorm(x));
+  };
   function setBudget(t, czk) {
-    const s = budgetStore(), k = budgetKey(t);
+    const s = budgetStore(), k = budgetKey(t), kept = budgetKept();
     for (const x of Object.keys(s)) if (x !== k && budgetNorm(x) === k) delete s[x]; // starý klíč s apostrofem nahradí nový
     if (czk > 0) s[k] = { czk: Math.round(czk), at: Date.now() }; else delete s[k];
-    // rozpočty cest v Mých cestách a té v průvodci nevypadnou: ↩ Jiný let přidá klíč a starý nechá (carryBudget), takže
-    // pár výměn letu by jinak vytlačilo rozpočet uložené cesty a její další uložení by ho přepsalo cenou cesty
-    const keep = new Set([...(Array.isArray(S.trips) ? S.trips.map(x => x && x.wizard) : []), T()]
-      .filter(w => w && w.flight && w.dest).map(budgetKey));
-    for (const x of Object.keys(s).filter(x => !keep.has(budgetNorm(x))).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
+    for (const x of Object.keys(s).filter(x => !kept(x)).sort((a, b) => ((s[b] && s[b].at) || 0) - ((s[a] && s[a].at) || 0)).slice(BUDGET_KEEP)) delete s[x];
     try { localStorage.setItem(BUDGET_LS, JSON.stringify(s)); } catch (e) { /* plné nebo zakázané úložiště – rozpočet jen do obnovení stránky */ }
   }
   // nový termín, jiný let i vlak / bus jiný den mění klíč (den cesty tam): Můj rozpočet jde s cestou – jinak by zmizel ze
@@ -5215,5 +5219,5 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     // hlavička jako pruh, „Uloženo ✓“ a tlačítko Hotovo ve Shrnutí (testy)
     miniHead, savedTxt, sumSaveLbl,
     // Můj rozpočet cesty v záloze a 📲 přenosu (backup.js)
-    budgets: budgetStore, putBudgets };
+    budgets: budgetStore, putBudgets, budgetKept };
 })();

@@ -417,6 +417,20 @@ test('🧳 Můj rozpočet uložené cesty po 20 novějších rozpočtech (↩ Ji
   render(c, mine);
   c.window.Trip.saveToPlanner({ quiet: true });
   assert.equal(c.S.trips.find((x) => x.tripId === mine.created).budget, '40000');
+  // 💾 záloha, 📲 přenos a Sloučit / Nahradit (backup.js) drží stejné pravidlo – dřív nechaly jen 20 nejnovějších
+  vm.runInContext(src('planshare.js'), c, { filename: 'planshare.js' });
+  vm.runInContext(src('backup.js'), c, { filename: 'backup.js' });
+  const B = c.window.Backup, P = c.window.PlanShare;
+  c.S.trip = null; // chrání ji jen Moje cesty, ne průvodce
+  const deps = { sanitizePlan: P.sanitize, sanitizeWizard: c.window.Trip.sanitizeTrip, txt: P.txt };
+  const inc = B.parse(B.pack({ ...c.S, budget: s }), deps);
+  assert.equal(inc.budget['ATVídeň:2026-11-04']?.czk, 40000, 'v záloze');
+  const other = { 'ESMadrid:2027-05-01': { czk: 9000, at: 200 } };
+  assert.equal(B.budgetMerge(s, other, { trips: c.S.trips })['ATVídeň:2026-11-04']?.czk, 40000, 'Sloučit na tomtéž zařízení');
+  // nové zařízení s 20 novějšími rozpočty: obnova rozpočet uložené cesty započítá a přidá
+  const fresh = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`ESMadrid:2027-06-${String(i + 1).padStart(2, '0')}`, { czk: 9000, at: 50 + i }]));
+  assert.equal(B.diff({ trips: [], watch: [], home: null, visited: [], budget: fresh }, inc, { watchKey: (w) => w.id, deps }).budget, 2, 'Linec a Vídeň');
+  assert.equal(B.budgetMerge(fresh, inc.budget, { replace: true, trips: inc.trips })['ATVídeň:2026-11-04']?.czk, 40000, 'Nahradit');
 });
 
 test('🧳 Můj rozpočet u cíle s apostrofem (Xi\'an) zůstane po uložení, otevření z Mých cest i obnově (dřív zmizel)', () => {
