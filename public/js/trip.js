@@ -3797,7 +3797,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     try { r = await autoBest(t, q); } finally { autoBusy = false; }
     if (T() !== t || t.step !== 'stay') return { away: true };
     if (t.stay || seq !== pickSeq) return t.stay ? {} : { away: true }; // mezitím vybral sám
-    if (stayKeyOf(t) !== q.key) return { away: true }; // mezitím jiný počet nocí – cena by platila pro původní
+    // mezitím jiný počet nocí: cena by platila pro původní a uživatel zůstal v kroku (spinner ⚡ by svítil dál) → znovu pro nové noci
+    if (stayKeyOf(t) !== q.key) return autoStay(t);
     if (!r.h) return { stop: r.osmOnly ? 'Ceny hotelů tu nemám – vyber z ubytování v místě a doplň cenu. Auto a program zatím nechám.' : `${stayPricesOn() ? 'Ubytování s cenou se nepodařilo najít – vyber ho prosím ručně, nebo to zkus za chvíli' : stayMiss().replace(/^u/, 'U')}. Auto a program zatím nechám.` };
     t.stay = pickOf(r.h, stayDates(t).nights, q.params); unbook(t, 'stay');
     persist();
