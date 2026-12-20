@@ -521,6 +521,31 @@ test('ikony v ⋯ Další: plus u Přidat Letsi na plochu, 📲 Přenést do jin
 test('přepínače s třídou on/off mají stav pro čtečku: letiště odletu, filtry výsledků, víkendy v radaru, místa trasy', () => {
   const tpl = (re, what) => { const m = flightsJs.match(re); assert.ok(m, what); return m[0]; };
   assert.match(tpl(/class="opill [^\n]*/, 'opill'), /aria-pressed="\$\{!a\.off\}"/);
+  // zapnuté letiště nad limitem (.over, neprohledá se) to čtečce řekne skrytým textem; po vypnutí jiného letiště text zmizí
+  const mo = flightsJs.slice(flightsJs.indexOf('const markOver = () => {'), flightsJs.indexOf('\n      };', flightsJs.indexOf('const markOver = () => {')) + 9);
+  const pill = (iata, off) => {
+    const kids = [];
+    const b = { dataset: { op: iata }, cls: new Set(off ? ['off'] : []), kids,
+      classList: { contains: (c) => b.cls.has(c), toggle: (c, on) => { if (on) b.cls.add(c); else b.cls.delete(c); } },
+      insertAdjacentHTML: (_, h) => { const k = { cls: h.match(/class="([^"]*)"/)[1], text: h.replace(/<[^>]*>/g, ''), remove: () => kids.splice(kids.indexOf(k), 1) }; kids.push(k); } };
+    return b;
+  };
+  const pills = ['PRG', 'VIE', 'BRQ'].map((x) => pill(x));
+  const originPreview = [{ iata: 'PRG', rank: 0 }, { iata: 'VIE', rank: 1 }, { iata: 'BRQ', rank: 2 }];
+  const markOver = new Function('originPreview', 'max', 'host', '$$', '$', `${mo}; return markOver;`)(originPreview, 2, null,
+    () => pills, (s, b) => b.kids.find((k) => k.cls.split(' ').includes(s.slice(1))) || null);
+  markOver();
+  const srText = (b) => b.kids.filter((k) => /\bsr-only\b/.test(k.cls)).map((k) => k.text).join('');
+  assert.ok(pills[2].cls.has('over'));
+  assert.match(srText(pills[2]), /nad limit, neprohledá se/);
+  assert.equal(srText(pills[0]), '');
+  markOver(); // opakované volání text nezdvojí
+  assert.equal(pills[2].kids.length, 1);
+  originPreview[1].off = true; pills[1].cls.add('off');
+  markOver();
+  assert.ok(!pills[2].cls.has('over'));
+  assert.equal(srText(pills[2]), '', 'letiště v limitu už „nad limit“ nehlásí');
+  assert.equal(srText(pills[1]), '', 'vypnuté letiště není „nad limit“');
   // obsluha letiště odletu stav přepisuje (náhled se nepřekresluje)
   assert.match(flightsJs, /\[data-op\][^\n]*setAttribute\('aria-pressed', String\(!a\.off\)\)/);
   assert.match(tpl(/class="fchip [^"]*" data-fo=[^>]*/, 'data-fo'), /aria-pressed="\$\{!view\.excludeOrigins\.has\(o\.iata\)\}"/);

@@ -73,11 +73,21 @@ test('ovladani-2: karty Doporučení a Objevuj s tlačítky a odkazy uvnitř nej
   kbCard(item, '.poi-name,b');
   assert.equal(item.attrs.role, undefined);
   assert.equal(b.attrs.role, 'button');
-  // karta země bez vnitřních tlačítek (mřížka Země, tipy na Přehledu) dál celá jako tlačítko
+  // karta bez vnitřních tlačítek a bez fotky dál celá jako tlačítko
   const plain = el({ '.cname': el() });
   kbCard(plain, '.cname');
   assert.equal(plain.attrs.role, 'button');
   assert.equal(plain.tabIndex, 0);
+  // karta země s fotkou (mřížka Země, tipy na Přehledu): ⓘ autora (role=button) přibude až po načtení fotky, proto
+  // tlačítkem hned jen název – jinak by ⓘ a odkazy na autora byly uvnitř role=button pro čtečku nedostupné
+  const pname = el(), photo = Object.assign(el({ '.cname': pname }), { dataset: { photo: 'Řím' } });
+  kbCard(photo, '.cname');
+  assert.equal(photo.attrs.role, undefined, 'karta s fotkou není role=button');
+  assert.equal(photo.tabIndex, -1);
+  assert.equal(pname.attrs.role, 'button');
+  // karty Doporučení / Země / Tipů mají data-photo na kartě, ⓘ vloží Photos.credit přímo do ní
+  assert.match(APP, /<div class="card dest \$\{visited[^>]*data-photo=/);
+  assert.match(APP, /function credit\(el, e\) \{[\s\S]*?el\.insertAdjacentHTML\('beforeend', creditHtml\(e, src\)\);/);
   // napojení: Doporučení (bindDest) i Objevuj (seznam, plán, výlet) volají kbCard, ne kbClick na kartu
   assert.match(APP, /function bindDest\(sel\) \{[^\n]*kbCard\(el, '\.cname'\);/);
   assert.doesNotMatch(APP.slice(APP.indexOf('function bindDest('), APP.indexOf('\n', APP.indexOf('function bindDest('))), /kbClick\(el\)/);

@@ -1861,10 +1861,11 @@ function kbClick(el) {
  * nesmí být sama tlačítkem: potomci role=button jsou pro čtečku prezentační, vnitřní tlačítko by nenabídla a dvojí klepnutí
  * by otevřelo kartu. Tlačítkem je pak jen název karty (selektor name) – Enter na něm je klik, který bublá na kartu. Název
  * zůstává tím, čím byl (ne nový element button), ať se vzhled ani zalomení řádku nezmění. Karta bez nich celá jako dřív.
+ * Karta s fotkou (data-photo) taky jen názvem: ⓘ autora a odkazy na něj (Photos.credit) přibudou až po načtení fotky.
  */
 function kbCard(el, name) {
   if (!el) return;
-  kbClick(($('a[href],button', el) && $(name, el)) || el);
+  kbClick((($('a[href],button', el) || (el.dataset && el.dataset.photo)) && $(name, el)) || el);
 }
 
 /* ================= DOPORUČENÍ (pořadí a proč počítá recs.js) ================= */
