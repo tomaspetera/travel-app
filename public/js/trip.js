@@ -4661,6 +4661,18 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     }
     return { ...p, days, span: { start: w.start, end: w.end, arrivalTime: w.arrivalTime || null, departureTime: w.departureTime || null } };
   }
+  /**
+   * Posun o jiný počet dní než celé týdny mění dny v týdnu: program sestavený podle otvírací doby (Louvre v pondělí,
+   * v úterý zavřeno) by stál ve dnech, kdy je zavřeno. Bez span ho tripPlan / basePlan ukážou dál podle dat, ale krok
+   * Program ho přeplánuje – místa zůstanou ve svých dnech (keep), zavřená server přesune jinam (mění t). Jen programy,
+   * které před posunem platily (ok = plansOk původní cesty) – neplatný by bez span podle dat zase „platil“.
+   */
+  const tripPlans = t => [t.plan, ...(t.route && Array.isArray(t.route.bases) ? t.route.bases.map(b => b.plan) : [])];
+  const plansOk = t => tripPlans(t).map((p, i) => Boolean(i ? basePlan(t, i - 1) : tripPlan(t)));
+  function unspanPlans(t, off, ok) {
+    if (!(off % 7)) return;
+    tripPlans(t).forEach((p, i) => { if (ok[i] && p && typeof p === 'object') p.span = null; });
+  }
   /** Hotely vybrané z nabídek (platily pro původní dny a lidi) pryč, ručně zadané zůstanou (mění t). → kolik jich bylo. */
   function dropPicked(t) {
     let n = 0;
@@ -4676,7 +4688,8 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   function retimeOwn(t, start, end, adults) {
     const sig = () => JSON.stringify([t.flight.out.date, t.flight.back && t.flight.back.date, t.flight.back ? 0 : t.nightsOneWay, +t.adults]);
     const times = tripTimes(t), plan = tripPlan(t), was = sig(), nights = stayDates(t).nights, bk = budgetKey(t), bud = budgetOf(t);
-    Object.assign(t, shiftYmd(t, daysBetween(t.flight.out.date, start)));
+    const off = daysBetween(t.flight.out.date, start), ok = plansOk(t);
+    Object.assign(t, shiftYmd(t, off));
     carryBudget(bk, bud, t);
     const f = t.flight;
     // let jen tam: návrat v Mých cestách je konec pobytu (nocí), ne zpáteční let – ten si nikdo nezadal
@@ -4687,6 +4700,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     const hotel = dropPicked(t);
     // program platil pro původní termín: posunutý platí dál, kratší / delší se jen srovná do nových dnů (nic nezmizí)
     if (plan && t.plan && !tripPlan(t)) t.plan = fitPlan(t.plan, progSpan(t));
+    unspanPlans(t, off, ok);
     const r = retime(t, times), car = r === 'car' || r === 'both';
     // ručně zadaná cena ubytování platila pro původní počet nocí – zůstane, ale upozornit (jako po změně nocí v průvodci)
     const manual = t.stay && t.stay.mode === 'manual' && stayDates(t).nights !== nights;
@@ -4738,7 +4752,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
    */
   function reflightTrip(old, fresh) {
     const times = tripTimes(old), plan = tripPlan(old);
-    const t = shiftYmd(old, daysBetween(outLeg(old).date, fresh.flight.out.date));
+    const off = daysBetween(outLeg(old).date, fresh.flight.out.date), t = shiftYmd(old, off);
     for (const k of FLIGHT_KEYS) if (k in fresh) t[k] = fresh[k]; else delete t[k];
     carryBudget(budgetKey(old), budgetOf(old), t);
     // trasa přes víc měst podle letů: místa a noci z nových letů
@@ -4750,6 +4764,7 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
     const stayKey = x => JSON.stringify([stayDates(x), +x.adults, +x.children || 0, +x.infants || 0]);
     const hotel = isMulti(old) || stayKey(old) !== stayKey(t) ? dropPicked(t) : 0;
     if (plan && t.plan && !tripPlan(t)) t.plan = fitPlan(t.plan, progSpan(t));
+    unspanPlans(t, off, plansOk(old));
     const rt = retime(t, times);
     // co zmizelo a proč – dřív hotel i auto zmizely beze slova
     const msg = [hotel ? 'hotel platil pro původní let, vyber ho znovu' : '', rt === 'car' || rt === 'both' ? RETIME_TXT.car : ''].filter(Boolean).join(', ');
