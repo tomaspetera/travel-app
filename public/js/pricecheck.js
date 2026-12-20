@@ -210,8 +210,8 @@
       const pct = Math.round(((cur[1] - prev[1]) / prev[1]) * 100);
       trend = { dir: pct <= -CFG.trendPct ? 'down' : pct >= CFG.trendPct ? 'up' : 'flat', pct, prev: prev[1], cur: cur[1], days: Math.max(0, Math.round((cur[0] - prev[0]) / DAY)) };
     }
-    const days = x => Math.max(0, Math.floor((now - x) / DAY));
-    // „dnes“ / „včera“ (agoTxt) podle kalendářních dní – večer viděná cena je ráno už včerejší
+    // „dnes“ / „včera“ (agoTxt) i „trasu sleduji N dní“ podle kalendářních dní – večer viděná cena je ráno už včerejší
+    // a sledování trasy nesmí vyjít kratší než stáří ceny („před 2 dny, trasu sleduji 1 den“)
     const ago = x => calDays(x, now);
     // nejlevnější z téhož hledání (stejné noci, dny v týdnu, termín) – s ním se dá letenka srovnat napřímo;
     // i nejnižší cena opakovaného hledání do 6 h (o[3])
@@ -223,7 +223,7 @@
     const known = Math.min(low ? lowOf(low) : Infinity, oth ? lowOf(oth) : Infinity);
     const other = !low ? null : r.min < known && r.min < lowOf(low) ? { czk: r.min, ago: ago(r.at), kind: 'earlier' }
       : oth && lowOf(oth) < lowOf(low) ? { czk: lowOf(oth), ago: ago(oth[0]), kind: 'other' } : null;
-    return { min: r.min, ago: ago(r.at), sinceDays: days(r.since), n: obs.length, trend,
+    return { min: r.min, ago: ago(r.at), sinceDays: ago(r.since), n: obs.length, trend,
       ...(low ? { scopeMin: lowOf(low), scopeAgo: ago(low[0]), other } : {}) };
   }
   /**

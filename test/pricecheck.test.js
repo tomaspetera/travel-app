@@ -393,7 +393,10 @@ test('seenMin (⭐ Moje cíle na Přehledu): nejlevnější zpáteční letenka 
   const am = new Date(2026, 11, 19, 8).getTime(), seen = (at) => P.agoTxt(P.seenMin({ v: 1, r: { 'PRG>LIS|2026-12|rt': r(990, at) } }, 'LIS', am).ago);
   assert.deepEqual([new Date(2026, 11, 19, 0, 30), new Date(2026, 11, 18, 21), new Date(2026, 11, 17, 22)].map((d) => seen(d.getTime())), ['dnes', 'včera', 'před 2 dny']);
   const mem = P.memoryOf({ v: 1, r: { k: r(990, new Date(2026, 11, 18, 21).getTime()) } }, 'k', am, 's');
-  assert.deepEqual([mem.ago, mem.scopeAgo], [1, 1]);
+  assert.deepEqual([mem.ago, mem.scopeAgo, mem.sinceDays], [1, 1, 1], 'ne „Trasu sleduji teprve od dneška“ u včerejší ceny');
+  // sledování trasy od první (téže) ceny: ne „před 2 dny, trasu sleduji 1 den“
+  const old = P.memoryOf({ v: 1, r: { k: r(990, new Date(2026, 11, 17, 23).getTime()) } }, 'k', am);
+  assert.deepEqual([old.ago, old.sinceDays], [2, 2]);
   // paměť zapsaná z hledání: klíč skupiny (metro LON jako ve výsledcích)
   const lon = P.record(null, [{ key: P.routeKey('VIE', 'LON', '2026-11', 'rt'), czk: 1500 }], { now: NOW - DAY });
   assert.deepEqual(plain(P.seenMin(lon, 'LON', NOW)), { czk: 1500, from: 'VIE', month: '2026-11', at: NOW - DAY, ago: 1 });
