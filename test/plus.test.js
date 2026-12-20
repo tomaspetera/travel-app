@@ -94,6 +94,48 @@ test('list při další cestě: bez listu hned proceed(false); Uložit, Chci Plu
   assert.deepEqual([...shut.log], ['show', 'hit:limit_shown', 'proceed:true'], 'zavření bez volby = uložit');
 });
 
+// gateNewTrip v prohlížeči: okno a posluchači stránky jako záznam; nová cesta žije do proceed jen v uzávěru volajícího
+function loadGate() {
+  const on = {}, sheet = { isConnected: true, querySelectorAll: () => [] }, bg = { classList: { contains: () => true } };
+  const listen = (t, f) => (on[t] ||= []).push(f), unlisten = (t, f) => { on[t] = (on[t] || []).filter((x) => x !== f); };
+  let watch = null;
+  const c = {
+    window: { addEventListener: listen, removeEventListener: unlisten },
+    document: { hidden: false, addEventListener: listen, removeEventListener: unlisten, querySelector: (s) => (s === '#modalBg' ? bg : s === '#modal .plus-sheet' ? sheet : null) },
+    S: { trips: [{ ...future }] }, modalOpen() {}, modalClose() {},
+    MutationObserver: class { constructor(f) { watch = f; } observe() {} disconnect() { watch = null; } },
+  };
+  vm.runInNewContext(SRC, c);
+  const fire = (t) => (on[t] || []).slice().forEach((f) => f({ type: t }));
+  return { c, on, bg, fire, mutate: () => watch && watch() };
+}
+
+test('list při další cestě: zavření aplikace nad listem (pagehide, skrytí) cestu uloží, právě jednou', () => {
+  for (const ev of ['visibilitychange', 'pagehide']) {
+    const g = loadGate(), trip = { ...undated, name: 'Nová' };
+    const add = () => { g.c.S.trips.push(trip); };
+    assert.equal(g.c.window.Plus.gateNewTrip('form', add, trip), true, 'list ukázán');
+    if (ev === 'visibilitychange') {
+      g.fire(ev); // jen přepnutí, když stránka zůstala vidět – nic
+      assert.equal(g.c.S.trips.length, 1, `${ev}: viditelná stránka`);
+      g.c.document.hidden = true;
+    }
+    g.fire(ev);
+    assert.equal(g.c.S.trips.length, 2, `${ev}: cesta uložená před zavřením`);
+    g.fire('pagehide'); g.fire('visibilitychange');
+    g.bg.classList.contains = () => false; g.mutate(); // pozdější zavření listu
+    assert.equal(g.c.S.trips.length, 2, `${ev}: neuloží se dvakrát`);
+    assert.equal((g.on.pagehide || []).length + (g.on.visibilitychange || []).length, 0, `${ev}: posluchači odebraní`);
+  }
+  // po návratu do aplikace list dál funguje: Uložit ho zavře (cesta už je uložená), Chci Plus poděkuje
+  const o = io(), f = P.gateFlow([future], undated, T, o);
+  f.closed(); f.choose('save');
+  assert.deepEqual([...o.log], ['show', 'hit:limit_shown', 'proceed:true', 'close']);
+  const p = io(), f2 = P.gateFlow([future], undated, T, p);
+  f2.closed(); f2.choose('plus'); f2.choose('plus');
+  assert.deepEqual([...p.log], ['show', 'hit:limit_shown', 'proceed:true', 'hit:limit_plus', 'thanks']);
+});
+
 test('list při další cestě: pravdivý text (žádný limit), jen Uložit a Chci Plus; Chci Plus = limit_plus a poděkování', () => {
   const plus = io(); P.gateFlow([future], undated, T, plus).choose('plus');
   assert.deepEqual([...plus.log], ['show', 'hit:limit_shown', 'hit:limit_plus', 'proceed:true', 'thanks']);
