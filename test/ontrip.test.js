@@ -121,6 +121,7 @@ test('tripNow: od 2 dnů před odjezdem do konce cesty – předtím, potom, ces
   const x = C.tripNow(odd, noon('2026-11-14'));
   assert.deepEqual([x.i, x.day, x.days, x.end], [5, 1, 1, '2026-11-14']);
   assert.equal(C.tripNow(odd, noon('2026-11-15')), null);
+  assert.equal(C.tripNow([{ name: 'Porto', start: '2026-11-31' }], noon('2026-11-30')), null, 'neexistující den (31. 11.) není zítřek 1. 12.');
   assert.equal(C.tripNow(undefined, 0), null);
 });
 

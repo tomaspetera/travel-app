@@ -15,7 +15,8 @@
   const obj = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
   const num = v => (typeof v === 'number' && isFinite(v) && v > 0 ? v : null);
   const pad = n => String(n).padStart(2, '0');
-  const isYmd = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T12:00:00Z'));
+  // převod tam a zpět: Date.parse propustí i 2026-11-31 (= 1. 12.)
+  const isYmd = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T12:00:00Z')) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
   const ymdMs = d => Date.parse(d + 'T12:00:00Z');
   const daysTo = (a, b) => Math.round((ymdMs(b) - ymdMs(a)) / 864e5);
   /** Místní den okamžiku ms ('YYYY-MM-DD'). */
