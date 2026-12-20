@@ -106,9 +106,39 @@ test('Upstash: SET s expirací a NX, GET; obsazené id → další pokus', async
 
 test('fotka do náhledu ve výřezu 1200 × 630, jen https', () => {
   assert.equal(S.ogPhoto('https://images.pexels.com/p.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=960&h=1200'), 'https://images.pexels.com/p.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=1200&h=630');
-  assert.equal(S.ogPhoto('https://upload.wikimedia.org/a/960px-X.jpg'), 'https://upload.wikimedia.org/a/1200px-X.jpg');
+  assert.equal(S.ogPhoto('https://upload.wikimedia.org/a/960px-X.jpg', 'CC0'), 'https://upload.wikimedia.org/a/1200px-X.jpg');
+  assert.equal(S.ogPhoto('https://upload.wikimedia.org/a/960px-X.jpg', 'Public domain'), 'https://upload.wikimedia.org/a/1200px-X.jpg');
   assert.equal(S.ogPhoto('javascript:alert(1)'), null);
   assert.equal(S.ogPhoto('https://x.cz/"><script>'), null);
+});
+
+// Náhled odkazu (WhatsApp, Facebook) autora ani licenci neukáže: fotka z Commons s CC BY / CC BY-SA do og:image nesmí
+test('náhled odkazu: fotka z Commons jen s CC0 nebo volným dílem, s CC BY obecný náhled', async () => {
+  const W = 'https://upload.wikimedia.org/a/960px-X.jpg';
+  for (const lic of ['CC BY-SA 4.0', 'CC BY 2.0', 'CC BY-SA 3.0 de', '', undefined]) assert.equal(S.ogPhoto(W, lic), null, String(lic));
+  assert.equal(S.ogPhoto('https://x.cz/a.jpg', 'CC0'), null, 'jiný server');
+  // createShare: fotka z cityPhotos s CC BY-SA se k odkazu neuloží, s CC0 i s licencí
+  const st = S.memoryStore(), json = JSON.stringify(TRIP);
+  const a = await S.createShare(st, 'trip', json, { photo: async () => ({ img: W, lic: 'CC BY-SA 4.0' }) });
+  assert.equal((await S.loadShare(st, a)).m.img, undefined);
+  const b = await S.createShare(st, 'trip', json, { photo: async () => ({ img: W, lic: 'CC0' }) });
+  assert.equal((await S.loadShare(st, b)).m.il, 'CC0');
+  assert.match(S.sharePage(b, await S.loadShare(st, b), 'https://l.cz', 'https://l.cz/og.png'), /og:image" content="https:\/\/upload\.wikimedia\.org\/a\/1200px-X\.jpg"/);
+  // starší uložený odkaz: fotka z Commons bez licence (dřív i CC BY) → obecný náhled; Pexels zůstane
+  const old = (img) => S.sharePage('Abcdefgh', { m: { title: 'Řím', img } }, 'https://l.cz', 'https://l.cz/og.png');
+  assert.match(old('https://upload.wikimedia.org/a/1200px-X.jpg'), /og:image" content="https:\/\/l\.cz\/og\.png"/);
+  // Unsplash chce u fotky autora (podmínky API) a náhled ho neukáže → obecný náhled, i u staršího odkazu
+  assert.equal(S.ogPhoto('https://images.unsplash.com/photo-1?ixid=x&w=960&h=1200&fit=crop'), null);
+  assert.match(old('https://images.unsplash.com/photo-1?ixid=x&w=1200&h=630&fit=crop'), /og:image" content="https:\/\/l\.cz\/og\.png"/);
+  assert.match(old('https://images.pexels.com/p.jpeg?w=1200&h=630'), /og:image" content="https:\/\/images\.pexels\.com\/p\.jpeg\?w=1200&amp;h=630"/);
+  // pozvánka /j/ stejně
+  assert.match(S.invitePage('zAbcdefgh', { title: 'x', desc: 'x', img: W }, 'https://l.cz', 'https://l.cz/og.png'), /og:image" content="https:\/\/l\.cz\/og\.png"/);
+  // server: previewPhoto bere licenci z cityPhotos (lic)
+  const { previewPhoto } = await import('../server/index.js');
+  const cp = (lic) => async (t) => ({ photos: { [t[0]]: W }, by: { [t[0]]: 'Jan' }, lic: lic ? { [t[0]]: lic } : {} });
+  assert.equal(await previewPhoto('Řím', cp('CC BY-SA 4.0')), null);
+  assert.deepEqual(await previewPhoto('Řím', cp('CC0')), { img: 'https://upload.wikimedia.org/a/1200px-X.jpg', lic: 'CC0' });
+  assert.deepEqual(await previewPhoto('Řím', async () => ({ photos: { 'Řím': 'https://images.pexels.com/p.jpeg?w=960&h=1200' }, lic: {} })), { img: 'https://images.pexels.com/p.jpeg?w=1200&h=630', lic: '' });
 });
 
 test('mezipaměť před Upstash: uložený odkaz jen jednou z úložiště, neexistující id chvíli bez dotazu', async () => {
