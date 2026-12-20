@@ -628,14 +628,14 @@
       patch.maxPrice = String(n);
     });
     // („mám 5000 na víkend“, „za 2 litry“ = 2 000 Kč)
-    rule(new RegExp(`(?:do|za|max(?:\\.|imalne)?|maximum|pod|nejvys(?:e)?|levneji\\s+nez|budget|rozpocet|rozpoctem|mam|mame)\\s*${AMT}(\\s*k(?![a-z])|\\s*(?:tisic\\w*|tis\\.?|litr\\w*|liter))?${CENTS}(?:,-)?\\s*(?:kc|korun\\w*|czk)?${W}`), m => {
+    rule(new RegExp(`(?:do|za|max(?:\\.|imalne)?|maximum|pod|nejvys(?:e)?|levneji\\s+nez|budget|rozpocet|rozpoctem|mam|mame)\\s*${AMT}(\\s*k(?![a-z])|\\s*(?:tisic\\w*|tis\\.?|litr\\w*|liter))?${CENTS}(?:[,.][-–])?\\s*(?:kc|korun\\w*|czk)?${W}`), m => {
       // („do 6k“, „do 5 k na víkend“ = tisíce; „do 6000 k moři“: 6 000 000 nedává smysl – k je předložka, cena 6 000)
       const n = price(m[1], m[2]) || (m[2] ? price(m[1]) : 0);
       if (!n) return false;
       patch.maxPrice = String(n);
     });
-    // („3000,- Kč“: čárka s pomlčkou i měna – dřív zbylo „Kč“ jako místo)
-    rule(new RegExp(`${AMT}\\s*(tisic\\w*|tis\\.?)?${CENTS}(?:,-)?\\s*(?:kc|korun\\w*|czk)${W}`), (m, at) => { const n = price(m[1], m[2]); if (!n || patch.maxPrice || midNum(at)) return false; patch.maxPrice = String(n); });
+    // („3000,- Kč“, „3 000,– Kč“, „1299.- Kč“: čárka či tečka s pomlčkou i měna – dřív zbylo „Kč“ jako místo)
+    rule(new RegExp(`${AMT}\\s*(tisic\\w*|tis\\.?)?${CENTS}(?:[,.][-–])?\\s*(?:kc|korun\\w*|czk)${W}`), (m, at) => { const n = price(m[1], m[2]); if (!n || patch.maxPrice || midNum(at)) return false; patch.maxPrice = String(n); });
     // „do tisícovky“, „do pětistovky“ (dřív místo „tisícovky“)
     const BILLS = { petistovk: 500, tisicovk: 1000, dvoutisicovk: 2000, petitisicovk: 5000 };
     rule(new RegExp(`(?:do|za|pod|max(?:\\.|imalne)?|maximum)\\s+(${Object.keys(BILLS).join('|')})\\w*${W}`), m => { if (patch.maxPrice) return false; patch.maxPrice = String(BILLS[m[1]]); });
