@@ -42,7 +42,7 @@
     if (b.from !== o.to && !(openJaw && ot.destKey && ot.destKey === bt.destKey)) return null;
     if (b.to !== o.from && (!openJaw || park)) return null;
     if (b.date < o.date || !returnFits(o, b)) return null;
-    const pk = park ? park(o.from, diffDays(o.date, b.date)) || 0 : 0;
+    const pk = park ? park(o.from, parkNights(o, b)) || 0 : 0;
     const flightCzk = o.czk + b.czk, groundCzk = o.groundCzk + b.groundCzk + pk, bagCzk = o.bagCzk + b.bagCzk, arrCzk = legArr(o) + legArr(b);
     const perPersonCzk = flightCzk + bagCzk, tripCzk = perPersonCzk + groundCzk + arrCzk; // jako server: cena = letenky + zavazadla
     return {
@@ -960,6 +960,11 @@
   const tollSum = (g, pick) => (g.tolls || []).filter(pick).reduce((s, t) => s + t.czk, 0);
   /** Dní parkování pro cestu s N nocemi (odlet ráno, návrat večer = N + 1 započatých dní). */
   const parkDays = n => Math.max(1, Math.round(Number(n) || 0) + 1);
+  /** Nocí parkování: do dne příletu zpět (noční let po půlnoci = o den déle), bez příletu do odletu zpět – jako server (access.js parkNights). */
+  function parkNights(o, b) {
+    const arr = /^\d{4}-\d{2}-\d{2}/.test(b.arr || '') ? String(b.arr).slice(0, 10) : null;
+    return diffDays(o.date, arr && arr > b.date ? arr : b.date);
+  }
   /** Parkování za auto na `days` dní: základ + sazba za den (online předem) – jako server (access.js parkStay). */
   const parkStay = (g, days) => (g.parkBlockDays > 0 ? Math.ceil(days / g.parkBlockDays) * (Number(g.parkBaseCzk) || 0)
     : (Number(g.parkBaseCzk) || 0) + g.parkDayCzk * days);
@@ -2438,7 +2443,7 @@
     HOME_CITIES, myPlace, homeOf,
     onlyOriginSet, recentWhen,
     ARRIVAL_WARN, arrivalFare, arrivalWarn, arrivalVia, arrivalLine, arrivalSource, arrivalChips, arrivalLegChips,
-    groundForm, parkDays, parkStay, parkCzk, carTrip, accessLabel, originCompare, originDiffTxt, originFoot,
+    groundForm, parkDays, parkNights, parkStay, parkCzk, carTrip, accessLabel, originCompare, originDiffTxt, originFoot,
     CAR_FUELS, carOpts, carEnergy, carPayload, fuelCzk, fuelItem, fuelFormula, fuelLine, energyTxt, kmTxt, priceTxt, OWN_MAX, OWN_MAX_CZK, ownClean, ownQs, groundChanged, ownPrint, ownPrintFor,
     legSig, returnFits, composeTrip, distinctLegs, sortLegs, pricedTimes, freeDeps, nearStrip, nearHeadline, kiwiOutage, lowcostOutage, allDown, nightsRange, nightsAround, activeFilters, isThin, nearHubs, smartActions, dm, addDays, diffDays,
     DAYPARTS, freshTime, dayPart, legMinutes, maxLayover, timeActive, timeFails, timeOk, fillLegs, fastPair, directHint, directNear, timeHidden, timeStats, timeChips, hm, multiPlan, multiWhy,

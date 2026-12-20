@@ -9,7 +9,7 @@ import { mainAirport, monthClimate, warmAirports, warmShare, warmestHi } from '.
 import { bestOneWays, bestRoundTrips, calendarArray, dateOk, gridArray, oneWayCalendar } from './optimizer.js';
 import { fxInfo, loadRates, toCzk } from './fx.js';
 import { haversineKm } from './geo.js';
-import { accessOpts, carQuery, normalizeAccess, parkCzk, parkDays } from './access.js';
+import { accessOpts, carQuery, normalizeAccess, parkCzk, parkDays, parkNights } from './access.js';
 import { makeTrip, validTrip } from './fares.js';
 import { legBagEur } from './baggage.js';
 import { priceLevelOf, priceStats, refOf, referencePrice } from './pricelevel.js';
@@ -2096,8 +2096,8 @@ export async function buildGroups(trips, { q, originSet, groundOf, park = null, 
     if (!t.bookUrl && t.back) t.bookUrl = roundTripUrl(t, pax(q));
     const gOut = groundOf(t.out.from);
     const gBack = t.back ? groundOf(t.back.to) : 0;
-    // autem: parkování u letiště na celou cestu (podle počtu nocí) – v ceně dopravy, zvlášť i parkCzk
-    const pk = park && t.back ? park(t.out.from, daysBetween(t.out.date, t.back.date)) : 0;
+    // autem: parkování u letiště na celou cestu (do dne příletu zpět) – v ceně dopravy, zvlášť i parkCzk
+    const pk = park && t.back ? park(t.out.from, parkNights(t.out, t.back)) : 0;
     t.groundCzk = gOut + gBack + pk;
     if (pk) t.parkCzk = pk;
     // Zavazadla: odhad příplatku u každého dopravce tam i zpět; do ceny letenky ani do skóre výhodnosti nepatří.
