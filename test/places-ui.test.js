@@ -541,6 +541,9 @@ test('návrat po setmění: výlet s návratem po západu slunce, kolo a pěšky
   // 15 min před západem už varuje (za šera); čas bez údaje nic nehlásí
   assert.deepEqual([['19:25', '19:19'], ['19:05', '19:19'], ['19:04', '19:19'], ['17:00', '19:19'], ['19:25', null], ['', '19:19']].map(([a, b]) => T.afterDark(a, b)),
     [true, true, false, false, false, false]);
+  // Island a sever Skandinávie v červnu: západ po půlnoci („00:04“, Akureyri „01:01“) je až další den
+  assert.deepEqual([['15:05', '00:04'], ['09:30', '00:04'], ['23:30', '01:01'], ['23:59', '00:04'], ['21:00', '20:30']].map(([a, b]) => T.afterDark(a, b)),
+    [false, false, false, true, true]);
   const bike = T.routeBack(ROUTE({ minutes: 150 }), BCN_C);
   assert.deepEqual(plain(bike), { train: 0, back: 9 * 60 + 150 + 23 });
   assert.equal(T.toHm(bike.back), '11:53');
