@@ -19,7 +19,8 @@
   const TERR_CS = { PR: 'Portoriko (USA)', VI: 'Americké Panenské ostrovy (USA)', GU: 'Guam (USA)', MP: 'Severní Mariany (USA)' };
   const canon = iso => (Object.hasOwn(ALIAS, iso) ? ALIAS[iso] : iso);
 
-  const isYmd = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'));
+  // převod tam a zpět: Date.parse propustí i 2026-02-31 (= 3. 3.)
+  const isYmd = s => { if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const d = new Date(s + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === s; };
   const ymdOf = d => d.toISOString().slice(0, 10);
   const addDays = (ymd, n) => ymdOf(new Date(Date.parse(ymd + 'T00:00:00Z') + n * 864e5));
   /** + n měsíců; den za koncem měsíce → poslední den (31. 8. + 6 měsíců = 28./29. 2.). */

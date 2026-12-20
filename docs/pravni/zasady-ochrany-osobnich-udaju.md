@@ -124,7 +124,7 @@ data jen část adresy za `#`, kterou prohlížeč na server neposílá – nic 
 „Jede někdo se mnou?“ (`/j/…`): cíl, měsíc a místo odletu jsou přímo v adrese, server z nich jen vytvoří náhled
 a nic neukládá.
 
-> Kde v kódu: `server/lib/shortlinks.js` (`createShare` – záznam `{ k, z, m: { title, desc, img }, t }`, `TTL_DAYS = 400`,
+> Kde v kódu: `server/lib/shortlinks.js` (`createShare` – záznam `{ k, z, m: { title, desc, img, il }, t }` – `il` = licence fotky z Commons, `TTL_DAYS = 400`,
 > `newId`, `upstashStore` s `SET … EX … NX`, `cachedStore` max 300, `inviteMeta` bez úložiště), `server/index.js`
 > obsluha `/api/share`, `/api/share/<id>` (`Cache-Control: public, max-age=86400`) a `shareStore` (Upstash jen
 > s `UPSTASH_REDIS_REST_URL` a `_TOKEN`), `public/js/trip.js` `shareJson()` a `linkJson()` (co se z cesty vynechá).

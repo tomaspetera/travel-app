@@ -344,6 +344,17 @@ test('staleLine: hotový řádek se značkou stáří, výsledek beze změny (be
 const FLIGHTS = readFileSync(new URL('../public/js/flights.js', import.meta.url), 'utf8');
 const cut = (re, what) => { const m = FLIGHTS.match(re); assert.ok(m, what); return m[0]; };
 
+test('hotový výsledek: do stropu paměti se počítá i klíč (celé tělo dotazu, i s poli navíc)', async () => {
+  const body = { ...radarQ(40), pad: 'x'.repeat(60000) };
+  const k = searchKeys(body).recent;
+  const b0 = _recentSearches.bytes;
+  const ls = await lines(await post(body, '10.59.0.1'));
+  assert.equal(ls.at(-1).type, 'result');
+  const e = _recentSearches.stale(k);
+  assert.ok(e, 'výsledek je uložený');
+  assert.ok(_recentSearches.bytes - b0 >= (k.length + e.value.length) * 2, `počítáno ${_recentSearches.bytes - b0} B, klíč ${k.length} znaků`);
+});
+
 test('aplikace: starší výsledek odklad po přetížení (Retry-After) nezruší, nové hledání ano', async () => {
   const code = [
     cut(/^ {2}async function httpErr\(r\) \{[\s\S]*?^ {2}function retryTick\(b\) \{[\s\S]*?^ {2}\}$/m, 'flights.js: httpErr … retryTick'),

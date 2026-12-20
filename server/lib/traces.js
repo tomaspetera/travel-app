@@ -17,6 +17,9 @@ export const MAX_BODY = 4096;
 export const TTL_SEC = 30 * 86400;
 const KEY = 'tr:';
 const DAY_MS = 86400e3;
+// odvolání neznámých ID (jiná instance, po restartu, zkoušení) smí mazání v jednom flush() rozšířit nejvýš na tolik
+// dní (HDEL): dnes a včera, které se maže vždy, a 8 dní navíc
+export const DEL_DAYS = 10;
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 // Do záznamu nesmí ochota platit a odpovědi na otázky (zásady 3.7): spojené s chováním jedné návštěvy by řekly víc,
@@ -34,7 +37,10 @@ export const TRACE_EVENTS = EVENTS.filter((e) => !traceExcluded(e));
  */
 export function cleanTrace(b) {
   if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !/^[a-z0-9]{8}$/.test(b.id)) return null;
-  if (b.del === 1) return { id: b.id, del: true };
+  // a = sekund od začátku návštěvy v prohlížeči (count.js): podle něj se pozná, ve kterých dnech může být zapsaná;
+  // starší aplikace ho neposílá
+  // a jen do doby života záznamů (+2 dny): dál nic uloženého není a obří a by dalo neplatné datum (RangeError → 500)
+  if (b.del === 1) return Number.isInteger(b.a) && b.a >= 0 && b.a <= TTL_SEC + 2 * 86400 ? { id: b.id, del: true, age: b.a } : { id: b.id, del: true };
   const s = b.s;
   if (!Array.isArray(s) || !s.length || s.length > MAX_STEPS) return null;
   let prev = 0;
@@ -148,17 +154,33 @@ export function makeTraces(store, { cap = CAP, hourCap = HOUR_CAP, flushMs = FLU
     add(t) {
       if (!t || !t.id) return false;
       if (t.del) {
-        // odvolání souhlasu: hned pryč z paměti, z úložiště při flush() (dnes a včera – návštěva mohla začít před
-        // půlnocí). Neznámých ID (jiná instance, po restartu) jen do stropu – jinak by zkoušení zabralo paměť.
+        // odvolání souhlasu: hned pryč z paměti, z úložiště při flush(). Návštěva je v hashi dne, kdy ji server poprvé
+        // dostal. Vždy se maže dnes a včera (jako u starší aplikace bez age) a den, který si server pamatuje (seen) – i
+        // nad stropem, jinak by pár vymyšlených odvolání zablokovalo skutečné. Se začátkem návštěvy (age) i dny od něj
+        // do dne po něm (kroky do 86 400 s, 10 minut rezerva na zpoždění): aplikace mohla být otevřená přes dvě půlnoci.
+        // Dny po době života (TTL) se nemažou. Neznámých ID (jiná instance, po restartu) jen do stropu (cap) a jejich
+        // dny navíc jen do DEL_DAYS – jinak by zkoušení zabralo paměť a vymyšlený začátek by stál HDEL za každý den.
         const mine = has(t.id);
+        const known = seenDay(t.id);
         pend.delete(t.id);
         for (const ids of seen.values()) ids.delete(t.id);
         if (!mine && delIds.size >= cap) return true;
         delIds.add(t.id);
+        const put = (day) => {
+          if (!dels.has(KEY + day)) dels.set(KEY + day, new Set());
+          dels.get(KEY + day).add(t.id);
+        };
         const d = now();
-        for (const k of [KEY + dayOf(d), KEY + dayOf(d - DAY_MS)]) {
-          if (!dels.has(k)) dels.set(k, new Set());
-          dels.get(k).add(t.id);
+        for (const day of [dayOf(d), dayOf(d - DAY_MS), known]) if (day) put(day);
+        if (t.age !== undefined) {
+          const start = d - t.age * 1000;
+          const oldest = dayOf(d - TTL_SEC * 1000 - 2 * DAY_MS);
+          const to = dayOf(Math.min(d, start + DAY_MS + 10 * 60e3));
+          for (let x = start - 10 * 60e3; dayOf(x) <= to; x += DAY_MS) {
+            const day = dayOf(x);
+            // den, ve kterém se už maže, nic nestojí
+            if (day >= oldest && (mine || dels.has(KEY + day) || dels.size < DEL_DAYS)) put(day);
+          }
         }
         arm();
         return true;

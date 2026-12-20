@@ -186,7 +186,8 @@ test('🏠 vlastní cena na letiště (accessOverride): kontrola, místo odhadu 
   assert.equal(H.ownQs(null), '');
   assert.deepEqual([H.OWN_MAX, H.OWN_MAX_CZK], [A.OWN_MAX, A.OWN_MAX_CZK]);
   const l = H.accessLabel(plain(est));
-  assert.equal(l.text, '🏠 350 Kč/os. tam');
+  // domeček ikonou Letsi v tlačítku letiště (flights.js), ne emoji v textu
+  assert.deepEqual([l.text, l.own], ['350 Kč/os. tam', true]);
   assert.match(l.title, /^Veřejnou dopravou: vlastní cena 350 Kč na osobu jedním směrem \(zpět totéž\) místo odhadu ~240 Kč, cesta ~5\u00a0h 15\u00a0min \(odhad\)\./, 'odhad s násobkem 0,5');
   assert.doesNotMatch(l.title, /Odhad podle vzdálenosti/);
   // radar hledá s vlastními cenami stejně jako formulář (jiný klíč uloženého radaru)
@@ -683,6 +684,26 @@ test('prohlížeč: dvojice samostatných letenek autem – parkování na celou
   const other = { back: leg('BCN', 'PED', B, 900, 60), destKey: 'BCN' };
   assert.ok(H.composeTrip(ot, other, { openJaw: true }));
   assert.equal(H.composeTrip(ot, other, { openJaw: true, park }), null);
+  // noční let zpět s příletem po půlnoci (i přes konec měsíce): auto stojí o den déle
+  const night = { back: { ...leg('BCN', 'PRG', '2026-11-30', 1100, 40), dep: '2026-11-30T22:30:00', arr: '2026-12-01T00:55:00' }, destKey: 'BCN' };
+  const cn = H.composeTrip({ out: leg('PRG', 'BCN', '2026-11-26', 1000, 40), destKey: 'BCN' }, night, { openJaw: true, park });
+  assert.deepEqual([cn.parkCzk, cn.nights], [100 * (5 + 1), 4]);
+});
+
+test('parkNights: parkování do dne příletu zpět, bez příletu do odletu zpět (server i prohlížeč)', () => {
+  const o = { date: '2026-03-26' };
+  for (const [b, n] of [
+    [{ date: '2026-03-29', arr: '2026-03-29T23:10:00' }, 3], // přílet týž den
+    [{ date: '2026-03-29', arr: '2026-03-30T01:20:00' }, 4], // přes půlnoc (a přes změnu času 29. 3.)
+    [{ date: '2026-03-31', arr: '2026-04-01T00:30:00' }, 6], // přes konec měsíce
+    [{ date: '2026-03-29', arr: null }, 3], // přílet neznámý (arrUnknown)
+    [{ date: '2026-03-29' }, 3], // starší uložená data bez arr
+    [{ date: '2026-03-29', arr: '' }, 3],
+    [{ date: '2026-03-29', arr: '2026-03-28T23:00:00' }, 3], // nesmyslný přílet před odletem – podle odletu
+  ]) {
+    assert.equal(A.parkNights(o, b), n, JSON.stringify(b));
+    assert.equal(H.parkNights(o, b), n, JSON.stringify(b));
+  }
 });
 
 test('resolveOrigins a přestupní letiště: doprava podle zvoleného způsobu', () => {
@@ -789,6 +810,26 @@ test('hledání tam i zpět autem: palivo + parkování podle nocí v ceně, ná
     const go = ow.origins.find((o) => o.iata === t1.out.from).ground;
     assert.ok(go.dropOff && !t1.parkCzk);
     assert.equal(t1.groundCzk, go.czk);
+  } finally {
+    fx.restore();
+  }
+});
+
+test('hledání autem: noční let zpět s příletem po půlnoci – parkování o den déle', async () => {
+  const fx = fxStub();
+  const D = ymdPlus(30);
+  const B = new Date(Date.parse(`${D}T12:00:00Z`) + 4 * 864e5).toISOString().slice(0, 10);
+  const B1 = new Date(Date.parse(`${B}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+  const legs = [makeLeg({ provider: 'stub', carrier: 'W6', carrierName: 'stub', from: 'PRG', to: 'BCN', dep: `${D}T08:00:00`, arr: `${D}T10:30:00`, czk: 1500, bookUrl: 'https://example.com/' }),
+    makeLeg({ provider: 'stub', carrier: 'W6', carrierName: 'stub', from: 'BCN', to: 'PRG', dep: `${B}T22:40:00`, arr: `${B1}T01:10:00`, czk: 1400, bookUrl: 'https://example.com/' })];
+  const p = { ...stubProvider('stub', []), async daily({ from, to, dateFrom, dateTo }) { return legs.filter((l) => l.from === from && l.to === to && l.date >= dateFrom && l.date <= dateTo); } };
+  try {
+    const r = await search({ from: ['ap:PRG'], to: ['ap:BCN'], radiusKm: 0, trip: 'return', dateFrom: D, dateTo: D, nightsMin: 3, nightsMax: 5, adults: 2, groundMode: 'car' }, () => {}, { providers: [p], hubs: false });
+    const t = r.top.find((x) => x.out.from === 'PRG' && x.back.to === 'PRG');
+    const g = r.origins.find((o) => o.iata === 'PRG').ground;
+    assert.equal(t.nights, 4);
+    assert.equal(t.parkCzk, A.parkCzk(g, 5), 'auto stojí do dne příletu (5 nocí, 6 dní)');
+    assert.equal(t.groundCzk, 2 * g.czk + A.parkCzk(g, 5));
   } finally {
     fx.restore();
   }

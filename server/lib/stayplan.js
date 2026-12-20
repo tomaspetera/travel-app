@@ -5,7 +5,7 @@
 // noci podle významu místa (D'Hondtova metoda, každé místo aspoň 1 noc). Časy přejezdů: transfers.js
 // (trasa autem z BRouteru + provoz, hranice, vlak jen kde jezdí – jinak autobus / minibus).
 import { haversineKm, normalize } from './geo.js';
-import { getAirport, destInfo, airportLabel, COUNTRY_BY_ISO, countryAt } from './airports.js';
+import { getAirport, destInfo, airportLabel, COUNTRY_BY_ISO, countryAt, METRO_BY_CODE } from './airports.js';
 import { findTowns, mockTowns } from './poi.js';
 import { geocode } from './places.js';
 import { transferTimes, routeTransfers, driveRoute, routeKey, cachedRoute } from './transfers.js';
@@ -325,9 +325,11 @@ const cleanPlace = (b) => {
  */
 export async function planStay(raw, { mock = false, towns = findTowns, demoTowns = mockTowns, geo = geocode, route = driveRoute, deadlineMs = 9000, allowRoutes = null } = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new StayPlanError('Neplatný požadavek.');
-  const arrAp = getAirport(raw.arrival);
+  // kód metropole (ROM, LON) z cest uložených „Letenku už mám“ → její první letiště
+  const apOf = (c) => getAirport(c) || getAirport(METRO_BY_CODE.get(String(c).toUpperCase())?.airports[0]);
+  const arrAp = apOf(raw.arrival);
   if (!arrAp) throw new StayPlanError('Neznámé letiště příletu.');
-  const depAp = raw.departure ? getAirport(raw.departure) : null;
+  const depAp = raw.departure ? apOf(raw.departure) : null;
   if (raw.departure && !depAp) throw new StayPlanError('Neznámé letiště odletu.');
   const transport = raw.transport === 'transit' ? 'transit' : 'car';
   const arrival = airportOut(arrAp);

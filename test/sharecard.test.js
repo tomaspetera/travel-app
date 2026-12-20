@@ -109,6 +109,16 @@ test('písma z vlastního serveru: nic z Google Fonts, @font-face míří na př
   assert.ok(asked.length > 0, 'písma vyřízená → karta pokračuje (fotka cíle)');
 });
 
+test('#jed= okno: termín s nocemi; návrat týž den jedno datum a „jednodenní“, ne „0 nocí“ a „sobota až sobota“', () => {
+  const sc = readFileSync(new URL('../public/js/sharecard.js', import.meta.url), 'utf8');
+  const line = (re) => sc.match(re)[0];
+  const termTxt = new Function(`${line(/^ {2}const days = .*$/m)}\n${line(/^ {2}const nightsTxt = .*$/m)}\n${line(/^ {2}const DOW = .*$/m)}\n${line(/^ {2}const dmy = .*$/m)}\n${line(/^ {2}const dow = .*$/m)}\n${sc.slice(sc.indexOf('  function termTxt(d)'), sc.indexOf('  /** Okno pro kamaráda'))}; return termTxt;`)();
+  assert.deepEqual(termTxt({ o: '2026-11-12', b: '2026-11-19' }), { main: '12. 11. – 19. 11. 2026', sub: '7 nocí · čtvrtek až čtvrtek' });
+  assert.deepEqual(termTxt({ o: '2026-11-12', b: '2026-11-13' }).sub, '1 noc · čtvrtek až pátek');
+  assert.deepEqual(termTxt({ o: '2026-11-14', b: '2026-11-14' }), { main: '14. 11. 2026', sub: 'jednodenní · sobota' });
+  assert.equal(C.sanitize({ ...TRIP, b: TRIP.o }).b, TRIP.o, 'návrat týž den odkaz nese');
+});
+
 test('#jed= okno: proběhlé až po návratu, probíhající cesta „Cesta už začala“ (přidat se od zítřka), nad 45 nocí jen tam', () => {
   const sc = readFileSync(new URL('../public/js/sharecard.js', import.meta.url), 'utf8');
   const fn = sc.slice(sc.indexOf('  function landing(d)'), sc.indexOf('// počasí v měsíci cesty'));

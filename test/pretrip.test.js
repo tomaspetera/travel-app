@@ -700,6 +700,41 @@ test('karta: data se nepodařilo načíst → upozornění a žádné další po
   assert.match(c.window.PreTrip.html(trip(), { isos: ['ES'], climate: [] }), /<h4>Co zařídit<\/h4>/);
 });
 
+test('karta: podnebí po výpadku sítě – hned znovu nenačítá, po minutě zkusí znovu a seznam pro plánovač doplní', async () => {
+  const c = load();
+  const P2 = c.window.PreTrip, calls = [];
+  let online = false, now = Date.UTC(2026, 11, 19);
+  vm.runInContext('Date.now = () => __now()', c);
+  c.__now = () => now;
+  const bcn = at('BCN');
+  c.fetch = (url) => {
+    calls.push(String(url));
+    return online ? Promise.resolve({ ok: true, status: 200, json: async () => ({ hi: bcn.hi, lo: bcn.lo, p: bcn.p }) }) : Promise.reject(new Error('offline'));
+  };
+  const t = trip(), o = { isos: ['ES'] };
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+  P2.html(t, o);
+  await settle();
+  assert.equal(calls.length, 1);
+  assert.equal(P2.contextOf(t, o).climateErr, true);
+  assert.equal(P2.plannerChecklist(t, o), null, 'po chybě jen obecný seznam');
+  // síť je zpět, ale překreslení hned po chybě se znovu neptá (jinak by scheduleRefresh zkoušel dotaz dokola)
+  online = true;
+  for (let i = 0; i < 3; i++) P2.html(t, o);
+  await settle();
+  assert.equal(calls.length, 1, 'do minuty žádný další dotaz');
+  // o minutu později jeden nový dotaz → podnebí i seznam pro plánovač
+  now += 61e3;
+  P2.html(t, o);
+  P2.html(t, o);
+  await settle();
+  assert.equal(calls.length, 2, 'po minutě právě jeden nový dotaz');
+  const ctx2 = P2.contextOf(t, o);
+  assert.equal(ctx2.climateErr, false);
+  assert.ok(ctx2.climate, 'podnebí načtené');
+  assert.ok(P2.plannerChecklist(t, o), 'seznam pro plánovač už je');
+});
+
 test('karta: texty z dat, cesty i sdíleného odkazu escapované, odkazy jen http(s)', () => {
   const data = JSON.parse(JSON.stringify(PT));
   data.driving.JP = { n: 'req', f: '1949', t: '<img src=x onerror=alert(1)>', s: 'javascript:alert(1)' };
@@ -1208,6 +1243,24 @@ test('vlastní položky: přidat, pročistit, nejvýš 30, smazat i s odškrtnut
   t.pretrip.acts = ['beach'];
   P2.addCustom(t, 'Šnorchl');
   assert.deepEqual(plain(t.pretrip.acts), ['beach']);
+});
+
+test('vlastní položky v cestě bez hotelu a programu: jiný let ji nechá v Mých cestách (dřív zmizela i s položkami bez ptaní)', () => {
+  const w = wizard(memStorage());
+  let asks = 0;
+  w.c.confirm = () => { asks++; return true; };
+  const t = tokyo();
+  w.c.S.trip = t;
+  assert.equal(w.P.addCustom(t, 'Léky na alergii'), '');
+  w.Trip.saveToPlanner({ quiet: true });
+  assert.equal(w.c.S.trips[0].auto, true);
+  const l = (from, to, date) => ({ ...leg(from, to, date), carrier: 'DA', carrierName: 'Demo Air', provider: 'demo-air', bookUrl: 'https://air.example/' });
+  const fl = { id: 'x', out: l('PRG', 'LIS', '2027-04-10'), back: l('LIS', 'PRG', '2027-04-14'), flightCzk: 3000, groundCzk: 0, bagCzk: 0, arrCzk: 0, perPersonCzk: 1500, totalCzk: 3000, provider: 'demo-air', combined: false, nights: 4 };
+  w.Trip.start({ t: fl, g: { dest: { key: 'LIS', id: 'metro:LIS', label: 'Lisabon', cc: 'PT', country: 'Portugalsko', lat: 38.7, lon: -9.1 } }, result: { origins: [], query: { adults: 2, bags: 'none' }, home: null, arrivals: {} } });
+  assert.equal(w.c.S.trip.dest.label, 'Lisabon');
+  assert.equal(asks, 0, 'uložená cesta zůstane bez ptaní');
+  assert.deepEqual(w.c.S.trips.map((x) => `${x.dest} ${x.auto}`), ['Tokio undefined']);
+  assert.ok(w.c.S.trips[0].checklist.some((x) => x.t === 'Léky na alergii'));
 });
 
 test('sdílený odkaz na cestu do jednoho místa: program bez popisů, fotek a „dalších míst“, souřadnice na 5 míst, let jen s tím, co čte průvodce', async () => {

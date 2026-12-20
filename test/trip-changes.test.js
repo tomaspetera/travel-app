@@ -395,6 +395,44 @@ test('🧳 vlak na den jiné cesty do stejného cíle a „Radši letět“: roz
   assert.deepEqual([b['ATVídeň:2026-11-03'].czk, b['ATVídeň:2026-11-04'].czk], [25000, 40000]);
 });
 
+test('🧳 Můj rozpočet uložené cesty po 20 novějších rozpočtech (↩ Jiný let jiné cesty) nevypadne – dřív ho uložení přepsalo cenou', () => {
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const c = load({ localStorage });
+  mem.atlas_budget = JSON.stringify({ 'ATVídeň:2026-11-04': { czk: 40000, at: 1 } });
+  const mine = vie({ step: 'summary' });
+  render(c, mine);
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips[0].budget, '40000');
+  // jiná cesta: výměny letu nechaly 20 novějších klíčů (carryBudget starý klíč nemaže)
+  const b = JSON.parse(mem.atlas_budget);
+  for (let i = 1; i <= 20; i++) b[`PTLisabon:2027-01-${String(i).padStart(2, '0')}`] = { czk: 20000, at: 10 + i };
+  mem.atlas_budget = JSON.stringify(b);
+  render(c, vie({ created: 3, step: 'summary', dest: { ...vie().dest, label: 'Linec' } }));
+  c.__els['#myBudget'].value = '25000';
+  c.__els['#myBudget'].oninput();
+  const s = JSON.parse(mem.atlas_budget);
+  assert.equal(s['ATVídeň:2026-11-04'].czk, 40000, 'rozpočet cesty z Mých cest zůstal');
+  assert.equal(s['ATLinec:2026-11-04'].czk, 25000);
+  assert.equal(Object.keys(s).filter((k) => k.startsWith('PT')).length, 20, 'ostatních dál jen BUDGET_KEEP');
+  render(c, mine);
+  c.window.Trip.saveToPlanner({ quiet: true });
+  assert.equal(c.S.trips.find((x) => x.tripId === mine.created).budget, '40000');
+  // 💾 záloha, 📲 přenos a Sloučit / Nahradit (backup.js) drží stejné pravidlo – dřív nechaly jen 20 nejnovějších
+  vm.runInContext(src('planshare.js'), c, { filename: 'planshare.js' });
+  vm.runInContext(src('backup.js'), c, { filename: 'backup.js' });
+  const B = c.window.Backup, P = c.window.PlanShare;
+  c.S.trip = null; // chrání ji jen Moje cesty, ne průvodce
+  const deps = { sanitizePlan: P.sanitize, sanitizeWizard: c.window.Trip.sanitizeTrip, txt: P.txt };
+  const inc = B.parse(B.pack({ ...c.S, budget: s }), deps);
+  assert.equal(inc.budget['ATVídeň:2026-11-04']?.czk, 40000, 'v záloze');
+  const other = { 'ESMadrid:2027-05-01': { czk: 9000, at: 200 } };
+  assert.equal(B.budgetMerge(s, other, { trips: c.S.trips })['ATVídeň:2026-11-04']?.czk, 40000, 'Sloučit na tomtéž zařízení');
+  // nové zařízení s 20 novějšími rozpočty: obnova rozpočet uložené cesty započítá a přidá
+  const fresh = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`ESMadrid:2027-06-${String(i + 1).padStart(2, '0')}`, { czk: 9000, at: 50 + i }]));
+  assert.equal(B.diff({ trips: [], watch: [], home: null, visited: [], budget: fresh }, inc, { watchKey: (w) => w.id, deps }).budget, 2, 'Linec a Vídeň');
+  assert.equal(B.budgetMerge(fresh, inc.budget, { replace: true, trips: inc.trips })['ATVídeň:2026-11-04']?.czk, 40000, 'Nahradit');
+});
+
 test('🧳 Můj rozpočet u cíle s apostrofem (Xi\'an) zůstane po uložení, otevření z Mých cest i obnově (dřív zmizel)', () => {
   const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
   const c = load({ localStorage });
@@ -656,4 +694,18 @@ test('průběh cesty: přílet po půlnoci – ubytování pod cestou z letišt�
   // přílet večer ve 20:56 beze změny: bez nočního upozornění, ubytování v den příletu
   const day = rows(render(c, vie({ step: 'summary', car: null, plan: null, arrival: { out: ao } })));
   assert.ok(day.some((x) => x.startsWith('st 4. 11. 🏨')) && !day.some((x) => /v noci spíš taxi/.test(x)), day.join('\n'));
+});
+
+test('zpáteční let týž den: hlavička, Trasa i Ubytování „týž den“ jako ve výsledcích, ne „0 nocí“', () => {
+  const c = load();
+  const back = leg('VIE', 'PRG', '2026-11-04', '21:10', '22:06', 'Europe/Vienna', 'Europe/Prague');
+  const t = vie({ stay: null, car: null, plan: null, flight: { ...vie().flight, back } });
+  assert.equal(c.window.Trip.stayDates(t).nights, 0);
+  for (const [step, h3] of [['route', 'Trasa pobytu'], ['stay', 'Ubytování · Vídeň']]) {
+    t.step = step;
+    const h = render(c, t), root = sp(c.__els['#tripRoot'].innerHTML);
+    assert.ok(h.includes(`${h3}</h3><div class="muted">st 4. 11. – st 4. 11. · týž den · `), `${step}: ${h.slice(0, 400)}`);
+    assert.match(root, /4\.11\.–4\.11\. · <span class="th-nn">týž den · <\/span>2 os\./);
+    assert.doesNotMatch(root + h, /0 nocí/);
+  }
 });

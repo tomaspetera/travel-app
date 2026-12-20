@@ -1,5 +1,6 @@
 // Přístupnost před spuštěním (kontrola pristupnost-4, -5, -8, pruvodce-3): lišta Novinky od minula nezakrývá prvek
-// s fokusem a Esc ji zavře odkudkoli; karta v Mých cestách s vnitřním tlačítkem není sama tlačítkem; „Díky!“ po krátké
+// s fokusem a Esc ji zavře odkudkoli; karta v Mých cestách s vnitřním tlačítkem není sama tlačítkem, stejně tak karty
+// Doporučení a Objevuj (ovladani-2, kbCard); „Díky!“ po krátké
 // otázce čtečka přečte a fokus nezmizí, „Ne, díky“ u karty souhlasu se ohlásí; karta cesty z průvodce odliší cenu
 // od „Můj rozpočet“ (app.js tripMoney; uložení totalCzk hlídá test/trip-changes.test.js).
 import { test } from 'node:test';
@@ -45,6 +46,43 @@ test('pristupnost-5: karta s „Program, balení a poznámky“ není role=butto
   assert.ok(h && +h[1] >= 24, '.mt-det aspoň 24 px vysoké (WCAG 2.5.8)');
   assert.match(css, /\.tt-name>\.tt-open\{padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;/);
   assert.match(css, /\.tt-name>\.tt-open:focus-visible\{outline:/);
+});
+
+test('ovladani-2: karty Doporučení a Objevuj s tlačítky a odkazy uvnitř nejsou role=button – tlačítkem je název', () => {
+  const PL = read('js/places.js');
+  // zástupný prvek: querySelector jen podle toho, co karta obsahuje (sel → potomek)
+  const el = (has = {}) => ({ attrs: {}, clicks: 0, tabIndex: -1, setAttribute(k, v) { this.attrs[k] = v; }, click() { this.clicks++; },
+    querySelector: (s) => Object.keys(has).filter((k) => s.split(',').includes(k)).map((k) => has[k])[0] || null });
+  const kbCard = new Function(`const $ = (s, r) => r.querySelector(s); ${pick('kbClick', 'kbCard')}; return kbCard;`)();
+  // Doporučení: karta s „Najít lety“ – tlačítkem je název země, karta ne
+  const cname = el(), rec = el({ button: el(), '.cname': cname });
+  kbCard(rec, '.cname');
+  assert.equal(rec.attrs.role, undefined, 'karta s vnitřním tlačítkem není role=button');
+  assert.equal(rec.tabIndex, -1);
+  assert.equal(cname.attrs.role, 'button');
+  assert.equal(cname.tabIndex, 0);
+  let prevented = false;
+  cname.onkeydown({ target: cname, key: 'Enter', preventDefault: () => { prevented = true; } });
+  assert.ok(prevented && cname.clicks === 1, 'Enter na názvu = klik, který bublá na kartu');
+  // Objevuj: karta místa s odkazy (Wikipedie, Google Maps) a položka plánu s ✕
+  const pn = el(), poi = el({ 'a[href]': el(), '.poi-name': pn });
+  kbCard(poi, '.poi-name,b');
+  assert.equal(poi.attrs.role, undefined);
+  assert.equal(pn.attrs.role, 'button');
+  const b = el(), item = el({ button: el(), b });
+  kbCard(item, '.poi-name,b');
+  assert.equal(item.attrs.role, undefined);
+  assert.equal(b.attrs.role, 'button');
+  // karta země bez vnitřních tlačítek (mřížka Země, tipy na Přehledu) dál celá jako tlačítko
+  const plain = el({ '.cname': el() });
+  kbCard(plain, '.cname');
+  assert.equal(plain.attrs.role, 'button');
+  assert.equal(plain.tabIndex, 0);
+  // napojení: Doporučení (bindDest) i Objevuj (seznam, plán, výlet) volají kbCard, ne kbClick na kartu
+  assert.match(APP, /function bindDest\(sel\) \{[^\n]*kbCard\(el, '\.cname'\);/);
+  assert.doesNotMatch(APP.slice(APP.indexOf('function bindDest('), APP.indexOf('\n', APP.indexOf('function bindDest('))), /kbClick\(el\)/);
+  assert.match(PL, /const kb = c => \{ if \(typeof kbCard === 'function'\) kbCard\(c, '\.poi-name,b'\); \};/);
+  assert.doesNotMatch(PL, /kbClick\(c\)/);
 });
 
 test('pristupnost-4: lišta Novinky – Esc odkudkoli (posluchač na document, při zavření pryč), fokus se odroluje nad ni', () => {

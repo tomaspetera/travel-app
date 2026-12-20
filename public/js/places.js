@@ -111,9 +111,10 @@
   const CITY_KM = 20;
   const COUNTRY = 'country';
   // „Co hledáš?“: Vše / města / památky / příroda filtrují načtený přehled, ostatní (hory, pláže…) se načtou až po
-  // výběru (api/poi/country?cat=) – k nim cíle Wikivoyage stejného druhu
-  const CC_CATS = [['all', 'Vše'], ['city', '🏙️ Města'], ['unesco', '🏛️ Památky a UNESCO'], ['nature', '🏞️ Příroda a národní parky'], ['mountain', '⛰️ Hory'],
-    ['beach', '🏖️ Pláže a pobřeží'], ['island', '🏝️ Ostrovy'], ['lake', '💧 Jezera a vodopády'], ['castle', '🏰 Hrady a zámky'], ['sight', '✨ Zajímavá místa']];
+  // výběru (api/poi/country?cat=) – k nim cíle Wikivoyage stejného druhu. Popisky jsou tlačítka, proto bez emoji
+  // (emoji druhu zůstává na mapě a v kartě místa – C_GROUPS, CAT_GROUPS)
+  const CC_CATS = [['all', 'Vše'], ['city', 'Města'], ['unesco', 'Památky a UNESCO'], ['nature', 'Příroda a národní parky'], ['mountain', 'Hory'],
+    ['beach', 'Pláže a pobřeží'], ['island', 'Ostrovy'], ['lake', 'Jezera a vodopády'], ['castle', 'Hrady a zámky'], ['sight', 'Zajímavá místa']];
   const RAD_OK = [...RADII, COUNTRY];
   const cityKm = r => (typeof r === 'number' ? Math.min(r, CITY_KM) : 10);
   const farOn = r => typeof r === 'number' && r > CITY_KM;
@@ -172,7 +173,7 @@
   // vidět zůstane, co je potřeba hned (čas bez přestávek, ověř chaty a počasí) a atribuce dat
   const footMore = html => ` <details class="foot-more"><summary>Jak počítám</summary>${html}</details>`;
   // „Překlep? Asi myslíš:“ jen nad opravami (Kraków u „Krakv“); nesouvisející místa za nimi (Kråkvåg) pod vlastním řádkem
-  const sugHead = (sugs, i) => (sugs[i].fuzzy ? (i && sugs[i - 1].fuzzy ? '' : '<div class="pi-head">🔤 Překlep? Asi myslíš:</div>')
+  const sugHead = (sugs, i) => (sugs[i].fuzzy ? (i && sugs[i - 1].fuzzy ? '' : '<div class="pi-head">Překlep? Asi myslíš:</div>')
     : i && sugs[i - 1].fuzzy ? '<div class="pi-head">Další místa:</div>' : '');
   // err 'offline' (pwa.js netError – zařízení bez připojení): ne „nefunguje“ – čekat na server nemá smysl
   const sugHtml = (sugs, act, err) => (err === 'offline' ? '<div class="pi-empty">Jsi offline – návrhy míst se načtou po připojení k internetu</div>'
@@ -2025,8 +2026,9 @@
     const st = lazyCat(cat) ? (ex.country?.cats || {})[cat] : null;
     if (lazyCat(cat) && !st) loadCountryCat(cat);
     const { items: all, sections } = countryPick(d, cat, st && st.items);
-    const sec = ([g, list]) => `<div class="poi-sec"><b>${g[1]} ${esc(g[2])}</b> <span class="faint">(${list.length})</span></div>${list.map(x => countryCard(x, g, p)).join('')}`;
-    const catName = (CC_CATS.find(c => c[0] === cat) || CC_CATS[0])[1].replace(/^\S+\s/, ''), lbl = catName.toLowerCase();
+    // nadpis oddílu jen názvem – emoji skupiny (g[1]) má mapa a karta místa, v nadpisu ne
+    const sec = ([g, list]) => `<div class="poi-sec"><b>${esc(g[2])}</b> <span class="faint">(${list.length})</span></div>${list.map(x => countryCard(x, g, p)).join('')}`;
+    const catName = (CC_CATS.find(c => c[0] === cat) || CC_CATS[0])[1], lbl = catName.toLowerCase();
     const busy = lazyCat(cat) && (!st || st.busy);
     const listHtml = (st && st.err ? errHtml(`${catName} se nepodařilo načíst`, st.err, 'exCRetry') : '')
       + sections.map(sec).join('')
@@ -2825,8 +2827,8 @@
     const farState = !far ? '' : fr?.busy ? waitHtml('far', Date.now() - fr.t0 >= SLOW_MS, '')
       : fr?.err ? errHtml('Místa v okolí se nepodařilo načíst', fr.err, 'exFarRetry', '') : '';
     const listIn = !far ? cards(list) || empty
-      : `${cityL.length ? `<div class="poi-sec"><b>🏙️ Ve městě do ${CITY_KM} km</b> <span class="faint">(${cityL.length})</span></div>${cards(cityL)}` : ''}
-        ${farL.length || farState ? `<div class="poi-sec"><b>🚗 V okolí do ${ex.radius} km</b> <span class="faint">${farL.length ? `(${farL.length}) · ` : ''}nejzajímavější města, hrady a příroda, doba jízdy autem odhadem</span></div>${farState}${cards(farL)}` : ''}`
+      : `${cityL.length ? `<div class="poi-sec"><b>${ikona('misto')} Ve městě do ${CITY_KM} km</b> <span class="faint">(${cityL.length})</span></div>${cards(cityL)}` : ''}
+        ${farL.length || farState ? `<div class="poi-sec"><b>${ikona('auto')} V okolí do ${ex.radius} km</b> <span class="faint">${farL.length ? `(${farL.length}) · ` : ''}nejzajímavější města, hrady a příroda, doba jízdy autem odhadem</span></div>${farState}${cards(farL)}` : ''}`
         || empty;
     const hidden = far ? Math.max(0, cityL.length - LIST_TOP) + Math.max(0, farL.length - LIST_TOP) : Math.max(0, list.length - LIST_TOP);
     const placesIn = `${cats.length ? `<div class="ex-cats" role="group" aria-label="Kategorie"><button type="button" data-cat="" class="${!ex.cat ? 'on' : ''}">Vše</button>${cats.map(c => `<button type="button" data-cat="${c}" class="${ex.cat === c ? 'on' : ''}">${(CAT[c] || CAT.sight)[1]}</button>`).join('')}</div>` : ''}
@@ -2926,8 +2928,9 @@
       if (trip || busy[seqKey]) replanSoon(seqKey);
     });
     // odkaz v kartě (Wikipedie, Google Maps) jen otevře odkaz – kartu nezaměří (dřív atribut onclick se stopPropagation v HTML – ten CSP nepustí)
-    // karty míst i z klávesnice (Tab, Enter) – kbClick z app.js
-    const kb = c => { if (typeof kbClick === 'function') kbClick(c); };
+    // karty míst i z klávesnice (Tab, Enter) – kbCard z app.js: karta s odkazy a tlačítky není sama tlačítkem, otevře ji
+    // název (.poi-name v seznamu, první <b> v položce plánu a výletu)
+    const kb = c => { if (typeof kbCard === 'function') kbCard(c, '.poi-name,b'); };
     $$('#exList [data-poi]', body).forEach(c => { c.onclick = e => { if (!e.target.closest('a')) focus(ex.items.find(i => i.id === c.dataset.poi), c, 'seznam'); }; kb(c); });
     const lm = $('#exListMore', body); if (lm) lm.onclick = () => { ex.listAll = true; $('#exList', body).classList.add('all'); lm.remove(); };
     $$('#exPlanOut [data-poi]', body).forEach(c => {

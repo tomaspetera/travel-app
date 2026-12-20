@@ -1224,6 +1224,23 @@ test('🌍 Co hledáš?: kategorie se načte jednou na zemi (api/poi/country?cat
   assert.equal(urls.length, 3, 'po chybě znovu (Zkusit znovu smaže stav, tady načte znovu i sám)');
 });
 
+test('🌍 přehled země: nadpis oddílu jen názvem (emoji v nadpisu ne), čekání celým názvem kategorie', () => {
+  const body = { innerHTML: '' };
+  const P = load({ $: (s) => (s === '#exBody' ? body : s === '#exMapSlot' ? { replaceWith() {} } : null), $$: () => [],
+    localStorage: { getItem: () => null, setItem: () => {} } }).window.Places;
+  const X = P._t.ex;
+  X.place = { label: 'Řím', lat: 41.9, lon: 12.5, cc: 'IT', geo: false };
+  X.radius = T.COUNTRY;
+  X.ms = { place: X.place, map: null, el: {}, ready: new Promise(() => {}) }; // mapa už je – test kreslí jen seznam
+  X.country = { place: X.place, data: CD, cats: { beach: { busy: true } } };
+  X.cCat = 'beach';
+  P._t.paintCountry();
+  assert.deepEqual([...body.innerHTML.matchAll(/<div class="poi-sec"><b>([^<]*)<\/b>/g)].map((m) => m[1]), ['Pláže a pobřeží']);
+  // název z popisku čipu celý – „Hledám a pobřeží…“, kdyby se z něj dál odřezávalo první slovo (dřív emoji)
+  assert.match(body.innerHTML, /Hledám pláže a pobřeží…/);
+  assert.match(body.innerHTML, /🏖️ Amalfinské pobřeží/, 'karta místa si emoji druhu nechává (jako mapa)');
+});
+
 const js0 = () => readFileSync(new URL('../public/js/places.js', import.meta.url), 'utf8');
 test('Objevuj: místo, kam jedeš – termín programu podle cesty (od příjezdu do odjezdu, probíhající od dneška), jinak nic', () => {
   const C = load({ byIso: { PT: { cs: 'Portugalsko' } } }).window.Places._t;

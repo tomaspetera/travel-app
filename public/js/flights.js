@@ -256,7 +256,8 @@
   // „1× přestup (MUC 1 h 35 min)“ – kde a jak dlouho, známe-li časy úseků (Kiwi)
   const stopsTxt = l => `${l.stops}× přestup${(l.layovers || []).length ? ` (${l.layovers.map(x => `${x.at || ''} ${hm(x.min)}`.trim()).join(', ')})` : ''}`;
   const yymmdd = s => s.slice(2, 10).replace(/-/g, '');
-  const nightsTxt = n => n === 1 ? '1 noc' : n >= 2 && n <= 4 ? `${n} noci` : `${n} nocí`;
+  // zpáteční let týž den (server ho dovolí) jako ve výběru data, ne „0 nocí“
+  const nightsTxt = n => n === 0 ? 'týž den' : n === 1 ? '1 noc' : n >= 2 && n <= 4 ? `${n} noci` : `${n} nocí`;
   const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
   const provName = id => PROV[id]?.name || id;
   const provColor = id => PROV[id]?.color || '#64748b';
@@ -529,8 +530,10 @@
       this.ctl = new AbortController();
       const signal = this.ctl.signal;
       this.tips = [];
+      // pozdní odpověď po odchodu z pole (klepnutí do Kam, Kdy…) už nabídku znovu neotevře – visela by přes formulář
+      const here = () => document.activeElement === this.input;
       const show = ({ hit, items }) => {
-        if (q !== this.input.value.trim()) return;
+        if (q !== this.input.value.trim() || !here()) return;
         this.hit = hit;
         this.sugs = items; this.active = this.hit || this.sugs.length ? 0 : -1; this.open();
       };
@@ -550,7 +553,7 @@
           this.noneSent = true;
           if (window.Count && Count.deep) Count.deep(this.origin ? 'place_none_from' : 'place_none_to');
         }
-      } catch (e) { if (e.name !== 'AbortError') { this.hit = null; this.sugs = []; this.open(e.offline ? 'offline' : true); } } // offline: pwa.js netError
+      } catch (e) { if (e.name !== 'AbortError' && here()) { this.hit = null; this.sugs = []; this.open(e.offline ? 'offline' : true); } } // offline: pwa.js netError
     }
     open(err) {
       const typeLbl = { airport: 'letiště', metro: 'město', city: 'město', country: 'země', region: 'oblast', place: 'místo', continent: 'světadíl' };
@@ -578,7 +581,7 @@
         return `<div ${opt('')}><span class="pi-flag">${s.flag || '📍'}</span><span class="pi-t"><b>${esc(s.label)}</b><small>${esc(s.sub || '')}</small></span><span class="pi-type">${typeLbl[s.type] || ''}</span></div>`;
       };
       this.dd.innerHTML = (this.tips.length ? '<div class="pi-head">Tipy – nebo napiš celou větu, třeba „k moři v květnu do 5000“</div>' : '')
-        + (rows[0] && rows[0].sug && rows[0].sug.fuzzy ? '<div class="pi-head">🔤 Překlep? Asi myslíš:</div>' : '')
+        + (rows[0] && rows[0].sug && rows[0].sug.fuzzy ? '<div class="pi-head">Překlep? Asi myslíš:</div>' : '')
         + (rows.length ? rows.map(row).join('') : `<div class="pi-empty">${err === 'offline' ? 'Jsi offline – návrhy míst se načtou po připojení k internetu' : err ? 'Našeptávač teď neodpovídá – zkus to za chvíli znovu' : `Nic nenalezeno – zkus jiný název nebo kód letiště${this.smart ? ', nebo napiš větu, třeba „k moři v květnu“' : ''}`}</div>`);
       this.dd.hidden = false;
       this.input.setAttribute('aria-expanded', 'true');
@@ -586,7 +589,8 @@
       if (!rows.length) say($('.pi-empty', this.dd).textContent); // „Nic nenalezeno…“ – v nabídce není co vybrat
       $$('.pi-opt', this.dd).forEach(o => o.onmousedown = e => { e.preventDefault(); this.choose(rows[+o.dataset.i]); });
     }
-    close() { this.noneSent = false; this.dd.hidden = true; this.input.setAttribute('aria-expanded', 'false'); this.input.removeAttribute('aria-activedescendant'); }
+    // zavřená nabídka (odchod z pole, Esc, výběr, zkrácený text): běžící hledání přerušit, ať ji pozdní odpověď neotevře
+    close() { if (this.ctl) this.ctl.abort(); this.noneSent = false; this.dd.hidden = true; this.input.setAttribute('aria-expanded', 'false'); this.input.removeAttribute('aria-activedescendant'); }
     /**
      * Text napsaný v poli, ale nevybraný z nabídky, a formulář odeslaný tlačítkem: věta → ✨ jako Enter ('run'),
      * název → první návrh ('pick'); nic → false (a hláška). Prázdné pole → 'none'.
@@ -1308,7 +1312,7 @@
       host.innerHTML = originPreview.map((a, i) => {
         const l = SearchHelp.accessLabel(a.ground, { nights });
         return `<button type="button" class="opill ${a.off ? 'off' : ''}${i >= 2 ? ' extra' : ''}" data-op="${a.iata}" aria-pressed="${!a.off}" title="${esc(a.name)}${a.seasonal ? ` · ${esc(a.seasonal)}` : ''}${l ? ` · ${esc(l.title)}` : a.ground ? ` · cesta ~${hm(a.ground.minutes)}` : ''}">
-        <b>${a.iata}</b> <span class="n">${esc(a.city)}</span>${a.distKm ? ` <span>${a.distKm} km</span>` : ''}${l ? ` <span class="g">${esc(l.text)}</span>` : ''}</button>`;
+        <b>${a.iata}</b> <span class="n">${esc(a.city)}</span>${a.distKm ? ` <span>${a.distKm} km</span>` : ''}${l ? ` <span class="g">${l.own ? ikona('domov') + ' ' : ''}${esc(l.text)}</span>` : ''}</button>`;
       }).join('')
         + (originPreview.length > max ? `<span class="faint" style="font-size:12px" title="Přednost mají blízká letiště, odkud se hodně létá; malá letiště s pár linkami jen když zbude místo.">prohledá se ${max} – blízká a větší mají přednost</span>` : '');
       // že jde letiště vyřadit, jinak nikde nestálo (jen v title, který telefon neukáže)
@@ -2227,7 +2231,7 @@
     const what = `${car ? 'autem' : 'doprava'} na letiště${t.back ? ' a zpět' : car && g.dropOff ? ' (odvoz)' : ''}`;
     let tip;
     if (car) {
-      const pk = t.parkCzk || 0, nights = t.back ? SearchHelp.diffDays(t.out.date, t.back.date) : 0, days = SearchHelp.parkDays(nights);
+      const pk = t.parkCzk || 0, nights = t.back ? SearchHelp.parkNights(t.out, t.back) : 0, days = SearchHelp.parkDays(nights);
       const e = SearchHelp.fuelItem(g), fuel = e && e.fuel === 'ev' ? 'nabíjení' : 'palivo';
       tip = `Autem na letiště ${t.out.from}${t.back ? ' a zpět' : ` – odvoz: někdo tě odveze a vrátí se (${fuel} tam i zpět)`}: ${fuel}${(g.tolls || []).length ? ' a dálniční známky' : ''} ~${czk(t.groundCzk - pk)}/os.`
         + (pk ? ` + parkování online předem na ${days} ${days === 1 ? 'den' : days <= 4 ? 'dny' : 'dní'} ~${czk(pk)}/os.` : '')
@@ -3084,7 +3088,7 @@
     // nejlevnější s přestupem, přímý jen o málo dráž → nahoře jedním klepnutím (vybere ho jako klepnutí na řádek)
     const dn = view.legSort === 'price' && !view.leg[side] ? SearchHelp.directNear(list, pair) : null, xd = dn && list[dn.i];
     const dnHtml = xd ? `<button type="button" class="lr-direct" data-leg="${side}:${dn.i}">${ikona('let')} Přímý let ${dn.more ? `jen o <b>${czk(dn.more)}</b> dráž` : 'za stejnou cenu'} · ${esc(timeOf(xd.leg) || '')} ${esc(xd.leg.from)} → ${esc(xd.leg.to)}${xd.leg.durationMin && list[0].leg.durationMin ? ` · ${esc(dur(xd.leg.durationMin))} místo ${esc(dur(list[0].leg.durationMin))}` : ''}</button>` : '';
-    return `<div class="lcol" id="lcol-${side}"><div class="lcol-h"><b>${side === 'out' ? '🛫 Tam' : '🛬 Zpět'}</b><span>${when}</span><span class="faint">${plural(list.length, 'let', 'lety', 'letů')}${hidden ? ` · <span title="Skryto filtry času a přestupů">${hidden} skryto</span>` : ''}</span></div>
+    return `<div class="lcol" id="lcol-${side}"><div class="lcol-h"><b>${side === 'out' ? ikona('odlet') + ' Tam' : ikona('prilet') + ' Zpět'}</b><span>${when}</span><span class="faint">${plural(list.length, 'let', 'lety', 'letů')}${hidden ? ` · <span title="Skryto filtry času a přestupů">${hidden} skryto</span>` : ''}</span></div>
       ${dnHtml}<div class="lcol-list">${shown.map((x, i) => legRow(x, side, i, pair, ret, days.length > 1)).join('')}</div>
       ${shown.length < list.length ? `<button type="button" class="more-btn" data-lall="${side}">▼ Všech ${list.length} letů</button>` : ''}</div>`;
   }
@@ -3414,7 +3418,7 @@
         : ` – auto by stálo u ${c.to}: let tam odtud ${sgn(c.tripAdj)} proti řádku Tam`);
     const row = (side, which) => {
       const cells = SearchHelp.nearStrip(side, { minDate: which === 'back' ? res.query.exact.out : null });
-      return `<div class="nb-row"><span class="nb-lab">${which === 'out' ? '🛫 Tam' : '🛬 Zpět'}</span><div class="nb-days">${cells.map(c => {
+      return `<div class="nb-row"><span class="nb-lab">${which === 'out' ? ikona('odlet') + ' Tam' : ikona('prilet') + ' Zpět'}</span><div class="nb-days">${cells.map(c => {
         const d = new Date(c.date + 'T12:00:00');
         const tip = c.cost != null ? `${dayLabel(c.date)}: ${carRet ? '' : 'nejlevnější let '}od ${czk(c.cost)}/os.${c.carrierName ? ` (${c.carrierName}${c.stops ? ', s přestupem' : ''})` : ''}${carRet ? carTip(c, which) : c.parkCzk ? ` – vč. parkování na ${plural(c.parkDays, 'den', 'dny', 'dní')} ~${czk(c.parkCzk)}/os.` : ''}`
           : c.around ? `${dayLabel(c.date)}: nic nenalezeno` : c.disabled ? `${dayLabel(c.date)}: návrat před odletem nejde` : `${dayLabel(c.date)}: cenu zatím neznám – klikni a vyhledám`;

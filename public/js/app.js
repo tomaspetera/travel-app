@@ -617,10 +617,11 @@ function lazyView(mod, root, render) {
     $('[data-lazy-retry]', el).onclick = () => { el.innerHTML = ''; lazyView(mod, root, render); };
   });
 }
-// act = { label, run }: tlačítko v hlášce (↩ Vrátit) – hláška pak vydrží déle, ať se na něj stihne klepnout
+// act = { label, run, ico }: tlačítko v hlášce (↩ Vrátit) – hláška pak vydrží déle, ať se na něj stihne klepnout;
+// ico = název ikony Letsi před popiskem (emoji v tlačítku ne)
 function toast(msg, kind, ms = 2600, act = null) {
   const t = $('#toast');
-  t.innerHTML = (kind === 'err' ? '⚠️ ' : kind === 'info' ? '👆 ' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`) + (act ? `<span>${esc(msg)}</span><button type="button" class="toast-act">${esc(act.label)}</button>` : esc(msg));
+  t.innerHTML = (kind === 'err' ? '⚠️ ' : kind === 'info' ? '👆 ' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`) + (act ? `<span>${esc(msg)}</span><button type="button" class="toast-act">${act.ico ? ikona(act.ico) + ' ' : ''}${esc(act.label)}</button>` : esc(msg));
   if (act) $('.toast-act', t).onclick = () => { t.classList.remove('show'); act.run(); };
   // s fokusem na ↩ Vrátit (Tab) počká – zmizelé tlačítko by fokus pustilo na začátek stránky
   const hide = () => { if (t.classList.contains('show') && t.contains(document.activeElement)) t._t = setTimeout(hide, 1000); else t.classList.remove('show'); };
@@ -788,7 +789,8 @@ function nextTripStat() {
    průběhu cesty na dnešek (Trip.timeline – stejné jako ve shrnutí průvodce), ubytování, posun času, 🔖 rezervace.
    Vše z localStorage – funguje i bez signálu, žádné dotazy na server ani partnery (jen předpověď počasí MET Norway přes
    api/weather, uložená taky v localStorage – nowWx). */
-const okYmd = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'));
+// převod tam a zpět: Date.parse propustí i 2026-11-31 (= 1. 12.); na jednom řádku – testy ho berou z app.js po řádcích
+const okYmd = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 const ymdPlus = (ymd, n) => new Date(Date.parse(ymd + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 /** Místní čas 'YYYY-MM-DDTHH:MM' v zóně tz v okamžiku now (ms); bez známé zóny čas zařízení. */
 const wallAt = (tz, now) => {
@@ -980,9 +982,16 @@ function nowParts(x, now = Date.now()) {
       if (x.day < x.days && Trip.placeOn(w, tomorrow).name !== pl.name) add(tomorrow, tomorrow, 'zítra');
     } else if (x.until === 1) add(t.start, t.start, 'zítra');
   }
+  const past = x.on && x.tz ? pastRows(rows, wall.slice(11, 16), x.home) : rows.map(() => false);
+  // za letu řádek právě letícího letu neproběhl: přílet v něm je v místním čase cíle (zóna cesty se přepne až po
+  // přistání) – let na západ byl jinak ztlumený, ještě než přistál. Dřívější řádky jsou v čase odletu, ztlumené zůstanou.
+  if (air && x.on && x.tz && !x.home) {
+    const k = rows.findIndex(r => ['🛫', '✈️', '🛬'].includes(r[1]) && String(r[2]).replace(/<[^>]*>/g, '').startsWith(`${esc(air.l.from)} ${String(air.l.dep).slice(11, 16)} `));
+    if (k >= 0) past[k] = false;
+  }
   return {
     wx,
-    rows, next: x.on ? all.find(r => r[0] === tomorrow) || null : null, past: x.on && x.tz ? pastRows(rows, wall.slice(11, 16), x.home) : rows.map(() => false),
+    rows, next: x.on ? all.find(r => r[0] === tomorrow) || null : null, past,
     place: pl ? pl.name : t.dest && t.dest !== '—' ? t.dest : t.name, from: pl0 && pl0.name !== pl.name ? pl0.name : '', verb: fly ? 'odlet' : 'odjezd', spoje: Boolean(ls.length || w || ft),
     // car = ten den s půjčeným autem → k navigaci do hotelu i Waze
     hotel: x.on && there && pl && pl.hotel && !hop ? { name: pl.hotel, ...(pl.near ? { near: pl.near } : {}), q: [pl.hotel, pl.city, pl.country].filter(Boolean).join(', '), ...(carOn ? { car: true } : {}) } : null,
@@ -1835,7 +1844,7 @@ function destCard(c, score, why) {
 // Vstupní podmínky (entry.js): čip na kartě; data se načítají po startu, pak se čipy doplní (paintEntryChips).
 const entryChip = iso => (window.Entry && Entry.ready() ? Entry.cardChip(iso) : '');
 function paintEntryChips() { $$('.dest[data-iso]').forEach(el => { const m = $('.meta', el); if (m && !$('.ec', el)) m.insertAdjacentHTML('beforebegin', entryChip(el.dataset.iso)); }); }
-function bindDest(sel) { $$(sel + ' .dest[data-iso]').forEach(el => { el.onclick = () => openCountry(el.dataset.iso); kbClick(el); }); }
+function bindDest(sel) { $$(sel + ' .dest[data-iso]').forEach(el => { el.onclick = () => openCountry(el.dataset.iso); kbCard(el, '.cname'); }); }
 /**
  * Karta nebo odkaz z <div>/<span> s klikem (karta země, dlaždice Rychlého hledání, cesta v Plánovači, „Obnovit →“) i pro
  * klávesnici: Tab na ně skočí a Enter / mezerník je otevře jako klik – na počítači se k nim bez myši nedalo dostat
@@ -1846,6 +1855,16 @@ function kbClick(el) {
   if (!el) return;
   el.tabIndex = 0; el.setAttribute('role', 'button');
   el.onkeydown = e => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.click(); } };
+}
+/**
+ * Karta s tlačítkem nebo odkazem uvnitř (Najít lety v Doporučení; Wikipedie, chci vidět, Vyřadit z plánu v Objevuj)
+ * nesmí být sama tlačítkem: potomci role=button jsou pro čtečku prezentační, vnitřní tlačítko by nenabídla a dvojí klepnutí
+ * by otevřelo kartu. Tlačítkem je pak jen název karty (selektor name) – Enter na něm je klik, který bublá na kartu. Název
+ * zůstává tím, čím byl (ne nový element button), ať se vzhled ani zalomení řádku nezmění. Karta bez nich celá jako dřív.
+ */
+function kbCard(el, name) {
+  if (!el) return;
+  kbClick(($('a[href],button', el) && $(name, el)) || el);
 }
 
 /* ================= DOPORUČENÍ (pořadí a proč počítá recs.js) ================= */
@@ -2598,7 +2617,7 @@ function tripRides(t) {
 /** 🚆 Vlak / bus dne v itineráři: čas odjezdu z jízdenky, nástupiště, vůz / místo a kód – uloží se při změně pole (setRide). */
 function rideEd(r) {
   const f = (k, label, more = '') => `<label><span>${label}</span><input class="input" data-rf="${k}" value="${esc(r[k])}"${more} autocomplete="off" enterkeyhint="done"></label>`;
-  return `<div class="ride-ed" data-ride="${esc(r.key)}"><div class="ride-h">${r.kind === 'bus' ? '🚌' : '🚆'} <b>${esc(r.from)} → ${esc(r.to)}</b>${r.min ? ` <span class="faint">· ~${hmTxt(r.min)}</span>` : ''}</div>`
+  return `<div class="ride-ed" data-ride="${esc(r.key)}"><div class="ride-h">${ikona(r.kind === 'bus' ? 'autobus' : 'vlak')} <b>${esc(r.from)} → ${esc(r.to)}</b>${r.min ? ` <span class="faint">· ~${hmTxt(r.min)}</span>` : ''}</div>`
     + `<div class="ride-in">${f('dep', 'Odjezd', ' type="time"')}${f('plat', 'Nástupiště', ' maxlength="12"')}${f('seat', 'Vůz / místo', ' maxlength="30"')}${f('kod', 'Kód jízdenky', ' maxlength="40" autocapitalize="characters" spellcheck="false"')}</div></div>`;
 }
 /**
@@ -2766,7 +2785,7 @@ function openTrip(i) {
   $('#tripEdit').onclick = () => editTrip(i);
   // termíny míst trasy počítá průvodce (routeStays – Trip.baseDates): klepnutí před jeho dostažením na něj počká
   // hotel vybraný v průvodci (cesta uložená z průvodce) první, obecné odkazy jen pod ním
-  const ts = $('#tripStay'); if (ts) ts.onclick = () => withMod('trip', () => routeStays(t) || openStay(oneCity ? t.dest : city, t.start || '', t.end || '', +t.pax || 2, { chosen: stayChoice((tripWiz(t) || {}).stay) }));
+  const ts = $('#tripStay'); if (ts) ts.onclick = () => withMod('trip', () => { const g = tripGuests(t); routeStays(t) || openStay(oneCity ? t.dest : city, t.start || '', t.end || '', g.adults, { chosen: stayChoice((tripWiz(t) || {}).stay), children: g.children, infants: g.infants }); });
   const tw = $('#tripWizard'); if (tw) tw.onclick = () => { modalClose(); withMod('trip', () => Trip.openSaved(t.wizard, t.tripId)); };
   const tv = $('#tripVisited');
   if (tv) tv.onclick = () => { const ccs = tripNotVisited(t); ccs.forEach(cc => setVisited(cc, true)); toast(`Na mapě navštívených: ${ccs.map(cc => byIso[cc].cs).join(', ')}`); openTrip(i); };
@@ -2796,7 +2815,14 @@ function refsHtml(t, i) {
 /* vstupní podmínky cesty z plánovače: země z kódu (iso, u cesty přes víc zemí isos; via = přestupy s registrací) – nic dalšího se neukládá */
 const tripIsos = t => (Array.isArray(t.isos) && t.isos.length ? t.isos : t.iso ? [t.iso] : []);
 const tripVia = t => (Array.isArray(t.via) ? t.via : []);
-const tripEntryHtml = t => (window.Entry && Entry.ready() ? `<div style="margin-top:14px">${Entry.checklistHtml(tripIsos(t), { ret: t.end || t.start || null, pax: +t.pax || 1, via: tripVia(t) })}</div>` : '');
+/* Cestující cesty: pax = sedadla (dospělí + děti, dělí se jím rozpočet na osobu). Dospělé, děti a miminka zvlášť zná jen
+   cesta uložená z průvodce (wizard, trip.js paxN) – ručně založená má jen pax a bere se jako dospělí. */
+const tripGuests = t => {
+  const w = t.wizard && typeof t.wizard === 'object' ? t.wizard : {}, n = (x, lo) => Math.min(9, Math.max(lo, Math.round(+x) || 0));
+  return +w.adults >= 1 ? { adults: n(w.adults, 1), children: n(w.children, 0), infants: n(w.infants, 0) } : { adults: n(t.pax || 2, 1), children: 0, infants: 0 };
+};
+// povolení (ESTA, ETA…) potřebuje každý, i miminko – jako Shrnutí průvodce (trip.js), jinak by karta ukázala méně
+const tripEntryHtml = t => (window.Entry && Entry.ready() ? `<div style="margin-top:14px">${Entry.checklistHtml(tripIsos(t), { ret: t.end || t.start || null, pax: (+t.pax || 1) + tripGuests(t).infants, via: tripVia(t) })}</div>` : '');
 
 /* kalendář (.ics) a sdílení plánu odkazem #plan=… */
 function planEvents(t) {
@@ -3204,12 +3230,12 @@ function routeStays(t) {
   if (bs.length < 2 || !window.Trip) return false;
   let ds = [], sw = null;
   try { sw = Trip.sanitizeTrip(JSON.parse(JSON.stringify(w)), { quotes: true }); ds = Trip.baseDates(sw); } catch (e) { ds = []; } // výstup escapuje
-  const pax = +t.pax || 2;
+  const g = tripGuests(t);
   // hotel vybraný v průvodci pro místo trasy (z pročištěné cesty) – v okně místa první
   const chosen = i => stayChoice(sw && sw.route && Array.isArray(sw.route.bases) && sw.route.bases[i] ? sw.route.bases[i].stay : null);
   modalOpen(`<div class="modal-hero"><div class="mh-bg"></div><button class="modal-close" data-close aria-label="Zavřít">${ico('M18 6L6 18M6 6l12 12')}</button><div class="modal-hero-inner"><h2 style="font-size:23px">Ubytování na trase</h2><div style="font-size:13px">${bs.length} ${bs.length <= 4 ? 'místa' : 'míst'} · vyber místo</div></div></div>
     <div class="modal-body"><div class="grid" style="gap:10px">${bs.map((b, i) => `<button type="button" class="result-link" data-rs="${i}" style="text-align:left;width:100%"><div class="lg" style="background:#003580">${i + 1}</div><div class="rl-b"><div class="rl-t">${esc(b.name)}</div><div class="rl-s">${ds[i] ? `${fmtDate(ds[i].checkin)} – ${fmtDate(ds[i].checkout)}` : ''}${b.stay && b.stay.name ? ` · vybráno: ${esc(b.stay.name)}` : ''}</div></div><div class="go">→</div></button>`).join('')}</div></div>`);
-  $$('[data-rs]').forEach(x => x.onclick = () => { const i = +x.dataset.rs, d = ds[i] || {}; openStay(bs[i].name, d.checkin || '', d.checkout || '', pax, { chosen: chosen(i) }); });
+  $$('[data-rs]').forEach(x => x.onclick = () => { const i = +x.dataset.rs, d = ds[i] || {}; openStay(bs[i].name, d.checkin || '', d.checkout || '', g.adults, { chosen: chosen(i), children: g.children, infants: g.infants }); });
   return true;
 }
 /**
@@ -3230,7 +3256,7 @@ function stayChoice(s) {
 /** Vybrané ubytování nahoře v okně Ubytování: odkaz na hotel (na termín cesty), ručně zadané bez odkazu jen jako řádek. */
 function stayChosenHtml(c) {
   const body = `<div class="lg" style="background:#16a34a">✓</div><div class="rl-b"><div class="rl-t">${esc(c.name)}</div><div class="rl-s">${esc(c.sub)}${c.aff ? ' <span class="ad-tag">partnerský odkaz</span>' : ''}</div></div>`;
-  return `<div class="faint stay-h">🏨 Tvoje ubytování</div>${c.url
+  return `<div class="faint stay-h">${ikona('ubytovani')} Tvoje ubytování</div>${c.url
     ? `<a class="result-link stay-own" href="${esc(safeUrl(c.url))}" target="_blank" rel="${c.aff ? 'sponsored nofollow noopener' : 'noopener'}">${body}<div class="go">${ico('M5 12h14M13 6l6 6-6 6')}</div></a>`
     : `<div class="result-link stay-own">${body}</div>`}<div class="faint stay-h">Nebo hledej jinde</div>`;
 }
@@ -3240,11 +3266,15 @@ const HW_CONT = { Evropa: 'europe', Afrika: 'africa', Asie: 'asia', 'Severní Am
 const hwSlug = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const hwCityPage = (c, cityEn) => (c && HW_CONT[c.cont] && c.en && hwSlug(cityEn) ? `https://www.hostelworld.com/hostels/${HW_CONT[c.cont]}/${hwSlug(c.en)}/${hwSlug(cityEn)}/` : null);
 // opts: label = název do nadpisu (jinak city), hw = stránka města na Hostelworldu, chosen = ubytování vybrané v průvodci
-// (stayChoice) – první, obecné hledání pod ním
+// (stayChoice) – první, obecné hledání pod ním, children / infants = děti 2–11 let a miminka (tripGuests)
 window.openStay = (city, start, end, adults = 2, opts = {}) => {
-  const n = Math.min(9, Math.max(1, Math.round(+adults) || 2));
-  const b = `https://www.booking.com/searchresults.cs.html?ss=${enc(city)}${start ? `&checkin=${start}&checkout=${end || ''}` : ''}&group_adults=${n}&no_rooms=1&selected_currency=CZK`;
-  const a = `https://www.airbnb.cz/s/${enc(city)}/homes?${start ? `checkin=${start}&checkout=${end || ''}&` : ''}adults=${n}`;
+  const cnt = x => Math.min(9, Math.max(0, Math.round(+x) || 0));
+  const n = Math.min(9, Math.max(1, Math.round(+adults) || 2)), c = cnt(opts.children), k = c + cnt(opts.infants);
+  // pokoje po dvou dospělých (nejvýš 5) jako průvodce (trip.js bookingSearch) – 4 dospělí v jednom pokoji by na Bookingu
+  // našli jen apartmány
+  const b = `https://www.booking.com/searchresults.cs.html?ss=${enc(city)}${start ? `&checkin=${start}&checkout=${end || ''}` : ''}&group_adults=${n}&no_rooms=${Math.min(5, Math.ceil(n / 2))}${k ? `&group_children=${k}` : ''}&selected_currency=CZK`;
+  // Airbnb jako průvodce (server links.js bedsOf): děti 2–11 k dospělým, miminko spí v postýlce a místo nezabírá
+  const a = `https://www.airbnb.cz/s/${enc(city)}/homes?${start ? `checkin=${start}&checkout=${end || ''}&` : ''}adults=${n + c}`;
   const h = opts.hw || 'https://www.hostelworld.com/';
   modalOpen(`<div class="modal-hero"><div class="mh-bg"></div><button class="modal-close" data-close aria-label="Zavřít">${ico('M18 6L6 18M6 6l12 12')}</button><div class="modal-hero-inner"><h2 style="font-size:23px">Ubytování · ${esc(opts.label || city)}</h2><div style="font-size:13px">${start ? fmtDate(start) + (end ? ' – ' + fmtDate(end) : '') : 'vyber si termín na webu'}</div></div></div><div class="modal-body"><div class="grid" style="gap:12px">${opts.chosen ? stayChosenHtml(opts.chosen) : ''}${provLink('Booking.com', 'Hotely, apartmány, penziony', b, '#003580', 'B.')}${provLink('Airbnb', 'Bydlení u místních', a, '#db304f', 'A')}${provLink('Hostelworld', opts.hw ? 'Hostely a levná lůžka – stránka města, termín zadej na webu' : 'Hostely a levná lůžka – město a termín zadej na webu', h, '#cc4800', 'H')}</div><div class="note info" style="margin-top:16px">${ico('M12 16v-4M12 8h.01M12 2a10 10 0 100 20 10 10 0 000-20z')}<div>Booking a Airbnb otevřou hledání s předvyplněnou destinací (a termínem, pokud je v cestě zadaný).</div></div></div>`);
 };

@@ -200,6 +200,24 @@ test('estimate: na východě levné vlaky i dál než 450 km, na západě draž�
   const got = P('Göteborg', 'SE', 57.7, 11.97);
   const osl = P('Oslo', 'NO', 59.91, 10.75);
   assert.equal(G.landKm(got, osl), G.estimate(got, osl).km, 'uvnitř Skandinávie vzdušnou čarou');
+  // z Polska a Pobaltí přes Německo, ne přes Baltské moře (Gdaňsk–Kodaň 415 km vzdušnou čarou, po souši ~1 000 km)
+  const gdk = P('Gdaňsk', 'PL', 54.352, 18.6466), cph = P('Kodaň', 'DK', 55.676, 12.568);
+  const gc = G.estimate(gdk, cph);
+  assert.ok(gc.ok && gc.km < 450 && G.landKm(gdk, cph) > 700 && G.landKm(cph, gdk) === G.landKm(gdk, cph), `Gdaňsk–Kodaň ${G.landKm(gdk, cph)} km`);
+  assert.ok(gc.minutes > spec(G.distanceModel(gc.km)).minutes + 120, `Gdaňsk–Kodaň ${gc.minutes} min`);
+  const rix = P('Riga', 'LV', 56.95, 24.11), sto = P('Stockholm', 'SE', 59.33, 18.07);
+  assert.ok(G.landKm(rix, sto) > 1500, `Riga–Stockholm ${G.landKm(rix, sto)} km (přes Øresund rovnou z Rigy ~1 250)`);
+  assert.match(G.estimate(rix, sto).why, /po souši přes Øresundský most/);
+  assert.match(G.estimate(rix, cph).why, /po souši přes Německo/, 'do Dánska se přes Øresund nejede');
+  // z Litvy přes Kaunas a Varšavu (Suwalská brána) – přímka do Berlína i do Varšavy vede přes moře nebo Kaliningrad
+  const plq = P('Palanga', 'LT', 55.92, 21.07), kun = P('Kaunas', 'LT', 54.9, 23.9), mmx = P('Malmö', 'SE', 55.6, 13.0);
+  for (const [a, b] of [[plq, cph], [plq, mmx], [kun, cph], [kun, mmx]]) assert.equal(G.estimate(a, b).ok, false, `${a.label}–${b.label} ${G.landKm(a, b)} km po souši`);
+  assert.ok(G.landKm(plq, cph) > 1350, `Palanga–Kodaň ${G.landKm(plq, cph)} km (rovnou do Varšavy přes Kaliningrad ~1 280)`);
+  // z Česka, Německa a západu beze změny
+  const prk = G.estimate(PRAHA, cph);
+  assert.equal(G.landKm(PRAHA, cph), prk.km, 'Praha–Kodaň vzdušnou čarou');
+  assert.equal(prk.minutes, spec(G.distanceModel(prk.km)).minutes, 'Praha–Kodaň čas beze změny');
+  assert.ok(G.landKm(P('Berlín', 'DE', 52.52, 13.4), P('Malmö', 'SE', 55.6, 13.0)) < 360, 'Berlín–Malmö rovnou na most');
   // Finsko: z Pobaltí přes Finský záliv jen trajekt, po souši přes Tornio na severu Švédska
   const hel = P('Helsinky', 'FI', 60.17, 24.94);
   const tll = G.estimate(P('Tallinn', 'EE', 59.44, 24.75), hel);
@@ -582,10 +600,24 @@ test('groundQuery: místa z ID aplikace i z polohy, kontrola data a počtu cestu
   assert.equal(G.groundQuery(new URLSearchParams('from=VIE&to=BUD')).to.label, 'Budapešť');
   const bad = [
     'to=ap:VIE', 'from=ap:PRG', 'from=cc:CZ&to=ap:VIE', 'from=rg:kanary&to=ap:VIE', 'from=ap:XXX&to=ap:VIE', 'from=ap:PRG&toLat=99&toLon=10',
-    'from=ap:PRG&toLat=abc&toLon=10', `from=ap:PRG&to=ap:VIE&date=${ymdPlus(-5)}`, `from=ap:PRG&to=ap:VIE&date=${ymdPlus(400)}`, 'from=ap:PRG&to=ap:VIE&date=2026-13-40',
+    'from=ap:PRG&toLat=abc&toLon=10', `from=ap:PRG&to=ap:VIE&date=${ymdPlus(-5)}`, 'from=ap:PRG&to=ap:VIE&date=2026-13-40', 'from=ap:PRG&to=ap:VIE&date=2027-02-31',
     'from=ap:PRG&to=ap:VIE&adults=0', 'from=ap:PRG&to=ap:VIE&adults=10', 'from=ap:PRG&to=ap:VIE&adults=2x',
   ];
   for (const qs of bad) assert.throws(() => G.groundQuery(new URLSearchParams(qs)), G.GroundError, qs);
+  assert.throws(() => G.groundQuery(new URLSearchParams('from=ap:PRG&to=ap:VIE&date=2027-02-31')), /Neplatné datum – takový den/);
+  assert.throws(() => G.groundQuery(new URLSearchParams(`from=ap:PRG&to=ap:VIE&date=${ymdPlus(-5)}`)), /v minulosti/);
+  assert.equal(G.groundQuery(new URLSearchParams(`from=ap:PRG&to=ap:VIE&date=${ymdPlus(360)}`)).far, false);
+});
+
+test('groundInfo: spoje zpět za rokem (let zpět jde hledat až +359 + 45 nocí) = odhad a odkazy, ne chyba; RegioJet se neptá', async () => {
+  stub = stubFetch(() => ({ body: RJ_PRAHA_VIDEN }));
+  const q = G.groundQuery(new URLSearchParams(`from=ap:PRG&to=ap:VIE&date=${ymdPlus(400)}`));
+  assert.equal(q.far, true);
+  const r = await G.groundInfo(q, { allowLive: () => assert.fail('limit se nemá čerpat') });
+  assert.ok(r.est && r.links.length);
+  assert.deepEqual([r.live.ok, r.live.off, r.live.far], [false, true, true]);
+  assert.match(r.live.error, /nejvýš rok dopředu/);
+  assert.equal(stub.calls.length, 0);
 });
 
 test('groundInfo: limit dotazů z jedné IP se ptá jen před skutečným dotazem na RegioJet (ne z mezipaměti, ne vypnuto)', async () => {

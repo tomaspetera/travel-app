@@ -1159,7 +1159,7 @@ v [dopravě na letiště](#doprava-na-letiště) i přejezdy mezi místy trasy. 
 vybereš konkrétní spoj RegioJetu, platí jeho skutečná cena.
 
 **Kde to dává smysl:** obě místa na pevnině Evropy (ne Velká Británie, Irsko, Island, Malta, Kypr ani ostrovy jako
-Mallorca, Kanáry, Korsika, Sardinie, Sicílie, Kréta) a nejvýš ~1 100 km vzdušnou čarou (do Švédska a Norska po souši přes Øresundský most, do Finska přes Tornio na severu Švédska – Stockholm, Oslo ani Helsinky už ne). **Zvýrazní se**, když platí
+Mallorca, Kanáry, Korsika, Sardinie, Sicílie, Kréta) a nejvýš ~1 100 km vzdušnou čarou (do Švédska a Norska po souši přes Øresundský most, z Polska a Pobaltí do Dánska, Švédska a Norska přes Berlín (z Pobaltí přes Kaunas a Varšavu) – ne přes Baltské moře ani Kaliningrad, do Finska přes Tornio na severu Švédska – Stockholm, Oslo ani Helsinky už ne). **Zvýrazní se**, když platí
 jednoduché pravidlo: cesta po zemi (+45 min na nádraží a z něj) je nejvýš o 1,5 h delší než letadlo od dveří ke dveřím
 (cesta na letiště + 2 h před odletem + nejrychlejší nalezený let – u zpáteční cesty pomalejší z obou směrů – + 45 min po přistání + cesta do města), **nebo** trvá do 6,5 h, **nebo** je
 za běžnou cenu aspoň o polovinu levnější než nejlevnější let a do 10 h. Důvod se u srovnání vždy napíše česky a jmenuje let, se kterým

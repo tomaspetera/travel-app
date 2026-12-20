@@ -42,7 +42,7 @@
     if (b.from !== o.to && !(openJaw && ot.destKey && ot.destKey === bt.destKey)) return null;
     if (b.to !== o.from && (!openJaw || park)) return null;
     if (b.date < o.date || !returnFits(o, b)) return null;
-    const pk = park ? park(o.from, diffDays(o.date, b.date)) || 0 : 0;
+    const pk = park ? park(o.from, parkNights(o, b)) || 0 : 0;
     const flightCzk = o.czk + b.czk, groundCzk = o.groundCzk + b.groundCzk + pk, bagCzk = o.bagCzk + b.bagCzk, arrCzk = legArr(o) + legArr(b);
     const perPersonCzk = flightCzk + bagCzk, tripCzk = perPersonCzk + groundCzk + arrCzk; // jako server: cena = letenky + zavazadla
     return {
@@ -960,6 +960,11 @@
   const tollSum = (g, pick) => (g.tolls || []).filter(pick).reduce((s, t) => s + t.czk, 0);
   /** Dní parkování pro cestu s N nocemi (odlet ráno, návrat večer = N + 1 započatých dní). */
   const parkDays = n => Math.max(1, Math.round(Number(n) || 0) + 1);
+  /** Nocí parkování: do dne příletu zpět (noční let po půlnoci = o den déle), bez příletu do odletu zpět – jako server (access.js parkNights). */
+  function parkNights(o, b) {
+    const arr = /^\d{4}-\d{2}-\d{2}/.test(b.arr || '') ? String(b.arr).slice(0, 10) : null;
+    return diffDays(o.date, arr && arr > b.date ? arr : b.date);
+  }
   /** Parkování za auto na `days` dní: základ + sazba za den (online předem) – jako server (access.js parkStay). */
   const parkStay = (g, days) => (g.parkBlockDays > 0 ? Math.ceil(days / g.parkBlockDays) * (Number(g.parkBaseCzk) || 0)
     : (Number(g.parkBaseCzk) || 0) + g.parkDayCzk * days);
@@ -983,7 +988,8 @@
   /**
    * Cesta z domova na letiště odletu (g = ground ze serveru) pro štítek a popisek: veřejnou dopravou „~X Kč/os. tam“,
    * autem tam i zpět „~X Kč/os. vč. parkování na N dní“ (nights = délka cesty; Pardubice „…, parkování zdarma“), autem jen
-   * tam odvoz. → { text, title } | null (doprava vypnutá nebo neznámá). Texty jsou čisté – do HTML jen přes esc().
+   * tam odvoz. → { text, title, own? } | null (doprava vypnutá nebo neznámá). Texty jsou čisté – do HTML jen přes esc();
+   * own = vlastní cena uživatele (tlačítko letiště ji ukáže ikonou domova Letsi před textem – emoji v tlačítku ne).
    */
   function accessLabel(g, { nights = null } = {}) {
     if (!g || g.off || !(g.czk >= 0)) return null;
@@ -1019,7 +1025,7 @@
       };
     }
     // 🏠 vlastní cena uživatele místo odhadu (čas zůstává odhad)
-    if (g.own) return { text: `🏠 ${kc(g.czk)}/os. tam`, title: `Veřejnou dopravou: vlastní cena ${kc(g.czk)} na osobu jedním směrem (zpět totéž)${g.estCzk >= 0 ? ` místo odhadu ~${kc(g.estCzk)}` : ''}, cesta ~${hm(g.minutes)} (odhad). Změníš ji v Letech → Cestující, zavazadla a další → ✏️ Jezdíš levněji? Uprav cenu.` };
+    if (g.own) return { own: true, text: `${kc(g.czk)}/os. tam`, title: `Veřejnou dopravou: vlastní cena ${kc(g.czk)} na osobu jedním směrem (zpět totéž)${g.estCzk >= 0 ? ` místo odhadu ~${kc(g.estCzk)}` : ''}, cesta ~${hm(g.minutes)} (odhad). Změníš ji v Letech → Cestující, zavazadla a další → ✏️ Jezdíš levněji? Uprav cenu.` };
     const items = (g.breakdown || []).map(x => `${x.label} ~${kc(x.czk)}`);
     const sum = items.length > 1 ? `${items.join(' + ')} = ~${kc(g.czk)}` : items.length ? items[0] : `~${kc(g.czk)}`;
     return { text: `~${kc(g.czk)}/os. tam`, title: `Veřejnou dopravou: ${sum} na osobu jedním směrem (zpět totéž), ~${hm(g.minutes)}. Odhad podle vzdálenosti a ceníků dopravců (vlak / bus za běžnou cenu), ne jízdní řád.` };
@@ -1531,7 +1537,8 @@
   const holOf = y => holCache.get(y) || holCache.set(y, czHolidays(y)).get(y);
   const dowOf = d => new Date(d + 'T12:00:00Z').getUTCDay();
   const isFree = d => { const w = dowOf(d); return w === 0 || w === 6 || holOf(+d.slice(0, 4)).has(d); };
-  const isYmd = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+  // převod tam a zpět: samotný tvar propustí i 2026-02-31
+  const isYmd = d => { if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const x = new Date(d + 'T00:00:00Z'); return !isNaN(x) && x.toISOString().slice(0, 10) === d; };
   /**
    * Dny dovolené na cestu out → back (lety { date, hasTime, dep, arr }): pracovní dny (po–pá mimo svátky) od dne
    * odletu do dne návratu včetně. Odlet v pracovní den od after (16:00) je po práci, bez času odletu se den počítá celý.
@@ -1804,7 +1811,8 @@
   const fastKey = (t, perHour = 250, accessMin = 0) => (t.tripCzk ?? t.perPersonCzk) + ((tripMinutes(t.out, t.distanceKm) + (t.back ? tripMinutes(t.back, t.distanceKm) : 0) + (Number(accessMin) || 0)) / 60) * perHour;
 
   /* ---------- mřížka termínů: den odletu × počet nocí (kalendář u flexibilního termínu) ---------- */
-  const nightsTxt = n => `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`;
+  // zpět týž den (sloupec 0 nocí) jako ve výběru data, ne „0 nocí“
+  const nightsTxt = n => (n === 0 ? 'týž den' : `${n} ${n === 1 ? 'noc' : n >= 2 && n <= 4 ? 'noci' : 'nocí'}`);
   /**
    * Mřížka ze serveru (calendar.grid { nights: [od, do], cells: [[den odletu, noci, Kč/os.], …] }) pro tabulku; s trips
    * (filtry času a přestupů) z načtených nabídek, které jimi prošly – jen dny a noci mřížky serveru, gone = server cenu
@@ -2437,7 +2445,7 @@
     HOME_CITIES, myPlace, homeOf,
     onlyOriginSet, recentWhen,
     ARRIVAL_WARN, arrivalFare, arrivalWarn, arrivalVia, arrivalLine, arrivalSource, arrivalChips, arrivalLegChips,
-    groundForm, parkDays, parkStay, parkCzk, carTrip, accessLabel, originCompare, originDiffTxt, originFoot,
+    groundForm, parkDays, parkNights, parkStay, parkCzk, carTrip, accessLabel, originCompare, originDiffTxt, originFoot,
     CAR_FUELS, carOpts, carEnergy, carPayload, fuelCzk, fuelItem, fuelFormula, fuelLine, energyTxt, kmTxt, priceTxt, OWN_MAX, OWN_MAX_CZK, ownClean, ownQs, groundChanged, ownPrint, ownPrintFor,
     legSig, returnFits, composeTrip, distinctLegs, sortLegs, pricedTimes, freeDeps, nearStrip, nearHeadline, kiwiOutage, lowcostOutage, allDown, nightsRange, nightsAround, activeFilters, isThin, nearHubs, smartActions, dm, addDays, diffDays,
     DAYPARTS, freshTime, dayPart, legMinutes, maxLayover, timeActive, timeFails, timeOk, fillLegs, fastPair, directHint, directNear, timeHidden, timeStats, timeChips, hm, multiPlan, multiWhy,

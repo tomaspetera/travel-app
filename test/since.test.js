@@ -152,6 +152,12 @@ test('digest: propadlé odložené nabídky – hledat nové termíny do stejný
   assert.equal(plain(S.digest(base({ gone: gone.slice(0, 1) })))[0].t, 'odložená nabídka na 20.\u00a010. už propadla – hledat nový termín');
 });
 
+test('neexistující den (31. 11.) není 1. 12.: cesta ani propadlá nabídka s ním řádek nedají', () => {
+  assert.equal(S.tripNews([trip({ start: '2026-11-31', legs: [] })], '2026-11-26', null), null, 'jako Plus: cesta bez termínu');
+  assert.equal(S.tripNews([trip({ start: '2026-11-30', legs: [] })], '2026-11-26', null).d, 4, 'platný den ano');
+  assert.deepEqual(plain(S.digest(base({ gone: [{ k: 'a', d1: '2026-11-31', label: 'Řím' }] }))), []);
+});
+
 test('digest: nejvýš 3 řádky v pořadí důležitosti, ✕ skryje jen ten stav řádku, bez změn nic', () => {
   const all = base({
     watch: [watch('Lisabon', 2300, { target: 2400 }), watch('Řím', 2160)], trips: [trip()],

@@ -236,8 +236,13 @@ const shareGetsOver = (id) => !shareStore.has('s:' + id) && shareGetsAll.hit('al
 // a offline by se otevřelo jen „Otevírám…“ s nekonečným přesměrováním
 // CSP bez skriptů (shortlinks.js PREVIEW_CSP): text ze sdíleného odkazu na stránce nic nespustí
 const PREVIEW_BUILD = { 'X-Atlas-Build': 'preview', 'Content-Security-Policy': PREVIEW_CSP };
-// fotka cíle do náhledu odkazu: z mezipaměti fotek, nová nejvýš 3 s (odkaz bez fotky má obecný náhled ATLASu)
-const previewPhoto = async (place) => ogPhoto(String(((await Promise.race([cityPhotos([place]), new Promise((r) => setTimeout(() => r(null), 3000))])) || {}).photos?.[place] || ''));
+// fotka cíle do náhledu odkazu: z mezipaměti fotek, nová nejvýš 3 s (odkaz bez fotky má obecný náhled ATLASu) →
+// { img, lic } | null; náhled autora ani licenci neukáže – z Commons jen CC0 a volné dílo (ogPhoto podle licence)
+export const previewPhoto = async (place, photos = cityPhotos) => {
+  const r = (await Promise.race([photos([place]), new Promise((ok) => setTimeout(() => ok(null), 3000).unref())])) || {};
+  const lic = String(r.lic?.[place] || ''), img = ogPhoto(String(r.photos?.[place] || ''), lic);
+  return img ? { img, lic } : null;
+};
 // Souhrnné denní počty (server/lib/counts.js): Upstash, jinak paměť procesu. Počítadlo dostane jen název události –
 // adresa slouží jen limitu (countHits), nikam se neukládá.
 const counter = makeCounter(config.upstashUrl && config.upstashToken ? upstashCounts(config.upstashUrl, config.upstashToken) : memoryCounts());
@@ -331,7 +336,9 @@ export function searchKeys(raw) {
 function keepResult(body, recentKey, result) {
   if (recentKey && completeResult(result)) {
     const line = ndjsonLine({ type: 'result', result });
-    _recentSearches.set(recentKey, line, line.length * 2, Date.now(), { stale: body.radar === true });
+    // do stropu i klíč: je to celé tělo dotazu (až 64 KB i s poli navíc) a jinak by tisíce malých výsledků s velkým
+    // klíčem držely v paměti mnohem víc než config.searchResultMb
+    _recentSearches.set(recentKey, line, (recentKey.length + line.length) * 2, Date.now(), { stale: body.radar === true });
   }
   return result;
 }
@@ -1343,7 +1350,10 @@ async function route(req, res) {
     const data = p.slice(3), m = inviteMeta(data);
     if (m) {
       const bot = PREVIEW_BOT.test(req.headers['user-agent'] || '');
-      if (bot && (photosCached([m.place]) || !rateLimited(req, 60, shareGets))) m.img = await previewPhoto(m.place).catch(() => null);
+      if (bot && (photosCached([m.place]) || !rateLimited(req, 60, shareGets))) {
+        const ph = await previewPhoto(m.place).catch(() => null);
+        if (ph) { m.img = ph.img; m.il = ph.lic; }
+      }
       return sendGenerated(req, res, 200, invitePage(data, m, config.publicUrl, `${config.publicUrl}/${BRAND.image.path}`, { bot }), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, max-age=3600', Vary: 'User-Agent', ...PREVIEW_BUILD });
     }
   }

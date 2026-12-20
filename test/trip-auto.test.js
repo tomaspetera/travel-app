@@ -36,8 +36,8 @@ const MID = leg('FCO', 'BCN', '2026-11-13', '07:35', '09:20', 'Europe/Rome', 'Eu
 const BACK = leg('FCO', 'PRG', '2026-11-14', '18:10', '20:05', 'Europe/Rome', 'Europe/Prague');
 const BACK_BCN = leg('BCN', 'PRG', '2026-11-16', '18:10', '20:35', 'Europe/Madrid', 'Europe/Prague');
 // Řím na 4 noci (jedno místo), nebo Řím → Barcelona letadlem (trasa podle letů = postavená trasa přes víc míst)
-function begin(ctx, { multi = false, children = 0 } = {}) {
-  const t = { id: 'x', out: OUT, ...(multi ? { mid: [MID], back: BACK_BCN } : { back: BACK }), flightCzk: 3000, groundCzk: 200, bagCzk: 0, arrCzk: 0, perPersonCzk: 3200, totalCzk: 6400, provider: 'demo-air', combined: false, bookUrl: null, deal: { level: 'normal' } };
+function begin(ctx, { multi = false, children = 0, oneWay = false } = {}) {
+  const t = { id: 'x', out: OUT, ...(multi ? { mid: [MID], back: BACK_BCN } : { back: oneWay ? null : BACK }), flightCzk: 3000, groundCzk: 200, bagCzk: 0, arrCzk: 0, perPersonCzk: 3200, totalCzk: 6400, provider: 'demo-air', combined: false, bookUrl: null, deal: { level: 'normal' } };
   ctx.window.Trip.start({ t, g: { dest: ROM }, result: { origins: [], query: { adults: 2, bags: 'none', ...(children ? { children } : {}) }, home: null, arrivals: {} }, ...(multi ? { stops: [ROM, BCN] } : {}) });
   ctx.S.trip.verifiedAt = 1; // bez živého ověření ceny letu
   return ctx.S.trip;
@@ -240,6 +240,38 @@ test('⚡ Poskládej: ubytování selže nebo nic s cenou nenajde → stop v kro
     assert.match(f, /id="tfAuto">Poskládej/);
     assert.doesNotMatch(f, /autoNote/);
   }
+});
+
+test('⚡ Poskládej: cesta jen tam – změna nocí během hledání ubytování → hledá znovu pro nové noci (cena za ně, ne věčný spinner)', async () => {
+  const c = load();
+  const t = begin(c, { oneWay: true });
+  fakeFetch(c);
+  const base = c.fetch, held = [];
+  // api/stays odpovídá, až to test pustí; cena za celý pobyt podle nocí v dotazu (2 000 Kč/noc)
+  c.fetch = (url, o) => {
+    const [path, qs] = String(url).split('?');
+    if (path !== 'api/stays') return base(url, o);
+    const p = new URLSearchParams(qs), n = (Date.parse(p.get('checkout')) - Date.parse(p.get('checkin'))) / 864e5;
+    return new Promise((res) => held.push({ n, go: () => res({ ok: true, json: async () => ({ items: [hotel('h1', 90, 2000 * n)], providers: [{ name: 'Booking', ok: true }], links: [], query: { nights: n } }) }) }));
+  };
+  render(c, 'flight');
+  const run = c.__els['#tfAuto'].onclick();
+  for (let i = 0; i < 4; i++) await tick();
+  assert.equal(t.step, 'stay');
+  assert.deepEqual(held.map((h) => h.n), [3]);
+  c.__els['#owNights'].value = '5';
+  c.__els['#owNights'].onchange();
+  for (let i = 0; i < 4; i++) await tick();
+  assert.deepEqual(held.map((h) => h.n), [3, 5]);
+  held[0].go();
+  for (let i = 0; i < 6; i++) await tick();
+  held[1].go();
+  await run;
+  for (let i = 0; i < 4; i++) await tick();
+  assert.equal(t.step, 'summary');
+  assert.equal(t.stay.totalCzk, 10000, 'cena za 5 nocí, ne za původní 3');
+  assert.deepEqual(plain(t.car), { mode: 'skip', totalCzk: 0 });
+  assert.doesNotMatch(c.__els['#tripStep'].innerHTML, /spin dark/, 'žádný spinner „Skládám celou cestu…“ bez běžícího hledání');
 });
 
 test('⚡ Poskládej: trasa přes víc míst zůstane – ubytování přes „Vyber za mě“ v každém místě, program pro každé místo', async () => {

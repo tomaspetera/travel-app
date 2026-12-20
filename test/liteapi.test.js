@@ -76,6 +76,20 @@ test('LiteAPI: cena nikdy pod SSP – součet nejlevnějších sazeb po pokojíc
   assert.equal(r.amount, 150);
 });
 
+test('LiteAPI: částka v měně bez kurzu se nikdy neporovnává ani nesčítá jako Kč', () => {
+  const rate = (occ, amount, currency, ssp) => ({ occupancyNumber: occ, retailRate: { total: [{ amount, currency }], ...(ssp && { suggestedSellingPrice: [ssp] }) } });
+  // SSP v měně bez kurzu: nejde ověřit, že cena není pod SSP → bez ceny (dřív 500 „Kč“ < 2460 Kč → cena pod SSP)
+  assert.equal(cheapestRate({ roomTypes: [{ offerRetailRate: { amount: 100, currency: 'EUR' }, suggestedSellingPrice: { amount: 500, currency: 'XYZ' } }] }), null);
+  // nabídka bez kurzu nevytlačí převoditelnou (dřív 100 XYZ jako 100 Kč „levnější“ než 300 € → hotel bez ceny zmizel)
+  let r = cheapestRate({ roomTypes: [{ offerRetailRate: { amount: 100, currency: 'XYZ' } }, { offerRetailRate: { amount: 300, currency: 'EUR' } }] });
+  assert.deepEqual([r.amount, r.currency], [300, 'EUR']);
+  // sazba pokoje bez kurzu nevyhraje nad sazbou v eurech
+  r = cheapestRate({ roomTypes: [{ rates: [rate(1, 100, 'XYZ'), rate(1, 120, 'EUR'), rate(2, 90, 'EUR')] }] });
+  assert.deepEqual([r.amount, r.currency], [210, 'EUR']);
+  // součet pokojů v různých měnách, z nichž jedna bez kurzu → bez ceny (dřív 90 XYZ přičteno jako 90 Kč)
+  assert.equal(cheapestRate({ roomTypes: [{ rates: [rate(1, 100, 'EUR', { amount: 120, currency: 'USD' }), rate(2, 90, 'XYZ')] }] }), null);
+});
+
 test('LiteAPI: hotely v cílovém městě s cenou za noc, hodnocením a odkazem', async () => {
   const prev = { key: config.liteapiKey, wl: config.liteapiWhitelabel };
   config.liteapiKey = 'sand_test';
