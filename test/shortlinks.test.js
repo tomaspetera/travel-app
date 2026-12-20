@@ -210,6 +210,27 @@ test('API: čtení mimo mezipaměť má i celkový hodinový rozpočet ze všech
   }
 });
 
+test('API: nové odkazy mají celkový strop ze všech adres (IPv6 /64 za /64) – nad ním 503, aplikace pošle dlouhý odkaz', async () => {
+  const { addsPerHour, addsPerDay } = _shareBudget;
+  // každý pokus z jiné sítě /64 – limit adresy (30 za hodinu) nepomůže
+  const post = (n) => fetch(`${base}/api/share`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': `2001:db8:${n}::1` }, body: JSON.stringify({ k: 'plan', j: JSON.stringify({ name: 'Řím', dest: 'Řím' }) }) });
+  try {
+    assert.equal((await post(1)).status, 200);
+    assert.equal((await post(2)).status, 200);
+    // dřívější testy (i dva výš) už odkazy uložily: strop 1 je vyčerpaný, další síť dostane 503 – za hodinu i za den
+    for (const k of ['addsPerHour', 'addsPerDay']) {
+      _shareBudget[k] = 1;
+      const over = await post(3);
+      assert.equal(over.status, 503, k);
+      assert.match((await over.json()).error, /přetížené/);
+      _shareBudget[k] = k === 'addsPerHour' ? addsPerHour : addsPerDay;
+      assert.equal((await post(4)).status, 200, `${k} zpět → projde`);
+    }
+  } finally {
+    Object.assign(_shareBudget, { addsPerHour, addsPerDay });
+  }
+});
+
 test('robot náhledu (Facebook, WhatsApp) dostane stránku bez přesměrování, prohlížeč s přesměrováním', async () => {
   const r = await fetch(`${base}/api/share`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: 'trip', j: JSON.stringify(TRIP) }) });
   const { id } = await r.json();
