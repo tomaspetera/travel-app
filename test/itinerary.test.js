@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { planItinerary, visitMinutes, keepOf, dayCapacities, dayTimeline } from '../server/lib/itinerary.js';
 import { haversineKm } from '../server/lib/geo.js';
 import { LIS_PLACES, PRA_PLACES } from './fixtures/wikidata.js';
+import * as F from './fixtures/program-cities.js';
 
 const LIS = { lat: 38.7223, lon: -9.1393 };
 const PRA = { lat: 50.0875, lon: 14.4214 };
@@ -248,6 +249,28 @@ test('dayCapacities: poslední den nejpozději do endBy (odjezd z ubytování na
   assert.equal(last({ endBy: '13:00' }).to, 11 * 60, 'pozdější endBy den neprodlouží');
   assert.equal(dayCapacities({ start: '2026-12-02', end: '2026-12-03', endBy: '10:00' }).at(-1).to, 10 * 60, 'i bez času odletu');
   assert.equal(dayCapacities({ start: '2026-12-02', end: '2026-12-03', endBy: '10:00' })[0].to, 20 * 60, 'jen poslední den');
+});
+
+test('program nekončí po odjezdu na letiště: i nejznámější místo jako jediné v krátkém dni jinam, nebo s upozorněním', () => {
+  const min = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const cases = [
+    [F.ROM, F.ROM_C, { start: '2027-05-03', end: '2027-05-04', arrivalTime: '15:00', departureTime: '13:00' }],
+    [F.ROM, F.ROM_C, { start: '2026-12-20', end: '2026-12-21', arrivalTime: '09:00', departureTime: '13:30', endBy: '10:00', kids: true }],
+    // večer po příletu: Lokrum (loď, 150 min) v 18:40 končil ve 21:10
+    [F.DBV, F.DBV_C, { start: '2026-07-09', end: '2026-07-10', arrivalTime: '16:40', departureTime: '22:00' }],
+  ];
+  for (const [rows, center, o] of cases) {
+    const plan = planItinerary(F.places(rows), { center, ...o });
+    const caps = dayCapacities(o);
+    plan.days.forEach((d, i) => {
+      if (d.kind === 'city' && d.items.length) assert.ok(min(d.end) <= caps[i].to + 15, `${d.date}: konec ${d.end}, okno do ${caps[i].to / 60} h`);
+    });
+  }
+  // Řím: Koloseum v 9:26 do 10:56, i když v 10:00 má být člověk na cestě – teď jiný den, nebo upozornění
+  const o = cases[0][2];
+  const plan = planItinerary(F.places(F.ROM), { center: F.ROM_C, ...o });
+  const day = plan.days.find((d) => d.items.some((p) => p.name === 'Koloseum'));
+  assert.ok(day ? day.date !== o.end : plan.warnings.includes('Koloseum: v den odletu na něj není čas – v programu není.'), JSON.stringify(plan.warnings));
 });
 
 test('dayCapacities: první den od 9:00 jen s příletem do 7:30 (Objevuj posílá 07:30 – bez příletu), jinak 1,5 h po příletu', () => {
