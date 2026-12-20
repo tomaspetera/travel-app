@@ -517,3 +517,34 @@ test('ikony v ⋯ Další: plus u Přidat Letsi na plochu, 📲 Přenést do jin
   assert.doesNotMatch(pwa.replace(/\/\*[\s\S]*?\*\//g, ''), /📲/);
   assert.match(tr, /id="moreXfer"><span class="ico i-sdilet" aria-hidden="true"><\/span> Přenést do jiného zařízení/);
 });
+
+test('přepínače s třídou on/off mají stav pro čtečku: letiště odletu, filtry výsledků, víkendy v radaru, místa trasy', () => {
+  const tpl = (re, what) => { const m = flightsJs.match(re); assert.ok(m, what); return m[0]; };
+  assert.match(tpl(/class="opill [^\n]*/, 'opill'), /aria-pressed="\$\{!a\.off\}"/);
+  // obsluha letiště odletu stav přepisuje (náhled se nepřekresluje)
+  assert.match(flightsJs, /\[data-op\][^\n]*setAttribute\('aria-pressed', String\(!a\.off\)\)/);
+  assert.match(tpl(/class="fchip [^"]*" data-fo=[^>]*/, 'data-fo'), /aria-pressed="\$\{!view\.excludeOrigins\.has\(o\.iata\)\}"/);
+  assert.match(tpl(/class="fchip [^"]*" data-fc=[^>]*/, 'data-fc'), /aria-pressed="\$\{!view\.excludeCarriers\.has\(p\)\}"/);
+  assert.match(tpl(/class="fchip [^"]*" id="fDeals"[^>]*/, 'fDeals'), /aria-pressed="\$\{view\.onlyDeals\}"/);
+  assert.match(tpl(/class="fchip \$\{x\.start === q\.lw\.start[^>]*/, 'radar lw'), /aria-pressed="\$\{x\.start === q\.lw\.start\}"/);
+  assert.match(tripJs.match(/class="bt \$\{j === i[^>]*/)[0], /aria-current/);
+});
+
+test('den v kalendáři cen a náhradní seznam zemí v Mapě jdou i z klávesnice (kbClick, stav v aria-pressed)', () => {
+  const cell = flightsJs.match(/cells \+= `<div class="cd \$\{clickable[^\n]*/)[0];
+  assert.match(cell, /aria-pressed/);
+  assert.match(cell, /aria-label=/);
+  assert.match(flightsJs, /\$\$\('\[data-day\]', host\)\.forEach\(c => \{ kbClick\(c\);/);
+  assert.match(flightsJs.match(/const FOCUS_KEYS = \[[^\]]*\]/)[0], /'day'/);
+  assert.match(appJs, /class="pill [^"]*" data-fbiso="\$\{c\.iso2\}" aria-pressed="\$\{visited\.has\(c\.iso2\)\}"/);
+  assert.match(appJs, /\[data-fbiso\][^\n]*kbClick\(p\)[^\n]*setAttribute\('aria-pressed'/);
+});
+
+test('Cestující: stepper na mezi bez disabled (fokus z tlačítka nezmizí), klik na mezi nic nemění', () => {
+  const sheet = flightsJs.match(/function paxSheet\(\) \{[\s\S]*?\n  \}\n/)[0];
+  assert.doesNotMatch(sheet, /\.disabled\s*=/);
+  assert.match(sheet, /setAttribute\('aria-disabled'/);
+  assert.match(sheet, /b\.onclick = \(\) => \{\s*if \(b\.getAttribute\('aria-disabled'\) === 'true'\) return;/);
+  assert.match(flightsCss, /\.pax-step button:is\(:disabled,\[aria-disabled="true"\]\)\{opacity:\.35;cursor:default\}/);
+  assert.match(flightsCss, /\.pax-step button:not\(:disabled,\[aria-disabled="true"\]\):active/);
+});
