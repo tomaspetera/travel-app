@@ -198,3 +198,21 @@ test('krok Auto: délka pronájmu po 24 h – vrácení kousek po celých dnech 
   assert.equal(days('2026-11-10T09:00', '2026-11-10T18:00'), '1 den pronájmu', 'jeden den nejde zkrátit');
   assert.equal(days('2026-11-10T09:00', '2026-11-12T15:00'), '3 dny pronájmu', 'přes 3 h po celém dni bez rady');
 });
+
+test('krok Auto: přepnutí vyzvednutí na město přepíše odkaz uloženého auta na srovnávač u letiště města', async () => {
+  const c = load();
+  // server: ve městě hledají srovnávače na nejbližším letišti (Florencie → FLR), query.pickup zůstane FCO
+  c.fetch = async (u) => {
+    const q = new URLSearchParams(u.split('?')[1]);
+    const city = q.get('puCity') ? { name: q.get('puCity'), iata: 'FLR', km: 5, cc: 'IT' } : null;
+    return { ok: true, json: async () => ({ query: { pickup: q.get('pickup'), dropoff: q.get('dropoff'), from: q.get('from'), to: q.get('to'), pickupName: q.get('pickup'), pickupCc: 'IT', dropoffCc: 'IT', pickupCity: city, dropoffCity: null }, items: [], links: [{ id: 'kayak', name: 'Kayak', note: '', url: `https://www.cz.kayak.com/cars/${city ? city.iata : q.get('pickup')}/${q.get('dropoff')}` }] }) };
+  };
+  for (const [k, v] of Object.entries({ '#carPu': 'FCO', '#carDo': 'VCE', '#carFrom': '2026-11-13T09:00', '#carTo': '2026-11-16T13:00', '#carAge': '30' })) c.$(k).value = v;
+  const t = italy(undefined, { car: car('2026-11-13T09:00', '2026-11-16T13:00', { pickup: 'FCO', dropoff: 'VCE', url: 'https://www.cz.kayak.com/cars/FCO/VCE' }) });
+  render(c, t);
+  await tick();
+  c.__els['#carPuW'].onclick();
+  assert.equal(t.car.puCity.name, 'Florencie');
+  await tick();
+  assert.equal(t.car.url, 'https://www.cz.kayak.com/cars/FLR/VCE');
+});

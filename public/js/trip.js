@@ -41,8 +41,9 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
   // pořadí dotazů api/cars: po rychlé změně polí (i po novém vykreslení kroku Auto) smí srovnávače vykreslit jen
   // odpověď na poslední – starší by ukázala odkazy s jinými časy
   let carSeq = 0;
-  // odkaz na srovnávač jen z nabídek pro tatáž letiště a časy (nabídky se načítají asynchronně – mohou být ke starým)
-  const carLinkFor = q => { const j = carsData && carsData.query; return q && j && j.pickup === q.pickup && j.dropoff === (q.dropoff || q.pickup) && j.from === q.from && j.to === q.to ? carsData.links[0]?.url || null : null; };
+  // odkaz na srovnávač jen z nabídek pro tatáž letiště, města a časy (nabídky se načítají asynchronně – mohou být ke
+  // starým); u města vede odkaz na jeho nejbližší letiště, ne na letiště v poli (FCO), takže se musí shodovat i město
+  const carLinkFor = q => { const j = carsData && carsData.query; return q && j && j.pickup === q.pickup && j.dropoff === (q.dropoff || q.pickup) && j.from === q.from && j.to === q.to && (j.pickupCity?.name || '') === (q.puCity?.name || '') && (j.dropoffCity?.name || '') === (q.doCity?.name || '') ? carsData.links[0]?.url || null : null; };
   const staysCache = new Map(); // nabídky ubytování podle dotazu (místo|termín|osoby) – přepínání míst trasy
   const staysLoading = new Map(); // klíč → rozběhnutý dotaz api/stays (místo načítané dopředu a jeho záložka jedním)
   let staysRetry = null; // klíč dotazu, který se má po „Zkusit znovu“ přepočítat (retry=1 – server přeskočí neúplný výsledek)
