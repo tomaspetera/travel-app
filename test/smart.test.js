@@ -439,6 +439,10 @@ test('cena s haléři a centy: „do 49,99 €“ ~1 200 Kč (ne 99 €), „do 
   assert.deepEqual([P('Londýn 2500,- Kč').patch.maxPrice, P('Londýn 2500,- Kč').to], ['2500', ['Londýn']]);
   // bez měny za částkou zůstává „do 3. 5.“ datum
   assert.equal(P('Řím do 3. 5.').patch.maxPrice, undefined);
+  // centy pod minimem 300 Kč: strop žádný, ne „99 €“ / „50 €“ (2 500 / 1 300 Kč) z konce částky
+  assert.deepEqual([P('Londýn za 9,99 €').patch.maxPrice, P('Londýn za 9,99 €').to], [undefined, ['Londýn']]);
+  assert.equal(P('Londýn do 1.50 €').patch.maxPrice, undefined);
+  assert.equal(P('Řím do 3,500 Kč').patch.maxPrice, undefined);
 });
 
 test('„Nové Město“: „město“ za slovem názvu patří k místu; samotné („do města“, „nějaké město u moře“) místo neurčuje', () => {

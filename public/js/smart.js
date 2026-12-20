@@ -120,6 +120,8 @@
     const AMT = '(\\d{1,3}(?:[ .]\\d{3})+|\\d+)'; // částka i s mezerami po tisících („5 000“), ne „5000 2 lidi“
     // haléře / centy („49,99 €“, „1299,50 Kč“) jen hned před měnou – jinak se chytí samotné „99 €“ a „do 3. 5.“ musí zůstat datum
     const CENTS = '(?:[,.](\\d{1,2})(?=\\s*(?:eur|€|kc|korun|czk)))?';
+    // „9,99 €“ pod minimem: shodu odmítne pravidlo, které pak hledá o znak dál – samotné „99 €“ za „číslice + čárka“ už cena není
+    const midNum = at => /\d[,.]$/.test(s.slice(0, at)); // bez lookbehind (starší Safari ho nezná)
 
     // polární záře (před měsíci – „za polární září“ není září)
     rule(new RegExp(`(?:na\\s+|za\\s+)?(?:polarn\\w+\\s+zar\\w*|aurora\\w*|aurory|polarni\\s+kruh\\w*)${W}`), () => { kind = 'aurora'; });
@@ -613,7 +615,8 @@
       return n >= 300 && n <= 500000 ? n : 0;
     };
     // € → Kč kurzem ze serveru (o.eurCzk), bez něj ~25 Kč; zaokrouhleno na stovky
-    rule(new RegExp(`(?:(?:do|za|max(?:\\.|imalne)?|maximum|pod|nejvys(?:e)?|mam|mame|budget|rozpocet|rozpoctem)\\s*)?${AMT}${CENTS}\\s*(?:eur\\w*|€)${W}`), m => {
+    rule(new RegExp(`(?:(?:do|za|max(?:\\.|imalne)?|maximum|pod|nejvys(?:e)?|mam|mame|budget|rozpocet|rozpoctem)\\s*)?${AMT}${CENTS}\\s*(?:eur\\w*|€)${W}`), (m, at) => {
+      if (midNum(at)) return false;
       const n = Math.round(+`${String(m[1]).replace(/[^\d]/g, '')}.${m[2] || 0}` * (o.eurCzk || 25) / 100) * 100;
       if (!(n >= 300 && n <= 500000) || patch.maxPrice) return false;
       patch.maxPrice = String(n);
@@ -632,7 +635,7 @@
       patch.maxPrice = String(n);
     });
     // („3000,- Kč“: čárka s pomlčkou i měna – dřív zbylo „Kč“ jako místo)
-    rule(new RegExp(`${AMT}\\s*(tisic\\w*|tis\\.?)?${CENTS}(?:,-)?\\s*(?:kc|korun\\w*|czk)${W}`), m => { const n = price(m[1], m[2]); if (!n || patch.maxPrice) return false; patch.maxPrice = String(n); });
+    rule(new RegExp(`${AMT}\\s*(tisic\\w*|tis\\.?)?${CENTS}(?:,-)?\\s*(?:kc|korun\\w*|czk)${W}`), (m, at) => { const n = price(m[1], m[2]); if (!n || patch.maxPrice || midNum(at)) return false; patch.maxPrice = String(n); });
     // „do tisícovky“, „do pětistovky“ (dřív místo „tisícovky“)
     const BILLS = { petistovk: 500, tisicovk: 1000, dvoutisicovk: 2000, petitisicovk: 5000 };
     rule(new RegExp(`(?:do|za|pod|max(?:\\.|imalne)?|maximum)\\s+(${Object.keys(BILLS).join('|')})\\w*${W}`), m => { if (patch.maxPrice) return false; patch.maxPrice = String(BILLS[m[1]]); });
