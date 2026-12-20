@@ -326,6 +326,21 @@ test('shareText: čísla podle ceny, celkem pro 2 os., lety, jen tam, ⚠ po 24 
   assert.match(s, /^ {3}tam: https:\/\/wizzair\.com\/a zpět: https:\/\/wizzair\.com\/b$/m);
 });
 
+test('shareText: odhad kufru v ceně zvlášť, různé nastavení nabídek s poznámkou jako v 📌 Porovnat', () => {
+  // Neapol z hledání s kufrem k odbavení (letenka 1 690 + odhad kufru 1 300), Bari bez zavazadel (2 400)
+  const nap = row(trip({ flightCzk: 1690, bagCzk: 1300, perPersonCzk: 2990, totalCzk: 5980 }), res(trip(), { query: { ...Q, bags: 'checked' } }));
+  const bri = row(trip({ id: 'bari', out: { ...OUT, to: 'BRI' }, back: { ...BACK, from: 'BRI' }, flightCzk: 2400, perPersonCzk: 2400, totalCzk: 4800 }));
+  const txt = P.shareText([nap, bri], { now: NOW });
+  assert.match(txt, /^ {3}2\s990 Kč\/os\. \(celkem 5\s980 Kč za 2 os\.\)\n {3}vč\. kufru k odbavení \(odhad ~1\s300 Kč\/os\.\)$/m);
+  assert.equal((txt.match(/kufr/g) || []).length, 1, 'u nabídky bez zavazadel nic');
+  // kabinový kufr v ceně letenky (příplatek 0): bez odhadu
+  const cab = row(trip({ bagCzk: 0 }), res(trip(), { query: { ...Q, bags: 'cabin' } }));
+  assert.match(P.shareText([cab], { now: NOW }), /^ {3}1\s890 Kč\/os\. \(celkem 3\s780 Kč za 2 os\.\)\n {3}vč\. kabinového kufru$/m);
+  assert.match(txt.split('\n')[1], /^ℹ️ Nabídky jsou spočítané pro jiný počet lidí, zavazadla nebo dopravu na letiště/);
+  // stejné nastavení: bez poznámky
+  assert.equal(P.shareText([bri], { now: NOW }).split('\n')[1], '');
+});
+
 test('jednorázový přepočet starších odložených (flights.js init → clean): letenka + zavazadla, s dopravou tripCzk, karty radaru pryč', () => {
   const opts = { today: TODAY, now: NOW };
   // ve starší verzi byla cena na osobu i s dopravou na letiště a do města (1 800 + 60 + 30)
