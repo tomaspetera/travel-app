@@ -1307,7 +1307,14 @@
       // která se prohledají: prvních max zapnutých v pořadí serveru (zadané, pak blízká s víc cestujícími)
       const markOver = () => {
         const used = new Set(originPreview.filter(a => !a.off).sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99)).slice(0, max).map(a => a.iata));
-        $$('[data-op]', host).forEach(b => b.classList.toggle('over', !used.has(b.dataset.op) && !b.classList.contains('off')));
+        $$('[data-op]', host).forEach(b => {
+          const over = !used.has(b.dataset.op) && !b.classList.contains('off');
+          b.classList.toggle('over', over);
+          // zapnuté (aria-pressed) letiště nad limitem se neprohledá – čtečka to jinak nepozná (jen čárkovaný okraj)
+          const sr = $('.op-over', b);
+          if (over && !sr) b.insertAdjacentHTML('beforeend', '<span class="sr-only op-over">, nad limit, neprohledá se</span>');
+          else if (!over && sr) sr.remove();
+        });
       };
       host.innerHTML = originPreview.map((a, i) => {
         const l = SearchHelp.accessLabel(a.ground, { nights });
