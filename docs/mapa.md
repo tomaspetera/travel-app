@@ -44,7 +44,7 @@ Navigační mapa repozitáře: kde co je a jak to spolu souvisí, aby se kód da
 
 ### Místa, našeptávač a Objevuj
 - Našeptávač Odkud/Kam na serveru, pořadí návrhů (město × letiště podle role, vzdálenost od domova) → `server/lib/places.js`: `suggest()`, `localScored()` (skóre shody), `rank()` (výběr a pořadí), `homePoint()`
-- Našeptávač v prohlížeči → `public/js/flights.js`: `class PlaceInput`, `placesFor()`, `placeCtx()`
+- Našeptávač v prohlížeči → `public/js/flights.js`: `class PlaceInput`, `placesFor()`, `placeCtx()`; pozdní odpověď po odchodu z pole nabídku neotevře (i Přidat místo do trasy, `wireRouteSearch()` v `public/js/trip.js`) → `test/nasepatvac-pozde.test.js`
 - Načtení a geokódování `data/places.json` → `server/lib/places.js`: `loadPlaces()`, `geocode()`, `geocodePlaces()`, `englishName()`
 - Hledání místa v Objevuj (Mapy.com, oblasti, příroda) → `server/lib/places.js`: `geocodeExplore()`, `regionPlace()`, `regionSub()`, `townBeforeRegion()` (obec před oblastí), `natureMatches()` (překlep `natureTypos()`), `withNature()`, `sameOnce()`
 - ID místa → štítek; výběr → letiště → `server/lib/places.js`: `describe()`, `resolveOrigins()`, `resolveDestinations()`, `cityAirports()`

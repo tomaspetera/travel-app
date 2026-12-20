@@ -2244,25 +2244,34 @@ let calOut = false; // jedna obsluha klepnutí mimo nabídku „Do kalendáře �
       dd.hidden = false;
       $$('.pi-opt', dd).forEach(o => o.onmousedown = e => { e.preventDefault(); pick(sugs[+o.dataset.i]); });
     };
+    // zavřená nabídka (odchod z pole, Esc, smazaný text): běžící dotaz přerušit, ať ji pozdní odpověď znovu neotevře
+    // (návrhy starého textu pod prázdným polem by po klepnutí přidaly místo do trasy)
+    const hide = () => { if (ctl) ctl.abort(); dd.hidden = true; };
     q.oninput = () => {
       clearTimeout(tm);
-      if (q.value.trim().length < 2) { dd.hidden = true; return; }
+      if (q.value.trim().length < 2) { hide(); return; }
       tm = setTimeout(async () => {
         if (ctl) ctl.abort();
         ctl = new AbortController();
+        const text = q.value.trim();
+        // ukázat jen v poli a k textu, na který odpověď je (jako Objevuj, places.js)
+        const here = () => document.activeElement === q && q.value.trim() === text;
         try {
-          const r = await fetch(`api/geocode?q=${enc(q.value.trim())}&cc=${enc(T().dest.cc || '')}`, { signal: ctl.signal });
+          const r = await fetch(`api/geocode?q=${enc(text)}&cc=${enc(T().dest.cc || '')}`, { signal: ctl.signal });
           const j = await r.json();
-          sugs = (j.items || []).filter(s => Number.isFinite(+s.lat) && Number.isFinite(+s.lon)).slice(0, 8); act = 0; show();
-        } catch (e) { if (e.name !== 'AbortError') { sugs = []; show(); } }
+          const items = (j.items || []).filter(s => Number.isFinite(+s.lat) && Number.isFinite(+s.lon)).slice(0, 8);
+          // sugs měnit jen s překreslením – klepnutí a Enter je čtou, jinak by přidaly jiné místo, než je vidět
+          if (!here()) return;
+          sugs = items; act = 0; show();
+        } catch (e) { if (e.name !== 'AbortError' && here()) { sugs = []; show(); } }
       }, 220);
     };
     q.onkeydown = e => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!sugs.length) return; e.preventDefault(); act = (act + (e.key === 'ArrowDown' ? 1 : -1) + sugs.length) % sugs.length; show(); }
       else if (e.key === 'Enter') { e.preventDefault(); if (sugs[act] && !dd.hidden) pick(sugs[act]); }
-      else if (e.key === 'Escape') dd.hidden = true;
+      else if (e.key === 'Escape') hide();
     };
-    q.onblur = () => setTimeout(() => { dd.hidden = true; }, 150);
+    q.onblur = () => setTimeout(hide, 150);
   }
 
   /* ---------- ubytování ---------- */
