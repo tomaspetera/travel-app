@@ -208,6 +208,17 @@ test('stays: cíl bez letiště („Letenku už mám“ do Olomouce, přílet OS
   assert.equal(normalizeStayQuery({ ...olo, city: 'Lisabon', iata: 'LIS', lat: null, lon: null }).cityEn, 'Lisbon');
   await searchStays({ ...olo, city: 'Ostrava', checkout: ymdPlus(56) }, { english: async (...a) => { asked.push(a[0]); return null; } });
   assert.deepEqual(asked, ['Olomouc']);
+  // popisek bez závorky („Kréta“ u letiště „Kréta (Heraklion)“) je dál město letiště → Heraklion, ne „Kréta, Greece“
+  assert.equal(normalizeStayQuery({ ...olo, city: 'Kréta', cc: 'GR', iata: 'HER', lat: 35.3397, lon: 25.1803 }).cityEn, 'Heraklion');
+  // region bez polohy (Toskánsko, přílet FLR): anglický název dohledat nejde → město letiště, ne český region
+  assert.equal(normalizeStayQuery({ ...olo, city: 'Toskánsko', cc: '', iata: 'FLR', lat: null, lon: null }).cityEn, 'Florence');
+});
+
+test('auto: kód metropole z uložené cesty (ROM) → její první letiště, ne „Neznámé letiště“', () => {
+  const q = normalizeCarQuery({ pickup: 'ROM', from: `${ymdPlus(20)}T09:00`, to: `${ymdPlus(23)}T09:00` });
+  assert.equal(q.pickup, 'FCO');
+  assert.equal(q.dropoff, 'FCO');
+  assert.equal(normalizeCarQuery({ pickup: 'VCE', dropoff: 'LON', from: `${ymdPlus(20)}T09:00`, to: `${ymdPlus(23)}T09:00` }).dropoff, 'LHR');
 });
 
 test('stays: pokoje po dvou, poloha letiště se nebere jako centrum, delší pobyt jen s odkazy', async () => {

@@ -28,7 +28,9 @@ const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 function airportCityEn(ap, city) {
   if (!ap) return null;
   const metro = ap.metro ? METRO_BY_CODE.get(ap.metro) : null;
-  const same = !city || [ap.cityCs, ap.city, metro?.cs, metro?.en].some((n) => n && normalize(n) === normalize(city));
+  // český název i bez upřesnění v závorce: prohlížeč pošle „Kréta“, letiště má „Kréta (Heraklion)“
+  const names = [ap.cityCs, ap.cityCs.replace(/ \(.*\)$/, ''), ap.city, metro?.cs, metro?.en];
+  const same = !city || names.some((n) => n && normalize(n) === normalize(city));
   return same ? metro?.en || ap.city : null;
 }
 
@@ -78,7 +80,8 @@ export function normalizeStayQuery(raw = {}) {
   const cc = /^[A-Z]{2}$/.test(ccIn) ? ccIn : ap?.cc || (pos ? countryAt(lat, lon) : '');
   return {
     city,
-    cityEn: String(raw.cityEn || airportCityEn(ap, city) || city).slice(0, 80),
+    // Cíl bez polohy (region „Toskánsko“ s příletem FLR) anglický název dohledat nejde → město letiště, ne český region
+    cityEn: String(raw.cityEn || airportCityEn(ap, city) || (pos ? city : metro?.en || ap?.city) || city).slice(0, 80),
     country: String(raw.country || COUNTRY_BY_ISO.get(cc)?.cs || '').slice(0, 60),
     cc,
     iata: ap?.iata || null,

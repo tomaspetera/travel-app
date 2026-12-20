@@ -195,6 +195,11 @@ test('planStay: kontrola vstupu, body hledání u open-jaw, přepočet bez Wikid
   assert.ok(calls.every((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon)));
   assert.ok(calls.some((p) => km(p, MILAN) < 20) && calls.some((p) => km(p, ROME) < 20));
 
+  // kód metropole z cesty uložené „Letenku už mám“ (ROM, LON) → první letiště metropole
+  const metro = await planStay({ arrival: 'ROM', departure: 'LON', nights: 4, count: 1 }, deps);
+  assert.equal(metro.arrival.iata, 'FCO');
+  assert.equal(metro.departure.iata, 'LHR');
+
   calls.length = 0;
   const loop = await planStay({ arrival: 'MXP', departure: 'MXP', nights: 6 }, deps);
   assert.equal(calls.length, 1, 'zpáteční let → jen okolí města příletu');

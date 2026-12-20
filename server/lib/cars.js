@@ -1,5 +1,5 @@
 // Půjčení auta: normalizace dotazu + odkazy na srovnávače s předvyplněným letištěm a časy.
-import { getAirport, airportsNear, countryAt } from './airports.js';
+import { getAirport, airportsNear, countryAt, METRO_BY_CODE } from './airports.js';
 import { haversineKm } from './geo.js';
 import { carLinks } from './links.js';
 import { addDays, todayYmd } from './dates.js';
@@ -33,9 +33,12 @@ function cityOf(raw, p, iata) {
   return { name, lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, cc, iata: near.iata, km: Math.round(haversineKm(lat, lon, near.lat, near.lon)) };
 }
 
+// Kód metropole (ROM, LON) není letiště – mají ho uložené cesty z „Letenku už mám“; srovnávače dostanou její první letiště
+const metroAp = (c) => (getAirport(c) ? c : METRO_BY_CODE.get(c)?.airports[0] || c);
+
 export function normalizeCarQuery(raw = {}) {
-  const pickup = String(raw.pickup || '').toUpperCase();
-  const dropoff = String(raw.dropoff || pickup).toUpperCase();
+  const pickup = metroAp(String(raw.pickup || '').toUpperCase());
+  const dropoff = metroAp(String(raw.dropoff || pickup).toUpperCase());
   const from = String(raw.from || '').slice(0, 16);
   const to = String(raw.to || '').slice(0, 16);
   if (!getAirport(pickup)) throw new CarQueryError('Neznámé letiště vyzvednutí.');
