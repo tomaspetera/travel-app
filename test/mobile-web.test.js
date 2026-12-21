@@ -194,7 +194,7 @@ test('10: Přehled jako úvod webu – nadpis, hledání a za teplem přes webNo
   // jediné místo s dotazem: web na počítači nebo na telefonu (nainstalovaná aplikace ho nesplní)
   assert.match(app, /^const webNow = \(\) => matchMedia\(WEB_MQ\)\.matches \|\| matchMedia\(WEBM_MQ\)\.matches;$/m);
   assert.match(app, /^if \(webNow\(\)\) \{ const h = \$\('#heroGreet'\);/m);
-  assert.match(app, /^ {2}if \(webNow\(\)\) renderWarm\(\);$/m);
+  assert.match(app, /^ {2}if \(webNow\(\)\) \{ renderWarm\(\); webVideo\(\); \}$/m);
   assert.match(fl, /function heroInit\(\) \{\n(?:\s*\/\/.*\n)*\s*if \(webNow\(\)\) \{\n\s*heroTo\.ph = 'Kamkoliv';/);
   // řádek Od minula pod kartu zlevnění (maketa 01b) – jen pod WEBM_MQ, jinak zůstává pod hledáním
   assert.match(app, /^if \(matchMedia\(WEBM_MQ\)\.matches\) \$\('#heroBox'\)\.before\(\$\('#newsLine'\)\);$/m);

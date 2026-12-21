@@ -3,7 +3,7 @@
 // scripts/snimky.mjs (CI prohlížeč nemá), tady statické pojistky, na kterých to srovnání stojí, a ceník Kam teď levně.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 
 const root = new URL('../', import.meta.url);
@@ -290,7 +290,12 @@ test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s př
   const warm = body('renderWarm');
   assert.match(warm, /seasonOf\(m, 'web', /);
   assert.equal(app.replace(warm, '').match(/renderWarm\(\)/g).length, 1, 'renderWarm jen z renderWebHome');
-  assert.match(body('renderWebHome'), /if \(webNow\(\)\) renderWarm\(\);/);
+  assert.match(body('renderWebHome'), /if \(webNow\(\)\) \{ renderWarm\(\); webVideo\(\); \}/);
+  // video o Letsi: v HTML bez adresy a bez stahování předem – adresu dá jen webVideo() na webu, aplikace nic nestáhne
+  assert.match(html, /<video id="whVideo" controls preload="none" playsinline aria-describedby="whVidPod"><\/video>/);
+  assert.equal(app.replace(body('webVideo'), '').match(/webVideo\(\)/g).length, 1, 'webVideo jen z renderWebHome');
+  assert.match(body('webVideo'), /video\/jak-letsi-funguje-\$\{matchMedia\(WEB_MQ\)\.matches \? '16x9' : '9x16'\}/);
+  for (const f of ['16x9.mp4', '16x9.webp', '9x16.mp4', '9x16.webp']) assert.ok(existsSync(new URL(`../public/video/jak-letsi-funguje-${f}`, import.meta.url)), f);
   assert.match(warm, /Recs\.warmRows\(COUNTRIES, season, m, \d+\)\.filter\(r => Recs\.POPULAR\.has\(r\.cc\)\)/);
   // Kamkoliv na termín víkendu i s předvolbou délky (Flights.searchTo ji propustí – test/lety-form.test.js)
   assert.match(body('renderWebHome'), /Flights\.searchTo\(\[\], \{ \.\.\.SearchHelp\.holidayDates\(lws\[\+b\.dataset\.lw\], todayLocal\(\)\), len: 'holiday' \}\)/);

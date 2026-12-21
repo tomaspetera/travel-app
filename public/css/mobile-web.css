@@ -279,6 +279,8 @@
      aplikace ukazuje a schovává data-m (pwa.js), hidden má jen kvůli počítači */
   .web-home [hidden]:not(#whApp){display:none!important}
   .wh-sec+.wh-sec,.wh-two{margin-top:64px}
+  /* video o Letsi na výšku (app.js webVideo): celé na obrazovce – šířka nejvýš 45vh = výška 80vh */
+  .wh-vid video{display:block;width:min(100%,45vh);aspect-ratio:9/16;margin:0 auto;border-radius:18px;background:#14161F}
   #view-dashboard .wh-h{margin:0;font:600 24px/1.15 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
   .wh-pod{margin:8px 0 18px;font-size:16.5px;line-height:1.45}
   .wh-go{display:inline-block;margin:-12px 0;padding:12px 0;border:0;background:none;color:var(--text);font:600 15px/1.4 var(--letsi-pismo-text,Inter,sans-serif);
