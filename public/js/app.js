@@ -202,7 +202,24 @@ function webAct(el) {
       if (el.dataset.sec) $$('#modal .ab-h').find(h => h.textContent === el.dataset.sec)?.scrollIntoView({ block: 'start' });
       return;
     case 'wn': return whatsNewOpen();
+    case 'video': return videoOpen();
   }
+}
+/** Video „Koukni, jak funguji“ (public/video; tlačítko v hlavičce webu a řádek v Další): okno s videem, které se hned
+    spustí – otevřelo ho klepnutí, takže smí i se zvukem. Obrazovka na výšku (telefon) dostane video na výšku, jinak na
+    šířku. Video se neukládá (6–7 MB), bez internetu to okno řekne; zavřené okno ho zastaví (modalShow). */
+function videoOpen() {
+  const t = matchMedia('(orientation: portrait)').matches, f = `video/jak-letsi-funguje-${t ? '9x16' : '16x9'}`;
+  const off = navigator.onLine === false, L = 'target="_blank" rel="noopener"';
+  modalOpen(`<div class="modal-body vid-sheet ${t ? 'vid-t' : 'vid-w'}"><h3>Jak Letsi funguje</h3>
+    ${off ? '' : `<video controls playsinline poster="${f}.webp" src="${f}.mp4"></video>`}
+    <p class="vid-off"${off ? '' : ' hidden'}>Video potřebuje internet. Pusť si ho, až budeš online.</p>
+    <p class="faint vid-src">Ceny ve videu jsou jen ukázka. Fotky z Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Town_hall_in_Szczecin,_September_2022_01.jpg" ${L}>Štětín</a> (Szczecinolog, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs" ${L}>CC BY-SA 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Athens_Acropolis_at_Daybreak.jpg" ${L}>Atény</a> (Andrew Parlette, <a href="https://creativecommons.org/licenses/by/4.0/deed.cs" ${L}>CC BY 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:02_Pecs,_Hungary_-_Great_Synagogue.jpg" ${L}>Pécs</a> (Tupungato, <a href="https://creativecommons.org/licenses/by/3.0/deed.cs" ${L}>CC BY 3.0</a>). Mapy © přispěvatelé OpenStreetMap, počasí MET Norway.</p></div>`, { x: true });
+  const v = $('#modal video');
+  if (!v) return;
+  // soubor nešel načíst (výpadek sítě): místo černého obdélníku věta, proč video nehraje
+  v.onerror = () => { v.replaceWith(''); $('#modal .vid-off').hidden = false; };
+  v.play().catch(() => {}); // prohlížeč přehrání odmítl (úsporný režim…) – zůstane tlačítko Přehrát
 }
 // nadpisy skupin v postranním panelu (před kterou sekcí); pro čtečku jen vzhled – sekce mají vlastní jména
 const NAV_GROUP = { dashboard: 'Cestování', map: 'Svět' };
@@ -296,6 +313,8 @@ function openMore() {
   look.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost" role="switch" aria-checked="${themeNow() === 'dark'}" id="moreTheme">${ikona('motiv')} Tmavý režim <span class="faint">vzhled aplikace</span></button>`);
   $('#moreTheme').onclick = e => { $('#themeToggle').click(); e.currentTarget.setAttribute('aria-checked', String(themeNow() === 'dark')); };
   if (window.Pwa) Pwa.addToMenu(look); // Přidat Letsi na plochu (pwa.js), jen když to jde
+  about.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost" id="moreVid">${ikona('prehrat')} Koukni, jak funguji <span class="faint">video o Letsi, 1:19</span></button>`);
+  $('#moreVid').onclick = () => { modalClose(); videoOpen(); };
   about.insertAdjacentHTML('beforeend', `<button type="button" class="btn ghost" id="moreWn">${ikona('novinky')} Co je nového <span class="faint">novinky</span></button>`);
   $('#moreWn').onclick = () => { modalClose(); whatsNewOpen(); };
   if (window.Plus) Plus.addToMenu(about); // Plus: co je zdarma a co chystáme navíc (plus.js)
@@ -1584,16 +1603,7 @@ function renderWebHome() {
   // Kamkoliv na termín víkendu jako karta radaru Svátky; formulář s předvolbou 🎉 Svátky (Flights.searchTo propustí len)
   $$('#whLw [data-lw]').forEach(b => b.onclick = () => window.Flights && Flights.searchTo([], { ...SearchHelp.holidayDates(lws[+b.dataset.lw], todayLocal()), len: 'holiday' }));
   webAirports();
-  if (webNow()) { renderWarm(); webVideo(); }
-}
-/** Video o Letsi (index.html .wh-vid): na šířku pro počítač, na výšku pro telefon. Adresu dosadí až tady na webu –
-    nainstalovaná aplikace sekci nevidí a nic nestáhne; preload="none" stáhne video až po Přehrát. */
-function webVideo() {
-  const v = $('#whVideo');
-  if (!v || v.getAttribute('src')) return;
-  const f = `video/jak-letsi-funguje-${matchMedia(WEB_MQ).matches ? '16x9' : '9x16'}`;
-  v.poster = f + '.webp';
-  v.src = f + '.mp4';
+  if (webNow()) renderWarm();
 }
 /** Letiště, která radar z domova prošel (S.radar….ap, města apc) – bez radaru (nový uživatel, bez domova) seznam není.
     Volá ho i flights.js po uložení výsledku radaru (první načtení, nový domov). */
@@ -2029,6 +2039,8 @@ $('#modalBg').onclick = e => { if (e.target === $('#modalBg')) modalClose(); };
  */
 function modalShow(on) {
   $('#modalBg').classList.toggle('show', on);
+  const v = !on && $('#modal video');
+  if (v) v.pause(); // video z videoOpen: zavřené okno nehraje dál
   for (const el of [$('.app'), $('#mobileNav')]) if (el) el.inert = on;
 }
 /** Jméno okna pro čtečku obrazovky: první nadpis v okně (země, Další, Sdílet cestu, Cestující…), jinak obecné „Okno“. */

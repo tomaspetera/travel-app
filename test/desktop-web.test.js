@@ -290,12 +290,7 @@ test('13: konec Přehledu (.web-home) – podnebí jen na webu, „Kam?“ s př
   const warm = body('renderWarm');
   assert.match(warm, /seasonOf\(m, 'web', /);
   assert.equal(app.replace(warm, '').match(/renderWarm\(\)/g).length, 1, 'renderWarm jen z renderWebHome');
-  assert.match(body('renderWebHome'), /if \(webNow\(\)\) \{ renderWarm\(\); webVideo\(\); \}/);
-  // video o Letsi: v HTML bez adresy a bez stahování předem – adresu dá jen webVideo() na webu, aplikace nic nestáhne
-  assert.match(html, /<video id="whVideo" controls preload="none" playsinline aria-describedby="whVidPod"><\/video>/);
-  assert.equal(app.replace(body('webVideo'), '').match(/webVideo\(\)/g).length, 1, 'webVideo jen z renderWebHome');
-  assert.match(body('webVideo'), /video\/jak-letsi-funguje-\$\{matchMedia\(WEB_MQ\)\.matches \? '16x9' : '9x16'\}/);
-  for (const f of ['16x9.mp4', '16x9.webp', '9x16.mp4', '9x16.webp']) assert.ok(existsSync(new URL(`../public/video/jak-letsi-funguje-${f}`, import.meta.url)), f);
+  assert.match(body('renderWebHome'), /if \(webNow\(\)\) renderWarm\(\);/);
   assert.match(warm, /Recs\.warmRows\(COUNTRIES, season, m, \d+\)\.filter\(r => Recs\.POPULAR\.has\(r\.cc\)\)/);
   // Kamkoliv na termín víkendu i s předvolbou délky (Flights.searchTo ji propustí – test/lety-form.test.js)
   assert.match(body('renderWebHome'), /Flights\.searchTo\(\[\], \{ \.\.\.SearchHelp\.holidayDates\(lws\[\+b\.dataset\.lw\], todayLocal\(\)\), len: 'holiday' \}\)/);
@@ -443,4 +438,26 @@ test('16: závěrečná kontrola – hledání bez přetékání, logo s obrysem
   assert.deepEqual(run(false, 'Kdy letět – počasí a sezóna podle měsíce', true).slice(0, 2), ['Kdy letět', 'počasí a sezóna podle měsíce'], 'web na telefonu');
   // každý řádek .web-lead má tvar „nadpis – podnadpis“
   for (const m of html.matchAll(/class="web-only web-lead"[^>]*>([^<]+)</g)) assert.match(m[1], /^[^–]+ – [^–]+$/, m[1]);
+});
+
+test('video „Koukni, jak funguji“: tlačítko v hlavičce webu a v Další, okno s videem podle orientace, bez internetu věta', () => {
+  const app = read('public/js/app.js'), atlas = read('public/css/atlas.css');
+  const body = (n) => app.slice(app.indexOf(`function ${n}(`), app.indexOf('\n}\n', app.indexOf(`function ${n}(`)));
+  // web: tlačítko v řádce důvěry (web-only) → webAct; aplikace: řádek v Další
+  assert.match(html, /<p class="hero-trust web-only" hidden><span>Letenky neprodávám[^<]*<\/span>\s*<button type="button" class="hero-vid" data-act="video"><span class="ico i-prehrat" aria-hidden="true"><\/span> Koukni, jak funguji <span class="hv-len">1:19<\/span><\/button><\/p>/);
+  assert.match(body('webAct'), /case 'video': return videoOpen\(\);/);
+  assert.match(body('openMore'), /id="moreVid">\$\{ikona\('prehrat'\)\} Koukni, jak funguji/);
+  assert.match(body('openMore'), /\$\('#moreVid'\)\.onclick = \(\) => \{ modalClose\(\); videoOpen\(\); \};/);
+  // okno: na výšku pro obrazovku na výšku, spuštění hned (klepnutí), chyba načtení → věta místo černého obdélníku
+  const vo = body('videoOpen');
+  assert.match(vo, /matchMedia\('\(orientation: portrait\)'\)\.matches, f = `video\/jak-letsi-funguje-\$\{t \? '9x16' : '16x9'\}`/);
+  assert.match(vo, /navigator\.onLine === false/);
+  assert.match(vo, /v\.onerror = /);
+  assert.match(vo, /v\.play\(\)\.catch\(/);
+  assert.match(vo, /Ceny ve videu jsou jen ukázka\./);
+  for (const f of ['16x9.mp4', '16x9.webp', '9x16.mp4', '9x16.webp']) assert.ok(existsSync(new URL(`../public/video/jak-letsi-funguje-${f}`, import.meta.url)), f);
+  assert.ok(existsSync(new URL('../public/vendor/letsi/ikony/prehrat.svg', import.meta.url)));
+  assert.match(atlas, /\.i-prehrat\{--ico:url\(\.\.\/vendor\/letsi\/ikony\/prehrat\.svg\)\}/);
+  // na telefonu z řádky důvěry jen tlačítko (text má jen počítač)
+  assert.match(read('public/css/mobile-web.css'), /#heroBox \.hero-trust>span\{display:none\}/);
 });

@@ -42,12 +42,14 @@ test('okno (#modal): dialog s aria-modal, jméno z prvního nadpisu, stránka po
   assert.match(appJs, /if \(hist\.modal\) \{ hist\.modal = false; modalShow\(false\); \}/, 'Zpět telefonu (histPop)');
   assert.doesNotMatch(appJs.replace(pick('modalShow'), ''), /\$\('#modalBg'\)\.classList\.(add|remove|toggle)\('show'/, 'okno jen přes modalShow');
   const els = { '#modalBg': { classList: { on: false, toggle(k, on) { this.on = on; } } }, '.app': { inert: false }, '#mobileNav': { inert: false } };
-  const ctx = vm.createContext({ $: (s) => els[s] });
+  // video v okně (videoOpen): zavřené okno ho zastaví, jinak by hrálo dál se zvukem pod stránkou
+  const vid = { paused: false, pause() { this.paused = true; } };
+  const ctx = vm.createContext({ $: (s) => (s === '#modal video' ? vid : els[s]) });
   vm.runInContext(pick('modalShow'), ctx);
   ctx.modalShow(true);
-  assert.deepEqual([els['#modalBg'].classList.on, els['.app'].inert, els['#mobileNav'].inert], [true, true, true]);
+  assert.deepEqual([els['#modalBg'].classList.on, els['.app'].inert, els['#mobileNav'].inert, vid.paused], [true, true, true, false]);
   ctx.modalShow(false);
-  assert.deepEqual([els['#modalBg'].classList.on, els['.app'].inert, els['#mobileNav'].inert], [false, false, false]);
+  assert.deepEqual([els['#modalBg'].classList.on, els['.app'].inert, els['#mobileNav'].inert, vid.paused], [false, false, false, true]);
   // jméno okna: nadpis (země, Další, Sdílet cestu) → aria-labelledby, bez nadpisu obecné „Okno“
   const modal = (h) => {
     const attrs = {};
