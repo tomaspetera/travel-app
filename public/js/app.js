@@ -1584,7 +1584,16 @@ function renderWebHome() {
   // Kamkoliv na termín víkendu jako karta radaru Svátky; formulář s předvolbou 🎉 Svátky (Flights.searchTo propustí len)
   $$('#whLw [data-lw]').forEach(b => b.onclick = () => window.Flights && Flights.searchTo([], { ...SearchHelp.holidayDates(lws[+b.dataset.lw], todayLocal()), len: 'holiday' }));
   webAirports();
-  if (webNow()) renderWarm();
+  if (webNow()) { renderWarm(); webVideo(); }
+}
+/** Video o Letsi (index.html .wh-vid): na šířku pro počítač, na výšku pro telefon. Adresu dosadí až tady na webu –
+    nainstalovaná aplikace sekci nevidí a nic nestáhne; preload="none" stáhne video až po Přehrát. */
+function webVideo() {
+  const v = $('#whVideo');
+  if (!v || v.getAttribute('src')) return;
+  const f = `video/jak-letsi-funguje-${matchMedia(WEB_MQ).matches ? '16x9' : '9x16'}`;
+  v.poster = f + '.webp';
+  v.src = f + '.mp4';
 }
 /** Letiště, která radar z domova prošel (S.radar….ap, města apc) – bez radaru (nový uživatel, bez domova) seznam není.
     Volá ho i flights.js po uložení výsledku radaru (první načtení, nový domov). */

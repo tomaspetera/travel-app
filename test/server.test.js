@@ -1183,6 +1183,27 @@ test('slabý ETag od Cloudflare (W/"…") dá 304 u stránky, sw.js i vygenerova
   }
 });
 
+test('video na webu: rozsah bajtů dá 206 (Safari na iPhonu bez něj video nepřehraje), nesmyslný 416', async () => {
+  const p = '/video/jak-letsi-funguje-16x9.mp4';
+  const full = await fetch(`${base}${p}`);
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get('content-type'), 'video/mp4');
+  assert.equal(full.headers.get('accept-ranges'), 'bytes');
+  const size = Number(full.headers.get('content-length')), all = Buffer.from(await full.arrayBuffer());
+  for (const [range, a, b] of [['bytes=0-1', 0, 1], ['bytes=100-', 100, size - 1], ['bytes=-10', size - 10, size - 1], [`bytes=5-${size + 99}`, 5, size - 1]]) {
+    const r = await fetch(`${base}${p}`, { headers: { range } });
+    assert.equal(r.status, 206, range);
+    assert.equal(r.headers.get('content-range'), `bytes ${a}-${b}/${size}`, range);
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()), all.subarray(a, b + 1), range);
+  }
+  const bad = await fetch(`${base}${p}`, { headers: { range: `bytes=${size}-` } });
+  assert.equal(bad.status, 416);
+  assert.equal(bad.headers.get('content-range'), `bytes */${size}`);
+  // JS a CSS se dál posílají celé a komprimované (rozsah u nich nedává smysl)
+  const js = await fetch(`${base}/js/app.js`, { headers: { range: 'bytes=0-1' } });
+  assert.equal(js.status, 200);
+});
+
 test('server odpojí pomalého klienta podle limitů (kontrola spojení po 5 s)', () => {
   assert.equal(server.connectionsCheckingInterval, 5e3);
   assert.equal(server.headersTimeout, 20e3);

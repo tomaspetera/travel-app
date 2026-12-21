@@ -94,6 +94,8 @@
   /* vnitřní části skrývá JS (bez podnebí, bez letišť radaru) – autorské display níž by atribut hidden přebilo */
   .web-home [hidden]{display:none!important}
   .wh-sec+.wh-sec,.wh-two{margin-top:88px}
+  /* video o Letsi (app.js webVideo): šířka obsahu, nejvýš 960 px; pozadí Noc, než se načte plakát */
+  .wh-vid video{display:block;width:100%;max-width:960px;aspect-ratio:16/9;border-radius:22px;background:#14161F}
   #view-dashboard .wh-h{margin:0;font:600 28px/1.15 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
   .wh-pod{margin:8px 0 22px;font-size:18px;line-height:1.45}
   /* odkaz a tlačítko v textu: podtržené plnou barvou textu – šedé by vypadalo vypnuté */

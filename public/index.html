@@ -396,6 +396,14 @@ if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) ['data/cou
         <!-- web v prohlížeči (počítač i telefon): konec Přehledu jako úvodní stránka webu – kam za teplem, prodloužené víkendy,
              otázky a jak Letsi funguje (app.js renderWebHome, desktop-web.css, mobile-web.css). Nainstalovaná aplikace ho nevidí. -->
         <section class="web-home web-only" hidden>
+          <!-- video o Letsi (public/video): adresu a plakát dosadí až app.js webVideo, takže aplikace nic nestahuje;
+               preload="none" – soubor se stáhne až po klepnutí na Přehrát -->
+          <section class="wh-sec wh-vid" aria-labelledby="whVidH">
+            <h2 class="wh-h" id="whVidH">Letsi za 80 sekund</h2>
+            <p class="wh-pod" id="whVidPod">Od letenky přes cílovou zemi až po program na každý den. Ceny ve videu jsou jen ukázka.</p>
+            <video id="whVideo" controls preload="none" playsinline aria-describedby="whVidPod"></video>
+            <p class="wh-src">Fotky z&nbsp;Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Town_hall_in_Szczecin,_September_2022_01.jpg" target="_blank" rel="noopener">Štětín</a> (Szczecinolog, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.cs" target="_blank" rel="noopener">CC BY-SA 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Athens_Acropolis_at_Daybreak.jpg" target="_blank" rel="noopener">Atény</a> (Andrew Parlette, <a href="https://creativecommons.org/licenses/by/4.0/deed.cs" target="_blank" rel="noopener">CC BY 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:02_Pecs,_Hungary_-_Great_Synagogue.jpg" target="_blank" rel="noopener">Pécs</a> (Tupungato, <a href="https://creativecommons.org/licenses/by/3.0/deed.cs" target="_blank" rel="noopener">CC BY 3.0</a>). Mapy © přispěvatelé OpenStreetMap, počasí MET Norway.</p>
+          </section>
           <section class="wh-sec" id="whWarm" aria-labelledby="whWarmH" hidden>
             <div class="wh-op">
               <h2 class="wh-q" id="whWarmH">Kam za teplem</h2>

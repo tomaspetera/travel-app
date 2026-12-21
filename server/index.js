@@ -60,7 +60,7 @@ const INDEX_FILE = path.join(PUBLIC, 'index.html');
 const appDirs = () => ({ publicDir: PUBLIC, dataDir: DATA, salt: JSON.stringify([BRAND, config.publicUrl]) });
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.md': 'text/plain; charset=utf-8',
 };
 
@@ -133,6 +133,7 @@ function serveFile(req, res, file, { maxAge = 300, version = null } = {}) {
   if (immutable) headers['X-Atlas-Hash'] = version;
   const compressible = /text|json|javascript|svg/.test(type) && st.size > 1024;
   if (compressible) headers.Vary = 'Accept-Encoding';
+  else headers['Accept-Ranges'] = 'bytes';
   const enc = compressible ? (wantsBr(req) ? 'br' : wantsGzip(req) ? 'gzip' : '') : '';
   // ETag podle obsahu a komprese (br / gzip / bez – každá podoba souboru má vlastní)
   if (st.size < 3e6) headers.ETag = etagOf(file, st).replace(/"$/, enc ? `-${enc}"` : '"');
@@ -142,6 +143,23 @@ function serveFile(req, res, file, { maxAge = 300, version = null } = {}) {
     : req.headers['if-modified-since'] && new Date(req.headers['if-modified-since']) >= new Date(st.mtime.toUTCString())) {
     res.writeHead(304, headers);
     res.end();
+    return true;
+  }
+  // Rozsah bajtů (video na webu, public/video): Safari na iPhonu bez odpovědi 206 video nepřehraje a přetáčení
+  // stáhne jen potřebný kus. Jen jeden rozsah a jen u nekomprimovaných souborů; víc rozsahů = celý soubor (200).
+  const range = !compressible && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (range && (range[1] || range[2])) {
+    const start = range[1] ? Number(range[1]) : Math.max(0, st.size - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+    if (start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
+      res.end();
+      return true;
+    }
+    headers['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
+    headers['Content-Length'] = end - start + 1;
+    res.writeHead(206, headers);
+    createReadStream(file, { start, end }).pipe(res);
     return true;
   }
   if (enc && st.size < 3e6) {
@@ -1397,9 +1415,9 @@ async function route(req, res) {
   if (/(^|[\\/])\./.test(path.relative(PUBLIC, file))) return serveNotFound(req, res);
   // Kód aplikace (HTML, JS, CSS, manifest) se vždy ověří u serveru (no-cache → levné 304): po nasazení nikdy stará
   // verze – ani z paměti otevřeného panelu, která by soubor s max-age použila bez ptaní. Obrázky, písma a data mapy
-  // ve vendor/ mají mezipaměť jako dřív. Výjimka: adresa s otiskem obsahu ze stránky (js/app.js?v=…) – ta se už nikdy
+  // ve vendor/ mají mezipaměť jako dřív, video na webu (public/video) den. Výjimka: adresa s otiskem obsahu ze stránky (js/app.js?v=…) – ta se už nikdy
   // nezmění, takže ji prohlížeč drží napořád a na server nejde (serveFile, server/lib/pwa.js versionAssets).
-  const maxAge = /\.(?:html|js|css|webmanifest)$/.test(rel) ? 0 : rel.startsWith('/vendor/') ? 86400 * 30 : 60;
+  const maxAge = /\.(?:html|js|css|webmanifest)$/.test(rel) ? 0 : rel.startsWith('/vendor/') ? 86400 * 30 : rel.startsWith('/video/') ? 86400 : 60;
   // Jiná stránka z public/ (statistiky.html) má stejnou CSP jako stránka aplikace – bez ní by v ní šel spustit
   // jakýkoli vložený skript. Vložené skripty takové stránky nemají, otisky se tedy nepočítají.
   if (/\.html$/i.test(file)) res.setHeader('Content-Security-Policy', pageCsp(''));
