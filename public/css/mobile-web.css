@@ -145,6 +145,13 @@
   #heroGreet .kuk-host{width:1.42em;aspect-ratio:244/178}
   #heroGreet .kuk-host svg{width:100%;height:auto}
   #heroBox .hero-inner>:is(#heroGreet+p,.hero-short){max-width:440px;margin:14px 0 0;font-size:16px;line-height:1.45;color:inherit;text-wrap:pretty}
+  /* z řádky důvěry jen tlačítko videa o Letsi (app.js videoOpen) – text řádky má jen počítač; obrys barvy textu */
+  #heroBox .hero-trust{display:block;margin:14px 0 0}
+  #heroBox .hero-trust>span{display:none}
+  #heroBox .hero-vid{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px 6px 10px;border:1.5px solid currentColor;
+    border-radius:999px;background:none;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  #heroBox .hero-vid .ico{width:22px;height:22px}
+  #heroBox .hero-vid .hv-len{font-weight:500;opacity:.75}
   /* hledání: bílý pruh s linkou Noc, Odkud a Kam přes celou šířku, Kdy | Kdo vedle sebe, Najít lety dole */
   #heroBox .hero-search2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;max-width:none;margin:18px 0 0;padding:0;
     border:1.5px solid #14161F;border-radius:20px;background:var(--card)}
@@ -279,8 +286,6 @@
      aplikace ukazuje a schovává data-m (pwa.js), hidden má jen kvůli počítači */
   .web-home [hidden]:not(#whApp){display:none!important}
   .wh-sec+.wh-sec,.wh-two{margin-top:64px}
-  /* video o Letsi na výšku (app.js webVideo): celé na obrazovce – šířka nejvýš 45vh = výška 80vh */
-  .wh-vid video{display:block;width:min(100%,45vh);aspect-ratio:9/16;margin:0 auto;border-radius:18px;background:#14161F}
   #view-dashboard .wh-h{margin:0;font:600 24px/1.15 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
   .wh-pod{margin:8px 0 18px;font-size:16.5px;line-height:1.45}
   .wh-go{display:inline-block;margin:-12px 0;padding:12px 0;border:0;background:none;color:var(--text);font:600 15px/1.4 var(--letsi-pismo-text,Inter,sans-serif);

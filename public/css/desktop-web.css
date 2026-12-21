@@ -94,8 +94,6 @@
   /* vnitřní části skrývá JS (bez podnebí, bez letišť radaru) – autorské display níž by atribut hidden přebilo */
   .web-home [hidden]{display:none!important}
   .wh-sec+.wh-sec,.wh-two{margin-top:88px}
-  /* video o Letsi (app.js webVideo): šířka obsahu, nejvýš 960 px; pozadí Noc, než se načte plakát */
-  .wh-vid video{display:block;width:100%;max-width:960px;aspect-ratio:16/9;border-radius:22px;background:#14161F}
   #view-dashboard .wh-h{margin:0;font:600 28px/1.15 var(--letsi-pismo-titulky,Sora,Inter,sans-serif);letter-spacing:-.03em;color:var(--text)}
   .wh-pod{margin:8px 0 22px;font-size:18px;line-height:1.45}
   /* odkaz a tlačítko v textu: podtržené plnou barvou textu – šedé by vypadalo vypnuté */
@@ -199,6 +197,12 @@
   #heroBox #heroGreet+p{grid-area:2/2;display:block;max-width:none;margin:0;padding-top:16px;border-top:1.5px solid currentColor;
     font-size:18px;line-height:1.45;color:inherit}
   #heroBox .hero-trust{grid-area:3/2;display:block;max-width:none;margin:10px 0 10px;font-size:14px;line-height:1.5}
+  /* video o Letsi (app.js videoOpen): obrys barvy textu, ať platí na Pistácii i v nouzovém vzhledu ?vzhled=atlas */
+  #heroBox .hero-vid{display:flex;align-items:center;gap:8px;margin-top:14px;padding:7px 16px 7px 10px;border:1.5px solid currentColor;
+    border-radius:999px;background:none;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  #heroBox .hero-vid .ico{width:22px;height:22px}
+  #heroBox .hero-vid .hv-len{font-weight:500;opacity:.75}
+  #heroBox .hero-vid:hover{background:rgba(20,22,31,.07)}
 
   /* hledání: bílý pruh s linkou Noc, buňky Odkud | Kam | Kdy | Kdo (obaly web-only bez vlastního boxu) a tlačítko */
   #heroBox .hero-search2{grid-area:4/1/5/-1;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:0;
