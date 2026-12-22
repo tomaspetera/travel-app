@@ -108,8 +108,8 @@ export function finishPng(png, key, value) {
   return Buffer.concat(out);
 }
 
-/** Playwright z projektu, jinak z globální instalace (npm root -g). */
-async function playwright() {
+/** Playwright z projektu, jinak z globální instalace (npm root -g); bere si ho odtud i reel.mjs. */
+export async function playwright() {
   try {
     return await import('playwright');
   } catch {

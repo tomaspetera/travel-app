@@ -114,6 +114,7 @@ Lidé příspěvky, které znějí vygenerovaně, přeskočí. Nikdy:
   Datum hledání v obraze.
 - Struktura 15–30 s: problém (0–3 s) → proč vadí (3–10 s) → jak to Letsi ukáže (10–25 s) → co udělat (25–30 s).
 - Zvuk čistý; špatný zvuk shodí video víc než obraz.
+- Další díl animované série (plné barvy, kukátko, titulek s fixem) dělá `scripts/reel.mjs` – postup je v jeho hlavičce.
 
 ## Recyklace obsahu
 
