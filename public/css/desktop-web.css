@@ -13,8 +13,7 @@
   .toast{left:50%;max-width:calc(100vw - 48px)}
 
   /* ---------- lišta nahoře: plná barva stránky s linkou, výška 68 px jako maketa ---------- */
-  .topbar{height:68px;padding-top:0;padding-bottom:0;gap:10px;background:var(--bg);border-bottom:1px solid var(--border);
-    -webkit-backdrop-filter:none;backdrop-filter:none}
+  .topbar{height:68px;padding-top:0;padding-bottom:0;gap:10px;background:var(--bg);border-bottom:1px solid var(--border)}
   /* nadpis sekce jen pro čtečku a jako cíl fokusu (app.js pageHeading, viewFocus) – display:none by ho vzal i jí */
   .topbar>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   /* bez viditelného nadpisu by obsah (úvod Přehledu, pás Letů) lepil na linku lišty */

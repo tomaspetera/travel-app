@@ -37,6 +37,12 @@ test('spodní lišta Letsi: plná Noc i ve světlém režimu, v tmavém #1D2029 
   assert.match(atlas, /\.mobile-nav\{[^}]*background:var\(--nav-bg\);border:1px solid var\(--nav-line\)/);
 });
 
+test('horní lišta: průhledný spodní okraj bez rozmazání – z obsahu pod ním byla šmouha s ostrou hranou', () => {
+  const bar = atlas.match(/^\.topbar\{[^}]*\}/m)[0];
+  assert.match(bar, /background:linear-gradient\(180deg,var\(--bg\) calc\(100% - 14px\),transparent\)/);
+  assert.doesNotMatch(bar, /backdrop-filter|blur\(/);
+});
+
 test('spodní lišta Letsi: aktivní sekce = Pistáciová kapsle s ikonou Noc, popisky Onest 11 px, kontrast ≥ 4,5 : 1', () => {
   assert.match(letsi, /\] \.mobile-nav \.mi\.active::before\{background:#D6DE82\}/);
   assert.match(letsi, /\] \.mobile-nav \.mi\.active>svg\{color:#14161F\}/);

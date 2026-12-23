@@ -1688,7 +1688,7 @@
     const m = RADAR[mode] ? mode : 'all', radiusKm = home.radius ?? 200;
     // cena za osobu pro tolik lidí, kolik jich bývá ve formuláři – jinak by proklik z karty (2 os.) ukázal jinou cenu
     const adults = Math.min(9, Math.max(1, Math.round(+home.adults) || 1));
-    let r = RADAR[m], dateFrom = addDays(today, 3), dateTo = addDays(today, 45), when = 'příštích 6 týdnů', lw = null;
+    let r = RADAR[m], dateFrom = addDays(today, 3), dateTo = addDays(today, 45), when = 'příštích 6\u00a0týdnů', lw = null;
     if (m === 'holiday') {
       // odlet večer před prvním volným dnem nebo ráno, návrat poslední volný den
       // vybraný víkend (pick = jeho začátek), jinak nejbližší

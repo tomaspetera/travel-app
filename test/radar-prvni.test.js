@@ -47,7 +47,7 @@ test('bez domova: radar hledá z Prahy a okolí (jako čip Praha), nadpis „Zat
   assert.equal(c.S.home, null, 'výchozí domov se neukládá');
   assert.equal(el('#radarHead').hidden, false);
   const sub = el('#radarSub').innerHTML;
-  assert.match(sub, /^Zatím z Prahy – <button type="button" class="linkbtn" id="radarHome">změnit<\/button> · zpáteční 2–7 nocí · příštích 6 týdnů/);
+  assert.match(sub, /^Zatím z Prahy – <button type="button" class="linkbtn" id="radarHome">změnit<\/button> · zpáteční 2–7 nocí · příštích 6\u00a0týdnů/);
   assert.doesNotMatch(sub, /Praha \+150 km/);
   assert.equal(el('#radarWebH').textContent, 'Kam teď levně z Prahy a okolí');
   // na webu Prahu říká nadpis – pod ním ne podruhé
@@ -64,7 +64,7 @@ test('s vlastním domovem beze změny: hledá z něj, nadpis bez „Zatím“', 
   const brno = { from: [{ id: 'ap:BRQ', label: 'Brno' }], radius: 200, adults: 1 };
   const { el, st } = await render(brno);
   assert.deepEqual([[...st.searched[0].from], st.searched[0].radiusKm, st.searched[0].adults], [['ap:BRQ'], 200, 1]);
-  assert.match(el('#radarSub').innerHTML, /^Brno \+200 km · zpáteční 2–7 nocí · příštích 6 týdnů <button[^>]+id="radarHome">změnit<\/button>/);
+  assert.match(el('#radarSub').innerHTML, /^Brno \+200 km · zpáteční 2–7 nocí · příštích 6\u00a0týdnů <button[^>]+id="radarHome">změnit<\/button>/);
   assert.equal(el('#radarWebH').textContent, 'Kam teď levně z Brna a okolí');
 });
 
