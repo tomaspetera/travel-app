@@ -1424,7 +1424,9 @@ uložená data.
 `atlas-letenky.onrender.com`), na Renderu v **Custom Domains** `letsi.cz` i `www.letsi.cz` (www přesměruje na letsi.cz,
 certifikát vydává Render sám) a `PUBLIC_URL=https://letsi.cz` – obojí i v `render.yaml`. Stará adresa
 `atlas-letenky.onrender.com` stránky trvale (301) přesměruje na letsi.cz (`movedTo()` v `server/lib/seo.js`); API, soubory,
-`/healthz` a `sw.js` ne, takže otevřená záložka nebo aplikace na ploše ze staré adresy nespadne. Data v prohlížeči (cesty,
+`/healthz` a `sw.js` ne, takže otevřená záložka nebo aplikace na ploše ze staré adresy nespadne. Na iPhonu ale ikona ze
+staré adresy ukazuje nad Letsi adresu a pod ním lištu Safari (letsi.cz je mimo `scope` její aplikace; snímky testera
+23. 12. 2026) – pomůže ikonu smazat a přidat znovu z letsi.cz. Data v prohlížeči (cesty,
 nastavení) jsou vázaná na adresu – na letsi.cz se začíná načisto. Data ze staré adresy se záměrně nepřenášejí (před
 spuštěním aplikace neměla veřejné uživatele): po přesměrování se na starou adresu online skoro nedá dostat, takže přenos
 přes ⋯ Další → Přenos a záloha tam nejde spolehlivě udělat. Testeři si cesty na letsi.cz založí znovu.

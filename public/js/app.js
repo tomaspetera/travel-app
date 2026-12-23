@@ -1285,12 +1285,12 @@ function renderWhatsNew() {
   el.classList.add('welcome');
   // na domov se uvítání neptá – čipy měst jsou přímo pod Odkud v hledání nahoře (flights.js paintHomeAsk); dvě pole
   // Odkud nad sebou nováčka mátla, které vyplnit
-  el.innerHTML = `<h2 class="wc-h">Vítej! Najdu levné letenky a poskládám z nich celou cestu.</h2>
+  el.innerHTML = `<h2 class="wc-h">Vítej! Najdu levné letenky a\u00a0poskládám z\u00a0nich celou cestu.</h2>
     <p class="faint wc-how" style="font-size:12.5px;margin:-6px 0 12px">${wcHow(null)}</p>
     <ol class="wc-steps">
-      <li><span class="wc-n">1</span><div><b>Napiš, odkud a kam</b><small>město, „kamkoliv“ nebo celou větu – třeba „k moři v květnu do 5000“</small></div></li>
-      <li><span class="wc-n">2</span><div><b>Vyber let</b><small>nahoře jsou nejvýhodnější podle ceny a časů, cestu na letiště ukážu zvlášť</small></div></li>
-      <li><span class="wc-n">3</span><div><b>Poskládej cestu</b><small>ubytování, auto, program a shrnutí s odkazy k rezervaci</small></div></li>
+      <li><span class="wc-n">1</span><div><b>Napiš, odkud a kam</b><small>město, „kamkoliv“ nebo celou větu – třeba „k\u00a0moři v\u00a0květnu do\u00a05000“</small></div></li>
+      <li><span class="wc-n">2</span><div><b>Vyber let</b><small>nahoře jsou nejvýhodnější podle ceny a\u00a0časů, cestu na letiště ukážu zvlášť</small></div></li>
+      <li><span class="wc-n">3</span><div><b>Poskládej cestu</b><small>ubytování, auto, program a\u00a0shrnutí s\u00a0odkazy k\u00a0rezervaci</small></div></li>
     </ol>
     <div class="row wrap" style="gap:8px"><button type="button" class="btn primary" id="wcGo">Začít hledat</button><button type="button" class="btn ghost" id="wnHide">Rozumím</button></div>`;
   // věta o cenách podle zdrojů na serveru (čistý režim: orientační z Aviasales, ne porovnání u aerolinek) – do odpovědi

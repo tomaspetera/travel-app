@@ -15,7 +15,7 @@
      Bez env(safe-area-inset-top): v prohlížeči stránka začíná pod jeho lištou, jenže Edge na Androidu přesto hlásí
      výšku stavového řádku (~50 px) a lišta pak měla nad logem prázdný pruh. Výřez displeje řeší jen aplikace (atlas.css). */
   .topbar{height:61px;padding-top:0;padding-bottom:0;gap:8px;
-    background:var(--bg);border-bottom:1px solid var(--border);-webkit-backdrop-filter:none;backdrop-filter:none}
+    background:var(--bg);border-bottom:1px solid var(--border)}
   /* nadpis sekce jen pro čtečku a jako cíl fokusu (app.js pageHeading, viewFocus) – display:none by ho vzal i jí */
   .topbar>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   /* domov je v ☰ (Domovské letiště), obnovení má radar („Obnovit →“), Hlídám N řádek Hlídané ceny v ☰ */

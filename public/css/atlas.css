@@ -147,9 +147,9 @@ a{color:inherit}
 .main{min-width:0;display:flex;flex-direction:column}
 .topbar{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:16px 26px;
-  /* pod textem plné pozadí – čitelné i tam, kde se rozmazání nevykreslí (WebKit pro Windows, starší prohlížeče);
-     do průhledna přechází jen spodní okraj bez textu (14 px ≤ padding) */
-  background:linear-gradient(180deg,var(--bg) calc(100% - 14px),transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  /* pod textem plné pozadí, do průhledna přechází jen spodní okraj bez textu (14 px ≤ padding). Bez rozmazání: v tom
+     průhledném kraji dělalo z obsahu pod lištou šmouhu s ostrou hranou (snímky z iPhonu 23. 12. 2026) */
+  background:linear-gradient(180deg,var(--bg) calc(100% - 14px),transparent);
 }
 /* Shift+Tab nahoru: ovládací prvek v obsahu sekce s fokusem pod lepicí lištou, ne schovaný za ní (lišta má na
    telefonu 68 px, spodních 14 px průhledných). Jen u prvků v sekcích (.view), ne rezerva celé stránky
