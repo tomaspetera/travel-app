@@ -48,9 +48,9 @@ export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const NB = ' ';
 /** Číslo česky (tisíce dělí pevná mezera, desetinná čárka). */
 export const nb = (n, digits = 0) => n.toLocaleString('cs-CZ', { maximumFractionDigits: digits }).replace(/\s/g, NB);
-// jednopísmenná předložka či spojka nezůstane na konci řádku (česká typografie); lookbehind mezeru nespotřebuje,
-// takže projdou i dvě za sebou („a z letiště“)
-const vlna = (s) => s.replace(/(?<=^|[\s(])([aikosuvzAIKOSUVZ]) /g, `$1${NB}`);
+// jednopísmenná předložka či spojka ani číslo před slovem („20 minut“) nezůstane na konci řádku (česká typografie);
+// lookbehind mezeru nespotřebuje, takže projdou i dvě za sebou („a z letiště“). V aplikaci totéž dělá app.js tieText.
+export const vlna = (s) => s.replace(/(?<=^|[\s(])([aikosuvzAIKOSUVZ]) |(\d) (?=[a-zá-ž])/g, `$1$2${NB}`);
 const int = (n) => (n < 0 ? `−${-n}` : String(n));
 export const kmTxt = (km) => `${nb(Math.round(km))}${NB}km`;
 /** Odhad přímého letu z Prahy (flightMinOf) zaokrouhlený nahoru na 5 minut – odhad nemá působit přesně. */

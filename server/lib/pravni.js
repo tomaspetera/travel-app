@@ -8,6 +8,7 @@ import path from 'node:path';
 import { BRAND } from '../brand.js';
 import { sendGenerated, THEME_SCRIPT, themeCss } from './seo.js';
 import { inlineScriptHashes } from './security.js';
+import { vlna } from './obsah.js';
 
 /** Adresa stránky → zdroj v docs/pravni/ (krátké české adresy; seo.js je dává do sitemap.xml). */
 export const LEGAL = {
@@ -170,7 +171,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-top:
 <a class="back" href="/">Zpět do aplikace</a>
 </header>
 <main>
-${mdToHtml(pub, ctx)}
+${vlna(mdToHtml(pub, ctx))}
 </main>
 <footer>
 <a class="back" href="/">Zpět do aplikace</a>
