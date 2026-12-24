@@ -219,7 +219,7 @@
       $r('[data-nav="1"]').setAttribute('aria-disabled', String(st.view >= ms.length - 2));
       // souhrn (aria-live) jen při změně – listování měsíci by čtečka jinak pokaždé předčítala
       const [b, s] = summary(st, today, when);
-      for (const [el, t] of [[$r('.kdy-sum b'), b], [$r('.kdy-sum span'), s]]) if (el.textContent !== t) el.textContent = t;
+      for (const [el, t] of [[$r('.kdy-sum b'), b], [$r('.kdy-sum span'), s]]) if (el._t !== t) el.textContent = el._t = t; // ne podle textContent: app.js tieText v něm mění mezery
       $r('.kdy-done').setAttribute('aria-disabled', String(!result(st, today)));
       // noci v souhrnu (Flexibilně, tam i zpět, vybraný termín) jdou z Délky pobytu formuláře – tady se nemění, tlačítko
       // vede k ní; bez výběru by formulář zůstal u přesných dat, kde Délka pobytu není vidět

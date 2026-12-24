@@ -14,7 +14,9 @@ const { SECURITY_HEADERS, inlineScriptHashes } = await import('../server/lib/sec
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const DOCS = Object.values(LEGAL).map((f) => [f, read(`docs/pravni/${f}`)]);
-const mainOf = (html) => html.split('<main>')[1].split('</main>')[0].trim();
+// pevné mezery (vlna) jako obyčejné, ať se tu text dá psát normálně; hlídá je test „nevisí“ níž
+const plain = (s) => s.replace(/\u00a0/g, ' ');
+const mainOf = (html) => plain(html.split('<main>')[1].split('</main>')[0].trim());
 
 let server, base;
 before(async () => {
@@ -72,6 +74,14 @@ test('převod markdownu: escapování, odkazy jen http(s)/mailto/relativní, tu�
   assert.equal(publicMarkdown('# T (návrh pro advokáta)\n> poznámka\n## A\ntext\n---\n## Otázky pro advokáta\n1. ?\n### pod\nx\n## B\ny'), '# T\n## A\ntext\n## B\ny');
 });
 
+test('na konci řádku nevisí jednopísmenné slovo ani číslo bez jednotky (pevná mezera), styly stránky zůstanou beze změny', () => {
+  for (const [f, md] of DOCS) {
+    const html = legalPage(md, {}), main = html.split('<main>')[1].split('</main>')[0];
+    assert.doesNotMatch(main, /[\s(][aikosuvzAIKOSUVZ] |\d [a-zá-ž]/, f);
+    assert.equal(html.replace(main, ''), plain(html.replace(main, '')), `${f}: mimo text nic`);
+  }
+});
+
 test('GET /soukromi a /podminky: 200, česká stránka, CSP bez cizích zdrojů (jen skript s motivem), ETag a 304, HEAD; údaje z config', async () => {
   const prev = [config.operator, config.feedbackEmail];
   try {
@@ -87,7 +97,7 @@ test('GET /soukromi a /podminky: 200, česká stránka, CSP bez cizích zdrojů 
       assert.match(csp, /default-src 'none'/);
       assert.doesNotMatch(csp, /https?:|\*/, `${p}: nic cizího`);
       for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (k.toLowerCase() !== 'content-security-policy') assert.equal(r.headers.get(k), v, `${p}: ${k}`);
-      const html = await r.text();
+      const html = plain(await r.text());
       assert.match(html, new RegExp(`<title>${h1}</title>`));
       assert.match(html, /<html lang="cs">/);
       assert.match(html, /<a class="back" href="\/">Zpět do aplikace<\/a>/);
@@ -113,7 +123,7 @@ test('GET /soukromi a /podminky: 200, česká stránka, CSP bez cizích zdrojů 
     }
     assert.match(await (await fetch(`${base}/soukromi`)).text(), /<a href="\/podminky">Podmínky užívání<\/a>/);
     config.operator = 'Jan Novák, IČO 12345678, Praha'; config.feedbackEmail = 'pravni@example.org';
-    const html = await (await fetch(`${base}/podminky`)).text();
+    const html = plain(await (await fetch(`${base}/podminky`)).text());
     assert.match(html, /<li>Jan Novák, IČO 12345678, Praha<\/li>/);
     assert.match(html, /Kontakt pro dotazy a stížnosti: <a href="mailto:pravni@example\.org">pravni@example\.org<\/a>\./);
     assert.equal((await fetch(`${base}/soukromi/neco`)).status, 404);

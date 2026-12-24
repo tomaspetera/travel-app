@@ -184,11 +184,22 @@ test('řádek „Od minula“ pod hledáním: „+2 další“, ale „+5 dalš�
   assert.doesNotMatch(APP, /<b>💾 Uložit do plánovače<\/b>/);
 });
 
-test('app.js sinceNb: předložky s pevnou mezerou (i dvě za sebou), „check-in“ se nerozdělí, HTML escapované', () => {
+test('app.js: „check-in“ se nerozdělí, HTML escapované; jednopísmenné slovo a číslo se drží dalšího slova na celé stránce', () => {
   const APP = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
-  const line = (re) => APP.match(re)[0];
-  const x = vm.createContext({});
-  vm.runInContext([line(/^const esc = .*$/m), line(/^const SINCE_NB = .*$/m), line(/^const sinceNb = .*$/m), 'this.sinceNb = sinceNb;'].join('\n'), x);
-  assert.equal(x.sinceNb('o 210 Kč levněji než v pondělí · a v sobotu (v 6:10) online check-in <b>'),
-    'o 210 Kč levněji než v pondělí · a v sobotu (v 6:10) online check‑in &lt;b&gt;');
+  const part = (re) => APP.match(re)[0];
+  const uzly = [], x = vm.createContext({ NodeFilter: { SHOW_TEXT: 4 }, document: { createTreeWalker: () => { let i = 0; return { nextNode: () => uzly[i++] || null }; } } });
+  vm.runInContext([part(/^const esc = .*$/m), part(/^const sinceNb = .*$/m), part(/^const NB = .*$/m), part(/^const nb = .*$/m), part(/^function tieText\([\s\S]*?\n\}$/m), 'Object.assign(this, { sinceNb, nb });'].join('\n'), x);
+  assert.equal(x.sinceNb('online check-in <b>'), 'online check\u2011in &lt;b&gt;');
+  assert.equal(x.nb('o 210 Kč levněji než v pondělí · a v sobotu (v 6:10)').replace(/\u00a0/g, '_'), 'o_210_Kč levněji než v_pondělí · a_v_sobotu (v_6:10)');
+  assert.equal(x.nb('až 6 h, ± 3 dny, 28 °C a\n   „k moři“').replace(/\u00a0/g, '_'), 'až 6_h, ± 3_dny, 28_°C a_„k_moři“');
+  // konec slova není předložka, den a měsíc v datu ani číslo před názvem se nelepí
+  for (const t of ['směs barev', 'svého času', '23. 12. 2026', 'Praha 2 Vinohrady']) assert.equal(x.nb(t), t);
+  // hodnota výběru a pole je jejich text – ta se změnit nesmí (Cestující, Typ ubytování)
+  const uzel = (data, nodeName) => ({ nodeType: 3, data, parentNode: { nodeName } });
+  uzly.push(uzel('vila u moře', 'OPTION'), uzel('a v lednu', 'B'), uzel('6 h', 'TEXTAREA'));
+  x.tieText({ nodeType: 1 });
+  assert.deepEqual(uzly.map((n) => n.data), ['vila u moře', 'a\u00a0v\u00a0lednu', '6 h']);
+  // stránka z index.html jednou při startu, vše další při vykreslení
+  assert.match(APP, /\n {4}r\.addedNodes\.forEach\(tieText\);\n/);
+  assert.match(APP, /\npageHeading\(\);\ntieText\(document\.body\);\n/);
 });

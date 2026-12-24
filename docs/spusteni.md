@@ -47,11 +47,11 @@ proměnné jsou i v `render.yaml`, aby je synchronizace Blueprintu nevrátila.
 | Proměnná | Stav 27. 11. 2026 (`/api/health`) | K čemu |
 |---|---|---|
 | `TRAVELPAYOUTS_TOKEN` | nastaveno (`travelpayouts` zapnutý) | v čistém režimu **jediný zdroj letů** – bez něj aplikace nemá žádné ceny |
-| `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS` | **`affiliate: false`** – aspoň jedno chybí nebo není číslo | partnerské odkazy na Aviasales (provize) a označení „partnerský odkaz“; obě jen číslice (`server/lib/links.js` `affiliateOn()`) |
+| `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TRS` | nastaveno (`affiliate: true`, ověřeno 24. 12. 2026) | partnerské odkazy na Aviasales (provize) a označení „partnerský odkaz“; obě jen číslice (`server/lib/links.js` `affiliateOn()`) |
 | `TRAVELPAYOUTS_MARKET` | výchozí `cz` | trh Aviasales, z něhož jsou ceny |
 | `FEEDBACK_EMAIL` | nastaveno | 💬 Napsat nám, kontakt v zásadách a na `/soukromi` |
 | `OPERATOR` | nastaveno, 30. 11. 2026 doplněno o zápis v živnostenském rejstříku | správce údajů v O aplikaci a na `/soukromi`, `/podminky` |
-| `TRAVELPAYOUTS_PROGRAMS` | 30. 11. 2026 rozšířeno o `economybookings,localrent,kiwitaxi,gettransfer,airalo,yesim,tiqets,klook,airhelp,compensair` | schválené partnerské programy Travelpayouts; kód zná zatím jen `aviasales`, `booking`, `discovercars` (`server/lib/links.js` `TP_BRANDS`), nové zapojí v dalším kroku |
+| `TRAVELPAYOUTS_PROGRAMS` | 30. 11. 2026 rozšířeno o `economybookings,localrent,kiwitaxi,gettransfer,airalo,yesim,tiqets,klook,airhelp,compensair` | schválené partnerské programy Travelpayouts; kód je zná všechny (`server/lib/links.js` `TP_BRANDS`, zapojeno 30. 11. 2026, #553) |
 | `STATS_KEY` | z `/api/health` nejde poznat | bez něj jsou souhrnné počty veřejné; ověřit: `statistiky.html` se musí zeptat na klíč |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | nastaveno (`shortLinks: "upstash"`) | krátké odkazy, počty, záznamy návštěv |
 | `PUBLIC_URL` | `https://letsi.cz` (`render.yaml`) | kanonická adresa, náhled odkazu, `sitemap.xml` |
@@ -75,16 +75,17 @@ služba nevypne) – sledovat Render → Usage.
 - [x] **Testovací verze**: značka „Testovací verze“ v okně Další a v postranním panelu a nadpis „Testovací verze –
       krátká otázka“ (`public/js/otazky.js`) zůstávají i po D, dokud majitel neřekne jinak (rozhodnutí 28. 11. 2026).
       Pak je odebrat v kódu (PR) i se zmínkami v O aplikaci a v zásadách (`atlas_ask`).
-- [ ] Novinka „Řekni mi, co ti vadí“ („Letsi je zatím testovací verze…“) ve `WHATS_NEW` zmizí sama po 14 dnech
+- [x] Novinka „Řekni mi, co ti vadí“ („Letsi je zatím testovací verze…“) ve `WHATS_NEW` zmizí sama po 14 dnech
       (`WN_DAYS`) – nic nedělat. K D případně nová novinka s vyšším `WN_ID` jen u skutečně nové funkce.
 - [ ] Booking.com a DiscoverCars: Travelpayouts je zatím neschválil (málo návštěvnosti) – zažádat znovu po 3 měsících,
       nejdřív koncem února 2027 (projekt Letsi, sekce programů). Po schválení přidat na Renderu `booking,discovercars`
       do `TRAVELPAYOUTS_PROGRAMS`. Do té doby vedou jejich odkazy přímo (bez provize) – neschválený program by na
       `tp.media` vrátil 403.
-- [ ] Další programy Travelpayouts (auta, transfery, eSIM, výlety, zpoždění letu): na Renderu jsou od 30. 11. 2026
-      v `TRAVELPAYOUTS_PROGRAMS` (tabulka výš), kód je zapojí v dalším kroku – do té doby nic nedělají.
-- [ ] Partnerské odkazy: doplnit `TRAVELPAYOUTS_MARKER` a `TRAVELPAYOUTS_TRS` (app.travelpayouts.com → Profile →
-      Sources), ověřit `affiliate: true` (níž).
+- [x] Další programy Travelpayouts (auta, transfery, eSIM, výlety, zpoždění letu): na Renderu jsou od 30. 11. 2026
+      v `TRAVELPAYOUTS_PROGRAMS` (tabulka výš), kód je zapojil v #553. Na produkci ověřeno 24. 12. 2026:
+      `/api/partners?cc=TR&city=Istanbul` vrací odkazy přes `tp.media` se `sponsored: true`.
+- [x] Partnerské odkazy: `TRAVELPAYOUTS_MARKER` a `TRAVELPAYOUTS_TRS` (app.travelpayouts.com → Profile → Sources)
+      jsou nastavené, `/api/health` hlásí `affiliate: true` (ověřeno 24. 12. 2026).
 - [x] RegioJet: živé spoje vypnuté (výchozí stav v kódu, rozhodnutí 28. 11. 2026).
 - [ ] **RegioJet – přihláška do partnerského programu** (majitel): e-mail na partners@regiojet.cz (Letsi, letsi.cz,
       chceme nabízet spoje a jízdenky RegioJetu za provizi přes jejich API). Napojení podle RegioJetu trvá asi 3–4 týdny.
@@ -98,7 +99,8 @@ služba nevypne) – sledovat Render → Usage.
       `whiteLabelUrl()`), obojí s testem. Dokud to kód nedělá, ostrý `LITEAPI_KEY` ani `LITEAPI_WHITELABEL` nenastavovat
       – dnešní kód by s nimi ceny hned zapnul (`liteapiLive()`). Podpora LiteAPI odpovídá jen na tiket z dashboardu
       (Request Assistance); e-mail support@liteapi.travel nikdo nečte (automatická odpověď 18. 12. 2026). Tiket odeslán
-      18. 12. 2026 (priorita medium); odpověď se ukáže jen v dashboardu (connect.nuitee.com), e-mailem upozornění nechodí.
+      18. 12. 2026 (priorita medium). Odpověď je v dashboardu (connect.nuitee.com) a upozorní na ni e-mail: 23. 12. 2026
+      napsali jen, že kvůli svátkům odpoví později.
 - Zkouška nanečisto odpadla – čistý režim je zapnutý naostro od 30. 11. 2026.
 
 ## Den D (30. 11. 2026)

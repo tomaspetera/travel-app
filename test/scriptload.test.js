@@ -7,9 +7,10 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8');
-// atrapa: libovolná vlastnost i volání vrací zase atrapu (ne Promise – `then` chybí)
+// atrapa: libovolná vlastnost i volání vrací zase atrapu (ne Promise – `then` chybí; průchod textem stránky hned končí,
+// jinak by tieText() v app.js běžel donekonečna)
 const dummy = () => new Proxy(function () {}, {
-  get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : dummy()),
+  get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : k === 'nextNode' ? () => null : dummy()),
   apply: () => dummy(), construct: () => dummy(),
 });
 

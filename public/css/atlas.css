@@ -787,7 +787,7 @@ html:has(#modalBg.show) body{overflow:hidden} /* na body, ne na html: přejde na
   #countryGrid .dest[data-photo],#recGrid .dest[data-photo]{min-height:250px;padding:8px}
   #countryGrid .dest[data-photo] .cblurb,#recGrid .dest[data-photo] .cblurb,#recGrid .dest[data-photo] .tags{display:none}
   #countryGrid .dest-panel,#recGrid .dest-panel{padding:10px 10px}
-  #countryGrid .dest[data-photo] .cname,#recGrid .dest[data-photo] .cname{font-size:15px}
+  #countryGrid .dest[data-photo] .cname,#recGrid .dest[data-photo] .cname{font-size:min(15px,4.2vw)} /* pod 357 px menší – „a Hercegovina“ by karta uřízla */
   /* proč (nejvýš dvě věty) menším písmem, tlačítko menší – karta je půl šířky telefonu; panel s nimi (v Zemích se
      štítkem ⚠️ MZV a vstupu) je vyšší, karta roste nahoru a vlajka se skóre nad ním zůstanou vidět */
   #recGrid .dest[data-photo],#countryGrid .dest[data-photo]{padding-top:62px}

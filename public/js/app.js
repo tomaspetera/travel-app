@@ -699,15 +699,30 @@ function pageHeading() {
   if (!t || (t.getAttribute('role') === 'heading') !== own) return;
   if (own) { t.removeAttribute('role'); t.removeAttribute('aria-level'); } else { t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '1'); }
 }
+/* Jednopísmenná předložka a spojka („v pondělí“, „a 2 další“) ani číslo před slovem („6 h“) nezůstane na konci řádku:
+   pevná mezera ve všem, co se na stránku vykreslí (stejné hlídání jako přepínače), místo úprav stovek textů. Dvakrát
+   kvůli dvěma za sebou („a v pondělí“) – bez lookbehind, který starší Safari nezná (app.js by se nenačetl). */
+const NB = /(^|[\s(„])([aikosuvzAIKOSUVZ])[ \n]+|(\d)[ \n]+(?=[a-zá-ž°%€]|Kč)/g;
+const nb = s => s.replace(NB, '$1$2$3\u00a0').replace(NB, '$1$2$3\u00a0');
+function tieText(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = root.nodeType === 3 ? root : w.nextNode(); n; n = w.nextNode()) {
+    const t = nb(n.data);
+    // option bez value a textarea mají v textu svou hodnotu – ta se změnit nesmí
+    if (t !== n.data && !(n.parentNode && /^(OPTION|TEXTAREA|SCRIPT|STYLE)$/.test(n.parentNode.nodeName))) n.data = t;
+  }
+}
 new MutationObserver(recs => {
   for (const r of recs) {
     if (r.type === 'attributes') { if (r.target.matches && r.target.matches(SEG_BTN)) segPressed(r.target); continue; }
+    r.addedNodes.forEach(tieText);
     for (const n of r.addedNodes) if (n.nodeType === 1) { if (n.matches(SEG_BTN)) segPressed(n); n.querySelectorAll(SEG_BTN).forEach(segPressed); }
   }
   pageHeading();
 }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 $$(SEG_BTN).forEach(segPressed);
 pageHeading();
+tieText(document.body);
 
 /* theme */
 // Motiv zvolený přepínačem ('light' / 'dark'), jinak podle systému: nový uživatel má S.theme null (světlý telefon =
@@ -1452,10 +1467,7 @@ document.addEventListener('visibilitychange', () => {
   if (window.Flights && Flights.renderNews) Flights.renderNews(); else renderSince();
 });
 let sinceShown = '';
-// jednopísmenná předložka a spojka („v pondělí“, „o 210 Kč“, „a 2 další“) nezůstane na konci řádku, „check-in“ se nerozdělí;
-// dvakrát kvůli dvěma za sebou („a v pondělí“) – bez lookbehind, který starší Safari nezná (app.js by se nenačetl)
-const SINCE_NB = /(^|[\s(])([ovkszuaiOVKSZUAI]) /g;
-const sinceNb = s => esc(s).replace(SINCE_NB, '$1$2\u00a0').replace(SINCE_NB, '$1$2\u00a0').replace(/check-in/g, 'check\u2011in');
+const sinceNb = s => esc(s).replace(/check-in/g, 'check\u2011in'); // „check-in“ se na konci řádku nerozdělí
 /**
  * Karta „Od minula“ (nejvýš 3 řádky, klepnutí vede na místo, ✕ skryje, dokud se řádek nezmění). Volá ji i
  * Flights.renderNews (po kontrole hlídané ceny, novém radaru) – 📉 karta už ukazuje svoje hlídání (data-wid), to se

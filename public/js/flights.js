@@ -1909,7 +1909,7 @@
     host.classList.toggle('aged', a.stale);
     // poznámka (i u obnovených) jen s novým „před …“; řádek po hledání (u náhledu jeho chyba) až po hodině
     const note = $('.last-note', pr);
-    if (note ? note.textContent.includes(a.txt) : !(a.stale && $(part ? '.note.bad' : 'details.progress-card.done', pr))) return;
+    if (note ? note.textContent.replace(/\u00a0/g, ' ').includes(a.txt) : !(a.stale && $(part ? '.note.bad' : 'details.progress-card.done', pr))) return;
     // poznámka je vyšší než řádek – výpis, ve kterém se čte, zůstane na místě
     const y = host.getBoundingClientRect().top;
     renderRestored(a, part);
